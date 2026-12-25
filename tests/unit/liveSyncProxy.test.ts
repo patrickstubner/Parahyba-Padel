@@ -1,5 +1,6 @@
 import { describe, expect, it } from '@rstest/core';
 import { onRequestGet } from '../../functions/ws/t/[slug].ts';
+import { createMemoryD1 } from './helpers/sqlite-d1.ts';
 
 describe('Pages live-sync WebSocket proxy', () => {
   it('returns 503 without contacting a Worker when LIVE_SYNC is unbound', async () => {
@@ -70,5 +71,32 @@ describe('Pages live-sync WebSocket proxy', () => {
     });
     expect(missing.status).toBe(204);
     expect(forwarded).toBe(2);
+  });
+
+  it('returns 404 for is_test tournaments without forwarding the upgrade', async () => {
+    const { d1, sqlite } = createMemoryD1();
+    sqlite
+      .prepare(
+        `INSERT INTO tournaments (
+          id, slug, title, event_date, format, status, version, is_test, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .run('test-1', 'hidden-test', 'Hidden Test', '2026-12-25', 'americano', 'live', 1, 1, '2026-12-25T00:00:00Z');
+    let forwarded = 0;
+    const response = await onRequestGet({
+      request: new Request('https://example.test/ws/t/hidden-test', { headers: { Upgrade: 'websocket' } }),
+      env: {
+        DB: d1,
+        LIVE_SYNC: {
+          fetch: async () => {
+            forwarded += 1;
+            return new Response(null, { status: 204 });
+          },
+        },
+      },
+      params: { slug: 'hidden-test' },
+    });
+    expect(response.status).toBe(404);
+    expect(forwarded).toBe(0);
   });
 });

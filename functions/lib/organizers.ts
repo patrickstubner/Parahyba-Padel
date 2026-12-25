@@ -21,6 +21,7 @@ import {
   sessionTtlSeconds,
 } from './session.ts';
 import { signingSecret } from './crypto.ts';
+import { isSuperAdminSession } from './adminAuth.ts';
 import { isNonEmptyString, isValidId, isValidSlug } from './validation.ts';
 import type { D1Database, Env, PagesContext } from '../types.ts';
 
@@ -636,12 +637,17 @@ export async function handleInviteRedeem(context: PagesContext, now = new Date()
 }
 
 export async function handleSession(context: PagesContext, now = new Date()): Promise<Response> {
+  const isSuperAdmin = await isSuperAdminSession(context.env, context.request, now);
   const session = await requireOrganizerSession(context.env, context.request, now);
   if (session instanceof Response) {
+    if (isSuperAdmin) {
+      return jsonResponse({ ok: true, isSuperAdmin: true });
+    }
     return session;
   }
   return jsonResponse({
     ok: true,
+    isSuperAdmin,
     organizer: toPublic(session.organizer, nowIso(now)),
     tournament: { slug: session.tournament.slug, title: session.tournament.title },
   });

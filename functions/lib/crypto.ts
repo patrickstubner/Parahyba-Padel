@@ -101,6 +101,13 @@ export async function verifySignature(secret: string, payload: string, signature
   return timingSafeEqual(expected, actual);
 }
 
+/** Compare two secrets by HMAC digest so length and prefix never leak through early exits. */
+export async function secretsMatch(hmacKey: string, left: string, right: string): Promise<boolean> {
+  const leftDigest = await hmacSha256(hmacKey, `secret:${left}`);
+  const rightDigest = await hmacSha256(hmacKey, `secret:${right}`);
+  return timingSafeEqual(leftDigest, rightDigest);
+}
+
 export function randomId(prefix: string): string {
   const bytes = new Uint8Array(16);
   crypto.getRandomValues(bytes);

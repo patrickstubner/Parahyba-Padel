@@ -33,6 +33,18 @@ import { InviteActivation } from './ui/InviteActivation.tsx';
 import { CoOrganizerSection, InvitePanel, InviteSheet } from './ui/InvitePanel.tsx';
 import { useOrganizerInvites } from './state/useOrganizerInvites.ts';
 import { invitePath } from './lib/inviteToken.ts';
+import { fetchAdminSession, loginAdmin, logoutAdmin } from './lib/adminApi.ts';
+import { createRemoteTournament, deleteRemoteTournament, fetchRemoteTournaments } from './lib/tournamentApi.ts';
+import {
+  deleteLocalTournament,
+  loadLocalTournaments,
+  mergeOverviewLists,
+  saveLocalTournament,
+  toOverviewTournament,
+  type OverviewTournament,
+} from './state/tournamentCatalog.ts';
+import { TournamentOverview } from './ui/TournamentOverview.tsx';
+import { AdminLogin } from './ui/AdminLogin.tsx';
 
 function fallbackSession(): AppSession {
   return {
@@ -86,11 +98,18 @@ export function App() {
   const [viewerFilter, setViewerFilter] = useState('');
   const [remoteTournament, setRemoteTournament] = useState<StoredTournament | null>(null);
   const [appPage, setAppPage] = useState<AppPage | null>(null);
+  const [isSuperAdmin, setIsSuperAdmin] = useState(false);
+  const [adminApiAvailable, setAdminApiAvailable] = useState(false);
+  const [adminOpen, setAdminOpen] = useState(() => parseAppRoute(typeof window === 'undefined' ? '/' : window.location.pathname).kind === 'admin');
+  const [testMode, setTestMode] = useState(false);
+  const [catalog, setCatalog] = useState<StoredTournament[]>([]);
+  const [remoteOverview, setRemoteOverview] = useState<OverviewTournament[]>([]);
   const copy = COPY[session.locale];
   const publicReadOnly = isPublicReadOnlyRoute(route);
   const spectator = route.kind === 'spectator' || route.kind === 'spectator-missing';
   const publicTv = route.kind === 'tv' || route.kind === 'tv-missing';
   const inviteRoute = route.kind === 'invite' || route.kind === 'invite-missing';
+  const adminRoute = route.kind === 'admin' || adminOpen;
   const publicSlug = publicRouteSlug(route);
   const localMatch = Boolean(publicSlug) && localTournamentMatchesSlug(session.tournament, publicSlug ?? '');
   const remoteSlug = route.kind === 'spectator-missing' || route.kind === 'tv-missing' ? null : (publicSlug ?? session.tournament?.slug ?? null);
@@ -147,6 +166,41 @@ export function App() {
       window.removeEventListener('offline', goOffline);
     };
   }, []);
+
+  useEffect(() => {
+    if (publicReadOnly || inviteRoute) {
+      return;
+    }
+    void fetchAdminSession().then((state) => {
+      setAdminApiAvailable(state.available);
+      setIsSuperAdmin(state.isSuperAdmin);
+    });
+  }, [publicReadOnly, inviteRoute]);
+
+  useEffect(() => {
+    if (publicReadOnly || inviteRoute) {
+      return;
+    }
+    void loadLocalTournaments().then((rows) => setCatalog(rows));
+  }, [publicReadOnly, inviteRoute, session.tournament]);
+
+  useEffect(() => {
+    if (publicReadOnly || inviteRoute || !session.tournament) {
+      return;
+    }
+    void saveLocalTournament(session.tournament);
+  }, [publicReadOnly, inviteRoute, session.tournament]);
+
+  useEffect(() => {
+    if (publicReadOnly || inviteRoute || !online) {
+      return;
+    }
+    void fetchRemoteTournaments().then((rows) => {
+      if (rows) {
+        setRemoteOverview(rows);
+      }
+    });
+  }, [publicReadOnly, inviteRoute, online, isSuperAdmin, session.view]);
 
   const refresh = useTournamentRefresh({
     enabled: Boolean(publicSlug) || (tvOpen && Boolean(activeTournament?.slug)),
@@ -314,12 +368,86 @@ export function App() {
       groupRandomRounds: {},
       queuedMatchIds: [],
       version: 1,
+      isTest: isSuperAdmin && testMode,
     };
+    if (session.tournament) {
+      void saveLocalTournament(session.tournament);
+    }
+    void saveLocalTournament(tournament);
+    if (online) {
+      void createRemoteTournament({
+        id: tournament.id,
+        slug: tournament.slug,
+        title: tournament.title,
+        eventDate: tournament.eventDate,
+        format: tournament.engine.config.format === 'mexicano' ? 'mexicano' : 'americano',
+        isTest: tournament.isTest,
+      });
+    }
     setStartBlock('');
     setMergeOpen(false);
     setPendingStart(null);
     setMenuOpen(false);
+    setAdminOpen(false);
     update({ draft, tournament, view: 'live', pendingScores: {} });
+  }
+
+  const overviewTournaments = useMemo(() => {
+    const local = catalog.map(toOverviewTournament);
+    if (session.tournament && !local.some((item) => item.id === session.tournament?.id)) {
+      local.unshift(toOverviewTournament(session.tournament));
+    }
+    return mergeOverviewLists(local, remoteOverview, isSuperAdmin);
+  }, [catalog, session.tournament, remoteOverview, isSuperAdmin]);
+
+  async function openOverviewTournament(item: OverviewTournament) {
+    if (session.tournament) {
+      await saveLocalTournament(session.tournament);
+    }
+    const local = (await loadLocalTournaments()).find((row) => row.id === item.id || row.slug === item.slug);
+    if (!local) {
+      showToast(copy.needPlayers);
+      return;
+    }
+    setAppPage(null);
+    setAdminOpen(false);
+    update({ tournament: local, view: 'live', pendingScores: {} });
+    showToast(local.isTest ? copy.overviewOpenedTest : copy.overviewOpened);
+  }
+
+  async function deleteOverviewTournament(item: OverviewTournament) {
+    if (online) {
+      const remoteOk = await deleteRemoteTournament(item.id, isSuperAdmin && item.isTest);
+      const knownRemote = remoteOverview.some((row) => row.id === item.id);
+      if (!remoteOk && knownRemote) {
+        showToast(copy.overviewDeleteFailed);
+        return;
+      }
+      if (remoteOk) {
+        setRemoteOverview((rows) => rows.filter((row) => row.id !== item.id));
+      }
+    }
+    if (session.tournament?.id === item.id) {
+      update({ tournament: null, view: 'overview', pendingScores: {} });
+    }
+    await deleteLocalTournament(item.id);
+    setCatalog((rows) => rows.filter((row) => row.id !== item.id));
+    showToast(copy.overviewDeleted);
+  }
+
+  async function handleAdminLogout() {
+    await logoutAdmin();
+    setIsSuperAdmin(false);
+    setTestMode(false);
+    setRemoteOverview([]);
+    if (session.tournament?.isTest) {
+      const remaining = (await loadLocalTournaments()).find((row) => row.isTest !== true);
+      if (remaining) {
+        update({ tournament: remaining, view: 'overview', pendingScores: {} });
+      } else {
+        update({ tournament: null, view: 'overview', pendingScores: {} });
+      }
+    }
   }
 
   const headerTitle = appPage === 'system'
@@ -366,11 +494,13 @@ export function App() {
               currentOpensSetup={!activeTournament}
               spectator={publicReadOnly}
               appPage={appPage}
+              isSuperAdmin={isSuperAdmin}
               onView={(view: AppView) => {
                 if (publicReadOnly && view === 'setup') {
                   return;
                 }
                 setAppPage(null);
+                setAdminOpen(false);
                 update({ view });
                 setMenuOpen(false);
               }}
@@ -384,6 +514,14 @@ export function App() {
               onOrganizerAccess={() => {
                 setMenuOpen(false);
                 invites.setAccessInfoOpen(true);
+              }}
+              onAdmin={() => {
+                setMenuOpen(false);
+                setAdminOpen(true);
+                if (typeof window !== 'undefined' && window.location.pathname !== '/admin') {
+                  window.history.pushState({}, '', '/admin');
+                  setRoute({ kind: 'admin' });
+                }
               }}
               onSoon={(message) => {
                 showToast(message);
@@ -425,6 +563,33 @@ export function App() {
 
           {invites.accessInfoOpen && publicReadOnly ? <AccessInfo copy={copy} onClose={() => invites.setAccessInfoOpen(false)} /> : null}
 
+          {isSuperAdmin && !publicReadOnly && !inviteRoute ? (
+            <div className="pp-admin-session" data-admin-session="1">
+              <span>{copy.adminLoggedIn}</span>
+              <button
+                type="button"
+                className="pp-pill"
+                onClick={() => {
+                  void handleAdminLogout();
+                }}
+              >
+                {copy.adminLogout}
+              </button>
+            </div>
+          ) : null}
+
+          {isSuperAdmin && session.tournament?.isTest && session.view !== 'overview' && !publicReadOnly && !appPage ? (
+            <div className="pp-test-banner" data-test-banner="1">
+              <span>
+                <strong>{copy.testBannerTitle}</strong>
+                {copy.testBannerDetail}
+              </span>
+              <button type="button" className="pp-pill" onClick={() => update({ view: 'overview' })}>
+                {copy.testBannerBack}
+              </button>
+            </div>
+          ) : null}
+
           {pendingStart && !publicReadOnly && !appPage ? (
             <section className="pp-card" data-overwrite-confirm="1">
               <p>{copy.overwriteWarning}</p>
@@ -447,7 +612,7 @@ export function App() {
             </section>
           ) : null}
 
-          {!publicReadOnly && !inviteRoute && !appPage && session.view === 'setup' ? (
+          {!publicReadOnly && !inviteRoute && !appPage && session.view === 'setup' && !(adminRoute && !isSuperAdmin) ? (
             <SetupScreen
               copy={copy}
               locale={session.locale}
@@ -522,7 +687,7 @@ export function App() {
             />
           ) : null}
 
-          {!tvOpen && !inviteRoute && !appPage && (session.view === 'live' || spectator) && activeTournament ? (
+          {!tvOpen && !inviteRoute && !appPage && (session.view === 'live' || spectator) && activeTournament && !(adminRoute && !isSuperAdmin) ? (
             <LiveScreen
               copy={copy}
               locale={session.locale}
@@ -571,11 +736,65 @@ export function App() {
             </section>
           ) : null}
 
-          {!publicReadOnly && !inviteRoute && !appPage && session.view === 'overview' ? (
-            <section className="pp-card">
-              <div className="pp-section-title">{copy.headerOverview}</div>
-              <p className="pp-hint">{copy.overviewSoon}</p>
-            </section>
+          {!publicReadOnly && !inviteRoute && !appPage && (adminRoute && !isSuperAdmin) ? (
+            <AdminLogin
+              copy={copy}
+              unavailable={!adminApiAvailable}
+              onSubmit={async (secret) => {
+                const result = await loginAdmin(secret);
+                if (result.ok) {
+                  setIsSuperAdmin(true);
+                  setAdminApiAvailable(true);
+                  setAdminOpen(false);
+                  update({ view: 'overview' });
+                  if (typeof window !== 'undefined') {
+                    window.history.replaceState({}, '', '/');
+                    setRoute({ kind: 'app' });
+                  }
+                  return 'ok';
+                }
+                if (result.status === 429) return 'limited';
+                if (result.status === 0 || result.status === 404 || result.status === 405) return 'unavailable';
+                return 'failed';
+              }}
+              onCancel={() => {
+                setAdminOpen(false);
+                if (typeof window !== 'undefined') {
+                  window.history.replaceState({}, '', '/');
+                  setRoute({ kind: 'app' });
+                }
+              }}
+            />
+          ) : null}
+
+          {!publicReadOnly && !inviteRoute && !appPage && session.view === 'overview' && !(adminRoute && !isSuperAdmin) ? (
+            <TournamentOverview
+              copy={copy}
+              tournaments={overviewTournaments}
+              isSuperAdmin={isSuperAdmin}
+              testMode={testMode}
+              onTestMode={setTestMode}
+              onOpen={(item) => {
+                void openOverviewTournament(item);
+              }}
+              onCreate={() => {
+                if (session.tournament) {
+                  void saveLocalTournament(session.tournament);
+                }
+                setTestMode(false);
+                update({ view: 'setup', draft: emptyDraft(todayIso()) });
+              }}
+              onCreateTest={() => {
+                if (session.tournament) {
+                  void saveLocalTournament(session.tournament);
+                }
+                setTestMode(true);
+                update({ view: 'setup', draft: emptyDraft(todayIso()) });
+              }}
+              onDelete={(item) => {
+                void deleteOverviewTournament(item);
+              }}
+            />
           ) : null}
 
           {appPage === 'system' && !publicReadOnly ? (

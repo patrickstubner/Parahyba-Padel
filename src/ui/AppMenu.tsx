@@ -12,6 +12,7 @@ interface AppMenuProps {
   currentOpensSetup: boolean;
   spectator?: boolean;
   appPage?: AppPage | null;
+  isSuperAdmin?: boolean;
   onView: (view: AppView) => void;
   onOpenCurrent: () => void;
   onOpenTv: () => void;
@@ -19,6 +20,7 @@ interface AppMenuProps {
   onSoon: (message: string) => void;
   onInvite?: () => void;
   onOrganizerAccess?: () => void;
+  onAdmin?: () => void;
 }
 
 function formatMenuDate(iso: string): string {
@@ -33,6 +35,7 @@ export function AppMenu({
   currentOpensSetup,
   spectator = false,
   appPage = null,
+  isSuperAdmin = false,
   onView,
   onOpenCurrent,
   onOpenTv,
@@ -40,6 +43,7 @@ export function AppMenu({
   onSoon,
   onInvite,
   onOrganizerAccess,
+  onAdmin,
 }: AppMenuProps) {
   const badge =
     current?.kind === 'running' ? copy.currentRunning : current?.kind === 'open' ? copy.currentOpen : copy.currentRecent;
@@ -47,7 +51,7 @@ export function AppMenu({
   return (
     <nav className="pp-menu" aria-label={copy.menuLabel}>
       <div className="pp-menu-kicker">
-        {spectator ? copy.menuLabel : `${copy.menuLabel} · ${copy.menuOrganizer}`}
+        {spectator ? copy.menuLabel : `${copy.menuLabel} · ${isSuperAdmin ? copy.menuSuperAdmin : copy.menuOrganizer}`}
       </div>
       {current ? (
         <button type="button" className="pp-current-card" data-menu-current="1" onClick={onOpenCurrent}>
@@ -94,10 +98,10 @@ export function AppMenu({
           <button
             type="button"
             className={view === 'overview' ? 'pp-menu-item is-active' : 'pp-menu-item'}
-            onClick={() => onSoon(copy.overviewSoon)}
+            onClick={() => onView('overview')}
           >
             <strong>{copy.tournamentsNav}</strong>
-            <span>{copy.tournamentsNavDetail}</span>
+            <span>{isSuperAdmin ? copy.tournamentsNavAdminDetail : copy.tournamentsNavDetail}</span>
           </button>
           <button type="button" className="pp-menu-item is-lime" data-menu-invite="1" onClick={onInvite}>
             <strong>{'🔗 ' + copy.inviteOrganizer}</strong>
@@ -113,6 +117,12 @@ export function AppMenu({
             <span>{copy.systemStatusDetail}</span>
           </button>
         </>
+      )}
+      {spectator ? null : (
+        <button type="button" className="pp-menu-item" data-menu-admin="1" onClick={onAdmin}>
+          <strong>{copy.adminNav}</strong>
+          <span>{copy.adminNavDetail}</span>
+        </button>
       )}
       <button type="button" className="pp-menu-item" onClick={() => onSoon(copy.comingSoon)}>
         <strong>{'📲 ' + copy.installApp}</strong>

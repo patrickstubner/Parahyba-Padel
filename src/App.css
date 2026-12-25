@@ -1465,6 +1465,122 @@ input[type='number'] {
   color: #e5f0ff;
 }
 
+.pp-overview-head,
+.pp-overview-row,
+.pp-overview-toolbar,
+.pp-overview-actions,
+.pp-overview-name {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pp-overview-head,
+.pp-overview-row {
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.pp-overview-title {
+  margin-bottom: 0;
+}
+
+.pp-overview-toolbar {
+  margin-top: 12px;
+}
+
+.pp-overview-item.is-test {
+  border: 1.5px dashed #d8f028;
+}
+
+.pp-overview-name {
+  align-items: center;
+}
+
+.pp-overview-name strong {
+  font-size: 15px;
+  font-weight: 900;
+}
+
+.pp-test-badge {
+  background: #d8f028;
+  color: #051338;
+  font-weight: 900;
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.pp-status-badge {
+  border: 1px solid rgba(201, 216, 245, 0.5);
+  color: #c9d8f5;
+  font-weight: 800;
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.pp-status-badge.is-live {
+  border-color: #ff9b1a;
+  color: #ff9b1a;
+}
+
+.pp-pill-danger {
+  border: 1.5px solid #fda4af;
+  color: #fda4af;
+}
+
+.pp-overview-confirm {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(253, 164, 175, 0.35);
+}
+
+.pp-overview-confirm p {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.pp-admin-error {
+  color: #fda4af;
+  margin-top: 8px;
+}
+
+.pp-test-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  background: rgba(216, 240, 40, 0.12);
+  border: 1.5px dashed #d8f028;
+  border-radius: 12px;
+  padding: 8px 12px;
+  margin-bottom: 14px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.pp-test-banner strong {
+  color: #d8f028;
+}
+
+.pp-admin-session {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  background: rgba(216, 240, 40, 0.1);
+  border: 1px solid rgba(216, 240, 40, 0.5);
+  border-radius: 12px;
+  padding: 7px 12px;
+  margin-bottom: 14px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
 @media (min-width: 768px) {
   .pp-root.is-tv .pp-frame {
     max-width: 1240px;

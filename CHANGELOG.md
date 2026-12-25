@@ -18,6 +18,9 @@ All notable changes to Parahyba Padel are documented in this file.
 - Organizer auth review fixes: owner-only invite management, server-side logout invalidation, single-owner bootstrap, auth-before-rate-limit, and a stable post-redeem confirmation screen.
 - Real-time spectator and Club TV live sync: companion Worker with SQLite `TournamentRoom` Durable Object, WebSocket Hibernation, same-origin `/ws/t/<slug>` proxy, internal publish auth, jittered reconnect, ETag polling fallback, and a bilingual live-connection indicator instead of the 15s countdown.
 - Live-sync review fixes: pass WebSocket `101` upgrades through Pages middleware, bind publish HMACs to method and path, reject cross-origin spectator sockets, ignore stale snapshot versions, poll on version-only updates, and keep the reconnecting indicator during backoff.
+- Super-Admin secret login, signed admin sessions with server-side revocation, `is_test = 1` isolation on spectator/organizer/WebSocket/live-sync queries, and a Tournament Overview for listing, opening, creating, and confirming deletion of local or D1 tournaments.
+- Review fixes: unauthenticated tournament deletes return `401` without an `is_test` oracle, co-organizers cannot delete tournaments, created tournaments get an owner row, overview delete/logout state stays consistent, and live-sync disconnect clears Durable Object room state.
+- Delta review fixes: tournament list/delete authorization uses organizer IDs instead of display names, remote delete treats network/`5xx`/HTML fallbacks as failures, and `POST /api/tournaments` is limited to owners and Super-Admin.
 
 ## [0.1.0] — 2026-12-25
 

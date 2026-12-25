@@ -114,7 +114,36 @@ export async function handleLiveSyncRequest(request: Request, env: LiveSyncEnv):
   if (route.kind === 'ws') {
     return handleSpectatorSocket(request, env, route.slug);
   }
+  if (route.kind === 'disconnect') {
+    return handleDisconnect(request, env, route.slug);
+  }
   return handlePublish(request, env, route.slug);
+}
+
+async function handleDisconnect(request: Request, env: LiveSyncEnv, slug: string): Promise<Response> {
+  if (request.method !== 'POST') {
+    return badRequest();
+  }
+  const secret = liveSyncSecret(env);
+  if (!secret) {
+    return unavailable();
+  }
+  const raw = await request.text();
+  const authorized = await authorizeInternalPublish(request, secret, raw);
+  if (!authorized) {
+    return unauthorized();
+  }
+  const id = env.TOURNAMENT_ROOM.idFromName(slug);
+  const stub = env.TOURNAMENT_ROOM.get(id);
+  const forward = new URL(request.url);
+  forward.searchParams.set('slug', slug);
+  return stub.fetch(
+    new Request(forward.toString(), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: raw,
+    }),
+  );
 }
 
 export default {

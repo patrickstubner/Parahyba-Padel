@@ -25,6 +25,7 @@ export interface StoredTournament {
   groupRandomRounds: Record<string, number[]>;
   queuedMatchIds: string[];
   version: number;
+  isTest: boolean;
 }
 
 export interface AppSession {
@@ -282,6 +283,7 @@ export function parseSession(raw: unknown, fallback: AppSession): AppSession {
         ? raw.tournament.queuedMatchIds.filter((item): item is string => typeof item === 'string')
         : [],
       version: typeof raw.tournament.version === 'number' && Number.isInteger(raw.tournament.version) && raw.tournament.version >= 1 ? raw.tournament.version : 1,
+      isTest: raw.tournament.isTest === true,
     };
   }
   return {

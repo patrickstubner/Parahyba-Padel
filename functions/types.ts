@@ -9,6 +9,7 @@ export interface D1PreparedStatement {
 
 export interface D1Database {
   prepare(query: string): D1PreparedStatement;
+  batch?(statements: D1PreparedStatement[]): Promise<unknown>;
 }
 
 export interface LiveSyncBinding {
@@ -21,7 +22,9 @@ export interface Env {
   SESSION_SIGNING_KEY?: string;
   TOKEN_HASH_KEY?: string;
   SESSION_TTL_SECONDS?: string;
+  SUPER_ADMIN_SECRET?: string;
   LIVE_SYNC?: LiveSyncBinding;
+  LIVE_SYNC_INTERNAL_SECRET?: string;
 }
 
 export interface PagesContext {
