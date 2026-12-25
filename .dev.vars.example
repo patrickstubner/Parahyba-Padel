@@ -1,0 +1,6 @@
+# Copy this file to .dev.vars for local Pages Functions development.
+# .dev.vars is gitignored. Never commit real secrets, tokens, or passphrases.
+#
+# Issue #1 does not require secrets. Later issues will read these names:
+# SESSION_SIGNING_KEY=
+# SUPER_ADMIN_SECRET=
