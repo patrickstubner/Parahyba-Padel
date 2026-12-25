@@ -1,0 +1,385 @@
+import { planIndividualAmericano, planMixedAmericano, planTeamAmericano } from './americano.ts';
+import { assignCourtsByPriority, assignRankedCourts, allocateCourts, priorityOrder } from './courts.ts';
+import { err, ok, type Result } from './errors.ts';
+import { mergeGroups, renameGroup } from './groups.ts';
+import { isNonEmptyName, isValidEngineId, matchId } from './ids.ts';
+import { planMexicano } from './mexicano.ts';
+import { isEloAlgo, normalizeMexicanoOption, pairingModeFor } from './options.ts';
+import { createRng } from './rng.ts';
+import { validateScorePair } from './scoring.ts';
+import { computeStandings, computeTeamStandings } from './standings.ts';
+import type {
+  AmericanoVariant,
+  CourtPlan,
+  GenerateRoundOptions,
+  GeneratedRound,
+  Match,
+  MexicanoAlgoInput,
+  Player,
+  TournamentInput,
+  TournamentState,
+} from './types.ts';
+import { MIN_PLAYERS, OPEN_GROUP_KEY, SUPER8_PLAYER_COUNT } from './types.ts';
+import { eligiblePlayers, openCourts, validateTournamentInput } from './validation.ts';
+
+export function createTournament(input: TournamentInput): Result<TournamentState> {
+  return validateTournamentInput(input);
+}
+
+function currentRoundOf(state: TournamentState, groupId: string | null): number {
+  const key = groupId ?? OPEN_GROUP_KEY;
+  return state.groupRounds[key] ?? 0;
+}
+
+function poolIds(state: TournamentState, roundNumber: number, groupId: string | null): string[] {
+  return eligiblePlayers(state.players, roundNumber, groupId).map((player) => player.id);
+}
+
+function plansForPool(
+  state: TournamentState,
+  roundNumber: number,
+  pool: string[],
+  maxCourts: number,
+  groupId: string | null,
+  options: GenerateRoundOptions,
+): { plans: CourtPlan[]; random: boolean; mexicanoOption: TournamentState['config']['mexicanoOption']; americanoVariant: AmericanoVariant; useElo: boolean } {
+  const americanoVariant = options.americanoVariant ?? state.config.americanoVariant;
+  const rawOption: MexicanoAlgoInput | undefined = options.mexicanoOption;
+  const useElo = rawOption ? isEloAlgo(rawOption) : state.config.useElo;
+  const mexicanoOption = rawOption && !useElo ? (normalizeMexicanoOption(rawOption) ?? state.config.mexicanoOption) : state.config.mexicanoOption;
+  const random = options.random === true || mexicanoOption === 'random';
+  const rng = options.rng ?? createRng(state.config.seed + roundNumber * 1009 + (groupId ? groupId.length : 0));
+
+  if (state.config.format === 'americano') {
+    if (americanoVariant === 'individual') {
+      return { plans: planIndividualAmericano(roundNumber, pool, maxCourts), random: false, mexicanoOption, americanoVariant, useElo };
+    }
+    if (americanoVariant === 'mixed') {
+      return {
+        plans: planMixedAmericano(roundNumber, pool, maxCourts, state.mixedPools),
+        random: false,
+        mexicanoOption,
+        americanoVariant,
+        useElo,
+      };
+    }
+    return { plans: planTeamAmericano(roundNumber, pool, maxCourts), random: false, mexicanoOption, americanoVariant, useElo };
+  }
+
+  const standings = computeStandings(state, groupId);
+  const history = state.matches.filter((match) => (groupId === null ? match.groupId === null : match.groupId === groupId));
+  const plans = planMexicano({
+    round: roundNumber,
+    pool,
+    standings,
+    maxCourts,
+    option: mexicanoOption,
+    history,
+    random,
+    useElo,
+    rng,
+  });
+  return { plans, random, mexicanoOption, americanoVariant, useElo };
+}
+
+function sittingOut(pool: string[], plans: CourtPlan[]): string[] {
+  const playing = new Set(plans.flatMap((plan) => [...plan.teamA, ...plan.teamB]));
+  return pool.filter((playerId) => !playing.has(playerId));
+}
+
+function buildMatches(
+  groupId: string | null,
+  roundNumber: number,
+  assigned: Array<CourtPlan & { courtNumber: number }>,
+): Match[] {
+  return assigned.map((plan) => ({
+    id: matchId(groupId, roundNumber, plan.courtNumber),
+    groupId,
+    roundNumber,
+    courtNumber: plan.courtNumber,
+    teamA: plan.teamA,
+    teamB: plan.teamB,
+    scoreA: null,
+    scoreB: null,
+    status: 'scheduled',
+  }));
+}
+
+export function generateRound(state: TournamentState, options: GenerateRoundOptions = {}): Result<{
+  state: TournamentState;
+  round: GeneratedRound;
+}> {
+  if (state.status === 'completed') {
+    return err('INVALID_STATE', 'cannot generate a round for a completed tournament');
+  }
+
+  const grouped = state.groups.length > 0;
+  const groupId = grouped ? (options.groupId ?? null) : null;
+  if (grouped && (groupId === null || !state.groups.some((group) => group.id === groupId))) {
+    return err('INVALID_GROUP', 'grouped tournaments generate rounds per group');
+  }
+
+  const americanoVariant = options.americanoVariant ?? state.config.americanoVariant;
+  const rawOption = options.mexicanoOption;
+  const mexicanoOption =
+    rawOption && !isEloAlgo(rawOption) ? (normalizeMexicanoOption(rawOption) ?? state.config.mexicanoOption) : state.config.mexicanoOption;
+
+  const nextRound = currentRoundOf(state, groupId) + 1;
+  if (state.config.maxRounds !== null && nextRound > state.config.maxRounds) {
+    return err('INVALID_STATE', 'maximum number of rounds reached');
+  }
+
+  const pool = poolIds(state, nextRound, groupId);
+  if (state.config.format === 'mexicano' && mexicanoOption === 'super8' && pool.length !== SUPER8_PLAYER_COUNT) {
+    return err('SUPER8_REQUIRES_EIGHT', 'Super 8 requires exactly 8 players');
+  }
+  if (pool.length < MIN_PLAYERS) {
+    return err('INVALID_PLAYER_COUNT', `at least ${MIN_PLAYERS} eligible players are required`);
+  }
+
+  const availableCourts = openCourts(state.courts);
+  if (availableCourts.length === 0) {
+    return err('INVALID_COURT', 'at least one court must stay open');
+  }
+
+  const occupied = new Set(
+    state.matches
+      .filter((match) => match.status !== 'done' && match.groupId !== groupId)
+      .map((match) => match.courtNumber),
+  );
+  const freeCourts = availableCourts.filter((court) => !occupied.has(court.number));
+  const usableCourts = grouped ? (freeCourts.length > 0 ? freeCourts : availableCourts) : availableCourts;
+  let maxCourts = Math.min(usableCourts.length, Math.floor(pool.length / 4));
+  if (grouped && groupId && options.groupId === undefined) {
+    const sizes = state.groups.map((group) => eligiblePlayers(state.players, nextRound, group.id).length);
+    const shares = allocateCourts(sizes, availableCourts.length);
+    const index = state.groups.findIndex((group) => group.id === groupId);
+    maxCourts = Math.min(maxCourts, shares[index] ?? 0);
+  }
+  if (maxCourts < 1) {
+    return err('INVALID_COURT', 'no court is available for this group round');
+  }
+
+  const planned = plansForPool(state, nextRound, pool, maxCourts, groupId, {
+    ...options,
+    americanoVariant,
+    mexicanoOption,
+  });
+  if (planned.plans.length === 0) {
+    return err('INVALID_STATE', 'could not build pairings for this round');
+  }
+
+  const preferred = groupId ? state.courtPriorities[groupId] : state.courtPriorities[OPEN_GROUP_KEY];
+  const preferredOrder = priorityOrder(state.courts, preferred);
+  const usableNumbers = new Set(usableCourts.map((court) => court.number));
+  const courtNumbers = preferredOrder.filter((court) => usableNumbers.has(court)).slice(0, planned.plans.length);
+  const assigned = assignRankedCourts(planned.plans, courtNumbers);
+  let matches = buildMatches(groupId, nextRound, assigned);
+
+  if (grouped && state.groups.length >= 2 && availableCourts.length > 1 && Object.keys(state.courtPriorities).length > 0) {
+    const playerGroups: Record<string, string> = {};
+    for (const player of state.players) {
+      if (player.groupId) playerGroups[player.id] = player.groupId;
+    }
+    matches = assignCourtsByPriority(
+      matches,
+      state.groups.map((group) => group.id),
+      playerGroups,
+      state.courts,
+      state.courtPriorities,
+    );
+  }
+
+  const pairingMode = pairingModeFor(
+    state.config.format,
+    planned.americanoVariant,
+    planned.mexicanoOption,
+    planned.random,
+    planned.useElo,
+  );
+
+  const nextState: TournamentState = {
+    ...state,
+    status: 'live',
+    config: {
+      ...state.config,
+      americanoVariant,
+      mexicanoOption: planned.mexicanoOption,
+      useElo: planned.useElo,
+    },
+    matches: [...state.matches, ...matches],
+    groupRounds: {
+      ...state.groupRounds,
+      [groupId ?? OPEN_GROUP_KEY]: nextRound,
+    },
+  };
+
+  return ok({
+    state: nextState,
+    round: {
+      groupId,
+      roundNumber: nextRound,
+      pairingMode,
+      matches,
+      byes: sittingOut(pool, planned.plans),
+    },
+  });
+}
+
+export function generateAllGroupRounds(
+  state: TournamentState,
+  options: Omit<GenerateRoundOptions, 'groupId'> = {},
+): Result<{ state: TournamentState; rounds: GeneratedRound[] }> {
+  if (state.groups.length === 0) {
+    const generated = generateRound(state, options);
+    if (!generated.ok) return generated;
+    return ok({ state: generated.value.state, rounds: [generated.value.round] });
+  }
+
+  let next = state;
+  const rounds: GeneratedRound[] = [];
+  for (const group of state.groups) {
+    const eligible = eligiblePlayers(next.players, currentRoundOf(next, group.id) + 1, group.id);
+    if (eligible.length < MIN_PLAYERS) {
+      continue;
+    }
+    const generated = generateRound(next, { ...options, groupId: group.id });
+    if (!generated.ok) return generated;
+    next = generated.value.state;
+    rounds.push(generated.value.round);
+  }
+  if (rounds.length === 0) {
+    return err('INVALID_PLAYER_COUNT', `no group has at least ${MIN_PLAYERS} eligible players`);
+  }
+  return ok({ state: next, rounds });
+}
+
+export function applyScore(
+  state: TournamentState,
+  matchIdValue: string,
+  scoreA: unknown,
+  scoreB: unknown,
+): Result<TournamentState> {
+  const match = state.matches.find((item) => item.id === matchIdValue);
+  if (!match) {
+    return err('MATCH_NOT_FOUND', `unknown match ${matchIdValue}`);
+  }
+  const scores = validateScorePair(scoreA, scoreB, state.config.scoreMode, state.config.targetValue);
+  if (!scores.ok) {
+    return scores;
+  }
+  return ok({
+    ...state,
+    matches: state.matches.map((item) =>
+      item.id === matchIdValue
+        ? {
+            ...item,
+            scoreA: scores.value.scoreA,
+            scoreB: scores.value.scoreB,
+            status: scores.value.scoreA === 0 && scores.value.scoreB === 0 ? 'scheduled' : 'done',
+          }
+        : item,
+    ),
+  });
+}
+
+export function addLateJoiner(
+  state: TournamentState,
+  player: { id: string; name: string; groupId?: string | null },
+): Result<TournamentState> {
+  if (state.config.format === 'mexicano' && state.config.mexicanoOption === 'super8') {
+    return err('LATE_JOIN_BLOCKED', 'late joiners are blocked in Super 8');
+  }
+  if (state.players.some((item) => item.id === player.id)) {
+    return err('DUPLICATE_PLAYER_ID', `duplicate player id: ${player.id}`);
+  }
+  if (!isValidEngineId(player.id) || !isNonEmptyName(player.name)) {
+    return err('INVALID_PLAYER', 'late joiner needs a valid id and name');
+  }
+
+  const groupId = state.groups.length === 0 ? null : (player.groupId ?? smallestGroupId(state));
+  if (state.groups.length > 0 && (groupId === null || !state.groups.some((group) => group.id === groupId))) {
+    return err('INVALID_GROUP', 'late joiner must belong to an existing group');
+  }
+
+  const current = currentRoundOf(state, groupId);
+  const joinedFromRound = Math.max(1, current + 1);
+  const nextPlayer: Player = {
+    id: player.id,
+    name: player.name.trim(),
+    groupId,
+    active: true,
+    joinedFromRound,
+  };
+
+  return ok({
+    ...state,
+    players: [...state.players, nextPlayer],
+  });
+}
+
+function smallestGroupId(state: TournamentState): string | null {
+  if (state.groups.length === 0) return null;
+  let best = state.groups[0]?.id ?? null;
+  let bestSize = Number.POSITIVE_INFINITY;
+  for (const group of state.groups) {
+    const size = state.players.filter((player) => player.active && player.groupId === group.id).length;
+    if (size < bestSize) {
+      best = group.id;
+      bestSize = size;
+    }
+  }
+  return best;
+}
+
+export function switchAmericanoVariant(state: TournamentState, variant: AmericanoVariant): Result<TournamentState> {
+  if (state.config.format !== 'americano') {
+    return err('FORMAT_LOCKED', 'Americano variant can only change on Americano tournaments');
+  }
+  if (variant !== 'team' && variant !== 'individual' && variant !== 'mixed') {
+    return err('INVALID_INPUT', 'americano variant must be team, individual, or mixed');
+  }
+  return ok({
+    ...state,
+    config: { ...state.config, americanoVariant: variant },
+  });
+}
+
+export function switchMexicanoOption(state: TournamentState, option: MexicanoAlgoInput): Result<TournamentState> {
+  if (state.config.format !== 'mexicano') {
+    return err('FORMAT_LOCKED', 'Mexicano option can only change on Mexicano tournaments');
+  }
+  const useElo = isEloAlgo(option);
+  const mexicanoOption = useElo ? state.config.mexicanoOption : normalizeMexicanoOption(option);
+  if (!useElo && !mexicanoOption) {
+    return err('INVALID_INPUT', 'unknown Mexicano pairing option');
+  }
+  if ((mexicanoOption ?? state.config.mexicanoOption) === 'super8') {
+    const active = state.players.filter((player) => player.active);
+    if (state.groups.length === 0 && active.length !== SUPER8_PLAYER_COUNT) {
+      return err('SUPER8_REQUIRES_EIGHT', 'Super 8 requires exactly 8 players');
+    }
+  }
+  return ok({
+    ...state,
+    config: {
+      ...state.config,
+      mexicanoOption: mexicanoOption ?? state.config.mexicanoOption,
+      useElo,
+    },
+  });
+}
+
+export function setCourtClosed(state: TournamentState, courtNumber: number, closed: boolean): Result<TournamentState> {
+  const court = state.courts.find((item) => item.number === courtNumber);
+  if (!court) {
+    return err('INVALID_COURT', `unknown court ${courtNumber}`);
+  }
+  const nextCourts = state.courts.map((item) => (item.number === courtNumber ? { ...item, closed } : item));
+  if (openCourts(nextCourts).length === 0) {
+    return err('INVALID_COURT', 'at least one court must stay open');
+  }
+  return ok({ ...state, courts: nextCourts });
+}
+
+export { computeStandings, computeTeamStandings, mergeGroups, renameGroup };

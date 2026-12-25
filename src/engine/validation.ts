@@ -1,0 +1,310 @@
+import { err, ok, type Result } from './errors.ts';
+import { isNonEmptyName, isValidEngineId } from './ids.ts';
+import { isEloAlgo, normalizeMexicanoOption } from './options.ts';
+import { validateTargetValue } from './scoring.ts';
+import type {
+  AmericanoVariant,
+  Court,
+  MixedPool,
+  Player,
+  ScoreMode,
+  ScoreUnit,
+  TournamentFormat,
+  TournamentInput,
+  TournamentState,
+} from './types.ts';
+import {
+  DEFAULT_SEED,
+  DEFAULT_TARGET,
+  MAX_COURTS,
+  MIN_PLAYERS,
+  OPEN_GROUP_KEY,
+  SUPER8_PLAYER_COUNT,
+} from './types.ts';
+
+function isFormat(value: unknown): value is TournamentFormat {
+  return value === 'americano' || value === 'mexicano';
+}
+
+function isAmericanoVariant(value: unknown): value is AmericanoVariant {
+  return value === 'team' || value === 'individual' || value === 'mixed';
+}
+
+function isScoreUnit(value: unknown): value is ScoreUnit {
+  return value === 'games' || value === 'points';
+}
+
+function isScoreMode(value: unknown): value is ScoreMode {
+  return value === 'total' || value === 'target';
+}
+
+function defaultCourts(count: number): Court[] {
+  return Array.from({ length: count }, (_, index) => ({
+    number: index + 1,
+    name: `Court ${index + 1}`,
+    closed: false,
+    priority: index + 1,
+  }));
+}
+
+export function eligiblePlayers(players: readonly Player[], roundNumber: number, groupId: string | null): Player[] {
+  return players.filter(
+    (player) =>
+      player.active &&
+      player.joinedFromRound <= roundNumber &&
+      (groupId === null ? true : player.groupId === groupId),
+  );
+}
+
+export function openCourts(courts: readonly Court[]): Court[] {
+  return courts.filter((court) => !court.closed).sort((a, b) => a.priority - b.priority || a.number - b.number);
+}
+
+export function validateTournamentInput(input: TournamentInput): Result<TournamentState> {
+  if (!input || typeof input !== 'object') {
+    return err('INVALID_INPUT', 'tournament input is required');
+  }
+  if (!isFormat(input.format)) {
+    return err('INVALID_INPUT', 'format must be americano or mexicano');
+  }
+
+  const americanoVariant = input.americanoVariant ?? 'team';
+  if (!isAmericanoVariant(americanoVariant)) {
+    return err('INVALID_INPUT', 'americano variant must be team, individual, or mixed');
+  }
+
+  const rawMexicano = input.mexicanoOption ?? 'ranked';
+  const useElo = isEloAlgo(rawMexicano);
+  const mexicanoOption = useElo ? 'ranked' : normalizeMexicanoOption(rawMexicano);
+  if (!mexicanoOption) {
+    return err('INVALID_INPUT', 'unknown Mexicano pairing option');
+  }
+
+  const scoreUnit = input.scoreUnit ?? 'games';
+  if (!isScoreUnit(scoreUnit)) {
+    return err('INVALID_INPUT', 'score_unit must be games or points');
+  }
+  const scoreMode = input.scoreMode ?? 'total';
+  if (!isScoreMode(scoreMode)) {
+    return err('INVALID_INPUT', 'score_mode must be total or target');
+  }
+
+  const target = validateTargetValue(input.targetValue ?? DEFAULT_TARGET);
+  if (!target.ok) {
+    return target;
+  }
+
+  const seed = input.seed ?? DEFAULT_SEED;
+  if (typeof seed !== 'number' || !Number.isInteger(seed)) {
+    return err('INVALID_INPUT', 'seed must be an integer');
+  }
+
+  const maxRounds: number | null = input.maxRounds ?? null;
+  if (maxRounds !== null) {
+    if (typeof maxRounds !== 'number' || !Number.isInteger(maxRounds) || maxRounds < 1) {
+      return err('INVALID_INPUT', 'maxRounds must be a positive integer');
+    }
+  }
+
+  const groups = input.groups ?? [];
+  const groupIds = new Set<string>();
+  for (const group of groups) {
+    if (!isValidEngineId(group.id) || !isNonEmptyName(group.name)) {
+      return err('INVALID_GROUP', 'each group needs a valid id and a non-empty name');
+    }
+    if (groupIds.has(group.id)) {
+      return err('DUPLICATE_GROUP_ID', `duplicate group id: ${group.id}`);
+    }
+    groupIds.add(group.id);
+  }
+
+  if (!Array.isArray(input.players) || input.players.length === 0) {
+    return err('INVALID_PLAYER_COUNT', 'at least one player is required');
+  }
+
+  const playerIds = new Set<string>();
+  const players: Player[] = [];
+  for (const raw of input.players) {
+    if (!isValidEngineId(raw.id) || !isNonEmptyName(raw.name)) {
+      return err('INVALID_PLAYER', 'each player needs a valid id and a non-empty name');
+    }
+    if (playerIds.has(raw.id)) {
+      return err('DUPLICATE_PLAYER_ID', `duplicate player id: ${raw.id}`);
+    }
+    playerIds.add(raw.id);
+
+    const groupId = raw.groupId ?? null;
+    if (groups.length === 0) {
+      if (groupId !== null) {
+        return err('INVALID_GROUP', 'open tournaments must use group_id = null');
+      }
+    } else if (groupId === null || !groupIds.has(groupId)) {
+      return err('INVALID_GROUP', `player ${raw.id} must belong to an existing group`);
+    }
+
+    const joinedFromRound = raw.joinedFromRound ?? 1;
+    if (typeof joinedFromRound !== 'number' || !Number.isInteger(joinedFromRound) || joinedFromRound < 1) {
+      return err('INVALID_PLAYER', 'joined_from_round must be an integer >= 1');
+    }
+
+    players.push({
+      id: raw.id,
+      name: raw.name.trim(),
+      groupId: groups.length === 0 ? null : groupId,
+      active: raw.active ?? true,
+      joinedFromRound,
+    });
+  }
+
+  const activePlayers = players.filter((player) => player.active);
+  if (input.format === 'mexicano' && mexicanoOption === 'super8') {
+    if (groups.length === 0) {
+      if (activePlayers.length !== SUPER8_PLAYER_COUNT) {
+        return err('SUPER8_REQUIRES_EIGHT', 'Super 8 requires exactly 8 players');
+      }
+    } else {
+      for (const group of groups) {
+        const count = activePlayers.filter((player) => player.groupId === group.id).length;
+        if (count !== SUPER8_PLAYER_COUNT) {
+          return err('SUPER8_REQUIRES_EIGHT', `Super 8 requires exactly 8 players in group ${group.id}`);
+        }
+      }
+    }
+  } else if (groups.length === 0) {
+    if (activePlayers.length < MIN_PLAYERS) {
+      return err('INVALID_PLAYER_COUNT', `at least ${MIN_PLAYERS} active players are required`);
+    }
+  } else {
+    const playable = groups.filter(
+      (group) => activePlayers.filter((player) => player.groupId === group.id).length >= MIN_PLAYERS,
+    );
+    if (playable.length === 0) {
+      return err('INVALID_PLAYER_COUNT', `at least one group needs ${MIN_PLAYERS} active players`);
+    }
+  }
+
+  if (americanoVariant === 'team' && input.format === 'americano') {
+    const pools = groups.length === 0 ? [activePlayers] : groups.map((group) => activePlayers.filter((p) => p.groupId === group.id));
+    for (const pool of pools) {
+      if (pool.length >= MIN_PLAYERS && pool.length % 2 === 1) {
+        return err('INVALID_PLAYER_COUNT', 'Team-Americano requires an even number of players so every player has a partner');
+      }
+    }
+  }
+
+  if (americanoVariant === 'mixed' && input.format === 'americano') {
+    const pools = input.mixedPools ?? {};
+    for (const player of activePlayers) {
+      const tag = pools[player.id];
+      if (tag !== undefined && tag !== 'A' && tag !== 'B') {
+        return err('INVALID_PLAYER', `mixed pool for ${player.id} must be A or B`);
+      }
+    }
+  }
+
+  let courts: Court[];
+  if (input.courts && input.courts.length > 0) {
+    if (input.courts.length > MAX_COURTS) {
+      return err('INVALID_COURT', `at most ${MAX_COURTS} courts are allowed`);
+    }
+    const numbers = new Set<number>();
+    courts = [];
+    for (const [index, raw] of input.courts.entries()) {
+      const number = raw.number ?? index + 1;
+      if (!Number.isInteger(number) || number < 1) {
+        return err('INVALID_COURT', 'court numbers must be integers >= 1');
+      }
+      if (numbers.has(number)) {
+        return err('INVALID_COURT', `duplicate court number: ${number}`);
+      }
+      numbers.add(number);
+      const priority = raw.priority ?? number;
+      if (!Number.isInteger(priority) || priority < 1) {
+        return err('INVALID_COURT', 'court priority must be an integer >= 1');
+      }
+      courts.push({
+        number,
+        name: typeof raw.name === 'string' && raw.name.trim() ? raw.name.trim() : `Court ${number}`,
+        closed: raw.closed === true,
+        priority,
+      });
+    }
+  } else {
+    const courtCount = input.courtCount ?? 1;
+    if (!Number.isInteger(courtCount) || courtCount < 1 || courtCount > MAX_COURTS) {
+      return err('INVALID_COURT', `courtCount must be an integer from 1 to ${MAX_COURTS}`);
+    }
+    courts = defaultCourts(courtCount);
+  }
+
+  if (openCourts(courts).length === 0) {
+    return err('INVALID_COURT', 'at least one court must stay open');
+  }
+
+  const courtPriorities: Record<string, number[]> = {};
+  if (input.courtPriorities) {
+    const validCourtNumbers = new Set(courts.map((court) => court.number));
+    for (const [groupId, list] of Object.entries(input.courtPriorities)) {
+      if (groupId !== OPEN_GROUP_KEY && !groupIds.has(groupId)) {
+        return err('INVALID_GROUP', `court priorities reference unknown group ${groupId}`);
+      }
+      if (!Array.isArray(list)) {
+        return err('INVALID_COURT', 'court priorities must be arrays of court numbers');
+      }
+      const cleaned: number[] = [];
+      for (const courtNumber of list) {
+        if (!Number.isInteger(courtNumber) || !validCourtNumbers.has(courtNumber)) {
+          return err('INVALID_COURT', `invalid priority court ${String(courtNumber)}`);
+        }
+        if (!cleaned.includes(courtNumber)) {
+          cleaned.push(courtNumber);
+        }
+      }
+      courtPriorities[groupId] = cleaned;
+    }
+  }
+
+  const mixedPools: Record<string, MixedPool> = {};
+  if (input.mixedPools) {
+    for (const [playerId, pool] of Object.entries(input.mixedPools)) {
+      if (!playerIds.has(playerId)) {
+        return err('INVALID_PLAYER', `mixed pool references unknown player ${playerId}`);
+      }
+      if (pool !== 'A' && pool !== 'B') {
+        return err('INVALID_PLAYER', `mixed pool for ${playerId} must be A or B`);
+      }
+      mixedPools[playerId] = pool;
+    }
+  }
+
+  const groupRounds: Record<string, number> = {};
+  if (groups.length === 0) {
+    groupRounds[OPEN_GROUP_KEY] = 0;
+  } else {
+    for (const group of groups) {
+      groupRounds[group.id] = 0;
+    }
+  }
+
+  return ok({
+    config: {
+      format: input.format,
+      americanoVariant,
+      mexicanoOption,
+      useElo,
+      scoreUnit,
+      scoreMode,
+      targetValue: target.value,
+      maxRounds,
+      seed,
+    },
+    status: 'draft',
+    courts,
+    groups: groups.map((group) => ({ id: group.id, name: group.name.trim() })),
+    players,
+    matches: [],
+    groupRounds,
+    courtPriorities,
+    mixedPools,
+  });
+}

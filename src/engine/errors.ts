@@ -1,0 +1,35 @@
+export type EngineErrorCode =
+  | 'INVALID_INPUT'
+  | 'INVALID_PLAYER_COUNT'
+  | 'SUPER8_REQUIRES_EIGHT'
+  | 'DUPLICATE_PLAYER_ID'
+  | 'DUPLICATE_GROUP_ID'
+  | 'INVALID_PLAYER'
+  | 'INVALID_GROUP'
+  | 'INVALID_COURT'
+  | 'INVALID_TARGET'
+  | 'INVALID_SCORE'
+  | 'INVALID_STATE'
+  | 'MATCH_NOT_FOUND'
+  | 'LATE_JOIN_BLOCKED'
+  | 'GROUP_MERGE_INVALID'
+  | 'FORMAT_LOCKED';
+
+export interface EngineError {
+  code: EngineErrorCode;
+  message: string;
+}
+
+export type Result<T> = { ok: true; value: T } | { ok: false; error: EngineError };
+
+export function ok<T>(value: T): Result<T> {
+  return { ok: true, value };
+}
+
+export function err<T = never>(code: EngineErrorCode, message: string): Result<T> {
+  return { ok: false, error: { code, message } };
+}
+
+export function isOk<T>(result: Result<T>): result is { ok: true; value: T } {
+  return result.ok;
+}
