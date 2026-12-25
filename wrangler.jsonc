@@ -1,0 +1,52 @@
+{
+  // Cloudflare Pages + D1 foundation for Parahyba Padel.
+  // Free Tier only. Do not create paid add-ons from this config.
+  // Replace placeholder database_id values after the owner creates D1 databases.
+  // Never commit real account IDs, API tokens, or secrets.
+  "name": "parahyba-padel",
+  "pages_build_output_dir": "./dist",
+  "compatibility_date": "2026-12-25",
+  "vars": {
+    "APP_ENV": "local"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "parahyba-padel-local",
+      "database_id": "00000000-0000-4000-8000-000000000001",
+      "preview_database_id": "00000000-0000-4000-8000-000000000002",
+      "migrations_dir": "migrations",
+      "migrations_table": "d1_migrations"
+    }
+  ],
+  "env": {
+    "preview": {
+      "vars": {
+        "APP_ENV": "staging"
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "parahyba-padel-staging",
+          "database_id": "00000000-0000-4000-8000-000000000002",
+          "migrations_dir": "migrations",
+          "migrations_table": "d1_migrations"
+        }
+      ]
+    },
+    "production": {
+      "vars": {
+        "APP_ENV": "production"
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "parahyba-padel-production",
+          "database_id": "00000000-0000-4000-8000-000000000003",
+          "migrations_dir": "migrations",
+          "migrations_table": "d1_migrations"
+        }
+      ]
+    }
+  }
+}

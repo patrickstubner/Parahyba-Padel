@@ -45,14 +45,15 @@ Concise English technical specification derived from the validated Canvas concep
 
 ## 5. Core D1 Schema Overview
 
-- `tournaments`: `id`, `slug` (unique), `created_by`, `title`, `event_date`, `format` (`americano`|`mexicano`), `score_unit`, `score_mode`, `target_value`, `start_time`, `end_time`, `min_players`, `max_players`, `status`, `version` (ETag), `revision` (organizer-wins sync), `is_test` (indexed), `created_at`.
+- `tournaments`: `id`, `slug` (unique), `created_by`, `title`, `event_date`, `format` (`americano`|`mexicano`), `score_unit`, `score_mode`, `target_value` (`1..99`), `start_time`, `end_time`, `min_players`, `max_players`, `status`, `version` (ETag), `revision` (organizer-wins sync), `is_test` (indexed as `idx_tournaments_is_test`), `created_at`.
 - `groups`: `id`, `tournament_id`, `name`, `court_count`.
 - `courts`: `id`, `tournament_id`, `position`, `name`, `livestream_url` (strictly `https://` only).
-- `players`: `id`, `group_id` (nullable for open tournaments), `name`, `active`, `joined_from_round`.
+- `players`: `id`, `tournament_id`, `group_id` (nullable for open tournaments), `name`, `active`, `joined_from_round`.
 - `rounds`: `id`, `tournament_id`, `group_id` (nullable), `round_number`, `pairing_mode`, `created_at`.
-- `matches`: `id`, `group_id`, `round_number`, `court_number`, `team_a_p1`, `team_a_p2`, `team_b_p1`, `team_b_p2`, `score_a`, `score_b`, `status` (`scheduled`|`live`|`done`), `revision`, `updated_at`, `updated_by`.
+- `matches`: `id`, `tournament_id`, `group_id` (nullable), `round_number`, `court_number`, `team_a_p1`, `team_a_p2`, `team_b_p1`, `team_b_p2`, `score_a`, `score_b`, `status` (`scheduled`|`live`|`done`), `revision`, `updated_at`, `updated_by`.
 - `tournament_organizers`: `id`, `tournament_id`, `role` (`owner`|`co_organizer`), `name`, `note`, `token_hash`, `token_expires_at`, `status` (`open`|`active`|`revoked`), `session_expires_at`.
 - `photos` (Phase 2): `id`, `tournament_id`, `cloudinary_id`, `url`, `taken_at`, `camera_model`, `gps_lat`, `gps_lng`, `show_gps_public` (default `0`), `created_at`.
+- Initial schema lives in `migrations/0001_init.sql`. Child rows use foreign keys so deleting a tournament removes its groups, courts, players, rounds, matches, and organizers.
 
 ## 6. Offline-First PWA & Sync
 
@@ -63,7 +64,9 @@ Concise English technical specification derived from the validated Canvas concep
 ## 7. System Status, Limits & Staging
 
 - Dedicated **System Status / Free-Tier Limits** page showing D1 reads/writes, Worker requests, and Cloudinary usage (Phase 2), with local browser reset timestamps and direct action links on warnings.
-- **Staging & Rollback:** Cloudflare Pages branch previews (`staging` branch gets a fixed staging URL); D1 migrations follow **expand-and-contract** so server rollbacks never break schema compatibility.
+- **Staging & Rollback:** Cloudflare Pages branch previews. The long-lived `staging` branch is aliased at `https://staging.parahyba-padel.pages.dev`. Production is `main` at `https://parahyba-padel.pages.dev`. Pages preview deployments share `env.preview` and the staging D1 database; production uses `env.production` and a separate D1 database. Instant rollback restores a previous production Pages deployment and does **not** rewind D1, so migrations follow **expand-and-contract**. Details: `docs/staging-and-rollback.md` and `docs/migrations.md`.
+- **Health check:** `GET /api/health` pings D1 with a parameterized `SELECT 1` and returns `{ status, database }` without internal error details.
+- **Security headers:** `public/_headers` sets a same-origin Content-Security-Policy (no `unsafe-eval`, no third-party origins) plus `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, and `Permissions-Policy`. Pages Functions attach the same headers because `_headers` does not apply to Function responses.
 
 ## 8. Design Tokens
 
