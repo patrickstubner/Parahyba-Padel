@@ -7,6 +7,8 @@ All notable changes to Parahyba Padel are documented in this file.
 ### Added
 - Cloudflare Pages + D1 foundation: `wrangler.jsonc`, `.dev.vars.example`, initial expand-only migration, `/api/health`, parameterized query helpers, strict `https://` livestream validation, CSP and security headers, and staging/rollback documentation.
 - Pure TypeScript tournament engine (`src/engine/`) for Americano and Mexicano, including Team-Americano default, six Mexicano pairing options, flexible scoring, standings, bye compensation, late joiners, court priority, and group merge.
+- Setup and live match UI: compact header, `pt-BR`/`de` language dropdown, tournament templates with a 1-tap demo, drag-and-drop player cards, score entry, live standings, landscape layout, and offline `localStorage` persistence.
+- Review fixes for the live UI: smallest-group late joiners, overwrite confirmation, stricter session validation, and draft menu routing.
 
 ## [0.1.0] — 2026-12-25
 
