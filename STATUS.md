@@ -12,7 +12,8 @@
 - **Issue `#17` prototype UI/UX parity:** `prototype/proto-v0.9.12.tsx` is the binding visual and UX specification. The organizer app now follows that prototype for theme, compact header, flag language popover, menu, setup/templates, player cards, pointer drag-and-drop, live match view, score picker, standings, round animations, and landscape layout. Later-issue pages (`#3`, `#4`, `#6`, `#8`, `#11`) remain prototype-looking placeholders.
 - **Issue `#7` spectator view and Club TV mode:** Public read-only route `/t/<slug>`, accent- and case-insensitive spectator player filter, 16:9 Club TV mode under the current tournament (menu + live header, no back button, always unfiltered), and 15s ETag refresh with local `storage` fallback. Prototype-only offline test toggles are removed; connectivity uses real `navigator.onLine` events.
 - **Issue `#9` system status and version history:** Dedicated System Status / Free-tier Limits page with local-browser reset time (timezone label), traffic-light warnings, and safe `https://` action links. Menu footer `Version X.Y.Z ›` opens Version History. Read-only `GET /api/status` reports D1 size and free-tier caps without secrets; static hosting falls back to local storage metrics without error noise. Prototype demo toggles are not ported.
-- **Next:** Remaining Phase 1 issues (`#3`, `#4`, `#6`, `#8`, `#10`).
+- **Issue `#6` OCR player import:** Setup and late-join can import players from a screenshot or photo. Tesseract.js is lazy-loaded and runs entirely in the browser with self-hosted worker, WASM core, and `por`+`deu` traineddata. The file picker uses `accept="image/*"` without `capture`. Parsed names go through an editable checklist with duplicate/noise flags, select-all, optional group assignment, and a paste fallback. Images never leave the device.
+- **Next:** Remaining Phase 1 issues (`#3`, `#4`, `#8`, `#10`).
 
 ## Open Readiness Decisions (Tracked in Issue #10)
 

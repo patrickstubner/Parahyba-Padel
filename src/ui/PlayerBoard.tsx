@@ -2,11 +2,14 @@ import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, 
 import type { CopyBundle } from '../i18n.ts';
 import { addPlayerToDraft, movePlayerInDraft, removePlayerFromDraft, reorderPlayer, activeGroups } from '../state/draftOps.ts';
 import type { SetupDraft } from '../state/templates.ts';
+import { ScanPanel, type ScanImportItem } from './ScanPanel.tsx';
 
 interface PlayerBoardProps {
   copy: CopyBundle;
   draft: SetupDraft;
   maxReached: boolean;
+  remainingSlots: number | null;
+  maxReachedMessage: string;
   onChange: (draft: SetupDraft) => void;
   onToast: (message: string) => void;
 }
@@ -28,8 +31,9 @@ interface DropSpot {
   twoCol: boolean;
 }
 
-export function PlayerBoard({ copy, draft, maxReached, onChange, onToast }: PlayerBoardProps) {
+export function PlayerBoard({ copy, draft, maxReached, remainingSlots, maxReachedMessage, onChange, onToast }: PlayerBoardProps) {
   const [name, setName] = useState('');
+  const [scanOpen, setScanOpen] = useState(false);
   const [moveFor, setMoveFor] = useState<string | null>(null);
   const [newOnes, setNewOnes] = useState<string[]>([]);
   const [dragPlayer, setDragPlayer] = useState<string | null>(null);
@@ -82,6 +86,32 @@ export function PlayerBoard({ copy, draft, maxReached, onChange, onToast }: Play
       setMoveFor(added.id);
     }
     setName('');
+  }
+
+  function importScannedPlayers(items: ScanImportItem[]): { added: number; skipped: number } {
+    let next = draft;
+    let added = 0;
+    let skipped = 0;
+    for (const item of items) {
+      if (remainingSlots !== null && added >= remainingSlots) {
+        skipped += 1;
+        continue;
+      }
+      if (next.players.some((player) => player.name.toLowerCase() === item.name.toLowerCase())) {
+        skipped += 1;
+        continue;
+      }
+      next = addPlayerToDraft(next, item.name);
+      const created = next.players[next.players.length - 1];
+      if (created && item.groupId && groups.some((group) => group.id === item.groupId)) {
+        next = movePlayerInDraft(next, created.id, item.groupId);
+      }
+      added += 1;
+    }
+    if (added > 0) {
+      onChange(next);
+    }
+    return { added, skipped };
   }
 
   function dropSpotAt(x: number, y: number, dragged: string): DropSpot | null {
@@ -285,6 +315,35 @@ export function PlayerBoard({ copy, draft, maxReached, onChange, onToast }: Play
           {copy.addPlayer}
         </button>
       </div>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
+        <button
+          type="button"
+          className="pp-pill"
+          aria-disabled={maxReached}
+          style={{ border: '1.5px solid #D8F028', color: '#D8F028', whiteSpace: 'nowrap', opacity: maxReached ? 0.45 : 1 }}
+          onClick={() => {
+            if (maxReached) {
+              onToast(maxReachedMessage);
+              return;
+            }
+            setScanOpen(true);
+          }}
+        >
+          {'📷 ' + copy.scanPhoto}
+        </button>
+      </div>
+      {scanOpen ? (
+        <ScanPanel
+          copy={copy}
+          existingNames={draft.players.map((player) => player.name)}
+          groups={groups.map((group) => ({ id: group.id, name: group.name }))}
+          remainingSlots={remainingSlots}
+          maxReachedMessage={maxReachedMessage}
+          onImport={importScannedPlayers}
+          onClose={() => setScanOpen(false)}
+          onToast={onToast}
+        />
+      ) : null}
       {groups.length > 0 ? (
         <div style={{ display: 'grid', gap: 10, marginBottom: 16 }}>
           {groups.map((group) => {
