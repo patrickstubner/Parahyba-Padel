@@ -183,6 +183,54 @@ describe('useTournamentRefresh live-sync guards', () => {
     expect(await screen.findByText('Other Title')).toBeInTheDocument();
   });
 
+  it('retries a snapshot-null update that arrived while an earlier poll was in flight', async () => {
+    let releaseFirst: ((value: Response) => void) | undefined;
+    const fetchMock = rs.fn(() => {
+      if (fetchMock.mock.calls.length === 1) {
+        return new Promise<Response>((resolve) => {
+          releaseFirst = resolve;
+        });
+      }
+      return Promise.resolve(
+        new Response(JSON.stringify(payload('club-open', 4, 'Follow-up Title')), {
+          status: 200,
+          headers: { ETag: '"4"', 'Content-Type': 'application/json' },
+        }),
+      );
+    });
+    rs.stubGlobal('fetch', fetchMock);
+    render(<Probe slug="club-open" />);
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(fetchMock.mock.calls.length).toBe(1);
+    await act(async () => {
+      ControllableSocket.instances[0]?.open();
+      ControllableSocket.instances[0]?.push({
+        type: 'update',
+        slug: 'club-open',
+        version: 4,
+        updatedAt: '2026-12-25T12:03:00Z',
+        snapshot: null,
+      });
+    });
+    expect(fetchMock.mock.calls.length).toBe(1);
+    await act(async () => {
+      releaseFirst?.(
+        new Response(JSON.stringify(payload('club-open', 2, 'Initial Title')), {
+          status: 200,
+          headers: { ETag: '"2"', 'Content-Type': 'application/json' },
+        }),
+      );
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(fetchMock.mock.calls.length).toBe(2);
+    expect(await screen.findByText('Follow-up Title')).toBeInTheDocument();
+    expect(screen.queryByText('Initial Title')).not.toBeInTheDocument();
+  });
+
   it('keeps the reconnecting status while backoff polling is active', async () => {
     rs.useFakeTimers();
     rs.stubGlobal(

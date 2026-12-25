@@ -32,6 +32,7 @@ export function useTournamentRefresh({
   const [liveSyncStatus, setLiveSyncStatus] = useState<LiveSyncStatus>('idle');
   const etagRef = useRef<string | null>(null);
   const lastVersionRef = useRef(0);
+  const pendingVersionRef = useRef(0);
   const inFlightRef = useRef(false);
   const onRemoteRef = useRef(onRemoteTournament);
   const onLocalRef = useRef(onLocalSession);
@@ -57,6 +58,7 @@ export function useTournamentRefresh({
     let opened = false;
     etagRef.current = null;
     lastVersionRef.current = 0;
+    pendingVersionRef.current = 0;
     inFlightRef.current = false;
 
     const applyLocal = () => {
@@ -99,6 +101,10 @@ export function useTournamentRefresh({
         applyLocal();
       } finally {
         inFlightRef.current = false;
+        if (!cancelled && pendingVersionRef.current > lastVersionRef.current) {
+          pendingVersionRef.current = 0;
+          void poll();
+        }
       }
     };
 
@@ -205,6 +211,7 @@ export function useTournamentRefresh({
         }
         if (!update.snapshot) {
           if (update.version > lastVersionRef.current) {
+            pendingVersionRef.current = Math.max(pendingVersionRef.current, update.version);
             void poll();
           }
           return;
