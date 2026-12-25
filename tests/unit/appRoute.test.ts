@@ -10,6 +10,7 @@ describe('spectator routes and public payload mapping', () => {
     expect(parseAppRoute('/tv/NOT VALID')).toEqual({ kind: 'tv-missing' });
     expect(parseAppRoute('/t/')).toEqual({ kind: 'app' });
     expect(parseAppRoute('/')).toEqual({ kind: 'app' });
+    expect(parseAppRoute('/admin')).toEqual({ kind: 'admin' });
   });
 
   it('preserves variant fields from the public payload and defaults only when absent', () => {

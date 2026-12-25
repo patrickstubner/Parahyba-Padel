@@ -1,10 +1,11 @@
 import { areStorageWritesEnabled } from './storageGate.ts';
 
 export const IDB_NAME = 'parahyba-padel';
-export const IDB_VERSION = 1;
+export const IDB_VERSION = 2;
 export const SESSION_STORE = 'session';
 export const MUTATION_STORE = 'pendingMutations';
 export const META_STORE = 'meta';
+export const TOURNAMENT_STORE = 'tournaments';
 export const SESSION_RECORD_KEY = 'current';
 export const MIGRATION_META_KEY = 'localStorageMigrated';
 export const BACKEND_META_KEY = 'syncBackend';
@@ -25,12 +26,14 @@ interface MemoryDb {
   session: Map<string, unknown>;
   pendingMutations: Map<string, PendingMutation>;
   meta: Map<string, unknown>;
+  tournaments: Map<string, unknown>;
 }
 
 const memoryDb: MemoryDb = {
   session: new Map(),
   pendingMutations: new Map(),
   meta: new Map(),
+  tournaments: new Map(),
 };
 
 let opened: Promise<IDBDatabase | null> | null = null;
@@ -75,6 +78,9 @@ function openIndexedDb(): Promise<IDBDatabase | null> {
         }
         if (!db.objectStoreNames.contains(META_STORE)) {
           db.createObjectStore(META_STORE);
+        }
+        if (!db.objectStoreNames.contains(TOURNAMENT_STORE)) {
+          db.createObjectStore(TOURNAMENT_STORE);
         }
       };
       request.onsuccess = () => resolve(request.result);
@@ -121,6 +127,7 @@ export function resetIdbRuntimeForTests(): void {
   memoryDb.session.clear();
   memoryDb.pendingMutations.clear();
   memoryDb.meta.clear();
+  memoryDb.tournaments.clear();
 }
 
 export async function idbAvailable(): Promise<boolean> {
@@ -206,6 +213,44 @@ export async function deleteMutation(id: string): Promise<void> {
   }
   memoryDb.pendingMutations.delete(id);
   await withStore(MUTATION_STORE, 'readwrite', (store) => store.delete(id));
+}
+
+export async function readTournamentRecord(id: string): Promise<unknown | null> {
+  const stored = await withStore(TOURNAMENT_STORE, 'readonly', (store) => store.get(id));
+  if (stored !== null && stored !== undefined) {
+    return stored;
+  }
+  return memoryDb.tournaments.get(id) ?? null;
+}
+
+export async function listTournamentRecords(): Promise<unknown[]> {
+  const db = await openIndexedDb();
+  if (db) {
+    try {
+      const tx = db.transaction(TOURNAMENT_STORE, 'readonly');
+      return await requestToPromise(tx.objectStore(TOURNAMENT_STORE).getAll());
+    } catch {
+      idbDisabled = true;
+      opened = null;
+    }
+  }
+  return [...memoryDb.tournaments.values()];
+}
+
+export async function writeTournamentRecord(id: string, value: unknown): Promise<void> {
+  if (!areStorageWritesEnabled()) {
+    return;
+  }
+  memoryDb.tournaments.set(id, value);
+  await withStore(TOURNAMENT_STORE, 'readwrite', (store) => store.put(value, id));
+}
+
+export async function deleteTournamentRecord(id: string): Promise<void> {
+  if (!areStorageWritesEnabled()) {
+    return;
+  }
+  memoryDb.tournaments.delete(id);
+  await withStore(TOURNAMENT_STORE, 'readwrite', (store) => store.delete(id));
 }
 
 export async function clearMutations(): Promise<void> {

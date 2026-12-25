@@ -447,6 +447,51 @@ export interface CopyBundle {
   logout: string;
   loggedOut: string;
   sysActionPhotos: string;
+  overviewTitle: string;
+  overviewAllTitle: string;
+  overviewTestHint: string;
+  overviewEmpty: string;
+  overviewCreate: string;
+  overviewCreateTest: string;
+  overviewOpen: string;
+  overviewOpenEdit: string;
+  overviewViewResults: string;
+  overviewDelete: string;
+  overviewDeleteConfirm: string;
+  overviewDeleteYes: string;
+  overviewDeleteNo: string;
+  overviewDeleted: string;
+  overviewOpened: string;
+  overviewOpenedTest: string;
+  overviewPlayers: string;
+  overviewGroups: string;
+  overviewFilterAll: string;
+  overviewFilterClub: string;
+  overviewFilterTest: string;
+  overviewTestMode: string;
+  overviewTestModeOn: string;
+  overviewTestModeOff: string;
+  statusDraft: string;
+  statusLive: string;
+  statusCompleted: string;
+  statusArchived: string;
+  testBadge: string;
+  testBannerTitle: string;
+  testBannerDetail: string;
+  testBannerBack: string;
+  adminNav: string;
+  adminNavDetail: string;
+  adminTitle: string;
+  adminLead: string;
+  adminSecretLabel: string;
+  adminLogin: string;
+  adminLogout: string;
+  adminLoginFailed: string;
+  adminLoginLimited: string;
+  adminUnavailable: string;
+  adminLoggedIn: string;
+  menuSuperAdmin: string;
+  tournamentsNavAdminDetail: string;
 }
 
 export { APP_VERSION } from './version.ts';
@@ -901,6 +946,51 @@ export const COPY: Record<Locale, CopyBundle> = {
     loggedInAs: 'Conectado como co-organizador: ',
     logout: 'Sair',
     loggedOut: 'Desconectado. A página voltou à visão do espectador.',
+    overviewTitle: 'TORNEIOS',
+    overviewAllTitle: 'TODOS OS TORNEIOS',
+    overviewTestHint: 'TESTE = visível somente para você',
+    overviewEmpty: 'Nenhum torneio neste aparelho ainda.',
+    overviewCreate: 'Criar novo torneio',
+    overviewCreateTest: '+ Criar torneio de teste',
+    overviewOpen: 'Abrir',
+    overviewOpenEdit: 'Abrir / Editar',
+    overviewViewResults: 'Ver resultados',
+    overviewDelete: 'Excluir',
+    overviewDeleteConfirm: 'Excluir o torneio «{title}»? Esta ação não pode ser desfeita.',
+    overviewDeleteYes: 'Excluir definitivamente',
+    overviewDeleteNo: 'Cancelar',
+    overviewDeleted: 'Torneio excluído.',
+    overviewOpened: 'Torneio aberto.',
+    overviewOpenedTest: 'Torneio de teste aberto (somente Super-Admin).',
+    overviewPlayers: 'jogadores',
+    overviewGroups: 'grupos',
+    overviewFilterAll: 'Todos',
+    overviewFilterClub: 'Clube',
+    overviewFilterTest: 'Teste',
+    overviewTestMode: 'Modo de teste',
+    overviewTestModeOn: 'Modo de teste LIGADO',
+    overviewTestModeOff: 'Modo de teste DESLIGADO',
+    statusDraft: 'Rascunho',
+    statusLive: 'Ao vivo',
+    statusCompleted: 'Concluído',
+    statusArchived: 'Arquivado',
+    testBadge: 'TESTE',
+    testBannerTitle: 'TORNEIO DE TESTE',
+    testBannerDetail: ' · visível somente para o Super-Admin',
+    testBannerBack: 'Voltar à visão geral',
+    adminNav: 'Super-Admin',
+    adminNavDetail: 'Login para operação e torneios de teste',
+    adminTitle: 'Acesso Super-Admin',
+    adminLead: 'Entre com a senha secreta do Super-Admin. Os torneios de teste ficam invisíveis para o clube.',
+    adminSecretLabel: 'Senha secreta',
+    adminLogin: 'Entrar',
+    adminLogout: 'Sair do Super-Admin',
+    adminLoginFailed: 'Não foi possível entrar. Confira a senha e tente de novo.',
+    adminLoginLimited: 'Muitas tentativas. Aguarde e tente de novo.',
+    adminUnavailable: 'O login Super-Admin precisa das Functions e do banco D1.',
+    adminLoggedIn: 'Super-Admin conectado',
+    menuSuperAdmin: 'SUPER-ADMIN',
+    tournamentsNavAdminDetail: 'Todos os torneios do clube e de teste',
   },
   de: {
     languageLabel: 'Sprache',
@@ -1353,6 +1443,51 @@ export const COPY: Record<Locale, CopyBundle> = {
     logout: 'Abmelden',
     loggedOut: 'Abgemeldet. Die Seite ist wieder die Zuschauer-Ansicht.',
     sysActionPhotos: 'Cloudinary-Limits prüfen →',
+    overviewTitle: 'TURNIERE',
+    overviewAllTitle: 'ALLE TURNIERE',
+    overviewTestHint: 'TEST = nur für dich sichtbar',
+    overviewEmpty: 'Noch kein Turnier auf diesem Gerät.',
+    overviewCreate: 'Neues Turnier erfassen',
+    overviewCreateTest: '+ Test-Turnier anlegen',
+    overviewOpen: 'Öffnen',
+    overviewOpenEdit: 'Öffnen / Bearbeiten',
+    overviewViewResults: 'Resultate ansehen',
+    overviewDelete: 'Löschen',
+    overviewDeleteConfirm: 'Turnier «{title}» löschen? Das kann nicht rückgängig gemacht werden.',
+    overviewDeleteYes: 'Endgültig löschen',
+    overviewDeleteNo: 'Abbrechen',
+    overviewDeleted: 'Turnier gelöscht.',
+    overviewOpened: 'Turnier geöffnet.',
+    overviewOpenedTest: 'Test-Turnier geöffnet (nur Super-Admin).',
+    overviewPlayers: 'Spieler',
+    overviewGroups: 'Gruppen',
+    overviewFilterAll: 'Alle',
+    overviewFilterClub: 'Club',
+    overviewFilterTest: 'Test',
+    overviewTestMode: 'Testmodus',
+    overviewTestModeOn: 'Testmodus EIN',
+    overviewTestModeOff: 'Testmodus AUS',
+    statusDraft: 'Entwurf',
+    statusLive: 'Live',
+    statusCompleted: 'Abgeschlossen',
+    statusArchived: 'Archiviert',
+    testBadge: 'TEST',
+    testBannerTitle: 'TEST-TURNIER',
+    testBannerDetail: ' · nur für den Super-Admin sichtbar',
+    testBannerBack: 'Zur Übersicht',
+    adminNav: 'Super-Admin',
+    adminNavDetail: 'Anmeldung für Betrieb und Test-Turniere',
+    adminTitle: 'Super-Admin-Zugang',
+    adminLead: 'Melde dich mit dem Super-Admin-Geheimnis an. Test-Turniere bleiben für den Club unsichtbar.',
+    adminSecretLabel: 'Geheimnis',
+    adminLogin: 'Anmelden',
+    adminLogout: 'Super-Admin abmelden',
+    adminLoginFailed: 'Anmeldung nicht möglich. Bitte das Geheimnis prüfen und erneut versuchen.',
+    adminLoginLimited: 'Zu viele Versuche. Bitte warten und erneut versuchen.',
+    adminUnavailable: 'Die Super-Admin-Anmeldung braucht Functions und die D1-Datenbank.',
+    adminLoggedIn: 'Super-Admin angemeldet',
+    menuSuperAdmin: 'SUPER-ADMIN',
+    tournamentsNavAdminDetail: 'Alle Club-Turniere und Test-Turniere',
   },
 };
 

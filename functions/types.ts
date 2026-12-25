@@ -21,7 +21,9 @@ export interface Env {
   SESSION_SIGNING_KEY?: string;
   TOKEN_HASH_KEY?: string;
   SESSION_TTL_SECONDS?: string;
+  SUPER_ADMIN_SECRET?: string;
   LIVE_SYNC?: LiveSyncBinding;
+  LIVE_SYNC_INTERNAL_SECRET?: string;
 }
 
 export interface PagesContext {

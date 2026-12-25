@@ -2,6 +2,7 @@ import { isValidSlug } from '../../functions/lib/validation.ts';
 
 export type AppRoute =
   | { kind: 'app' }
+  | { kind: 'admin' }
   | { kind: 'spectator'; slug: string }
   | { kind: 'spectator-missing' }
   | { kind: 'tv'; slug: string }
@@ -30,6 +31,9 @@ function parsePublicSlug(raw: string, missing: 'spectator-missing' | 'tv-missing
 export function parseAppRoute(pathname: string): AppRoute {
   if (typeof pathname !== 'string') {
     return { kind: 'app' };
+  }
+  if (pathname === '/admin' || pathname === '/admin/') {
+    return { kind: 'admin' };
   }
   const tvMatch = TV_PATH.exec(pathname);
   if (tvMatch?.[1]) {

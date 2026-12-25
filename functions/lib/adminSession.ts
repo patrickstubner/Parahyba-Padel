@@ -1,0 +1,76 @@
+import { isStrongSecret, signPayload, verifySignature } from './crypto.ts';
+import { readCookie } from './session.ts';
+
+export const ADMIN_SESSION_COOKIE = 'pp_admin_session';
+export const ADMIN_SESSION_ID = 'default';
+
+export interface AdminSessionClaims {
+  kind: 'admin';
+  ver: number;
+  exp: number;
+}
+
+export function encodeAdminSessionCookie(value: string, maxAge: number): string {
+  return `${ADMIN_SESSION_COOKIE}=${value}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${maxAge}`;
+}
+
+export function clearAdminSessionCookie(): string {
+  return `${ADMIN_SESSION_COOKIE}=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0`;
+}
+
+function encodeClaims(claims: AdminSessionClaims): string {
+  return btoa(JSON.stringify(claims)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+}
+
+function decodeClaims(value: string): AdminSessionClaims | null {
+  try {
+    const padded = value.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (value.length % 4)) % 4);
+    const parsed = JSON.parse(atob(padded)) as Partial<AdminSessionClaims>;
+    if (
+      parsed.kind !== 'admin' ||
+      typeof parsed.ver !== 'number' ||
+      typeof parsed.exp !== 'number' ||
+      !Number.isInteger(parsed.ver) ||
+      !Number.isInteger(parsed.exp)
+    ) {
+      return null;
+    }
+    return { kind: 'admin', ver: parsed.ver, exp: parsed.exp };
+  } catch {
+    return null;
+  }
+}
+
+export async function createAdminSessionValue(secret: string, claims: AdminSessionClaims): Promise<string> {
+  const payload = encodeClaims(claims);
+  const signature = await signPayload(secret, payload);
+  return `${payload}.${signature}`;
+}
+
+export async function readAdminSessionClaims(
+  secret: string | null,
+  cookieHeader: string | null,
+  nowSeconds: number,
+): Promise<AdminSessionClaims | null> {
+  if (!isStrongSecret(secret)) {
+    return null;
+  }
+  const raw = readCookie(cookieHeader, ADMIN_SESSION_COOKIE);
+  if (!raw) {
+    return null;
+  }
+  const dot = raw.lastIndexOf('.');
+  if (dot <= 0 || dot === raw.length - 1) {
+    return null;
+  }
+  const payload = raw.slice(0, dot);
+  const signature = raw.slice(dot + 1);
+  if (!(await verifySignature(secret, payload, signature))) {
+    return null;
+  }
+  const claims = decodeClaims(payload);
+  if (!claims || claims.exp <= nowSeconds) {
+    return null;
+  }
+  return claims;
+}

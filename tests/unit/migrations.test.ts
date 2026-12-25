@@ -9,6 +9,7 @@ describe('D1 schema migrations', () => {
     const files = listMigrationFiles();
     expect(files.map((file) => file.name)).toContain('0001_init.sql');
     expect(files.map((file) => file.name)).toContain('0002_organizer_auth.sql');
+    expect(files.map((file) => file.name)).toContain('0003_super_admin.sql');
     expect(validateMigrationSequence(files)).toEqual([]);
     expect(
       validateMigrationSequence([
@@ -48,6 +49,7 @@ describe('D1 schema migrations', () => {
     expect(indexes).toContain('idx_tournament_organizers_qr_token_hash');
     expect(indexes).toContain('idx_tournament_organizers_single_owner');
     expect(tables).toContain('auth_rate_limits');
+    expect(tables).toContain('super_admin_sessions');
 
     sqlite
       .prepare(

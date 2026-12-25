@@ -1,0 +1,285 @@
+import { isSuperAdminSession } from './adminAuth.ts';
+import { randomId } from './crypto.ts';
+import { executeChanges, queryAll, queryFirst } from './d1.ts';
+import { jsonResponse } from './headers.ts';
+import {
+  badRequest,
+  enforceRateLimit,
+  notFound,
+  nowIso,
+  nowSeconds,
+  readJsonObject,
+  requireSameOrigin,
+  unauthorized,
+  unavailable,
+} from './http.ts';
+import { signLiveSyncPublish } from './liveSyncAuth.ts';
+import { requireOrganizerSession } from './organizers.ts';
+import { isNonEmptyString, isValidId, isValidSlug } from './validation.ts';
+import type { D1Database, Env, PagesContext } from '../types.ts';
+
+const TITLE_MAX = 120;
+const SLUG_MAX = 80;
+
+export type TournamentStatus = 'draft' | 'live' | 'completed' | 'archived';
+
+interface TournamentListRow {
+  id: string;
+  slug: string;
+  title: string;
+  event_date: string;
+  format: string;
+  status: string;
+  is_test: number;
+  player_count: number;
+  group_count: number;
+}
+
+export interface TournamentListItem {
+  id: string;
+  slug: string;
+  title: string;
+  eventDate: string;
+  format: 'americano' | 'mexicano';
+  status: TournamentStatus;
+  isTest: boolean;
+  playerCount: number;
+  groupCount: number;
+}
+
+const LIST_SELECT = `
+  SELECT t.id, t.slug, t.title, t.event_date, t.format, t.status, t.is_test,
+    (SELECT COUNT(*) FROM players p WHERE p.tournament_id = t.id) AS player_count,
+    (SELECT COUNT(*) FROM groups g WHERE g.tournament_id = t.id) AS group_count
+  FROM tournaments t
+`;
+
+function asStatus(value: string): TournamentStatus {
+  return value === 'live' || value === 'completed' || value === 'archived' ? value : 'draft';
+}
+
+function toListItem(row: TournamentListRow): TournamentListItem {
+  return {
+    id: row.id,
+    slug: row.slug,
+    title: row.title,
+    eventDate: row.event_date,
+    format: row.format === 'mexicano' ? 'mexicano' : 'americano',
+    status: asStatus(row.status),
+    isTest: row.is_test === 1,
+    playerCount: Number(row.player_count) || 0,
+    groupCount: Number(row.group_count) || 0,
+  };
+}
+
+function sanitizeTitle(value: unknown): string | null {
+  if (!isNonEmptyString(value)) {
+    return null;
+  }
+  const title = value.trim().replace(/\s+/g, ' ');
+  if (title.length < 1 || title.length > TITLE_MAX) {
+    return null;
+  }
+  return title;
+}
+
+function slugFromTitle(title: string, fallback: string): string {
+  const slug = title
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, SLUG_MAX);
+  return isValidSlug(slug) ? slug : fallback;
+}
+
+async function listAllTournaments(db: D1Database): Promise<TournamentListItem[]> {
+  const rows = await queryAll<TournamentListRow>(db, `${LIST_SELECT} ORDER BY t.event_date DESC, t.created_at DESC`);
+  return rows.map(toListItem);
+}
+
+async function listClubTournamentsForOrganizer(db: D1Database, organizerId: string): Promise<TournamentListItem[]> {
+  const rows = await queryAll<TournamentListRow>(
+    db,
+    `${LIST_SELECT}
+     WHERE t.is_test = ?
+       AND t.id IN (
+         SELECT tournament_id FROM tournament_organizers
+         WHERE id = ? AND status = ?
+       )
+     ORDER BY t.event_date DESC, t.created_at DESC`,
+    [0, organizerId, 'active'],
+  );
+  return rows.map(toListItem);
+}
+
+async function tournamentById(db: D1Database, id: string): Promise<TournamentListRow | null> {
+  return queryFirst<TournamentListRow>(db, `${LIST_SELECT} WHERE t.id = ?`, [id]);
+}
+
+async function clubTournamentById(db: D1Database, id: string): Promise<TournamentListRow | null> {
+  return queryFirst<TournamentListRow>(db, `${LIST_SELECT} WHERE t.is_test = ? AND t.id = ?`, [0, id]);
+}
+
+async function notifyLiveSyncDisconnect(env: Env, slug: string): Promise<void> {
+  const secret = env.LIVE_SYNC_INTERNAL_SECRET;
+  if (!env.LIVE_SYNC || typeof secret !== 'string' || secret.length < 32) {
+    return;
+  }
+  const pathname = `/internal/t/${slug}/disconnect`;
+  const body = '';
+  try {
+    const signature = await signLiveSyncPublish(secret, 'POST', pathname, body);
+    await env.LIVE_SYNC.fetch(
+      new Request(`https://live-sync.internal${pathname}`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${secret}`,
+          'X-Live-Sync-Signature': signature,
+        },
+        body,
+      }),
+    );
+  } catch {
+    // Spectator sockets also drop on the next lookup miss; disconnect is best-effort.
+  }
+}
+
+export async function handleListTournaments(context: PagesContext, now = new Date()): Promise<Response> {
+  if (!context.env.DB) {
+    return unavailable();
+  }
+  if (await isSuperAdminSession(context.env, context.request, now)) {
+    return jsonResponse({ ok: true, tournaments: await listAllTournaments(context.env.DB) });
+  }
+  const session = await requireOrganizerSession(context.env, context.request, now);
+  if (session instanceof Response) {
+    return session;
+  }
+  return jsonResponse({
+    ok: true,
+    tournaments: await listClubTournamentsForOrganizer(context.env.DB, session.organizer.id),
+  });
+}
+
+export async function handleCreateTournament(context: PagesContext, now = new Date()): Promise<Response> {
+  const originError = requireSameOrigin(context.request);
+  if (originError) {
+    return originError;
+  }
+  if (!context.env.DB) {
+    return unavailable();
+  }
+  const admin = await isSuperAdminSession(context.env, context.request, now);
+  const organizer = admin ? null : await requireOrganizerSession(context.env, context.request, now);
+  if (!admin && organizer instanceof Response) {
+    return organizer;
+  }
+  const limited = await enforceRateLimit(context.env, context.request, 'tournament-create', 20, 3600, nowSeconds(now));
+  if (limited) {
+    return limited;
+  }
+  const body = await readJsonObject(context.request);
+  const title = sanitizeTitle(body?.title) ?? 'Parahyba Open';
+  const format = body?.format === 'mexicano' ? 'mexicano' : 'americano';
+  const eventDate =
+    typeof body?.eventDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(body.eventDate) ? body.eventDate : nowIso(now).slice(0, 10);
+  const requestedSlug = typeof body?.slug === 'string' ? body.slug.trim().toLowerCase() : '';
+  const id = typeof body?.id === 'string' && isValidId(body.id) ? body.id : randomId('t');
+  const slug = isValidSlug(requestedSlug) ? requestedSlug : slugFromTitle(title, id.toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, SLUG_MAX) || 'torneio');
+  if (!isValidSlug(slug)) {
+    return badRequest();
+  }
+  const wantsTest = body?.isTest === true || body?.is_test === 1 || body?.is_test === true;
+  const isTest = admin && wantsTest ? 1 : 0;
+  const createdBy = admin ? 'super-admin' : organizer && !(organizer instanceof Response) ? organizer.organizer.name : 'organizer';
+  try {
+    await executeChanges(
+      context.env.DB,
+      `INSERT INTO tournaments (id, slug, created_by, title, event_date, format, status, is_test, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [id, slug, createdBy, title, eventDate, format, 'draft', isTest, nowIso(now)],
+    );
+  } catch {
+    return jsonResponse({ error: 'conflict' }, 409);
+  }
+  const created = await tournamentById(context.env.DB, id);
+  if (!created) {
+    return unavailable();
+  }
+  return jsonResponse({ ok: true, tournament: toListItem(created) }, 201);
+}
+
+async function deleteTournamentRow(env: Env, id: string, requireTest: boolean): Promise<Response> {
+  if (!env.DB) {
+    return unavailable();
+  }
+  const row = requireTest ? await queryFirst<TournamentListRow>(env.DB, `${LIST_SELECT} WHERE t.id = ? AND t.is_test = ?`, [id, 1]) : await tournamentById(env.DB, id);
+  if (!row) {
+    return notFound();
+  }
+  const changes = await executeChanges(
+    env.DB,
+    requireTest ? 'DELETE FROM tournaments WHERE id = ? AND is_test = ?' : 'DELETE FROM tournaments WHERE id = ?',
+    requireTest ? [id, 1] : [id],
+  );
+  if (changes !== 1) {
+    return notFound();
+  }
+  await notifyLiveSyncDisconnect(env, row.slug);
+  return jsonResponse({ ok: true, deleted: { id: row.id, slug: row.slug, isTest: row.is_test === 1 } });
+}
+
+export async function handleDeleteTournament(context: PagesContext, now = new Date()): Promise<Response> {
+  const originError = requireSameOrigin(context.request);
+  if (originError) {
+    return originError;
+  }
+  if (!context.env.DB) {
+    return unavailable();
+  }
+  const id = context.params?.id;
+  if (!isValidId(id)) {
+    return badRequest();
+  }
+  const admin = await isSuperAdminSession(context.env, context.request, now);
+  if (admin) {
+    return deleteTournamentRow(context.env, id, false);
+  }
+  const session = await requireOrganizerSession(context.env, context.request, now);
+  if (session instanceof Response) {
+    const hidden = await tournamentById(context.env.DB, id);
+    if (hidden?.is_test === 1) {
+      return notFound();
+    }
+    return session;
+  }
+  const club = await clubTournamentById(context.env.DB, id);
+  if (!club || club.id !== session.tournament.id) {
+    return notFound();
+  }
+  return deleteTournamentRow(context.env, id, false);
+}
+
+export async function handleAdminDeleteTournament(context: PagesContext, now = new Date()): Promise<Response> {
+  const originError = requireSameOrigin(context.request);
+  if (originError) {
+    return originError;
+  }
+  if (!(await isSuperAdminSession(context.env, context.request, now))) {
+    const id = context.params?.id;
+    if (isValidId(id) && context.env.DB) {
+      const row = await tournamentById(context.env.DB, id);
+      if (row?.is_test === 1) {
+        return notFound();
+      }
+    }
+    return unauthorized();
+  }
+  const id = context.params?.id;
+  if (!isValidId(id)) {
+    return badRequest();
+  }
+  return deleteTournamentRow(context.env, id, true);
+}

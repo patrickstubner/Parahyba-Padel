@@ -60,6 +60,10 @@ export class TournamentRoom {
       if (request.method === 'POST' && url.pathname.endsWith('/publish')) {
         return this.publish(request);
       }
+      if (request.method === 'POST' && url.pathname.endsWith('/disconnect')) {
+        this.disconnectAll('deleted');
+        return jsonResponse({ ok: true, disconnected: true });
+      }
       return notFound();
     } catch {
       return jsonResponse({ error: 'unavailable' }, 503);

@@ -252,6 +252,7 @@ export function storedTournamentFromPublic(payload: PublicTournamentPayload): St
     groupRandomRounds: {},
     queuedMatchIds: [],
     version: payload.version,
+    isTest: false,
   };
 }
 
