@@ -81,7 +81,38 @@ export interface CopyBundle {
   playerName: string;
   addPlayer: string;
   scanPhoto: string;
-  scanSoon: string;
+  scanDialog: string;
+  scanTitle: string;
+  scanLateSuffix: string;
+  scanHint: string;
+  scanChoose: string;
+  scanChosenImage: string;
+  scanPreviewAlt: string;
+  scanPreviewCaption: string;
+  scanReading: string;
+  scanFoundPrefix: string;
+  scanFoundSuffix: string;
+  scanRecognizedName: string;
+  scanDup: string;
+  scanNoise: string;
+  scanApply: string;
+  scanOther: string;
+  scanNone: string;
+  scanAddedOne: string;
+  scanAddedMany: string;
+  scanLateNote: string;
+  scanSkipped: string;
+  scanSelectAll: string;
+  scanDeselectAll: string;
+  scanPaste: string;
+  scanPasteHint: string;
+  scanPasteApply: string;
+  scanPastedList: string;
+  scanFileType: string;
+  scanFileSize: string;
+  scanOcrFailed: string;
+  scanEmpty: string;
+  scanGroup: string;
   prepareTournament: string;
   startTournament: string;
   settingsPlayers: string;
@@ -440,7 +471,39 @@ export const COPY: Record<Locale, CopyBundle> = {
     playerName: 'Digite o nome do jogador',
     addPlayer: '+ Adicionar',
     scanPhoto: 'Print / foto',
-    scanSoon: 'A leitura de print / foto chega em breve.',
+    scanDialog: 'Importar jogadores por foto ou print',
+    scanTitle: 'Escanear lista de jogadores',
+    scanLateSuffix: ' (inscrição tardia)',
+    scanHint:
+      'Tire uma foto da lista de inscritos ou escolha um print do Gripo ou do WhatsApp. O reconhecimento acontece direto no navegador, a imagem não é enviada.',
+    scanChoose: 'Escolher print ou foto',
+    scanChosenImage: 'Imagem escolhida',
+    scanPreviewAlt: 'Imagem enviada',
+    scanPreviewCaption: 'Sua imagem enviada (prévia).',
+    scanReading: 'Reconhecendo nomes...',
+    scanFoundPrefix: 'Linhas encontradas: ',
+    scanFoundSuffix: '. Confira, corrija e marque quem deve ser adicionado.',
+    scanRecognizedName: 'Nome reconhecido',
+    scanDup: 'Já está na lista',
+    scanNoise: 'Não é nome de jogador',
+    scanApply: 'Adicionar selecionados',
+    scanOther: 'Escolher outra imagem',
+    scanNone: 'Nenhum jogador novo selecionado.',
+    scanAddedOne: ' jogador adicionado pelo escaneamento',
+    scanAddedMany: ' jogadores adicionados pelo escaneamento',
+    scanLateNote: '. Os novos jogadores entram a partir da próxima rodada.',
+    scanSkipped: ' não adicionado(s): máximo de jogadores atingido.',
+    scanSelectAll: 'Selecionar todos',
+    scanDeselectAll: 'Desmarcar todos',
+    scanPaste: 'Colar nomes',
+    scanPasteHint: 'Cole um nome por linha se a leitura falhar ou se preferir colar a lista.',
+    scanPasteApply: 'Conferir lista',
+    scanPastedList: 'Lista colada',
+    scanFileType: 'Escolha um arquivo de imagem (JPEG, PNG, WebP ou GIF).',
+    scanFileSize: 'A imagem é grande demais. O limite é 10 MB.',
+    scanOcrFailed: 'Não foi possível ler a imagem. Cole os nomes ou tente outra foto.',
+    scanEmpty: 'Nenhum nome encontrado. Corrija a lista ou cole os nomes.',
+    scanGroup: ' grupo',
     prepareTournament: 'Preparar torneio (rodada 1)',
     startTournament: 'Iniciar torneio',
     settingsPlayers: 'Configurações e jogadores',
@@ -796,7 +859,39 @@ export const COPY: Record<Locale, CopyBundle> = {
     playerName: 'Spielername eingeben',
     addPlayer: '+ Hinzufügen',
     scanPhoto: 'Screenshot / Foto',
-    scanSoon: 'Screenshot- und Foto-Import folgt später.',
+    scanDialog: 'Spieler per Foto oder Screenshot importieren',
+    scanTitle: 'Spielerliste scannen',
+    scanLateSuffix: ' (Nachmeldung)',
+    scanHint:
+      'Foto der Anmeldeliste aufnehmen oder Screenshot aus Gripo bzw. WhatsApp wählen. Die Erkennung läuft direkt im Browser, das Bild wird nicht hochgeladen.',
+    scanChoose: 'Screenshot oder Foto wählen',
+    scanChosenImage: 'Gewähltes Bild',
+    scanPreviewAlt: 'Hochgeladenes Bild',
+    scanPreviewCaption: 'Dein hochgeladenes Bild (Vorschau).',
+    scanReading: 'Namen werden erkannt...',
+    scanFoundPrefix: 'Gefundene Zeilen: ',
+    scanFoundSuffix: '. Bitte prüfen, korrigieren und anhaken, wer übernommen wird.',
+    scanRecognizedName: 'Erkannter Name',
+    scanDup: 'Bereits in der Liste',
+    scanNoise: 'Kein Spielername',
+    scanApply: 'Ausgewählte übernehmen',
+    scanOther: 'Anderes Bild wählen',
+    scanNone: 'Keine neuen Spieler ausgewählt.',
+    scanAddedOne: ' Spieler aus dem Scan übernommen',
+    scanAddedMany: ' Spieler aus dem Scan übernommen',
+    scanLateNote: '. Neue Spieler werden ab der nächsten Runde eingeplant.',
+    scanSkipped: ' nicht übernommen: Maximum an Spielern erreicht.',
+    scanSelectAll: 'Alle auswählen',
+    scanDeselectAll: 'Alle abwählen',
+    scanPaste: 'Namen einfügen',
+    scanPasteHint: 'Füge einen Namen pro Zeile ein, falls die Erkennung fehlschlägt oder du die Liste lieber einfügst.',
+    scanPasteApply: 'Liste prüfen',
+    scanPastedList: 'Eingefügte Liste',
+    scanFileType: 'Bitte eine Bilddatei wählen (JPEG, PNG, WebP oder GIF).',
+    scanFileSize: 'Das Bild ist zu gross. Maximal 10 MB.',
+    scanOcrFailed: 'Das Bild konnte nicht gelesen werden. Namen einfügen oder ein anderes Foto versuchen.',
+    scanEmpty: 'Keine Namen gefunden. Liste korrigieren oder Namen einfügen.',
+    scanGroup: ' Gruppe',
     prepareTournament: 'Turnier vorbereiten (Runde 1)',
     startTournament: 'Turnier starten',
     settingsPlayers: 'Einstellungen & Spieler',

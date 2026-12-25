@@ -434,12 +434,21 @@ export function SetupScreen(props: SetupScreenProps) {
             </div>
           ) : null}
         </div>
-        <PlayerBoard copy={copy} draft={draft} maxReached={maxReached} onChange={props.onChange} onToast={props.onToast} />
-        <div style={{ marginBottom: 12 }}>
-          <button type="button" className="pp-pill" style={{ border: '1.5px solid #D8F028', color: '#D8F028' }} onClick={() => props.onToast(copy.scanSoon)}>
-            {'📷 ' + copy.scanPhoto}
-          </button>
-        </div>
+        <PlayerBoard
+          copy={copy}
+          draft={draft}
+          maxReached={maxReached}
+          remainingSlots={
+            super8On && groups.length < 2
+              ? Math.max(0, 8 - draft.players.length)
+              : maxLimit !== null
+                ? Math.max(0, maxLimit - draft.players.length)
+                : null
+          }
+          maxReachedMessage={super8On && groups.length < 2 ? copy.super8NeedEight : copy.maxReachedHint}
+          onChange={props.onChange}
+          onToast={props.onToast}
+        />
         {startBlock ? (
           <div className="pp-alert" data-start-block="1" role="alert">
             {startBlock}

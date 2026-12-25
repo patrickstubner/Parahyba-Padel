@@ -25,6 +25,7 @@ import { placePicker, ScorePicker, type ScorePickerState } from './ScorePicker.t
 import { StandingsTable } from './StandingsTable.tsx';
 import { TvIcon } from './TvIcon.tsx';
 import { ViewerFilter, ViewerFilterEmpty } from './ViewerFilter.tsx';
+import { ScanPanel, type ScanImportItem } from './ScanPanel.tsx';
 
 interface LiveScreenProps {
   copy: CopyBundle;
@@ -113,6 +114,7 @@ export function LiveScreen({
   const [modeOpen, setModeOpen] = useState(false);
   const [lateName, setLateName] = useState('');
   const [lateGroup, setLateGroup] = useState(() => smallestGroupId(state));
+  const [lateScanOpen, setLateScanOpen] = useState(false);
   const [courtMoveFor, setCourtMoveFor] = useState<string | null>(null);
   const [courtMsg, setCourtMsg] = useState('');
   const [picker, setPicker] = useState<ScorePickerState | null>(null);
@@ -687,6 +689,56 @@ export function LiveScreen({
                     {copy.addPlayer}
                   </button>
                 </div>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
+                  <button
+                    type="button"
+                    className="pp-pill"
+                    style={{ border: '1.5px solid #D8F028', color: '#D8F028' }}
+                    onClick={() => setLateScanOpen(true)}
+                  >
+                    {'📷 ' + copy.scanPhoto}
+                  </button>
+                </div>
+                {lateScanOpen ? (
+                  <div style={{ marginTop: 10 }}>
+                    <ScanPanel
+                      copy={copy}
+                      late
+                      existingNames={state.players.map((player) => player.name)}
+                      groups={grouped ? state.groups.map((group) => ({ id: group.id, name: group.name })) : []}
+                      remainingSlots={null}
+                      onImport={(items: ScanImportItem[]) => {
+                        let next = state;
+                        let added = 0;
+                        let skipped = 0;
+                        for (const item of items) {
+                          if (next.players.some((player) => player.name.toLowerCase() === item.name.toLowerCase())) {
+                            skipped += 1;
+                            continue;
+                          }
+                          const result = addLateJoiner(next, {
+                            id: nextPlayerId(next.players.map((player) => player.id)),
+                            name: item.name,
+                            groupId: grouped ? item.groupId : null,
+                          });
+                          if (!result.ok) {
+                            skipped += 1;
+                            continue;
+                          }
+                          next = result.value;
+                          added += 1;
+                        }
+                        if (added > 0) {
+                          onTournament({ ...tournament, engine: next });
+                          setLateGroup(smallestGroupId(next));
+                        }
+                        return { added, skipped };
+                      }}
+                      onClose={() => setLateScanOpen(false)}
+                      onToast={onToast}
+                    />
+                  </div>
+                ) : null}
                 <div style={{ marginTop: 12 }}>
                   <button
                     type="button"

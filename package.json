@@ -18,7 +18,8 @@
   },
   "dependencies": {
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "tesseract.js": "7.0.0"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
@@ -26,6 +27,8 @@
     "@rsbuild/plugin-react": "^2.1.1",
     "@rstest/adapter-rsbuild": "0.12.6",
     "@rstest/core": "0.12.6",
+    "@tesseract.js-data/deu": "1.0.0",
+    "@tesseract.js-data/por": "1.0.0",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^26.6.12",
@@ -36,6 +39,7 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.0",
     "jsdom": "31.2.0",
+    "tesseract.js-core": "7.0.0",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.76.0"
   }

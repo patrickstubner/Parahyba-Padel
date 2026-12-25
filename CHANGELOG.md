@@ -12,6 +12,7 @@ All notable changes to Parahyba Padel are documented in this file.
 - Prototype v0.9.12 UI/UX parity for the organizer app: visual tokens, compact header, language popover, menu, setup flow, player cards, live match controls, standings, and landscape layout.
 - Spectator view and 16:9 Club TV mode: public `/t/<slug>` read-only route, accent-insensitive player filter, unfiltered TV dashboard, 15s ETag refresh with local fallback, and removal of the prototype offline test toggle.
 - System Status / Free-tier Limits page with local browser reset time, warning thresholds, safe `https://` action links, `/api/status` with local fallback, and Version History from the menu footer.
+- Client-side Tesseract.js player import from camera or screenshot, with local file validation, editable selection checklist, duplicate filtering, group assignment, and paste fallback. OCR assets are self-hosted; CSP allows `'wasm-unsafe-eval'` and `img-src blob:` only.
 
 ## [0.1.0] — 2026-12-25
 
