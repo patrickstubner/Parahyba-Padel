@@ -386,6 +386,35 @@ export function switchMexicanoOption(state: TournamentState, option: MexicanoAlg
   });
 }
 
+export function finishTournament(state: TournamentState): Result<TournamentState> {
+  if (state.status === 'completed') {
+    return ok(state);
+  }
+  return ok({ ...state, status: 'completed' });
+}
+
+export function reopenTournament(state: TournamentState): Result<TournamentState> {
+  if (state.status !== 'completed') {
+    return ok(state);
+  }
+  return ok({ ...state, status: 'live' });
+}
+
+export function moveMatchCourt(state: TournamentState, matchIdValue: string, courtNumber: number): Result<TournamentState> {
+  const match = state.matches.find((item) => item.id === matchIdValue);
+  if (!match) {
+    return err('MATCH_NOT_FOUND', `unknown match ${matchIdValue}`);
+  }
+  const court = state.courts.find((item) => item.number === courtNumber);
+  if (!court || court.closed) {
+    return err('INVALID_COURT', `court ${courtNumber} is not available`);
+  }
+  return ok({
+    ...state,
+    matches: state.matches.map((item) => (item.id === matchIdValue ? { ...item, courtNumber } : item)),
+  });
+}
+
 export function setCourtClosed(state: TournamentState, courtNumber: number, closed: boolean): Result<TournamentState> {
   const court = state.courts.find((item) => item.number === courtNumber);
   if (!court) {

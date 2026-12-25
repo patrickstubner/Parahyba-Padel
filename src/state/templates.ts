@@ -1,4 +1,6 @@
-import type { AmericanoVariant, MexicanoOption, ScoreMode, ScoreUnit, TournamentFormat } from '../engine/types.ts';
+import type { AmericanoVariant, ScoreMode, ScoreUnit, TournamentFormat } from '../engine/types.ts';
+
+export type MexicanoAlgo = 'classic' | 'rotation' | 'swiss' | 'elo' | 'super8' | 'rei';
 
 export interface SetupPlayer {
   id: string;
@@ -10,6 +12,7 @@ export interface SetupPlayer {
 export interface SetupGroup {
   id: string;
   name: string;
+  active: boolean;
 }
 
 export interface SetupCourt {
@@ -22,12 +25,19 @@ export interface SetupCourt {
 export interface SetupDraft {
   title: string;
   eventDate: string;
+  startTime: string;
+  endTime: string;
   format: TournamentFormat;
   americanoVariant: AmericanoVariant;
-  mexicanoOption: MexicanoOption;
+  mexicanoAlgo: MexicanoAlgo;
+  mexicanoOption: 'ranked' | 'random' | 'rematch_avoidance' | 'balanced' | 'court_priority' | 'super8';
+  useElo: boolean;
   scoreUnit: ScoreUnit;
   scoreMode: ScoreMode;
   targetValue: number;
+  maxRounds: string;
+  minPlayers: string;
+  maxPlayers: string;
   grouped: boolean;
   groups: SetupGroup[];
   players: SetupPlayer[];
@@ -40,36 +50,61 @@ export interface TournamentTemplate {
   namePt: string;
   nameDe: string;
   demo: boolean;
-  draft: Omit<SetupDraft, 'eventDate' | 'title'> & { titlePt: string; titleDe: string };
+  format: TournamentFormat;
+  scoreUnit: ScoreUnit;
+  scoreMode: ScoreMode;
+  targetValue: number;
+  groupDefs: SetupGroup[];
+  courtNames: string[];
+  courtStreams: string[];
+  courtPrios: Record<string, number[]>;
+  minPlayers: string;
+  maxPlayers: string;
+  demoPlayers?: Array<[string, string]>;
 }
 
-const DEMO_PLAYERS: SetupPlayer[] = [
-  { id: 'p1', name: 'Lucas M.', groupId: null, mixedPool: 'A' },
-  { id: 'p2', name: 'Rafael S.', groupId: null, mixedPool: 'B' },
-  { id: 'p3', name: 'Camila R.', groupId: null, mixedPool: 'A' },
-  { id: 'p4', name: 'Bruno T.', groupId: null, mixedPool: 'B' },
-  { id: 'p5', name: 'Mariana L.', groupId: null, mixedPool: 'A' },
-  { id: 'p6', name: 'Diego P.', groupId: null, mixedPool: 'B' },
-  { id: 'p7', name: 'Fernanda C.', groupId: null, mixedPool: 'A' },
-  { id: 'p8', name: 'Thiago A.', groupId: null, mixedPool: 'B' },
+export const TEMPLATE_KEY = 'parahyba-padel-templates-v1';
+
+export const DEFAULT_GROUPS: SetupGroup[] = [
+  { id: 'g-iniciante', name: 'Iniciante', active: false },
+  { id: 'g-intermediario', name: 'Intermediário', active: false },
+  { id: 'g-avancado', name: 'Avançado', active: false },
+];
+
+export const DEMO_2PLUS1_PLAYERS: Array<[string, string]> = [
+  ['Lucas M.', 'g-iniciante'],
+  ['Rafael S.', 'g-iniciante'],
+  ['Camila R.', 'g-iniciante'],
+  ['Bruno T.', 'g-iniciante'],
+  ['Mariana L.', 'g-iniciante'],
+  ['Diego P.', 'g-iniciante'],
+  ['Fernanda C.', 'g-iniciante'],
+  ['Thiago A.', 'g-iniciante'],
+  ['Ana P.', 'g-avancado'],
+  ['João V.', 'g-avancado'],
+  ['Beatriz M.', 'g-avancado'],
+  ['Caio F.', 'g-avancado'],
 ];
 
 export function emptyDraft(eventDate: string): SetupDraft {
   return {
     title: 'Parahyba Open',
     eventDate,
-    format: 'americano',
+    startTime: '16:30',
+    endTime: '',
+    format: 'mexicano',
     americanoVariant: 'team',
+    mexicanoAlgo: 'classic',
     mexicanoOption: 'ranked',
+    useElo: false,
     scoreUnit: 'games',
     scoreMode: 'total',
     targetValue: 6,
+    maxRounds: '',
+    minPlayers: '',
+    maxPlayers: '',
     grouped: false,
-    groups: [
-      { id: 'g1', name: 'Iniciante' },
-      { id: 'g2', name: 'Intermediário' },
-      { id: 'g3', name: 'Avançado' },
-    ],
+    groups: DEFAULT_GROUPS.map((group) => ({ ...group })),
     players: [],
     courts: [
       { number: 1, name: 'Quadra 1', livestreamUrl: '', priority: 1 },
@@ -81,111 +116,190 @@ export function emptyDraft(eventDate: string): SetupDraft {
 
 export const TEMPLATES: TournamentTemplate[] = [
   {
-    id: 'tpl-demo-team',
-    namePt: 'Demo Team-Americano (8 jogadores)',
-    nameDe: 'Demo Team-Americano (8 Spieler)',
-    demo: true,
-    draft: {
-      titlePt: 'Demo Team-Americano',
-      titleDe: 'Demo Team-Americano',
-      format: 'americano',
-      americanoVariant: 'team',
-      mexicanoOption: 'ranked',
-      scoreUnit: 'games',
-      scoreMode: 'total',
-      targetValue: 6,
-      grouped: false,
-      groups: [
-        { id: 'g1', name: 'Iniciante' },
-        { id: 'g2', name: 'Intermediário' },
-      ],
-      players: DEMO_PLAYERS,
-      courts: [
-        { number: 1, name: 'Quadra 1', livestreamUrl: '', priority: 1 },
-        { number: 2, name: 'Quadra 2', livestreamUrl: '', priority: 2 },
-      ],
-      courtPriorities: {},
-    },
-  },
-  {
-    id: 'tpl-mexicano',
+    id: 'tpl-mex-abend',
     namePt: 'Mexicano noite (2 quadras)',
-    nameDe: 'Mexicano Abend (2 Plaetze)',
+    nameDe: 'Mexicano Abend (2 Plätze)',
     demo: false,
-    draft: {
-      titlePt: 'Mexicano da noite',
-      titleDe: 'Mexicano am Abend',
-      format: 'mexicano',
-      americanoVariant: 'team',
-      mexicanoOption: 'ranked',
-      scoreUnit: 'games',
-      scoreMode: 'total',
-      targetValue: 6,
-      grouped: false,
-      groups: [
-        { id: 'g1', name: 'Iniciante' },
-        { id: 'g2', name: 'Avançado' },
-      ],
-      players: DEMO_PLAYERS,
-      courts: [
-        { number: 1, name: 'Quadra 1', livestreamUrl: '', priority: 1 },
-        { number: 2, name: 'Quadra 2', livestreamUrl: '', priority: 2 },
-      ],
-      courtPriorities: {},
-    },
+    format: 'mexicano',
+    scoreUnit: 'games',
+    scoreMode: 'total',
+    targetValue: 6,
+    groupDefs: DEFAULT_GROUPS.map((group) => ({ ...group })),
+    courtNames: ['Quadra 1', 'Quadra 2'],
+    courtStreams: ['', ''],
+    courtPrios: {},
+    minPlayers: '8',
+    maxPlayers: '16',
   },
   {
-    id: 'tpl-groups',
-    namePt: 'Americano 2 grupos',
-    nameDe: 'Americano 2 Gruppen',
+    id: 'tpl-ame-3g',
+    namePt: 'Americano 3 grupos (3 quadras)',
+    nameDe: 'Americano 3 Gruppen (3 Plätze)',
     demo: false,
-    draft: {
-      titlePt: 'Americano em grupos',
-      titleDe: 'Americano mit Gruppen',
-      format: 'americano',
-      americanoVariant: 'individual',
-      mexicanoOption: 'ranked',
-      scoreUnit: 'games',
-      scoreMode: 'total',
-      targetValue: 6,
-      grouped: true,
-      groups: [
-        { id: 'g1', name: 'Iniciante' },
-        { id: 'g2', name: 'Avançado' },
-      ],
-      players: [
-        { id: 'p1', name: 'Lucas M.', groupId: 'g1', mixedPool: 'A' },
-        { id: 'p2', name: 'Rafael S.', groupId: 'g1', mixedPool: 'B' },
-        { id: 'p3', name: 'Camila R.', groupId: 'g1', mixedPool: 'A' },
-        { id: 'p4', name: 'Bruno T.', groupId: 'g1', mixedPool: 'B' },
-        { id: 'p5', name: 'Mariana L.', groupId: 'g2', mixedPool: 'A' },
-        { id: 'p6', name: 'Diego P.', groupId: 'g2', mixedPool: 'B' },
-        { id: 'p7', name: 'Fernanda C.', groupId: 'g2', mixedPool: 'A' },
-        { id: 'p8', name: 'Thiago A.', groupId: 'g2', mixedPool: 'B' },
-      ],
-      courts: [
-        { number: 1, name: 'Quadra 1', livestreamUrl: '', priority: 1 },
-        { number: 2, name: 'Quadra 2', livestreamUrl: '', priority: 2 },
-      ],
-      courtPriorities: { g1: [1], g2: [2] },
-    },
+    format: 'americano',
+    scoreUnit: 'games',
+    scoreMode: 'total',
+    targetValue: 6,
+    groupDefs: DEFAULT_GROUPS.map((group) => ({ ...group, active: true })),
+    courtNames: ['Quadra 1', 'Quadra 2', 'Quadra 3'],
+    courtStreams: ['', '', ''],
+    courtPrios: { 'g-iniciante': [1, 2], 'g-intermediario': [2, 3], 'g-avancado': [3, 1] },
+    minPlayers: '12',
+    maxPlayers: '24',
+  },
+  {
+    id: 'tpl-demo-2plus1',
+    namePt: 'Grupos 2+1 quadras (Demo)',
+    nameDe: 'Gruppen 2+1 Plätze (Demo)',
+    demo: true,
+    format: 'mexicano',
+    scoreUnit: 'games',
+    scoreMode: 'total',
+    targetValue: 6,
+    groupDefs: [
+      { id: 'g-iniciante', name: 'Iniciante', active: true },
+      { id: 'g-intermediario', name: 'Intermediário', active: false },
+      { id: 'g-avancado', name: 'Avançado', active: true },
+    ],
+    courtNames: ['Quadra 1', 'Quadra 2', 'Quadra 3'],
+    courtStreams: ['', '', ''],
+    courtPrios: { 'g-iniciante': [1, 2], 'g-avancado': [3, 1] },
+    minPlayers: '12',
+    maxPlayers: '24',
+    demoPlayers: DEMO_2PLUS1_PLAYERS,
   },
 ];
 
-export function applyTemplate(template: TournamentTemplate, locale: 'pt-BR' | 'de', eventDate: string): SetupDraft {
-  return {
-    title: locale === 'de' ? template.draft.titleDe : template.draft.titlePt,
-    eventDate,
-    format: template.draft.format,
-    americanoVariant: template.draft.americanoVariant,
-    mexicanoOption: template.draft.mexicanoOption,
-    scoreUnit: template.draft.scoreUnit,
-    scoreMode: template.draft.scoreMode,
-    targetValue: template.draft.targetValue,
-    grouped: template.draft.grouped,
-    groups: template.draft.groups.map((group) => ({ ...group })),
-    players: template.draft.players.map((player) => ({ ...player })),
-    courts: template.draft.courts.map((court) => ({ ...court })),
-    courtPriorities: { ...template.draft.courtPriorities },
+export function mexicanoAlgoToOption(algo: MexicanoAlgo): SetupDraft['mexicanoOption'] {
+  if (algo === 'rotation') return 'rematch_avoidance';
+  if (algo === 'swiss') return 'balanced';
+  if (algo === 'rei') return 'court_priority';
+  if (algo === 'super8') return 'super8';
+  return 'ranked';
+}
+
+export function applyMexicanoAlgo(draft: SetupDraft, algo: MexicanoAlgo): SetupDraft {
+  const next: SetupDraft = {
+    ...draft,
+    mexicanoAlgo: algo,
+    mexicanoOption: mexicanoAlgoToOption(algo),
+    useElo: algo === 'elo',
   };
+  if (algo === 'super8') {
+    next.minPlayers = '8';
+    next.maxPlayers = '8';
+  }
+  return next;
+}
+
+export function applyTemplate(template: TournamentTemplate, _locale: 'pt-BR' | 'de', current: SetupDraft): SetupDraft {
+  const groups = template.groupDefs.map((group) => ({ ...group }));
+  const active = groups.filter((group) => group.active).map((group) => group.id);
+  let players = current.players.map((player) => ({ ...player }));
+  if (template.demoPlayers) {
+    players = template.demoPlayers.map(([name, groupId], index) => ({
+      id: `p${index + 1}`,
+      name,
+      groupId,
+      mixedPool: index % 2 === 0 ? 'A' : 'B',
+    }));
+  } else if (active.length > 0) {
+    const counts = new Map(active.map((id) => [id, 0]));
+    players = players.map((player) => {
+      if (player.groupId && counts.has(player.groupId)) {
+        counts.set(player.groupId, (counts.get(player.groupId) ?? 0) + 1);
+        return player;
+      }
+      let best = active[0] ?? null;
+      for (const id of active) {
+        if ((counts.get(id) ?? 0) < (counts.get(best ?? '') ?? 0)) {
+          best = id;
+        }
+      }
+      if (best) {
+        counts.set(best, (counts.get(best) ?? 0) + 1);
+      }
+      return { ...player, groupId: best };
+    });
+  } else {
+    players = players.map((player) => ({ ...player, groupId: null }));
+  }
+  return {
+    ...current,
+    title: current.title,
+    format: template.format,
+    scoreUnit: template.scoreUnit,
+    scoreMode: template.scoreMode,
+    targetValue: template.targetValue,
+    grouped: active.length > 0,
+    groups,
+    players,
+    courts: template.courtNames.map((name, index) => ({
+      number: index + 1,
+      name,
+      livestreamUrl: template.courtStreams[index] ?? '',
+      priority: index + 1,
+    })),
+    courtPriorities: { ...template.courtPrios },
+    minPlayers: template.minPlayers,
+    maxPlayers: template.maxPlayers,
+  };
+}
+
+export function snapshotTemplate(name: string, id: string, draft: SetupDraft): TournamentTemplate {
+  return {
+    id,
+    namePt: name,
+    nameDe: name,
+    demo: false,
+    format: draft.format,
+    scoreUnit: draft.scoreUnit,
+    scoreMode: draft.scoreMode,
+    targetValue: draft.targetValue,
+    groupDefs: draft.groups.map((group) => ({ ...group })),
+    courtNames: draft.courts.map((court) => court.name),
+    courtStreams: draft.courts.map((court) => court.livestreamUrl),
+    courtPrios: { ...draft.courtPriorities },
+    minPlayers: draft.minPlayers,
+    maxPlayers: draft.maxPlayers,
+  };
+}
+
+function isTemplate(value: unknown): value is TournamentTemplate {
+  if (!value || typeof value !== 'object') {
+    return false;
+  }
+  const item = value as TournamentTemplate;
+  return typeof item.id === 'string' && typeof item.nameDe === 'string' && Array.isArray(item.courtNames);
+}
+
+export function loadTemplates(): TournamentTemplate[] {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) {
+      return TEMPLATES.map((item) => ({ ...item }));
+    }
+    const raw = window.localStorage.getItem(TEMPLATE_KEY);
+    if (!raw) {
+      return TEMPLATES.map((item) => ({ ...item }));
+    }
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) {
+      return TEMPLATES.map((item) => ({ ...item }));
+    }
+    const valid = parsed.filter(isTemplate);
+    return valid.length > 0 ? valid : TEMPLATES.map((item) => ({ ...item }));
+  } catch {
+    return TEMPLATES.map((item) => ({ ...item }));
+  }
+}
+
+export function persistTemplates(templates: TournamentTemplate[]): void {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) {
+      return;
+    }
+    window.localStorage.setItem(TEMPLATE_KEY, JSON.stringify(templates));
+  } catch {
+    // Ignore storage failures; in-memory templates still work.
+  }
 }

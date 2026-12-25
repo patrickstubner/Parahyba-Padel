@@ -22,7 +22,9 @@ pnpm audit --audit-level=high
 - The archived reference files under `prototype/` preserve the original DE/PT Canvas phase as historical artifacts.
 
 ### Prototype Boundary
-- `prototype/` is a **read-only design reference** (`v0.9.12`). Never import from `prototype/` in `src/` or `tests/`, never include it in `tsconfig.json`, ESLint, or production builds, and do not modify archived prototype snapshots.
+- `prototype/` (`v0.9.12`, `prototype/proto-v0.9.12.tsx`) is the **binding UI/UX source of truth**. Port its visual design, layout, copy, and interaction patterns 1:1 into `src/`. Do not invent a simplified or alternative UI.
+- `prototype/` stays read-only. Never import from `prototype/` in `src/` or `tests/`, never include it in `tsconfig.json`, ESLint, or production builds, and do not modify archived prototype snapshots.
+- Do not port the grey prototype debug/control bar (role/phase switcher). Features owned by later issues stay as prototype-looking placeholders or disabled entries until those issues land.
 
 ### Package & Supply-Chain Policy (Mandatory)
 - **Use `pnpm` only** — never `npm` or `yarn`.

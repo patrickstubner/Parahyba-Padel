@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import type { CopyBundle, Locale } from '../i18n.ts';
-import type { AmericanoVariant, MexicanoOption } from '../engine/types.ts';
+import { teamAmericanoMeta } from '../engine/americano.ts';
 import { MAX_COURTS, MAX_TARGET, MIN_TARGET } from '../engine/types.ts';
 import { validateLivestreamUrl } from '../lib/livestream.ts';
 import {
+  activeGroups,
   addGroupToDraft,
   assignDefaultGroups,
   clampTarget,
@@ -11,320 +12,470 @@ import {
   renameDraftGroup,
   setCourtCount,
 } from '../state/draftOps.ts';
-import { applyTemplate, TEMPLATES, type SetupDraft } from '../state/templates.ts';
+import { applyMexicanoAlgo, applyTemplate, type SetupDraft, type TournamentTemplate } from '../state/templates.ts';
+import { AlgoChips, AlgoInfo, AmChips, AmInfo } from './InfoDialogs.tsx';
+import { MergeDialog } from './MergeDialog.tsx';
 import { PlayerBoard } from './PlayerBoard.tsx';
+import { TemplateBar } from './TemplateBar.tsx';
 
 interface SetupScreenProps {
   copy: CopyBundle;
   locale: Locale;
   draft: SetupDraft;
-  error: string;
+  templates: TournamentTemplate[];
+  selectedTemplate: string;
+  startBlock: string;
+  mergeOpen: boolean;
+  mergeSel: string[];
+  mergeName: string;
   onChange: (draft: SetupDraft) => void;
-  onStart: () => void;
-  onDemo: () => void;
+  onSelectTemplate: (id: string) => void;
+  onSaveTemplate: (name: string) => void;
+  onDeleteTemplate: () => void;
+  onPrepare: () => void;
+  onToast: (message: string) => void;
+  onMergeToggle: (id: string) => void;
+  onMergeAll: () => void;
+  onMergeName: (value: string) => void;
+  onMergeConfirm: () => void;
+  onMergeWithout: () => void;
+  onMergeClose: () => void;
 }
 
-const MEXICANO_OPTIONS: Array<{ id: MexicanoOption; key: keyof CopyBundle }> = [
-  { id: 'ranked', key: 'mexicanoRanked' },
-  { id: 'random', key: 'mexicanoRandom' },
-  { id: 'rematch_avoidance', key: 'mexicanoRematch' },
-  { id: 'balanced', key: 'mexicanoBalanced' },
-  { id: 'court_priority', key: 'mexicanoCourtPriority' },
-  { id: 'super8', key: 'mexicanoSuper8' },
-];
+function parseLimit(value: string): number | null {
+  const n = Number.parseInt(value, 10);
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
 
-export function SetupScreen({ copy, locale, draft, error, onChange, onStart, onDemo }: SetupScreenProps) {
+function formatDate(iso: string): string {
+  const parts = iso.split('-');
+  return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : iso;
+}
+
+export function SetupScreen(props: SetupScreenProps) {
+  const { copy, locale, draft, templates, selectedTemplate, startBlock, mergeOpen } = props;
   const [newGroup, setNewGroup] = useState('');
-  const americanoChoices: Array<{ id: AmericanoVariant; label: string }> = [
-    { id: 'team', label: copy.teamAmericano },
-    { id: 'individual', label: copy.individualAmericano },
-    { id: 'mixed', label: copy.mixedAmericano },
-  ];
+  const [prioOpen, setPrioOpen] = useState(false);
+  const [algoInfo, setAlgoInfo] = useState(false);
+  const [amInfo, setAmInfo] = useState(false);
+  const [coOpen, setCoOpen] = useState(false);
+  const groups = activeGroups(draft);
+  const minLimit = parseLimit(draft.minPlayers);
+  const maxLimit = parseLimit(draft.maxPlayers);
+  const super8On = draft.format === 'mexicano' && draft.mexicanoAlgo === 'super8';
+  const super8Bad = super8On && (groups.length >= 2 ? groups.some((group) => draft.players.filter((player) => player.groupId === group.id).length !== 8) : draft.players.length !== 8);
+  const maxReached = (maxLimit !== null && draft.players.length >= maxLimit) || (super8On && groups.length < 2 && draft.players.length >= 8);
+  const belowMin = minLimit !== null && draft.players.length < minLimit;
+  const counterWarn = maxReached || belowMin;
+  const unit = draft.scoreUnit === 'points' ? copy.points : copy.gamesUnit;
+  const targetLabel =
+    (draft.scoreMode === 'total' ? copy.totalPrefix : copy.untilPrefix) +
+    draft.targetValue +
+    ' ' +
+    unit +
+    (draft.scoreMode === 'target' ? copy.toWin : '');
+  const schedule = `${formatDate(draft.eventDate)} · ${draft.startTime}h${draft.endTime ? (locale === 'de' ? ' bis ' : ' até ') + draft.endTime + 'h' : ''}`;
+  const parsedMax = Number.parseInt(draft.maxRounds, 10);
+  const teamMeta = teamAmericanoMeta(draft.players.length, Math.max(1, draft.courts.length), Number.isFinite(parsedMax) && parsedMax > 0 ? parsedMax : null);
+  const mixedA = draft.players.filter((player) => player.mixedPool === 'A').length;
+  const mixedB = draft.players.filter((player) => player.mixedPool === 'B').length;
+  const prioRelevant = groups.length >= 2 && draft.courts.length > 1;
 
   return (
-    <div className="pp-stack">
+    <div>
       <section className="pp-card">
-        <div className="pp-section-head">
-          <h1 className="pp-title">{copy.setupTitle}</h1>
-          <button type="button" className="pp-btn" data-demo-preset="1" onClick={onDemo}>
-            {copy.demoPreset}
-          </button>
-        </div>
-        <p className="pp-hint">{copy.demoPresetDetail}</p>
-        <div className="pp-template-row">
-          {TEMPLATES.map((template) => (
-            <button
-              key={template.id}
-              type="button"
-              className="pp-btn-ghost"
-              onClick={() => onChange(applyTemplate(template, locale, draft.eventDate))}
-            >
-              {copy.applyTemplate}: {locale === 'de' ? template.nameDe : template.namePt}
-            </button>
-          ))}
-        </div>
-        <label className="pp-field">
-          <span>{copy.tournamentName}</span>
-          <input
-            className="pp-input"
-            value={draft.title}
-            maxLength={80}
-            onChange={(event) => onChange({ ...draft, title: event.target.value })}
-          />
-        </label>
-        <label className="pp-field">
-          <span>{copy.eventDate}</span>
-          <input
-            className="pp-input"
-            type="date"
-            value={draft.eventDate}
-            onChange={(event) => onChange({ ...draft, eventDate: event.target.value })}
-          />
-        </label>
-      </section>
+        <div className="pp-section-title">{copy.setupTitle}</div>
+        <TemplateBar
+          copy={copy}
+          locale={locale}
+          templates={templates}
+          selectedId={selectedTemplate}
+          onSelect={(id) => {
+            const template = templates.find((item) => item.id === id);
+            if (!template) {
+              props.onSelectTemplate('');
+              return;
+            }
+            props.onChange(applyTemplate(template, locale, draft));
+            props.onSelectTemplate(id);
+            props.onToast(copy.templateLoaded + (locale === 'de' ? template.nameDe : template.namePt) + copy.playersUnchanged);
+          }}
+          onSave={props.onSaveTemplate}
+          onDelete={props.onDeleteTemplate}
+        />
 
-      <section className="pp-card">
-        <h2 className="pp-section-title">{copy.formatLabel}</h2>
-        <div className="pp-pills">
-          {americanoChoices.map((choice) => (
-            <button
-              key={choice.id}
-              type="button"
-              className={draft.format === 'americano' && draft.americanoVariant === choice.id ? 'pp-pill is-active' : 'pp-pill'}
-              onClick={() => onChange({ ...draft, format: 'americano', americanoVariant: choice.id })}
-            >
-              {choice.label}
-            </button>
-          ))}
-          <button
-            type="button"
-            className={draft.format === 'mexicano' ? 'pp-pill is-active' : 'pp-pill'}
-            onClick={() => onChange({ ...draft, format: 'mexicano' })}
-          >
-            {copy.mexicano}
-          </button>
-        </div>
-        {draft.format === 'mexicano' ? (
-          <div className="pp-pills">
-            {MEXICANO_OPTIONS.map((option) => (
-              <button
-                key={option.id}
-                type="button"
-                className={draft.mexicanoOption === option.id ? 'pp-pill is-active' : 'pp-pill'}
-                onClick={() => onChange({ ...draft, mexicanoOption: option.id })}
-              >
-                {String(copy[option.key])}
-              </button>
-            ))}
+        <div className="pp-setup-grid">
+          <div>
+            <div className="pp-label">{copy.tournamentName}</div>
+            <input className="pp-input" value={draft.title} maxLength={80} aria-label={copy.tournamentName} onChange={(event) => props.onChange({ ...draft, title: event.target.value })} />
           </div>
-        ) : null}
-      </section>
-
-      <section className="pp-card">
-        <h2 className="pp-section-title">{copy.scoreModeLabel}</h2>
-        <div className="pp-pills">
-          <button
-            type="button"
-            className={draft.scoreUnit === 'games' ? 'pp-pill is-active' : 'pp-pill'}
-            onClick={() => onChange({ ...draft, scoreUnit: 'games' })}
-          >
-            {copy.games}
-          </button>
-          <button
-            type="button"
-            className={draft.scoreUnit === 'points' ? 'pp-pill is-active' : 'pp-pill'}
-            onClick={() => onChange({ ...draft, scoreUnit: 'points' })}
-          >
-            {copy.points}
-          </button>
         </div>
-        <div className="pp-pills">
-          <button
-            type="button"
-            className={draft.scoreMode === 'target' ? 'pp-pill is-active' : 'pp-pill'}
-            onClick={() => onChange({ ...draft, scoreMode: 'target' })}
-          >
-            {copy.targetMode}
-          </button>
-          <button
-            type="button"
-            className={draft.scoreMode === 'total' ? 'pp-pill is-active' : 'pp-pill'}
-            onClick={() => onChange({ ...draft, scoreMode: 'total' })}
-          >
-            {copy.totalMode}
-          </button>
-          <label className="pp-inline">
-            <span>{copy.targetValue}</span>
+        <div className="pp-datetime" data-setup-datetime="1">
+          <div>
+            <div className="pp-label">{copy.dateCalendar}</div>
+            <input className="pp-input" type="date" value={draft.eventDate} aria-label={copy.dateCalendar} onChange={(event) => props.onChange({ ...draft, eventDate: event.target.value })} />
+          </div>
+          <div>
+            <div className="pp-label">{copy.startTime}</div>
+            <input className="pp-input" type="time" value={draft.startTime} aria-label={copy.startTime} onChange={(event) => props.onChange({ ...draft, startTime: event.target.value })} />
+          </div>
+          <div>
+            <div className="pp-label">{copy.endTimeOptional}</div>
+            <input className="pp-input" type="time" value={draft.endTime} aria-label={copy.endTimeOptional} onChange={(event) => props.onChange({ ...draft, endTime: event.target.value })} />
+          </div>
+        </div>
+        <div className="pp-hint" style={{ marginBottom: 20 }}>
+          {copy.planned}
+          {schedule}
+        </div>
+
+        <div style={{ marginBottom: 20 }}>
+          <div className="pp-label">{copy.formatLabel}</div>
+          <div className="pp-pills">
+            <button type="button" className={draft.format === 'americano' ? 'pp-pill is-active' : 'pp-pill'} onClick={() => props.onChange({ ...draft, format: 'americano' })}>
+              {copy.americanoFixed}
+            </button>
+            <button type="button" className={draft.format === 'mexicano' ? 'pp-pill is-active' : 'pp-pill'} onClick={() => props.onChange({ ...draft, format: 'mexicano' })}>
+              {copy.mexicanoDynamic}
+            </button>
+          </div>
+          {draft.format === 'mexicano' ? (
+            <div data-algo-setup="1" style={{ marginTop: 12 }}>
+              <div className="pp-label">{copy.mexicanoFormats}</div>
+              <AlgoChips copy={copy} value={draft.mexicanoAlgo} onChange={(algo) => props.onChange(applyMexicanoAlgo(draft, algo))} onInfo={() => setAlgoInfo((open) => !open)} />
+              {algoInfo ? <AlgoInfo copy={copy} locale={locale} current={draft.mexicanoAlgo} onClose={() => setAlgoInfo(false)} /> : null}
+            </div>
+          ) : (
+            <div data-am-setup="1" style={{ marginTop: 12 }}>
+              <div className="pp-label">{copy.americanoVariant}</div>
+              <AmChips copy={copy} value={draft.americanoVariant} onChange={(variant) => props.onChange({ ...draft, americanoVariant: variant })} onInfo={() => setAmInfo((open) => !open)} />
+              {draft.americanoVariant === 'team' ? (
+                <div data-am-team-panel="1" style={{ marginTop: 8, padding: '8px 10px', borderRadius: 10, border: '1px solid rgba(247, 136, 18, 0.4)', display: 'grid', gap: 6 }}>
+                  <div className="pp-inline">
+                    <span className="pp-label" style={{ margin: 0 }}>
+                      {copy.maxRounds}
+                    </span>
+                    <input className="pp-input" style={{ width: 68 }} type="number" min={1} max={30} value={draft.maxRounds} aria-label={copy.maxRounds} onChange={(event) => props.onChange({ ...draft, maxRounds: event.target.value })} />
+                    {draft.maxRounds ? (
+                      <button type="button" className="pp-pill" onClick={() => props.onChange({ ...draft, maxRounds: '' })}>
+                        {copy.allRounds}
+                      </button>
+                    ) : null}
+                  </div>
+                  {teamMeta.teams >= 2 ? (
+                    <div data-am-schedule-status="1" className="pp-hint" style={{ color: teamMeta.isPartial ? '#FF9B1A' : '#D8F028', fontWeight: 800 }}>
+                      {teamMeta.isPartial
+                        ? `${copy.partialPlan}${teamMeta.plannedRounds}${locale === 'de' ? ' von ' : ' de '}${teamMeta.fullRounds}`
+                        : `${copy.fullRound}${teamMeta.fullRounds}`}
+                    </div>
+                  ) : null}
+                  {teamMeta.oddExtra ? (
+                    <div className="pp-alert" data-am-odd-warn="1">
+                      {copy.oddPlayers}
+                      {draft.players[draft.players.length - 1]?.name}
+                      {copy.noPartner}
+                    </div>
+                  ) : null}
+                  {groups.length === 0 && draft.players.length >= 2 ? (
+                    <div data-am-teams-preview="1" className="pp-hint">
+                      <strong style={{ color: '#fff' }}>{copy.fixedPairs}</strong>
+                      {Array.from({ length: Math.floor(draft.players.length / 2) }, (_, index) => {
+                        const a = draft.players[index * 2];
+                        const b = draft.players[index * 2 + 1];
+                        return a && b ? `T${index + 1}: ${a.name} / ${b.name}` : '';
+                      })
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
+              {draft.americanoVariant === 'mixed' ? (
+                <div data-am-mixed-panel="1" style={{ marginTop: 8, padding: '8px 10px', borderRadius: 10, border: '1px solid rgba(247, 136, 18, 0.4)' }}>
+                  <div style={{ color: '#D8F028', fontWeight: 800, fontSize: 12 }}>
+                    {copy.poolA}
+                    {mixedA} · {copy.poolB}
+                    {mixedB} · {copy.poolToggleHint}
+                  </div>
+                  {mixedA < 2 || mixedB < 2 ? <div className="pp-alert">{copy.mixedMin}</div> : null}
+                  {mixedA >= 2 && mixedB >= 2 && mixedA !== mixedB ? <div className="pp-alert">{copy.mixedUneven}</div> : null}
+                </div>
+              ) : null}
+              {amInfo ? <AmInfo copy={copy} locale={locale} current={draft.americanoVariant} onClose={() => setAmInfo(false)} /> : null}
+            </div>
+          )}
+        </div>
+
+        <div style={{ marginBottom: 20 }}>
+          <div className="pp-label">{copy.scoreUnitLabel}</div>
+          <div className="pp-pills" style={{ marginBottom: 8 }}>
+            <button type="button" className={draft.scoreUnit === 'games' ? 'pp-pill is-active' : 'pp-pill'} onClick={() => props.onChange({ ...draft, scoreUnit: 'games' })}>
+              {copy.gamesDefault}
+            </button>
+            <button type="button" className={draft.scoreUnit === 'points' ? 'pp-pill is-active' : 'pp-pill'} onClick={() => props.onChange({ ...draft, scoreUnit: 'points' })}>
+              {copy.points}
+            </button>
+          </div>
+          <div className="pp-pills">
+            <button type="button" className={draft.scoreMode === 'total' ? 'pp-pill is-active' : 'pp-pill'} onClick={() => props.onChange({ ...draft, scoreMode: 'total' })}>
+              {copy.totalMode}
+            </button>
+            <button type="button" className={draft.scoreMode === 'target' ? 'pp-pill is-active' : 'pp-pill'} onClick={() => props.onChange({ ...draft, scoreMode: 'target' })}>
+              {copy.targetMode}
+            </button>
             <input
-              className="pp-input pp-input-small"
+              className="pp-input"
+              style={{ width: 84 }}
               type="number"
               min={MIN_TARGET}
               max={MAX_TARGET}
               value={draft.targetValue}
               aria-label={copy.targetValue}
-              onChange={(event) => onChange({ ...draft, targetValue: clampTarget(Number(event.target.value)) })}
+              onChange={(event) => props.onChange({ ...draft, targetValue: clampTarget(Number(event.target.value)) })}
             />
-          </label>
+            <span style={{ fontSize: 13, fontWeight: 800, color: '#D8F028' }}>{targetLabel}</span>
+          </div>
+          <div data-setup-score-note="1" className="pp-hint" style={{ marginTop: 10 }}>
+            {draft.scoreMode === 'total'
+              ? `${copy.scoreNoteTotal}${draft.targetValue} ${unit}${locale === 'de' ? '. Im Turniertag ergänzt sich das Gegnerteam automatisch.' : '. No dia do torneio, a dupla adversária é completada automaticamente.'}`
+              : `${copy.scoreNoteTarget}${draft.targetValue} ${unit}${locale === 'de' ? ' erreicht. Beide Teams werden unabhängig eingegeben.' : '. As duas duplas são lançadas separadamente.'}`}
+          </div>
         </div>
-      </section>
 
-      <section className="pp-card">
-        <h2 className="pp-section-title">{copy.groupsLabel}</h2>
-        <p className="pp-hint">{draft.grouped ? copy.groupedHint : copy.openTournamentHint}</p>
-        <label className="pp-check">
-          <input
-            type="checkbox"
-            checked={draft.grouped}
-            onChange={(event) => onChange(assignDefaultGroups({ ...draft, grouped: event.target.checked }))}
-          />
-          <span>{copy.groupsLabel}</span>
-        </label>
-        {draft.groups.map((group) => (
-          <div key={group.id} className="pp-inline">
-            <input
-              className="pp-input"
-              value={group.name}
-              aria-label={`${copy.groupName}: ${group.name}`}
-              maxLength={80}
-              onChange={(event) => onChange(renameDraftGroup(draft, group.id, event.target.value))}
-            />
+        <div style={{ marginBottom: 20 }}>
+          <div className="pp-label">{copy.groupsLabel}</div>
+          <div style={{ display: 'grid', gap: 6, marginBottom: 8 }}>
+            {draft.groups.map((group) => (
+              <div key={group.id} className="pp-group-row">
+                <input
+                  type="checkbox"
+                  checked={group.active}
+                  aria-label={group.name + copy.groupActive}
+                  onChange={() =>
+                    props.onChange(
+                      assignDefaultGroups({
+                        ...draft,
+                        groups: draft.groups.map((item) => (item.id === group.id ? { ...item, active: !item.active } : item)),
+                      }),
+                    )
+                  }
+                />
+                <input className="pp-input" value={group.name} aria-label={copy.groupName + group.name} maxLength={80} onChange={(event) => props.onChange(renameDraftGroup(draft, group.id, event.target.value))} />
+                <button type="button" className="pp-icon-btn" style={{ width: 34, height: 34 }} aria-label={copy.removeGroup + group.name} onClick={() => props.onChange(removeDraftGroup(draft, group.id))}>
+                  ×
+                </button>
+              </div>
+            ))}
+          </div>
+          <div className="pp-inline" style={{ marginBottom: 8 }}>
+            <input className="pp-input" style={{ flex: 1 }} value={newGroup} placeholder={copy.newGroup} aria-label={copy.newGroupName} onChange={(event) => setNewGroup(event.target.value)} />
             <button
               type="button"
-              className="pp-icon-btn"
-              aria-label={`${copy.removeGroup}: ${group.name}`}
-              onClick={() => onChange(removeDraftGroup(draft, group.id))}
+              className="pp-pill"
+              style={{ border: '1.5px solid #D8F028', color: '#D8F028' }}
+              onClick={() => {
+                props.onChange(addGroupToDraft(draft, newGroup));
+                setNewGroup('');
+              }}
             >
-              ×
+              {copy.addGroup}
             </button>
           </div>
-        ))}
-        <div className="pp-inline">
-          <input
-            className="pp-input"
-            value={newGroup}
-            placeholder={copy.newGroup}
-            aria-label={copy.newGroup}
-            maxLength={80}
-            onChange={(event) => setNewGroup(event.target.value)}
-          />
-          <button
-            type="button"
-            className="pp-btn-ghost"
-            onClick={() => {
-              onChange(addGroupToDraft(draft, newGroup));
-              setNewGroup('');
-            }}
-          >
-            {copy.addGroup}
-          </button>
+          <div className="pp-hint">{groups.length > 0 ? copy.groupedHint + groups.map((group) => group.name).join(', ') : copy.openGroupsHint}</div>
         </div>
-      </section>
 
-      <section className="pp-card">
-        <div className="pp-section-head">
-          <h2 className="pp-section-title">
-            {copy.courtsLabel} · {draft.courts.length}
-          </h2>
-          <div className="pp-inline">
-            <button
-              type="button"
-              className="pp-icon-btn"
-              aria-label={copy.removeCourt}
-              onClick={() => onChange(setCourtCount(draft, draft.courts.length - 1))}
-            >
+        <div style={{ marginBottom: 20 }}>
+          <div className="pp-label">{copy.courtsLabel}</div>
+          <div className="pp-inline" style={{ marginBottom: 8 }}>
+            <button type="button" className="pp-icon-btn" onClick={() => props.onChange(setCourtCount(draft, draft.courts.length - 1))}>
               −
             </button>
-            <button
-              type="button"
-              className="pp-icon-btn"
-              aria-label={copy.addCourt}
-              disabled={draft.courts.length >= MAX_COURTS}
-              onClick={() => onChange(setCourtCount(draft, draft.courts.length + 1))}
-            >
+            <span style={{ fontWeight: 900, minWidth: 70, textAlign: 'center' }}>
+              {draft.courts.length} {draft.courts.length === 1 ? (locale === 'de' ? 'Platz' : 'quadra') : locale === 'de' ? 'Plätze' : 'quadras'}
+            </span>
+            <button type="button" className="pp-icon-btn" disabled={draft.courts.length >= MAX_COURTS} onClick={() => props.onChange(setCourtCount(draft, draft.courts.length + 1))}>
               +
             </button>
+            <span className="pp-hint">{copy.courtRange}</span>
+          </div>
+          <div style={{ display: 'grid', gap: 8 }}>
+            {draft.courts.map((court, index) => {
+              const invalid = court.livestreamUrl.trim().length > 0 && !validateLivestreamUrl(court.livestreamUrl).ok;
+              return (
+                <div key={court.number} className="pp-court-grid">
+                  <input
+                    className="pp-input"
+                    value={court.name}
+                    aria-label={copy.courtName + court.number}
+                    onChange={(event) =>
+                      props.onChange({
+                        ...draft,
+                        courts: draft.courts.map((item, itemIndex) => (itemIndex === index ? { ...item, name: event.target.value } : item)),
+                      })
+                    }
+                  />
+                  <div>
+                    <input
+                      className={invalid ? 'pp-input is-invalid' : 'pp-input'}
+                      value={court.livestreamUrl}
+                      placeholder={copy.livestreamPlaceholder}
+                      aria-label={copy.livestreamPlaceholder + ' ' + court.number}
+                      onChange={(event) =>
+                        props.onChange({
+                          ...draft,
+                          courts: draft.courts.map((item, itemIndex) => (itemIndex === index ? { ...item, livestreamUrl: event.target.value } : item)),
+                        })
+                      }
+                    />
+                    {invalid ? <div style={{ fontSize: 11, color: '#FDA4AF' }}>{copy.livestreamInvalid}</div> : null}
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
-        {draft.courts.map((court, index) => {
-          const invalid =
-            court.livestreamUrl.trim().length > 0 && !validateLivestreamUrl(court.livestreamUrl).ok;
-          return (
-            <div key={court.number} className="pp-court-edit">
-              <input
-                className="pp-input"
-                value={court.name}
-                aria-label={`${copy.courtName} ${court.number}`}
-                maxLength={80}
-                onChange={(event) =>
-                  onChange({
-                    ...draft,
-                    courts: draft.courts.map((item, itemIndex) =>
-                      itemIndex === index ? { ...item, name: event.target.value } : item,
-                    ),
-                  })
-                }
-              />
-              <input
-                className={invalid ? 'pp-input is-invalid' : 'pp-input'}
-                value={court.livestreamUrl}
-                aria-label={`${copy.livestreamUrl} ${court.number}`}
-                placeholder={copy.livestreamUrl}
-                onChange={(event) =>
-                  onChange({
-                    ...draft,
-                    courts: draft.courts.map((item, itemIndex) =>
-                      itemIndex === index ? { ...item, livestreamUrl: event.target.value } : item,
-                    ),
-                  })
-                }
-              />
-              {invalid ? <p className="pp-error">{copy.livestreamInvalid}</p> : null}
-            </div>
-          );
-        })}
-        <p className="pp-hint">{copy.livestreamHint}</p>
-        {draft.grouped ? (
-          <div>
-            <h3 className="pp-group-title">{copy.courtPriority}</h3>
-            <p className="pp-hint">{copy.courtPriorityHint}</p>
-            {draft.groups.map((group) => (
-              <label key={group.id} className="pp-field">
-                <span>
-                  {group.name} · {copy.courtPriority}
-                </span>
-                <select
-                  className="pp-input"
-                  value={draft.courtPriorities[group.id]?.[0] ?? ''}
-                  onChange={(event) => {
-                    const value = Number(event.target.value);
-                    const next = { ...draft.courtPriorities };
-                    if (!value) {
-                      delete next[group.id];
-                    } else {
-                      next[group.id] = [value];
+
+        {prioRelevant ? (
+          <div data-court-priorities="1" style={{ marginBottom: 14, border: '1.5px solid rgba(247, 136, 18, 0.4)', borderRadius: 12, padding: '8px 10px' }}>
+            <button type="button" className="pp-section-toggle" data-prio-toggle="1" aria-expanded={prioOpen} onClick={() => setPrioOpen((open) => !open)}>
+              <span style={{ color: '#FF9B1A', fontSize: 13 }}>{copy.courtPriorities}</span>
+              <span style={{ color: '#D8F028' }}>{prioOpen ? '▲' : '▼'}</span>
+            </button>
+            {prioOpen ? (
+              <div style={{ marginTop: 8, display: 'grid', gap: 8 }}>
+                <div className="pp-hint">{copy.courtPriorityHint}</div>
+                {groups.map((group) => {
+                  const slots = draft.courts.length - 1;
+                  const list = draft.courtPriorities[group.id] ?? [];
+                  const chosen = list.filter((court) => court >= 1);
+                  let auto: number | null = null;
+                  for (let court = 1; court <= draft.courts.length; court += 1) {
+                    if (!chosen.includes(court)) {
+                      auto = court;
+                      break;
                     }
-                    onChange({ ...draft, courtPriorities: next });
-                  }}
-                >
-                  <option value="">{copy.courtPriority}</option>
-                  {draft.courts.map((court) => (
-                    <option key={court.number} value={court.number}>
-                      {court.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            ))}
+                  }
+                  return (
+                    <div key={group.id} style={{ background: '#071947', borderRadius: 10, padding: '7px 8px' }}>
+                      <div style={{ fontWeight: 900, color: '#FF9B1A', marginBottom: 6 }}>{group.name}</div>
+                      <div className="pp-inline">
+                        {Array.from({ length: slots }, (_, slot) => (
+                          <label key={slot} className="pp-inline" style={{ fontSize: 12, fontWeight: 800 }}>
+                            {`Prio ${slot + 1}`}
+                            <select
+                              className="pp-select"
+                              style={{ width: 'auto' }}
+                              data-prio-select={`${group.id}-${slot + 1}`}
+                              value={list[slot] ?? 0}
+                              aria-label={`${group.name} Prio ${slot + 1}`}
+                              onChange={(event) => {
+                                const value = Number(event.target.value);
+                                const next = [...Array.from({ length: slots }, (_, index) => list[index] ?? 0)];
+                                const old = next[slot] ?? 0;
+                                if (value > 0) {
+                                  const other = next.findIndex((court, index) => court === value && index !== slot);
+                                  if (other !== -1) {
+                                    next[other] = old;
+                                  }
+                                }
+                                next[slot] = value;
+                                props.onChange({ ...draft, courtPriorities: { ...draft.courtPriorities, [group.id]: next } });
+                              }}
+                            >
+                              <option value={0}>{copy.prioNone}</option>
+                              {draft.courts.map((court) => (
+                                <option key={court.number} value={court.number}>
+                                  {court.name}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                        ))}
+                        <span className="pp-hint">
+                          {`Prio ${draft.courts.length}: ${copy.prioAuto}`}
+                          {chosen.length >= slots && auto !== null ? ` (${draft.courts.find((court) => court.number === auto)?.name ?? ''})` : ''}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : null}
           </div>
         ) : null}
       </section>
 
-      <PlayerBoard copy={copy} draft={draft} onChange={onChange} />
+      <section className="pp-card">
+        <div style={{ marginBottom: 10 }}>
+          <div style={{ fontSize: 16, fontWeight: 900, fontStyle: 'italic', color: '#FF9B1A' }}>
+            {copy.participantsTitle} · {draft.courts.length} {draft.courts.length === 1 ? copy.courtWord : copy.courtsWord}
+          </div>
+          {groups.length > 0 ? <div className="pp-hint">{groups.map((group) => group.name).join(', ')}</div> : null}
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(130px, 1fr))', gap: 8, maxWidth: 420, marginBottom: 12 }}>
+          <div>
+            <div className="pp-label">{copy.minPlayers}</div>
+            <input className="pp-input" inputMode="numeric" value={draft.minPlayers} readOnly={super8On} aria-label={copy.minPlayers} placeholder="4" onChange={(event) => props.onChange({ ...draft, minPlayers: event.target.value.replace(/\D/g, '').slice(0, 2) })} />
+          </div>
+          <div>
+            <div className="pp-label">{copy.maxPlayers}</div>
+            <input className="pp-input" inputMode="numeric" value={draft.maxPlayers} readOnly={super8On} aria-label={copy.maxPlayers} placeholder="16" onChange={(event) => props.onChange({ ...draft, maxPlayers: event.target.value.replace(/\D/g, '').slice(0, 2) })} />
+          </div>
+        </div>
+        <div className={counterWarn ? 'pp-counter is-warn' : 'pp-counter is-ok'} data-player-counter="1">
+          <div style={{ fontSize: 15, fontWeight: 900, color: counterWarn ? '#FF9B1A' : '#D8F028' }}>
+            {maxLimit === null
+              ? `${draft.players.length}${copy.playersRegistered}${belowMin ? `${copy.stillNeed}${(minLimit ?? 0) - draft.players.length}${copy.untilMinimum}` : ''}`
+              : `${draft.players.length}${copy.ofPlayers}${maxLimit}${copy.playersRegistered}${draft.players.length > maxLimit ? copy.maxExceededShort : maxReached ? copy.maxReached : ` · ${maxLimit - draft.players.length}${copy.freeSlots}`}${belowMin ? `${copy.stillNeed}${(minLimit ?? 0) - draft.players.length}${copy.untilMinimum}` : ''}`}
+          </div>
+          {maxLimit !== null || minLimit !== null ? (
+            <div className="pp-progress">
+              <span style={{ width: `${Math.min(100, Math.round((draft.players.length / Math.max(1, maxLimit ?? minLimit ?? 1)) * 100))}%`, background: counterWarn ? '#F78812' : '#D8F028' }} />
+            </div>
+          ) : null}
+        </div>
+        <PlayerBoard copy={copy} draft={draft} maxReached={maxReached} onChange={props.onChange} onToast={props.onToast} />
+        <div style={{ marginBottom: 12 }}>
+          <button type="button" className="pp-pill" style={{ border: '1.5px solid #D8F028', color: '#D8F028' }} onClick={() => props.onToast(copy.scanSoon)}>
+            {'📷 ' + copy.scanPhoto}
+          </button>
+        </div>
+        {startBlock ? (
+          <div className="pp-alert" data-start-block="1" role="alert">
+            {startBlock}
+          </div>
+        ) : null}
+        {mergeOpen ? (
+          <MergeDialog
+            copy={copy}
+            draft={draft}
+            selected={props.mergeSel}
+            mergeName={props.mergeName}
+            onToggle={props.onMergeToggle}
+            onToggleAll={props.onMergeAll}
+            onName={props.onMergeName}
+            onConfirm={props.onMergeConfirm}
+            onWithout={props.onMergeWithout}
+            onClose={props.onMergeClose}
+          />
+        ) : null}
+        {super8Bad ? (
+          <div className="pp-alert" data-super8-warn="1">
+            {copy.super8NeedEight}
+          </div>
+        ) : null}
+        <button type="button" className="pp-btn pp-btn-wide" data-prepare-btn="1" disabled={super8Bad} onClick={props.onPrepare}>
+          {copy.prepareTournament}
+        </button>
+      </section>
 
-      {error ? <p className="pp-error">{error}</p> : null}
-      <button type="button" className="pp-btn pp-btn-wide" data-start-tournament="1" onClick={onStart}>
-        {copy.startTournament}
+      <button type="button" className="pp-section-toggle" onClick={() => setCoOpen((open) => !open)} aria-expanded={coOpen} style={{ background: 'rgba(5, 19, 56, 0.86)', border: '1.5px solid rgba(247, 136, 18, 0.35)', borderRadius: 14, padding: '12px 14px', marginBottom: 14 }}>
+        <span style={{ color: '#FF9B1A' }}>
+          {copy.coOrganizers} (0)
+        </span>
+        <span style={{ color: '#D8F028' }}>{coOpen ? '▲' : '▼'}</span>
       </button>
+      {coOpen ? <div className="pp-hint" style={{ marginBottom: 14 }}>{copy.coOrganizersSoon}</div> : null}
     </div>
   );
 }

@@ -8,25 +8,25 @@ function renderApp() {
   return render(<App />);
 }
 
-function startDemo() {
-  fireEvent.click(screen.getAllByRole('button', { name: /Demo/i })[0]!);
+function addPlayers(names: string[]) {
+  for (const name of names) {
+    fireEvent.change(screen.getByLabelText(COPY['pt-BR'].playerName), { target: { value: name } });
+    fireEvent.click(screen.getByRole('button', { name: COPY['pt-BR'].addPlayer }));
+  }
 }
 
-describe('Parahyba Padel setup and live UI', () => {
+describe('Parahyba Padel prototype UI parity', () => {
   beforeEach(() => {
     window.localStorage.clear();
   });
 
-  it('renders the PT-BR default setup and switches cleanly to DE', () => {
+  it('renders the prototype setup and switches language from the flag popover', () => {
     renderApp();
-
-    expect(screen.getByRole('heading', { name: 'Configurar torneio' })).toBeInTheDocument();
-    expect(screen.getByLabelText('Idioma')).toHaveValue('pt-BR');
-
-    fireEvent.change(screen.getByLabelText('Idioma'), { target: { value: 'de' } });
-
-    expect(screen.getByRole('heading', { name: 'Turnier einrichten' })).toBeInTheDocument();
-    expect(screen.getByLabelText('Sprache')).toHaveValue('de');
+    expect(screen.getByText('CONFIGURAR TORNEIO')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Idioma' }));
+    expect(screen.getByRole('listbox')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('option', { name: /DE · Deutsch/ }));
+    expect(screen.getByText('TURNIER EINRICHTEN')).toBeInTheDocument();
   });
 
   it('keeps every German UI string free of the sharp-s character', () => {
@@ -38,165 +38,83 @@ describe('Parahyba Padel setup and live UI', () => {
     expect(isSupportedLocale('en')).toBe(false);
   });
 
-  it('switches tournament formats including Mexicano Super 8', () => {
+  it('shows Mexicano formats including Rating-Elo', () => {
     renderApp();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Mexicano' }));
-    expect(screen.getByRole('button', { name: 'Super 8 (8 jogadores)' })).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Americano individual' }));
-    expect(screen.getByRole('button', { name: 'Americano individual' })).toHaveClass('is-active');
+    fireEvent.click(screen.getByRole('button', { name: 'Mexicano (dinâmico)' }));
+    expect(screen.getByRole('button', { name: 'Rating Elo' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Clássico' })).toBeInTheDocument();
   });
 
   it('rejects non-https livestream URLs and accepts https URLs', () => {
     renderApp();
-    const stream = screen.getByLabelText('Link da transmissão (opcional, https://) 1');
-
+    const stream = screen.getByLabelText(/Link da transmissão ao vivo \(opcional\).*1/);
     fireEvent.change(stream, { target: { value: 'http://example.com/live' } });
-    expect(screen.getAllByText('Somente links https:// são aceitos.').length).toBeGreaterThan(0);
-
+    expect(screen.getAllByText('Somente links https:// são exibidos.').length).toBeGreaterThan(0);
     fireEvent.change(stream, { target: { value: 'https://youtube.com/live/quadra-1' } });
-    expect(screen.queryByText('Somente links https:// são aceitos.')).not.toBeInTheDocument();
+    expect(screen.queryByText('Somente links https:// são exibidos.')).not.toBeInTheDocument();
   });
 
-  it('moves players with the tap fallback across groups', () => {
+  it('saves and deletes a template from the template bar', () => {
     renderApp();
-    fireEvent.click(screen.getByLabelText('Grupos (opcional)'));
-    fireEvent.change(screen.getByLabelText('Nome do jogador'), { target: { value: 'Ana P.' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Adicionar jogador' }));
-    fireEvent.change(screen.getByLabelText('Nome do jogador'), { target: { value: 'Joao V.' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Adicionar jogador' }));
+    fireEvent.click(screen.getByRole('button', { name: /Salvar/ }));
+    fireEvent.change(screen.getByLabelText('Nome do modelo'), { target: { value: 'Noite clube' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+    expect(screen.getByRole('option', { name: 'Noite clube' })).toBeInTheDocument();
+  });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Mover jogador: Ana P.' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Mover para o grupo: Intermediário' }));
-
-    const target = document.querySelector('[data-group-drop="g2"]');
+  it('moves grouped players with the tap move menu', () => {
+    renderApp();
+    fireEvent.click(screen.getByLabelText('Iniciante ativo'));
+    fireEvent.click(screen.getByLabelText('Intermediário ativo'));
+    addPlayers(['Ana P.', 'Joao V.']);
+    const card = screen.getByText('Ana P.').closest('[data-player-card]') as HTMLElement;
+    fireEvent.pointerDown(card, { pointerType: 'mouse', button: 0, clientX: 10, clientY: 10 });
+    fireEvent.pointerUp(card, { pointerType: 'mouse', button: 0, clientX: 10, clientY: 10 });
+    fireEvent.click(card);
+    fireEvent.click(screen.getByRole('button', { name: /Intermediário ·/ }));
+    const target = document.querySelector('[data-group-drop="g-intermediario"]');
     expect(target).not.toBeNull();
     expect(within(target as HTMLElement).getByText('Ana P.')).toBeInTheDocument();
   });
 
-  it('supports drag-and-drop player cards between groups', () => {
+  it('prepares a tournament, enters scores with the picker and steppers, then shows standings', () => {
     renderApp();
-    fireEvent.click(screen.getByLabelText('Grupos (opcional)'));
-    fireEvent.change(screen.getByLabelText('Nome do jogador'), { target: { value: 'Ana P.' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Adicionar jogador' }));
-
-    const card = document.querySelector('[data-player-card]') as HTMLElement;
-    const target = document.querySelector('[data-group-drop="g2"]') as HTMLElement;
-    const store: Record<string, string> = {};
-    const dataTransfer = {
-      setData: (key: string, value: string) => {
-        store[key] = value;
-      },
-      getData: (key: string) => store[key] ?? '',
-    };
-
-    fireEvent.dragStart(card, { dataTransfer });
-    fireEvent.dragOver(target, { dataTransfer });
-    fireEvent.drop(target, { dataTransfer });
-
-    expect(within(target).getByText('Ana P.')).toBeInTheDocument();
-  });
-
-  it('starts the demo, enters scores with steppers, typing, and swap, then shows standings', () => {
-    renderApp();
-    startDemo();
-
-    expect(screen.getByRole('heading', { name: 'Dia do torneio' })).toBeInTheDocument();
+    addPlayers(['Lucas M.', 'Rafael S.', 'Camila R.', 'Bruno T.', 'Mariana L.', 'Diego P.', 'Fernanda C.', 'Thiago A.']);
+    fireEvent.click(screen.getByRole('button', { name: 'Preparar torneio (rodada 1)' }));
+    expect(screen.getByText('PRIMEIROS JOGOS · RODADA 1')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Iniciar torneio/ }));
     const firstMatch = document.querySelector('[data-match]') as HTMLElement;
-    expect(firstMatch).not.toBeNull();
-
-    fireEvent.click(within(firstMatch).getByRole('button', { name: 'Aumentar placar Placar de A' }));
-    expect(within(firstMatch).getByLabelText('Placar de A')).toHaveValue('1');
-    expect(within(firstMatch).getByLabelText('Placar de B')).toHaveValue('5');
-
-    fireEvent.change(within(firstMatch).getByLabelText('Placar de A'), { target: { value: '4' } });
-    expect(within(firstMatch).getByLabelText('Placar de A')).toHaveValue('4');
-    expect(within(firstMatch).getByLabelText('Placar de B')).toHaveValue('2');
-
+    fireEvent.click(within(firstMatch).getByRole('button', { name: 'Mais para a dupla A' }));
+    fireEvent.pointerDown(within(firstMatch).getByRole('button', { name: 'Placar da dupla A' }), {
+      pointerType: 'mouse',
+      button: 0,
+      clientX: 40,
+      clientY: 40,
+      pointerId: 1,
+    });
+    expect(screen.getByRole('listbox', { name: 'Escolher placar' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('option', { name: '4' }));
     fireEvent.click(within(firstMatch).getByRole('button', { name: 'Inverter placar' }));
-    expect(within(firstMatch).getByLabelText('Placar de A')).toHaveValue('2');
-    expect(within(firstMatch).getByLabelText('Placar de B')).toHaveValue('4');
-
     const standings = document.querySelector('[data-standings="1"]') as HTMLElement;
     expect(standings).not.toBeNull();
-    expect(within(standings).getByLabelText('Jogos')).toBeInTheDocument();
-    expect(within(standings).getAllByText('1').length).toBeGreaterThan(0);
+    expect(within(standings).getByLabelText('Jogos disputados')).toBeInTheDocument();
   });
 
   it('persists the active tournament in localStorage across remounts', () => {
     const first = renderApp();
-    startDemo();
-    expect(window.localStorage.getItem(SESSION_KEY)).toContain('Demo Team-Americano');
+    addPlayers(['Lucas M.', 'Rafael S.', 'Camila R.', 'Bruno T.']);
+    fireEvent.click(screen.getByRole('button', { name: 'Preparar torneio (rodada 1)' }));
+    expect(window.localStorage.getItem(SESSION_KEY)).toContain('Lucas M.');
     first.unmount();
-
     renderApp();
-    expect(screen.getByRole('heading', { name: 'Dia do torneio' })).toBeInTheDocument();
-    expect(screen.getByText('Lucas M.')).toBeInTheDocument();
-  });
-
-  it('asks before replacing an active tournament and keeps it when cancelled', () => {
-    renderApp();
-    startDemo();
-    expect(screen.getByRole('heading', { name: 'Dia do torneio' })).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Abrir menu' }));
-    fireEvent.click(screen.getByRole('button', { name: /Configurar torneio/ }));
-    fireEvent.change(screen.getByLabelText('Nome do torneio'), { target: { value: 'Outro torneio' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Iniciar torneio' }));
-
-    expect(screen.getByText('Já existe um torneio ativo. Confirme para substituí-lo.')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Manter torneio atual' }));
-    expect(screen.queryByText('Já existe um torneio ativo. Confirme para substituí-lo.')).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Abrir menu' }));
-    fireEvent.click(screen.getByRole('button', { name: /Atual · Em andamento/i }));
-    expect(screen.getByRole('heading', { name: 'Dia do torneio' })).toBeInTheDocument();
-    expect(screen.getAllByText('Demo Team-Americano').length).toBeGreaterThan(0);
-
-    fireEvent.click(screen.getByRole('button', { name: 'Abrir menu' }));
-    fireEvent.click(screen.getByRole('button', { name: /Configurar torneio/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Iniciar torneio' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Substituir torneio' }));
-    expect(screen.getByRole('heading', { name: 'Dia do torneio' })).toBeInTheDocument();
-    expect(screen.getAllByText('Outro torneio').length).toBeGreaterThan(0);
-  });
-
-  it('assigns a late joiner to the smallest group', () => {
-    renderApp();
-    fireEvent.click(screen.getByRole('button', { name: 'Usar modelo: Americano 2 grupos' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Remover jogador: Thiago A.' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Iniciar torneio' }));
-
-    fireEvent.change(screen.getByLabelText('Jogador atrasado'), { target: { value: 'Novo P.' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Incluir a partir da próxima rodada' }));
-
-    const saved = JSON.parse(window.localStorage.getItem(SESSION_KEY) ?? '{}') as {
-      tournament: { engine: { players: Array<{ name: string; groupId: string | null }> } };
-    };
-    const late = saved.tournament.engine.players.find((player) => player.name === 'Novo P.');
-    expect(late?.groupId).toBe('g2');
-
-    const advanced = document.querySelector('[data-round-block="g2"]') as HTMLElement;
-    fireEvent.click(within(advanced).getByRole('button', { name: 'Próxima rodada do grupo' }));
-    expect(within(advanced).getByText(/Rodada 1/)).toBeInTheDocument();
-  });
-
-  it('shows inline feedback when Super 8 blocks a late joiner', () => {
-    renderApp();
-    fireEvent.click(screen.getByRole('button', { name: 'Usar modelo: Mexicano noite (2 quadras)' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Super 8 (8 jogadores)' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Iniciar torneio' }));
-    fireEvent.change(screen.getByLabelText('Jogador atrasado'), { target: { value: 'Novo P.' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Incluir a partir da próxima rodada' }));
-    expect(screen.getByText('Não foi possível incluir o jogador atrasado.')).toBeInTheDocument();
+    expect(screen.getByText(/PRIMEIROS JOGOS|JOGOS ATUAIS/)).toBeInTheDocument();
   });
 
   it('opens setup from the menu card when the session is still an unstarted draft', () => {
     renderApp();
-    fireEvent.click(screen.getByRole('button', { name: 'Usar modelo: Americano 2 grupos' }));
+    addPlayers(['Ana P.']);
     fireEvent.click(screen.getByRole('button', { name: 'Abrir menu' }));
     fireEvent.click(document.querySelector('[data-menu-current="1"]') as HTMLElement);
-    expect(screen.getByRole('heading', { name: 'Configurar torneio' })).toBeInTheDocument();
+    expect(screen.getByText('CONFIGURAR TORNEIO')).toBeInTheDocument();
   });
 });

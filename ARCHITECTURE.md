@@ -72,8 +72,10 @@ Concise English technical specification derived from the validated Canvas concep
 
 ## 8. Design Tokens
 
-Derived from the Parahyba Padel club flyers:
+The binding visual source is `prototype/proto-v0.9.12.tsx`. Current tokens:
+- **Background gradient:** `linear-gradient(165deg, #040E2B 0%, #071947 52%, #0B2563 100%)`
 - **Background Navy:** `#051338` (deep) to `#0A1F56` (mid)
 - **Primary Accent Orange:** `#F78812` / `#FF9B1A`
 - **Highlight Lime:** `#D8F028`
 - **Text:** `#FFFFFF` (primary), `#C9D8F5` (secondary)
+- **Cards:** `rgba(5, 19, 56, 0.86)`, `1.5px solid #F78812`, radius 16, shadow `0 8px 24px rgba(0,0,0,0.28)`

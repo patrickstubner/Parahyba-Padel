@@ -1,30 +1,35 @@
 import { useMemo, useState } from 'react';
-import type { CopyBundle } from '../i18n.ts';
-import { addLateJoiner, applyScore, generateRound, mergeGroups } from '../engine/index.ts';
+import type { CopyBundle, Locale } from '../i18n.ts';
+import {
+  addLateJoiner,
+  applyScore,
+  finishTournament,
+  generateRound,
+  moveMatchCourt,
+  reopenTournament,
+  setCourtClosed,
+  switchMexicanoOption,
+} from '../engine/index.ts';
 import type { Match, TournamentState } from '../engine/types.ts';
 import { OPEN_GROUP_KEY } from '../engine/types.ts';
 import { livestreamHref } from '../lib/livestream.ts';
 import { nextPlayerId } from '../state/ids.ts';
-import {
-  applyDraftDelta,
-  applyDraftValue,
-  draftIsComplete,
-  parseScoreInput,
-  swapDraft,
-  type ScoreDraft,
-} from '../state/scoreDraft.ts';
-import type { StoredTournament } from '../state/storage.ts';
+import { applyDraftDelta, applyDraftValue, type ScoreDraft } from '../state/scoreDraft.ts';
+import type { StoredTournament, TournamentPhase } from '../state/storage.ts';
+import { applyMexicanoAlgo, type MexicanoAlgo } from '../state/templates.ts';
+import { AlgoChips, AlgoInfo, AmInfo, algoName, amName } from './InfoDialogs.tsx';
+import { placePicker, ScorePicker, type ScorePickerState } from './ScorePicker.tsx';
 import { StandingsTable } from './StandingsTable.tsx';
 
 interface LiveScreenProps {
   copy: CopyBundle;
+  locale: Locale;
   tournament: StoredTournament;
   pendingScores: Record<string, ScoreDraft>;
-  showStandings: boolean;
-  roundAnimKey: number;
   onPending: (pending: Record<string, ScoreDraft>) => void;
-  onEngine: (state: TournamentState, pending?: Record<string, ScoreDraft>) => void;
-  onAdvance: (groupId: string | null) => void;
+  onTournament: (tournament: StoredTournament, pending?: Record<string, ScoreDraft>) => void;
+  onSetup: () => void;
+  onToast: (message: string) => void;
 }
 
 function playerName(state: TournamentState, playerId: string): string {
@@ -43,275 +48,710 @@ function currentMatches(state: TournamentState, groupId: string | null): Match[]
 }
 
 function draftFor(match: Match, pending: Record<string, ScoreDraft>): ScoreDraft {
-  return pending[match.id] ?? { scoreA: match.scoreA, scoreB: match.scoreB };
+  if (pending[match.id]) {
+    return pending[match.id]!;
+  }
+  return {
+    scoreA: match.scoreA,
+    scoreB: match.scoreB,
+  };
 }
 
-export function LiveScreen({
-  copy,
-  tournament,
-  pendingScores,
-  showStandings,
-  roundAnimKey,
-  onPending,
-  onEngine,
-  onAdvance,
-}: LiveScreenProps) {
+function isOpenMatch(match: Match, draft: ScoreDraft): boolean {
+  const a = draft.scoreA ?? match.scoreA ?? 0;
+  const b = draft.scoreB ?? match.scoreB ?? 0;
+  return match.status !== 'done' && a === 0 && b === 0;
+}
+
+export function LiveScreen({ copy, locale, tournament, pendingScores, onPending, onTournament, onSetup, onToast }: LiveScreenProps) {
   const state = tournament.engine;
+  const phase: TournamentPhase = tournament.phase;
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [courtsOpen, setCourtsOpen] = useState(false);
+  const [modeOpen, setModeOpen] = useState(false);
   const [lateName, setLateName] = useState('');
-  const [mergeIds, setMergeIds] = useState<string[]>([]);
-  const [actionError, setActionError] = useState('');
-  const groups = state.groups.length > 0 ? state.groups : [{ id: '', name: '' }];
+  const [lateGroup, setLateGroup] = useState(state.groups[0]?.id ?? '');
+  const [courtMoveFor, setCourtMoveFor] = useState<string | null>(null);
+  const [courtMsg, setCourtMsg] = useState('');
+  const [picker, setPicker] = useState<ScorePickerState | null>(null);
+  const [algoInfo, setAlgoInfo] = useState(false);
+  const [amInfo, setAmInfo] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [leaving, setLeaving] = useState<Match[] | null>(null);
+  const grouped = state.groups.length > 0;
+  const scoresEditable = phase === 'live';
+  const unit = state.config.scoreUnit === 'points' ? copy.points : copy.gamesUnit;
+  const targetLabel =
+    (state.config.scoreMode === 'total' ? copy.totalPrefix : copy.untilPrefix) +
+    state.config.targetValue +
+    ' ' +
+    unit +
+    (state.config.scoreMode === 'target' ? copy.toWin : '');
 
-  const sittingOut = useMemo(() => {
-    const playing = new Set(
-      state.matches
-        .filter((match) => match.roundNumber === currentRound(state, match.groupId))
-        .flatMap((match) => [...match.teamA, ...match.teamB]),
-    );
-    return state.players.filter((player) => player.active && !playing.has(player.id));
-  }, [state]);
-
-  function commitDraft(match: Match, draft: ScoreDraft) {
+  function commitScores(match: Match, draft: ScoreDraft) {
     const nextPending = { ...pendingScores, [match.id]: draft };
-    if (draftIsComplete(draft, state.config.scoreMode, state.config.targetValue) && draft.scoreA !== null && draft.scoreB !== null) {
+    if (draft.scoreA !== null && draft.scoreB !== null) {
       const applied = applyScore(state, match.id, draft.scoreA, draft.scoreB);
       if (applied.ok) {
         const cleaned = { ...nextPending };
         delete cleaned[match.id];
-        onEngine(applied.value, cleaned);
+        onTournament({ ...tournament, engine: applied.value }, cleaned);
         return;
       }
     }
     onPending(nextPending);
   }
 
+  function applyValue(match: Match, team: 'A' | 'B', value: number) {
+    const draft = draftFor(match, pendingScores);
+    commitScores(match, applyDraftValue(draft, team, value, state.config.scoreMode, state.config.targetValue));
+  }
+
+  function advance(groupId: string | null, random = false) {
+    const leavingMatches = currentMatches(state, groupId);
+    const generated = generateRound(state, grouped ? { groupId, random } : { random });
+    if (!generated.ok) {
+      onToast(copy.errorGeneric);
+      return;
+    }
+    setLeaving(leavingMatches);
+    window.setTimeout(() => setLeaving(null), 460);
+    const nextTournament: StoredTournament = {
+      ...tournament,
+      engine: generated.value.state,
+      randomRounds: random && !grouped ? [...tournament.randomRounds, generated.value.round.roundNumber] : tournament.randomRounds,
+      groupRandomRounds:
+        random && groupId
+          ? { ...tournament.groupRandomRounds, [groupId]: [...(tournament.groupRandomRounds[groupId] ?? []), generated.value.round.roundNumber] }
+          : tournament.groupRandomRounds,
+    };
+    onTournament(nextTournament, {});
+    onToast((random ? copy.randomRound : copy.nextRound) + copy.roundGenerated);
+  }
+
+  const preview = useMemo(() => {
+    if (phase !== 'live' || grouped) {
+      return [] as Match[];
+    }
+    const generated = generateRound(state);
+    return generated.ok ? generated.value.round.matches : [];
+  }, [grouped, phase, state]);
+
+  const pastRounds = useMemo(() => {
+    const maxRound = Math.max(0, ...Object.values(state.groupRounds));
+    const byRound = new Map<number, Match[]>();
+    for (const match of state.matches) {
+      if (match.roundNumber >= maxRound && !grouped) {
+        continue;
+      }
+      if (!grouped && match.roundNumber >= currentRound(state, null)) {
+        continue;
+      }
+      const list = byRound.get(match.roundNumber) ?? [];
+      list.push(match);
+      byRound.set(match.roundNumber, list);
+    }
+    return [...byRound.entries()].sort((a, b) => b[0] - a[0]);
+  }, [grouped, state]);
+
+  const standingsRows = useMemo(() => {
+    return state.players;
+  }, [state.players]);
+
+  function renderMatch(match: Match) {
+    const draft = draftFor(match, pendingScores);
+    const court = state.courts.find((item) => item.number === match.courtNumber);
+    const stream = livestreamHref(tournament.livestreams[String(match.courtNumber)]);
+    const blocked = court?.closed === true;
+    const queued = tournament.queuedMatchIds.includes(match.id);
+    const scoreA = draft.scoreA ?? 0;
+    const scoreB = draft.scoreB ?? 0;
+    return (
+      <article key={match.id} className="pp-match" data-match={match.id}>
+        <div className="pp-court" data-court-header={match.id}>
+          <span className="pp-court-pill">{(court?.name ?? `Quadra ${match.courtNumber}`).toUpperCase()}</span>
+          {state.config.format === 'mexicano' && state.config.mexicanoOption === 'court_priority' && match.courtNumber === 1 ? (
+            <span className="pp-badge">{copy.reiBadge}</span>
+          ) : null}
+          <span style={{ marginLeft: 'auto', display: 'inline-flex', gap: 6, alignItems: 'center' }}>
+            {match.groupId ? (
+              <span className="pp-badge">{state.groups.find((group) => group.id === match.groupId)?.name}</span>
+            ) : null}
+            {scoresEditable && state.courts.length > 1 && isOpenMatch(match, draft) && !blocked ? (
+              <button type="button" className="pp-pill" data-court-move-btn={match.id} onClick={() => setCourtMoveFor((current) => (current === match.id ? null : match.id))}>
+                {'⇄ ' + copy.moveCourt}
+              </button>
+            ) : null}
+            {stream ? (
+              <a className="pp-stream" href={stream} target="_blank" rel="noopener noreferrer">
+                {copy.liveShort}
+              </a>
+            ) : null}
+          </span>
+        </div>
+        {phase === 'live' && isOpenMatch(match, draft) && (blocked || queued || courtMoveFor === match.id) ? (
+          <div className="pp-alert" data-court-notice={match.id}>
+            {blocked ? <div>{'⚠ ' + copy.courtBlockedNotice}</div> : null}
+            {queued ? <div>{'⏳ ' + copy.courtWaiting + (court?.name ?? '')}</div> : null}
+            {scoresEditable && (blocked || courtMoveFor === match.id) ? (
+              <div className="pp-inline" style={{ marginTop: 6 }}>
+                <span className="pp-hint">{copy.moveTo}</span>
+                {state.courts
+                  .filter((item) => !item.closed && item.number !== match.courtNumber)
+                  .map((item) => (
+                    <button
+                      key={item.number}
+                      type="button"
+                      className="pp-pill"
+                      onClick={() => {
+                        const moved = moveMatchCourt(state, match.id, item.number);
+                        if (moved.ok) {
+                          onTournament({ ...tournament, engine: moved.value });
+                          setCourtMoveFor(null);
+                          onToast(copy.matchMoved + item.name);
+                        }
+                      }}
+                    >
+                      {item.name}
+                    </button>
+                  ))}
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+        <div className="pp-teams">
+          <div>
+            <div style={{ fontWeight: 800, fontSize: 14 }}>{playerName(state, match.teamA[0])}</div>
+            <div style={{ fontWeight: 800, fontSize: 14, color: '#C9D8F5' }}>{playerName(state, match.teamA[1])}</div>
+          </div>
+          {scoresEditable ? (
+            <span style={{ color: '#FF9B1A', fontWeight: 900, fontSize: 13 }}>{copy.vs}</span>
+          ) : (
+            <span>
+              {phase === 'upcoming' ? '·' : scoreA} : {phase === 'upcoming' ? '·' : scoreB}
+            </span>
+          )}
+          <div style={{ textAlign: 'right' }}>
+            <div style={{ fontWeight: 800, fontSize: 14 }}>{playerName(state, match.teamB[0])}</div>
+            <div style={{ fontWeight: 800, fontSize: 14, color: '#C9D8F5' }}>{playerName(state, match.teamB[1])}</div>
+          </div>
+        </div>
+        {scoresEditable ? (
+          <div className="pp-scorerow">
+            <span style={{ display: 'flex' }}>
+              <span className="pp-step">
+                <button type="button" className="pp-sb" aria-label={copy.lessFor + 'A'} onClick={() => commitScores(match, applyDraftDelta(draft, 'A', -1, state.config.scoreMode, state.config.targetValue))}>
+                  −
+                </button>
+                <button
+                  type="button"
+                  className="pp-si"
+                  data-pick-trigger="1"
+                  aria-label={copy.scoreTeam + 'A'}
+                  onPointerDown={(event) => {
+                    event.preventDefault();
+                    const rect = event.currentTarget.getBoundingClientRect();
+                    setPicker({
+                      matchId: match.id,
+                      team: 'A',
+                      value: scoreA,
+                      ...placePicker(rect.left + rect.width / 2, rect.top + rect.height / 2, state.config.targetValue),
+                    });
+                  }}
+                >
+                  {scoreA}
+                </button>
+                <button type="button" className="pp-sb" aria-label={copy.moreFor + 'A'} onClick={() => commitScores(match, applyDraftDelta(draft, 'A', 1, state.config.scoreMode, state.config.targetValue))}>
+                  +
+                </button>
+              </span>
+            </span>
+            <button
+              type="button"
+              className="pp-swap"
+              aria-label={copy.swapScore}
+              onClick={() => {
+                commitScores(match, { scoreA: draft.scoreB, scoreB: draft.scoreA });
+                onToast(copy.scoreSwapped);
+              }}
+            >
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth={2.2} aria-hidden="true">
+                <path d="M4 7h15" />
+                <path d="M15.5 3.5 19 7l-3.5 3.5" />
+                <path d="M20 17H5" />
+                <path d="M8.5 13.5 5 17l3.5 3.5" />
+              </svg>
+            </button>
+            <span style={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <span className="pp-step">
+                <button type="button" className="pp-sb" aria-label={copy.lessFor + 'B'} onClick={() => commitScores(match, applyDraftDelta(draft, 'B', -1, state.config.scoreMode, state.config.targetValue))}>
+                  −
+                </button>
+                <button
+                  type="button"
+                  className="pp-si"
+                  data-pick-trigger="1"
+                  aria-label={copy.scoreTeam + 'B'}
+                  onPointerDown={(event) => {
+                    event.preventDefault();
+                    const rect = event.currentTarget.getBoundingClientRect();
+                    setPicker({
+                      matchId: match.id,
+                      team: 'B',
+                      value: scoreB,
+                      ...placePicker(rect.left + rect.width / 2, rect.top + rect.height / 2, state.config.targetValue),
+                    });
+                  }}
+                >
+                  {scoreB}
+                </button>
+                <button type="button" className="pp-sb" aria-label={copy.moreFor + 'B'} onClick={() => commitScores(match, applyDraftDelta(draft, 'B', 1, state.config.scoreMode, state.config.targetValue))}>
+                  +
+                </button>
+              </span>
+            </span>
+          </div>
+        ) : null}
+      </article>
+    );
+  }
+
+  const podium = [...state.players]
+    .map((player) => player)
+    .slice(0, 0);
+
   return (
     <div className="pp-live">
+      <div className="pp-status">
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 12, fontWeight: 800, color: '#C9D8F5' }}>
+          <span style={{ width: 8, height: 8, borderRadius: 999, background: phase === 'live' ? '#D8F028' : '#FF9B1A' }} />
+          {phase === 'upcoming' ? copy.phaseUpcoming : phase === 'live' ? copy.phaseLive : copy.phaseFinished}
+          {phase === 'finished' ? <span>{' · 🔒 ' + copy.resultsLocked}</span> : null}
+        </span>
+        <span className="pp-inline">
+          <button type="button" className="pp-pill" data-tournament-tv="1" onClick={() => onToast(copy.comingSoon)}>
+            {copy.tvMode}
+          </button>
+          <button
+            type="button"
+            className="pp-link-btn"
+            style={{ color: '#D8F028' }}
+            onClick={() => {
+              void navigator.clipboard?.writeText(window.location.href);
+              setCopied(true);
+              window.setTimeout(() => setCopied(false), 2400);
+            }}
+          >
+            {'🔗 ' + (copied ? copy.linkCopied : copy.shareLink)}
+          </button>
+        </span>
+      </div>
+
+      {phase === 'finished' ? (
+        <section className="pp-card pp-podium">
+          <div className="pp-section-title">{'🏆 ' + copy.podium}</div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 }}>
+            {state.players.slice(0, 3).map((player, index) => (
+              <div key={player.id} style={{ background: index === 0 ? 'linear-gradient(180deg, rgba(247,136,18,0.28), rgba(10,31,86,0.9))' : '#0A1F56', border: index === 0 ? '2px solid #D8F028' : '1.5px solid rgba(247, 136, 18, 0.55)', borderRadius: 14, padding: '12px 8px', textAlign: 'center' }}>
+                <div style={{ fontWeight: 900, color: index === 0 ? '#D8F028' : '#FF9B1A' }}>{index + 1}º</div>
+                <div style={{ fontWeight: 900, marginTop: 4 }}>{player.name}</div>
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
       <div className="pp-split">
-        {showStandings ? <StandingsTable copy={copy} state={state} /> : null}
-        <section className="pp-card pp-matches" data-live-matches="1">
-          <h1 className="pp-title">{copy.liveTitle}</h1>
-          <p className="pp-hint">{tournament.title}</p>
-          {groups.map((group) => {
-            const groupId = group.id || null;
-            const matches = currentMatches(state, groupId);
-            const round = currentRound(state, groupId);
-            const ready = matches.length === 0 || matches.every((match) => match.status === 'done');
-            return (
-              <div key={group.id || 'open'} className="pp-round-block" data-round-block={group.id || 'open'}>
-                <div className="pp-section-head">
-                  <h2 className="pp-section-title">
-                    {group.id ? `${group.name} · ` : ''}
-                    {copy.roundLabel} {round}
-                  </h2>
+        {phase !== 'finished' ? (
+          <section className="pp-card pp-matches" data-live-matches="1">
+            <div className="pp-mhead" style={{ display: 'flex', justifyContent: 'space-between', gap: 10, marginBottom: 12 }}>
+              <div style={{ fontSize: 18, fontWeight: 900, fontStyle: 'italic' }}>
+                {phase === 'upcoming' ? copy.firstMatches : copy.currentMatches}
+                {!grouped ? ` · ${copy.roundLabel} ${phase === 'upcoming' ? 1 : currentRound(state, null)}` : ''}
+                {!grouped && tournament.randomRounds.includes(currentRound(state, null)) ? (
+                  <span className="pp-badge" style={{ marginLeft: 8 }}>
+                    {'🎲 ' + copy.randomBadge}
+                  </span>
+                ) : null}
+              </div>
+              <span className="pp-hint">{targetLabel}</span>
+            </div>
+            {phase === 'live' && state.courts.length >= 2 ? (
+              <div data-court-bar="org" style={{ marginBottom: 10, padding: '8px 10px', borderRadius: 12, border: '1px solid rgba(255,255,255,0.14)', background: 'rgba(7, 25, 71, 0.6)' }}>
+                <div style={{ fontSize: 12, fontWeight: 800, color: '#FF9B1A', marginBottom: 6 }}>{copy.blockCourts}</div>
+                <div className="pp-pills">
+                  {state.courts.map((court) => (
+                    <button
+                      key={court.number}
+                      type="button"
+                      className="pp-pill"
+                      data-court-toggle={court.number}
+                      onClick={() => {
+                        const next = setCourtClosed(state, court.number, !court.closed);
+                        if (!next.ok) {
+                          setCourtMsg(copy.keepOneCourt);
+                          return;
+                        }
+                        setCourtMsg('');
+                        onTournament({ ...tournament, engine: next.value });
+                        onToast(court.name + (court.closed ? copy.courtFreed : copy.courtClosedToast));
+                      }}
+                      style={court.closed ? { background: 'rgba(247, 136, 18, 0.28)', border: '1.5px solid #FF9B1A', color: '#FF9B1A' } : { border: '1.5px solid rgba(216, 240, 40, 0.55)', color: '#D8F028' }}
+                    >
+                      {(court.closed ? '🚫 ' : '✓ ') + court.name + (court.closed ? ' · ' + copy.courtBlocked : '')}
+                    </button>
+                  ))}
+                </div>
+                {courtMsg ? <div className="pp-alert">{courtMsg}</div> : null}
+                <div className="pp-hint" style={{ marginTop: 6, fontSize: 11, lineHeight: 1.4 }}>
+                  {copy.blockCourtsHint}
+                </div>
+              </div>
+            ) : null}
+
+            {grouped ? (
+              <div style={{ display: 'grid', gap: 12 }}>
+                {state.groups.map((group) => {
+                  const matches = currentMatches(state, group.id);
+                  const done = matches.filter((match) => match.status === 'done').length;
+                  const ready = matches.length === 0 || matches.every((match) => match.status === 'done');
+                  return (
+                    <div key={group.id} data-round-block={group.id} style={{ border: '1.5px solid rgba(247, 136, 18, 0.4)', borderRadius: 12, padding: 8 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
+                        <span style={{ fontWeight: 900, color: '#FF9B1A' }}>
+                          {group.name} · {copy.roundLabel} {currentRound(state, group.id)}
+                        </span>
+                        <span className="pp-badge">
+                          {done}/{matches.length} {copy.groupDone}
+                        </span>
+                      </div>
+                      <div className="pp-round-stage">
+                        {leaving ? (
+                          <div className="pp-round-out" style={{ position: 'absolute', left: 0, right: 0, top: 0 }}>
+                            {leaving.filter((match) => match.groupId === group.id).map((match) => renderMatch(match))}
+                          </div>
+                        ) : null}
+                        <div className={leaving ? 'pp-round-in' : undefined}>{matches.map((match) => renderMatch(match))}</div>
+                      </div>
+                      {phase === 'live' ? (
+                        <div className="pp-inline" style={{ marginTop: 8 }}>
+                          {ready ? (
+                            <button type="button" className="pp-btn" style={{ flex: 1 }} onClick={() => advance(group.id)}>
+                              {matches.length === 0 ? `${copy.groupStartRound} (${group.name}) →` : `${copy.groupNextRound} (${group.name}) →`}
+                            </button>
+                          ) : (
+                            <button type="button" className="pp-pill" disabled style={{ flex: 1 }}>
+                              {matches.length - done === 1 ? copy.oneMatchOpen : `${copy.mergeNeedPlayers}${matches.length - done}${copy.matchesOpen}`}
+                            </button>
+                          )}
+                          {state.config.format === 'mexicano' && ready ? (
+                            <button type="button" className="pp-pill" style={{ border: '1.5px solid #D8F028', color: '#D8F028' }} onClick={() => advance(group.id, true)}>
+                              🎲
+                            </button>
+                          ) : null}
+                        </div>
+                      ) : null}
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="pp-mgrid">
+                <div className="pp-round-stage" data-round-stage="1">
+                  {leaving ? (
+                    <div className="pp-round-out" data-round-out="1" style={{ position: 'absolute', left: 0, right: 0, top: 0, pointerEvents: 'none' }}>
+                      <div className="pp-mgrid">{leaving.map((match) => renderMatch(match))}</div>
+                    </div>
+                  ) : null}
+                  <div className={leaving ? 'pp-round-in' : undefined} data-round-in={leaving ? '1' : undefined}>
+                    <div className="pp-mgrid">{currentMatches(state, null).map((match) => renderMatch(match))}</div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {scoresEditable ? (
+              <div className="pp-hint" style={{ marginTop: 8, textAlign: 'center', fontSize: 11 }}>
+                {state.config.scoreMode === 'total' ? `${copy.scoreHintTotal}${state.config.targetValue}${locale === 'de' ? ' ergänzt.' : '.'}` : `${copy.scoreHintTarget}${state.config.targetValue}.`}
+                {' ⇄ ' + copy.swapSides}
+              </div>
+            ) : null}
+
+            <div className="pp-inline" style={{ marginTop: 12 }}>
+              {phase === 'upcoming' ? (
+                <>
                   <button
                     type="button"
                     className="pp-btn"
-                    disabled={!ready}
-                    onClick={() => onAdvance(groupId)}
+                    style={{ flex: 1 }}
+                    onClick={() => {
+                      onTournament({ ...tournament, phase: 'live' });
+                      onToast(copy.tournamentStarted);
+                    }}
                   >
-                    {group.id ? copy.nextGroupRound : copy.nextRound}
+                    {'▶ ' + copy.startTournament}
+                  </button>
+                  <button type="button" className="pp-pill" onClick={onSetup}>
+                    {copy.settingsPlayers}
+                  </button>
+                </>
+              ) : null}
+              {phase === 'live' && !grouped ? (
+                <>
+                  <button type="button" className="pp-btn" style={{ flex: 1 }} onClick={() => advance(null)}>
+                    {copy.nextRound} →
+                  </button>
+                  {state.config.format === 'mexicano' ? (
+                    <button type="button" className="pp-pill" style={{ border: '1.5px solid #D8F028', color: '#D8F028' }} onClick={() => advance(null, true)}>
+                      {'🎲 ' + copy.randomRound}
+                    </button>
+                  ) : null}
+                  <button type="button" className={moreOpen ? 'pp-pill is-active' : 'pp-pill'} aria-label={copy.moreActions} onClick={() => setMoreOpen((open) => !open)}>
+                    ⋯
+                  </button>
+                </>
+              ) : null}
+              {phase === 'live' && grouped ? (
+                <button type="button" className={moreOpen ? 'pp-pill is-active' : 'pp-pill'} aria-label={copy.moreActions} onClick={() => setMoreOpen((open) => !open)}>
+                  ⋯
+                </button>
+              ) : null}
+            </div>
+            {phase === 'live' && moreOpen ? (
+              <div style={{ marginTop: 10, borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: 10 }}>
+                <div style={{ fontSize: 13, fontWeight: 800, color: '#FF9B1A' }}>{copy.lateJoin}</div>
+                <div className="pp-inline" style={{ marginTop: 8 }}>
+                  <input className="pp-input" style={{ flex: 1 }} value={lateName} aria-label={copy.lateJoin} placeholder={copy.playerName} onChange={(event) => setLateName(event.target.value)} />
+                  {grouped ? (
+                    <select className="pp-select" value={lateGroup} onChange={(event) => setLateGroup(event.target.value)} aria-label={copy.lateJoin}>
+                      {state.groups.map((group) => (
+                        <option key={group.id} value={group.id}>
+                          {group.name}
+                        </option>
+                      ))}
+                    </select>
+                  ) : null}
+                  <button
+                    type="button"
+                    className="pp-btn"
+                    onClick={() => {
+                      const added = addLateJoiner(state, {
+                        id: nextPlayerId(state.players.map((player) => player.id)),
+                        name: lateName,
+                        groupId: grouped ? lateGroup : null,
+                      });
+                      if (!added.ok) {
+                        onToast(added.error.code === 'LATE_JOIN_BLOCKED' ? copy.lateJoinBlocked + copy.super8NeedEight : copy.errorGeneric);
+                        return;
+                      }
+                      onTournament({ ...tournament, engine: added.value });
+                      onToast(lateName + copy.lateAdded + unit + copy.fromNextRound);
+                      setLateName('');
+                    }}
+                  >
+                    {copy.addPlayer}
                   </button>
                 </div>
-                {matches.length > 0 && !ready ? <p className="pp-hint">{copy.finishHint}</p> : null}
-                <div key={`${group.id}-${round}-${roundAnimKey}`} className="pp-round-in">
-                  {matches.map((match) => {
-                    const draft = draftFor(match, pendingScores);
-                    const court = state.courts.find((item) => item.number === match.courtNumber);
-                    const stream = livestreamHref(tournament.livestreams[String(match.courtNumber)]);
-                    return (
-                      <article key={match.id} className="pp-match" data-match={match.id}>
-                        <div className="pp-court">
-                          <span className="pp-court-pill">{court?.name ?? `Quadra ${match.courtNumber}`}</span>
-                          {stream ? (
-                            <a className="pp-live-link" href={stream} target="_blank" rel="noopener noreferrer">
-                              {copy.liveBadge}
-                            </a>
-                          ) : null}
-                        </div>
-                        <div className="pp-teams">
-                          <div>
-                            <div>{playerName(state, match.teamA[0])}</div>
-                            <div className="pp-muted">{playerName(state, match.teamA[1])}</div>
-                          </div>
-                          <span className="pp-vs">{copy.vs}</span>
-                          <div className="pp-right">
-                            <div>{playerName(state, match.teamB[0])}</div>
-                            <div className="pp-muted">{playerName(state, match.teamB[1])}</div>
-                          </div>
-                        </div>
-                        <div className="pp-scorerow">
-                          <ScoreControl
-                            copy={copy}
-                            label={`${copy.scoreFor} A`}
-                            value={draft.scoreA}
-                            onDelta={(delta) =>
-                              commitDraft(
-                                match,
-                                applyDraftDelta(draft, 'A', delta, state.config.scoreMode, state.config.targetValue),
-                              )
-                            }
-                            onType={(raw) =>
-                              commitDraft(
-                                match,
-                                applyDraftValue(
-                                  draft,
-                                  'A',
-                                  parseScoreInput(raw, state.config.targetValue),
-                                  state.config.scoreMode,
-                                  state.config.targetValue,
-                                ),
-                              )
-                            }
-                          />
-                          <button
-                            type="button"
-                            className="pp-swap"
-                            aria-label={copy.swapScore}
-                            onClick={() => commitDraft(match, swapDraft(draft))}
-                          >
-                            ⇄
-                          </button>
-                          <ScoreControl
-                            copy={copy}
-                            label={`${copy.scoreFor} B`}
-                            value={draft.scoreB}
-                            onDelta={(delta) =>
-                              commitDraft(
-                                match,
-                                applyDraftDelta(draft, 'B', delta, state.config.scoreMode, state.config.targetValue),
-                              )
-                            }
-                            onType={(raw) =>
-                              commitDraft(
-                                match,
-                                applyDraftValue(
-                                  draft,
-                                  'B',
-                                  parseScoreInput(raw, state.config.targetValue),
-                                  state.config.scoreMode,
-                                  state.config.targetValue,
-                                ),
-                              )
-                            }
-                          />
-                        </div>
-                      </article>
-                    );
-                  })}
+                <div style={{ marginTop: 12 }}>
+                  <button
+                    type="button"
+                    className="pp-pill"
+                    style={{ border: '1.5px solid #FF9B1A', color: '#FF9B1A' }}
+                    onClick={() => {
+                      const finished = finishTournament(state);
+                      if (finished.ok) {
+                        onTournament({ ...tournament, engine: finished.value, phase: 'finished', completedAt: new Date().toISOString() });
+                        onToast(copy.tournamentFinished);
+                      }
+                    }}
+                  >
+                    {'🏁 ' + copy.finishTournament}
+                  </button>
                 </div>
               </div>
-            );
-          })}
-          {sittingOut.length > 0 ? (
-            <p className="pp-hint">
-              {copy.sittingOut}: {sittingOut.map((player) => player.name).join(', ')}
-            </p>
-          ) : null}
-        </section>
+            ) : null}
+          </section>
+        ) : (
+          <section className="pp-card pp-matches pp-land-only">
+            <div style={{ fontSize: 18, fontWeight: 900, fontStyle: 'italic', marginBottom: 12 }}>
+              {copy.lastMatches} · {copy.roundLabel} {currentRound(state, grouped ? state.groups[0]?.id ?? null : null)}
+            </div>
+            <div className="pp-mgrid">{state.matches.filter((match) => match.roundNumber === currentRound(state, match.groupId)).map((match) => renderMatch(match))}</div>
+          </section>
+        )}
+
+        <StandingsTable copy={copy} state={state} phase={phase} />
       </div>
 
-      <section className="pp-card">
-        <h2 className="pp-section-title">{copy.lateJoiner}</h2>
-        <div className="pp-inline">
-          <input
-            className="pp-input"
-            value={lateName}
-            maxLength={80}
-            aria-label={copy.lateJoiner}
-            onChange={(event) => setLateName(event.target.value)}
+      {phase === 'live' && state.config.format === 'mexicano' ? (
+        <div data-algo-live="1" style={{ marginTop: 10, padding: '8px 10px', borderRadius: 12, border: '1px solid rgba(255,255,255,0.14)', background: 'rgba(7, 25, 71, 0.6)' }}>
+          <div style={{ fontSize: 12, fontWeight: 800, color: '#FF9B1A', marginBottom: 6 }}>
+            {copy.mexicanoLogic}: {algoName(copy, state.config.useElo ? 'elo' : state.config.mexicanoOption === 'rematch_avoidance' ? 'rotation' : state.config.mexicanoOption === 'balanced' ? 'swiss' : state.config.mexicanoOption === 'court_priority' ? 'rei' : state.config.mexicanoOption === 'super8' ? 'super8' : 'classic')} · {copy.appliesNextRound}
+          </div>
+          <AlgoChips
+            copy={copy}
+            value={state.config.useElo ? 'elo' : state.config.mexicanoOption === 'rematch_avoidance' ? 'rotation' : state.config.mexicanoOption === 'balanced' ? 'swiss' : state.config.mexicanoOption === 'court_priority' ? 'rei' : state.config.mexicanoOption === 'super8' ? 'super8' : 'classic'}
+            onChange={(algo: MexicanoAlgo) => {
+              const mapped = applyMexicanoAlgo(
+                {
+                  title: '',
+                  eventDate: '',
+                  startTime: '',
+                  endTime: '',
+                  format: 'mexicano',
+                  americanoVariant: 'team',
+                  mexicanoAlgo: algo,
+                  mexicanoOption: 'ranked',
+                  useElo: false,
+                  scoreUnit: 'games',
+                  scoreMode: 'total',
+                  targetValue: 6,
+                  maxRounds: '',
+                  minPlayers: '',
+                  maxPlayers: '',
+                  grouped: false,
+                  groups: [],
+                  players: [],
+                  courts: [],
+                  courtPriorities: {},
+                },
+                algo,
+              );
+              const switched = switchMexicanoOption(state, mapped.useElo ? 'elo' : mapped.mexicanoOption);
+              if (switched.ok) {
+                onTournament({ ...tournament, engine: switched.value });
+              }
+            }}
+            onInfo={() => setAlgoInfo((open) => !open)}
           />
-          <button
-            type="button"
-            className="pp-btn"
-            onClick={() => {
-              const added = addLateJoiner(state, {
-                id: nextPlayerId(state.players.map((player) => player.id)),
-                name: lateName,
-              });
-              if (added.ok) {
-                setActionError('');
-                onEngine(added.value);
-                setLateName('');
-              } else {
-                setActionError(added.error.code === 'LATE_JOIN_BLOCKED' ? copy.lateJoinBlocked : copy.errorGeneric);
-              }
-            }}
-          >
-            {copy.addLateJoiner}
-          </button>
+          {algoInfo ? <AlgoInfo copy={copy} locale={locale} current="classic" onClose={() => setAlgoInfo(false)} /> : null}
         </div>
-        {actionError ? <p className="pp-error">{actionError}</p> : null}
-      </section>
+      ) : null}
 
-      {state.groups.length >= 2 ? (
+      {phase === 'live' && state.config.format === 'americano' ? (
+        <div data-am-live="1" style={{ marginTop: 10, padding: '8px 10px', borderRadius: 12, border: '1px solid rgba(255,255,255,0.14)' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+            <div style={{ fontSize: 12, fontWeight: 800, color: '#FF9B1A' }}>
+              {copy.americanoVariant}: {amName(copy, state.config.americanoVariant)}
+            </div>
+            <button type="button" className="pp-pill" onClick={() => setAmInfo((open) => !open)}>
+              i
+            </button>
+          </div>
+          {amInfo ? <AmInfo copy={copy} locale={locale} current={state.config.americanoVariant} onClose={() => setAmInfo(false)} /> : null}
+        </div>
+      ) : null}
+
+      {phase === 'live' && !grouped ? (
+        <details className="pp-subtle" open>
+          <summary style={{ cursor: 'pointer', fontSize: 13, fontWeight: 800, color: '#FF9B1A' }}>
+            {copy.previewRound} {currentRound(state, null) + 1}
+          </summary>
+          <div style={{ marginTop: 8 }}>
+            {preview.map((match) => (
+              <div key={match.id} style={{ background: 'rgba(10, 31, 86, 0.6)', borderRadius: 8, padding: '7px 10px', marginBottom: 5, fontSize: 13 }}>
+                <span style={{ color: '#D8F028', fontWeight: 800, marginRight: 6 }}>{state.courts.find((court) => court.number === match.courtNumber)?.name}</span>
+                {playerName(state, match.teamA[0])} & {playerName(state, match.teamA[1])} <span style={{ color: '#FF9B1A' }}>vs</span> {playerName(state, match.teamB[0])} & {playerName(state, match.teamB[1])}
+              </div>
+            ))}
+          </div>
+        </details>
+      ) : null}
+
+      {phase === 'live' && pastRounds.length > 0 ? (
         <section className="pp-card">
-          <h2 className="pp-section-title">{copy.mergeGroups}</h2>
-          {state.groups.map((group) => (
-            <label key={group.id} className="pp-check">
-              <input
-                type="checkbox"
-                checked={mergeIds.includes(group.id)}
-                onChange={(event) =>
-                  setMergeIds((current) =>
-                    event.target.checked ? [...current, group.id] : current.filter((id) => id !== group.id),
-                  )
-                }
-              />
-              <span>{group.name}</span>
-            </label>
-          ))}
-          <button
-            type="button"
-            className="pp-btn"
-            onClick={() => {
-              const merged = mergeGroups(state, mergeIds);
-              if (merged.ok) {
-                setActionError('');
-                onEngine(merged.value);
-                setMergeIds([]);
-              } else {
-                setActionError(copy.mergeFailed);
-              }
-            }}
-          >
-            {copy.mergeSelected}
+          <button type="button" className="pp-section-toggle" onClick={() => setHistoryOpen((open) => !open)} aria-expanded={historyOpen}>
+            <span style={{ color: '#FF9B1A' }}>
+              {copy.pastRounds} ({pastRounds.length})
+            </span>
+            <span style={{ color: '#D8F028' }}>{historyOpen ? '▲' : '▼'}</span>
           </button>
-          {actionError ? <p className="pp-error">{actionError}</p> : null}
+          {historyOpen
+            ? pastRounds.map(([round, list]) => (
+                <div key={round} style={{ marginTop: 10 }}>
+                  <div style={{ color: '#D8F028', fontWeight: 800, fontSize: 12 }}>
+                    {copy.roundLabel} {round}
+                  </div>
+                  {list.map((match) => (
+                    <div key={match.id} style={{ display: 'flex', justifyContent: 'space-between', background: '#0A1F56', borderRadius: 8, padding: '7px 10px', marginTop: 5, fontSize: 13 }}>
+                      <span>
+                        {playerName(state, match.teamA[0])} & {playerName(state, match.teamA[1])} vs. {playerName(state, match.teamB[0])} & {playerName(state, match.teamB[1])}
+                      </span>
+                      <strong style={{ color: '#FF9B1A' }}>
+                        {match.scoreA ?? 0} : {match.scoreB ?? 0}
+                      </strong>
+                    </div>
+                  ))}
+                </div>
+              ))
+            : null}
         </section>
       ) : null}
-    </div>
-  );
-}
 
-function ScoreControl({
-  copy,
-  label,
-  value,
-  onDelta,
-  onType,
-}: {
-  copy: CopyBundle;
-  label: string;
-  value: number | null;
-  onDelta: (delta: number) => void;
-  onType: (raw: string) => void;
-}) {
-  return (
-    <div className="pp-step">
-      <button type="button" className="pp-icon-btn" aria-label={`${copy.decreaseScore} ${label}`} onClick={() => onDelta(-1)}>
-        −
-      </button>
-      <input
-        className="pp-score-input"
-        inputMode="numeric"
-        aria-label={label}
-        value={value ?? ''}
-        onChange={(event) => onType(event.target.value)}
-      />
-      <button type="button" className="pp-icon-btn" aria-label={`${copy.increaseScore} ${label}`} onClick={() => onDelta(1)}>
-        +
-      </button>
+      {phase === 'finished' ? (
+        <section className="pp-card">
+          <button type="button" className="pp-section-toggle" onClick={() => setHistoryOpen((open) => !open)}>
+            <span style={{ color: '#FF9B1A' }}>{copy.allRoundsLocked} 🔒</span>
+            <span style={{ color: '#D8F028' }}>{historyOpen ? '▲' : '▼'}</span>
+          </button>
+        </section>
+      ) : null}
+
+      <section className="pp-card">
+        <button type="button" className="pp-section-toggle" onClick={() => setCourtsOpen((open) => !open)}>
+          <span style={{ color: '#FF9B1A' }}>
+            {copy.courtsLivestream} ({state.courts.length})
+          </span>
+          <span style={{ color: '#D8F028' }}>{courtsOpen ? '▲' : '▼'}</span>
+        </button>
+      </section>
+
+      {phase === 'finished' ? (
+        <div style={{ textAlign: 'center', marginBottom: 14 }}>
+          <button
+            type="button"
+            className="pp-link-btn"
+            style={{ color: '#C9D8F5', textDecoration: 'underline' }}
+            onClick={() => {
+              const reopened = reopenTournament(state);
+              if (reopened.ok) {
+                onTournament({ ...tournament, engine: reopened.value, phase: 'live', completedAt: null });
+                onToast(copy.tournamentReopened);
+              }
+            }}
+          >
+            {copy.reopenTournament}
+          </button>
+        </div>
+      ) : null}
+
+      <section className="pp-card">
+        <button type="button" className="pp-section-toggle" onClick={() => setModeOpen((open) => !open)}>
+          <span style={{ color: '#FF9B1A' }}>
+            ⓘ {copy.howWePlay}: {state.config.format === 'americano' ? 'Americano' : 'Mexicano'}
+          </span>
+          <span style={{ color: '#D8F028' }}>{modeOpen ? '▲' : '▼'}</span>
+        </button>
+        {modeOpen ? <div className="pp-hint">{targetLabel}</div> : null}
+      </section>
+
+      {picker ? (
+        <ScorePicker
+          copy={copy}
+          picker={picker}
+          targetValue={state.config.targetValue}
+          onCommit={(value) => {
+            const match = state.matches.find((item) => item.id === picker.matchId);
+            if (match) {
+              applyValue(match, picker.team, value);
+            }
+            setPicker(null);
+          }}
+          onClose={() => setPicker(null)}
+        />
+      ) : null}
+      {podium.length + standingsRows.length > 0 ? null : null}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-export { createTournament, generateRound, generateAllGroupRounds, applyScore, addLateJoiner, switchAmericanoVariant, switchMexicanoOption, setCourtClosed, computeStandings, computeTeamStandings, mergeGroups, renameGroup } from './engine.ts';
+export { createTournament, generateRound, generateAllGroupRounds, applyScore, addLateJoiner, switchAmericanoVariant, switchMexicanoOption, setCourtClosed, finishTournament, reopenTournament, moveMatchCourt, computeStandings, computeTeamStandings, mergeGroups, renameGroup } from './engine.ts';
 export { validateTournamentInput, eligiblePlayers, openCourts } from './validation.ts';
 export { validateScorePair, validateTargetValue, isPlayedMatch, drawsPossible } from './scoring.ts';
 export { createRng, shuffle } from './rng.ts';
