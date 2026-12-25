@@ -60,6 +60,63 @@ describe('GET /api/t/:slug', () => {
     expect(await response.text()).toBe('');
   });
 
+  it('returns 404 for draft tournaments and 200 for public live or completed rows', async () => {
+    const { d1, sqlite } = createMemoryD1();
+    const insert = sqlite.prepare(
+      `INSERT INTO tournaments (
+        id, slug, title, event_date, format, score_unit, score_mode, target_value, status, version, is_test, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    );
+    insert.run('live-1', 'club-live', 'Club Live', '2026-12-25', 'americano', 'games', 'total', 6, 'live', 2, 0, '2026-12-25T00:00:00Z');
+    insert.run(
+      'done-1',
+      'club-completed',
+      'Club Completed',
+      '2026-12-24',
+      'mexicano',
+      'games',
+      'total',
+      6,
+      'completed',
+      3,
+      0,
+      '2026-12-24T00:00:00Z',
+    );
+    insert.run('draft-1', 'club-draft', 'Club Draft', '2026-12-26', 'americano', 'games', 'total', 6, 'draft', 1, 0, '2026-12-26T00:00:00Z');
+
+    const live = await onRequestGet({
+      request: new Request('https://example.test/api/t/club-live'),
+      env: { DB: d1 },
+      params: { slug: 'club-live' },
+    });
+    expect(live.status).toBe(200);
+    expect(((await live.json()) as { slug: string; status: string }).slug).toBe('club-live');
+
+    const completed = await onRequestGet({
+      request: new Request('https://example.test/api/t/club-completed'),
+      env: { DB: d1 },
+      params: { slug: 'club-completed' },
+    });
+    expect(completed.status).toBe(200);
+    expect(((await completed.json()) as { slug: string; status: string }).status).toBe('completed');
+
+    const draft = await onRequestGet({
+      request: new Request('https://example.test/api/t/club-draft'),
+      env: { DB: d1 },
+      params: { slug: 'club-draft' },
+    });
+    expect(draft.status).toBe(404);
+    expect(await draft.json()).toEqual({ error: 'not_found' });
+
+    const unknown = await onRequestGet({
+      request: new Request('https://example.test/api/t/missing-slug'),
+      env: { DB: d1 },
+      params: { slug: 'missing-slug' },
+    });
+    expect(unknown.status).toBe(404);
+    expect(await unknown.json()).toEqual({ error: 'not_found' });
+  });
+
   it('rejects invalid slugs without leaking internals', async () => {
     const response = await onRequestGet({
       request: new Request('https://example.test/api/t/NOT VALID'),

@@ -82,6 +82,9 @@ function quotedEtag(version: number): string {
   return `"${version}"`;
 }
 
+/** Spectator GET /api/t/:slug may return only non-draft schema statuses. */
+const PUBLIC_SPECTATOR_STATUSES = ['live', 'completed', 'archived'] as const;
+
 function ifNoneMatchHits(header: string | null, version: number): boolean {
   if (!header) {
     return false;
@@ -98,8 +101,8 @@ async function loadPublicTournament(db: D1Database, slug: string): Promise<Recor
     db,
     `SELECT id, slug, title, event_date, format, score_unit, score_mode, target_value, start_time, end_time, status, version
      FROM tournaments
-     WHERE is_test = ? AND slug = ?`,
-    [0, slug],
+     WHERE is_test = ? AND slug = ? AND status IN (?, ?, ?)`,
+    [0, slug, ...PUBLIC_SPECTATOR_STATUSES],
   );
   if (!tournament) {
     return null;
