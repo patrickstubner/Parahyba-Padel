@@ -1,0 +1,204 @@
+import { createTournament, generateAllGroupRounds, generateRound } from '../engine/index.ts';
+import type { Result } from '../engine/errors.ts';
+import type { TournamentInput, TournamentState } from '../engine/types.ts';
+import { MAX_COURTS, MAX_TARGET, MIN_TARGET } from '../engine/types.ts';
+import { livestreamHref } from '../lib/livestream.ts';
+import { nextGroupId, nextPlayerId } from './ids.ts';
+import type { SetupCourt, SetupDraft, SetupPlayer } from './templates.ts';
+
+export function sanitizeName(value: string): string {
+  return value.replace(/\s+/g, ' ').trim().slice(0, 80);
+}
+
+export function clampTarget(value: number): number {
+  if (!Number.isInteger(value)) {
+    return 6;
+  }
+  return Math.max(MIN_TARGET, Math.min(MAX_TARGET, value));
+}
+
+export function assignDefaultGroups(draft: SetupDraft): SetupDraft {
+  if (!draft.grouped || draft.groups.length === 0) {
+    return {
+      ...draft,
+      players: draft.players.map((player) => ({ ...player, groupId: null })),
+    };
+  }
+  const counts = new Map(draft.groups.map((group) => [group.id, 0]));
+  const players = draft.players.map((player) => {
+    if (player.groupId && counts.has(player.groupId)) {
+      counts.set(player.groupId, (counts.get(player.groupId) ?? 0) + 1);
+      return player;
+    }
+    let best = draft.groups[0]?.id ?? null;
+    for (const group of draft.groups) {
+      if ((counts.get(group.id) ?? 0) < (counts.get(best ?? '') ?? 0)) {
+        best = group.id;
+      }
+    }
+    if (best) {
+      counts.set(best, (counts.get(best) ?? 0) + 1);
+    }
+    return { ...player, groupId: best };
+  });
+  return { ...draft, players };
+}
+
+export function addPlayerToDraft(draft: SetupDraft, name: string): SetupDraft {
+  const clean = sanitizeName(name);
+  if (!clean) {
+    return draft;
+  }
+  const player: SetupPlayer = {
+    id: nextPlayerId(draft.players.map((item) => item.id)),
+    name: clean,
+    groupId: null,
+    mixedPool: draft.players.length % 2 === 0 ? 'A' : 'B',
+  };
+  return assignDefaultGroups({ ...draft, players: [...draft.players, player] });
+}
+
+export function removePlayerFromDraft(draft: SetupDraft, playerId: string): SetupDraft {
+  return { ...draft, players: draft.players.filter((player) => player.id !== playerId) };
+}
+
+export function movePlayerInDraft(
+  draft: SetupDraft,
+  playerId: string,
+  targetGroupId: string | null,
+  targetIndex?: number,
+): SetupDraft {
+  const player = draft.players.find((item) => item.id === playerId);
+  if (!player) {
+    return draft;
+  }
+  const remaining = draft.players.filter((item) => item.id !== playerId);
+  const nextPlayer = { ...player, groupId: draft.grouped ? targetGroupId : null };
+  if (typeof targetIndex !== 'number') {
+    return { ...draft, players: [...remaining, nextPlayer] };
+  }
+  const groupMembers = remaining.filter((item) => (draft.grouped ? item.groupId === nextPlayer.groupId : true));
+  const others = remaining.filter((item) => (draft.grouped ? item.groupId !== nextPlayer.groupId : false));
+  const insertAt = Math.max(0, Math.min(targetIndex, groupMembers.length));
+  const nextMembers = [...groupMembers.slice(0, insertAt), nextPlayer, ...groupMembers.slice(insertAt)];
+  return { ...draft, players: draft.grouped ? [...others, ...nextMembers] : nextMembers };
+}
+
+export function reorderPlayer(draft: SetupDraft, playerId: string, direction: -1 | 1): SetupDraft {
+  const player = draft.players.find((item) => item.id === playerId);
+  if (!player) {
+    return draft;
+  }
+  const members = draft.players.filter((item) => (draft.grouped ? item.groupId === player.groupId : true));
+  const index = members.findIndex((item) => item.id === playerId);
+  const swapWith = members[index + direction];
+  if (index < 0 || !swapWith) {
+    return draft;
+  }
+  return movePlayerInDraft(draft, playerId, player.groupId, index + direction);
+}
+
+export function addGroupToDraft(draft: SetupDraft, name: string): SetupDraft {
+  const clean = sanitizeName(name);
+  if (!clean) {
+    return draft;
+  }
+  const group = { id: nextGroupId(draft.groups.map((item) => item.id)), name: clean };
+  return assignDefaultGroups({ ...draft, grouped: true, groups: [...draft.groups, group] });
+}
+
+export function renameDraftGroup(draft: SetupDraft, groupId: string, name: string): SetupDraft {
+  const clean = sanitizeName(name);
+  if (!clean) {
+    return draft;
+  }
+  return {
+    ...draft,
+    groups: draft.groups.map((group) => (group.id === groupId ? { ...group, name: clean } : group)),
+  };
+}
+
+export function removeDraftGroup(draft: SetupDraft, groupId: string): SetupDraft {
+  const groups = draft.groups.filter((group) => group.id !== groupId);
+  const next = {
+    ...draft,
+    groups,
+    grouped: groups.length > 0 ? draft.grouped : false,
+    players: draft.players.map((player) => (player.groupId === groupId ? { ...player, groupId: null } : player)),
+  };
+  return assignDefaultGroups(next);
+}
+
+export function setCourtCount(draft: SetupDraft, count: number): SetupDraft {
+  const nextCount = Math.max(1, Math.min(MAX_COURTS, count));
+  const courts: SetupCourt[] = Array.from({ length: nextCount }, (_, index) => {
+    const existing = draft.courts[index];
+    return (
+      existing ?? {
+        number: index + 1,
+        name: `Quadra ${index + 1}`,
+        livestreamUrl: '',
+        priority: index + 1,
+      }
+    );
+  }).map((court, index) => ({ ...court, number: index + 1, priority: court.priority || index + 1 }));
+  return { ...draft, courts };
+}
+
+export function livestreamsFromDraft(draft: SetupDraft): Record<string, string> {
+  const livestreams: Record<string, string> = {};
+  for (const court of draft.courts) {
+    const href = livestreamHref(court.livestreamUrl);
+    if (href) {
+      livestreams[String(court.number)] = href;
+    }
+  }
+  return livestreams;
+}
+
+export function draftHasInvalidLivestream(draft: SetupDraft): boolean {
+  return draft.courts.some((court) => court.livestreamUrl.trim().length > 0 && livestreamHref(court.livestreamUrl) === null);
+}
+
+export function toTournamentInput(draft: SetupDraft): TournamentInput {
+  const grouped = draft.grouped && draft.groups.length > 0;
+  const mixedPools: Record<string, 'A' | 'B'> = {};
+  for (const player of draft.players) {
+    mixedPools[player.id] = player.mixedPool;
+  }
+  return {
+    format: draft.format,
+    americanoVariant: draft.americanoVariant,
+    mexicanoOption: draft.mexicanoOption,
+    scoreUnit: draft.scoreUnit,
+    scoreMode: draft.scoreMode,
+    targetValue: draft.targetValue,
+    groups: grouped ? draft.groups : [],
+    players: draft.players.map((player) => ({
+      id: player.id,
+      name: player.name,
+      groupId: grouped ? player.groupId : null,
+    })),
+    courts: draft.courts.map((court) => ({
+      number: court.number,
+      name: sanitizeName(court.name) || `Quadra ${court.number}`,
+      closed: false,
+      priority: court.priority,
+    })),
+    courtPriorities: grouped ? draft.courtPriorities : {},
+    mixedPools: draft.format === 'americano' && draft.americanoVariant === 'mixed' ? mixedPools : undefined,
+  };
+}
+
+export function startTournamentFromDraft(draft: SetupDraft): Result<TournamentState> {
+  const created = createTournament(toTournamentInput(assignDefaultGroups(draft)));
+  if (!created.ok) {
+    return created;
+  }
+  if (created.value.groups.length > 0) {
+    const generated = generateAllGroupRounds(created.value);
+    return generated.ok ? { ok: true, value: generated.value.state } : generated;
+  }
+  const generated = generateRound(created.value);
+  return generated.ok ? { ok: true, value: generated.value.state } : generated;
+}
