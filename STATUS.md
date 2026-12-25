@@ -10,7 +10,8 @@
 - **Issue `#2` tournament engine:** Pure client-side TypeScript engine in `src/engine/` for Americano (Team default, Individual, Mixed) and Mexicano (ranked, random, rematch avoidance, balanced, court-priority, Super 8), with flexible scoring, standings/tie-breakers, bye compensation, late joiners, court priority without forced rotation, and open or grouped tournaments. Covered by deterministic Rstest unit tests.
 - **Issue `#5` setup and live match UI:** Mobile-first organizer UI wired to `src/engine/`, with compact header, `pt-BR`/`de` dropdown, 7-day menu card, templates, score entry, independent group rounds, live standings, landscape layout, and `localStorage` persistence.
 - **Issue `#17` prototype UI/UX parity:** `prototype/proto-v0.9.12.tsx` is the binding visual and UX specification. The organizer app now follows that prototype for theme, compact header, flag language popover, menu, setup/templates, player cards, pointer drag-and-drop, live match view, score picker, standings, round animations, and landscape layout. Later-issue pages (`#3`, `#4`, `#6`–`#9`, `#11`) remain prototype-looking placeholders.
-- **Next:** Remaining Phase 1 issues (`#3`, `#4`, `#6`–`#10`).
+- **Issue `#7` spectator view and Club TV mode:** Public read-only route `/t/<slug>`, accent- and case-insensitive spectator player filter, 16:9 Club TV mode under the current tournament (menu + live header, no back button, always unfiltered), and 15s ETag refresh with local `storage` fallback. Prototype-only offline test toggles are removed; connectivity uses real `navigator.onLine` events.
+- **Next:** Remaining Phase 1 issues (`#3`, `#4`, `#6`, `#8`–`#10`).
 
 ## Open Readiness Decisions (Tracked in Issue #10)
 

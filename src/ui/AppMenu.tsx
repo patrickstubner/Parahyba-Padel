@@ -1,14 +1,17 @@
 import { APP_VERSION, type CopyBundle } from '../i18n.ts';
 import type { MenuCurrentResult } from '../state/menuCurrent.ts';
 import type { AppView } from '../state/storage.ts';
+import { TvIcon } from './TvIcon.tsx';
 
 interface AppMenuProps {
   copy: CopyBundle;
   view: AppView;
   current: MenuCurrentResult | null;
   currentOpensSetup: boolean;
+  spectator?: boolean;
   onView: (view: AppView) => void;
   onOpenCurrent: () => void;
+  onOpenTv: () => void;
   onSoon: (message: string) => void;
 }
 
@@ -17,7 +20,7 @@ function formatMenuDate(iso: string): string {
   return parts.length === 3 ? `${parts[2]}.${parts[1]}.${parts[0]}` : iso;
 }
 
-export function AppMenu({ copy, view, current, currentOpensSetup, onView, onOpenCurrent, onSoon }: AppMenuProps) {
+export function AppMenu({ copy, view, current, currentOpensSetup, spectator = false, onView, onOpenCurrent, onOpenTv, onSoon }: AppMenuProps) {
   const badge =
     current?.kind === 'running' ? copy.currentRunning : current?.kind === 'open' ? copy.currentOpen : copy.currentRecent;
 
@@ -36,19 +39,23 @@ export function AppMenu({ copy, view, current, currentOpensSetup, onView, onOpen
         </button>
       ) : null}
       {current ? (
-        <button type="button" className="pp-menu-item" data-menu-tv="1" onClick={() => onSoon(copy.comingSoon)}>
+        <button
+          type="button"
+          className={view === 'tv' ? 'pp-menu-item is-active' : 'pp-menu-item'}
+          data-menu-tv="1"
+          aria-current={view === 'tv' ? 'page' : undefined}
+          onClick={onOpenTv}
+        >
           <strong>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
-              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="#D8F028" strokeWidth={2.1} aria-hidden="true">
-                <rect x="2.5" y="5" width="19" height="13" rx="2" />
-                <path d="M8.5 21h7" />
-              </svg>
+              <TvIcon size={17} />
               {copy.tvMode}
             </span>
           </strong>
           <span>{copy.tvModeDetail}</span>
         </button>
       ) : null}
+      {spectator ? null : (
       <button
         type="button"
         className={view === 'setup' ? 'pp-menu-item is-active' : 'pp-menu-item'}
@@ -57,6 +64,7 @@ export function AppMenu({ copy, view, current, currentOpensSetup, onView, onOpen
         <strong>{copy.newTournament}</strong>
         <span>{copy.newTournamentDetail}</span>
       </button>
+      )}
       <button
         type="button"
         className={view === 'overview' ? 'pp-menu-item is-active' : 'pp-menu-item'}

@@ -14,6 +14,7 @@ import {
 } from '../engine/index.ts';
 import type { Match, TournamentState } from '../engine/types.ts';
 import { OPEN_GROUP_KEY } from '../engine/types.ts';
+import { foldName, nameMatchesFilter } from '../lib/foldName.ts';
 import { livestreamHref } from '../lib/livestream.ts';
 import { nextPlayerId } from '../state/ids.ts';
 import { applyDraftDelta, applyDraftValue, type ScoreDraft } from '../state/scoreDraft.ts';
@@ -22,15 +23,23 @@ import { applyMexicanoAlgo, type MexicanoAlgo } from '../state/templates.ts';
 import { AlgoChips, AlgoInfo, AmInfo, algoName, amName } from './InfoDialogs.tsx';
 import { placePicker, ScorePicker, type ScorePickerState } from './ScorePicker.tsx';
 import { StandingsTable } from './StandingsTable.tsx';
+import { TvIcon } from './TvIcon.tsx';
+import { ViewerFilter, ViewerFilterEmpty } from './ViewerFilter.tsx';
 
 interface LiveScreenProps {
   copy: CopyBundle;
   locale: Locale;
   tournament: StoredTournament;
   pendingScores: Record<string, ScoreDraft>;
+  readOnly?: boolean;
+  spectator?: boolean;
+  viewerFilter?: string;
+  shareHref?: string;
+  onViewerFilter?: (value: string) => void;
   onPending: (pending: Record<string, ScoreDraft>) => void;
   onTournament: (tournament: StoredTournament, pending?: Record<string, ScoreDraft>) => void;
   onSetup: () => void;
+  onOpenTv?: () => void;
   onToast: (message: string) => void;
 }
 
@@ -81,7 +90,22 @@ function smallestGroupId(state: TournamentState): string {
   return best.id;
 }
 
-export function LiveScreen({ copy, locale, tournament, pendingScores, onPending, onTournament, onSetup, onToast }: LiveScreenProps) {
+export function LiveScreen({
+  copy,
+  locale,
+  tournament,
+  pendingScores,
+  readOnly = false,
+  spectator = false,
+  viewerFilter = '',
+  shareHref,
+  onViewerFilter,
+  onPending,
+  onTournament,
+  onSetup,
+  onOpenTv,
+  onToast,
+}: LiveScreenProps) {
   const state = tournament.engine;
   const phase: TournamentPhase = tournament.phase;
   const [moreOpen, setMoreOpen] = useState(false);
@@ -97,7 +121,48 @@ export function LiveScreen({ copy, locale, tournament, pendingScores, onPending,
   const [copied, setCopied] = useState(false);
   const [leaving, setLeaving] = useState<Match[] | null>(null);
   const grouped = state.groups.length > 0;
-  const scoresEditable = phase === 'live';
+  const scoresEditable = !readOnly && phase === 'live';
+  const filterOn = spectator && foldName(viewerFilter).length > 0;
+
+  function matchVisible(match: Match): boolean {
+    if (!filterOn) {
+      return true;
+    }
+    return [match.teamA[0], match.teamA[1], match.teamB[0], match.teamB[1]].some((playerId) => nameMatchesFilter(playerName(state, playerId), viewerFilter));
+  }
+
+  function renderName(playerId: string) {
+    const name = playerName(state, playerId);
+    if (!spectator) {
+      return name;
+    }
+    const hit = nameMatchesFilter(name, viewerFilter);
+    return (
+      <span
+        data-player-name={name}
+        data-player-hit={hit ? '1' : undefined}
+        role="button"
+        tabIndex={0}
+        title={copy.filterNameTitle + name}
+        onClick={() => onViewerFilter?.(name)}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            onViewerFilter?.(name);
+          }
+        }}
+        style={{
+          cursor: 'pointer',
+          color: hit ? '#D8F028' : undefined,
+          textDecoration: hit ? 'underline' : undefined,
+          textDecorationColor: hit ? '#FF9B1A' : undefined,
+          textUnderlineOffset: 2,
+        }}
+      >
+        {name}
+      </span>
+    );
+  }
   const unit = state.config.scoreUnit === 'points' ? copy.points : copy.gamesUnit;
   const targetLabel =
     (state.config.scoreMode === 'total' ? copy.totalPrefix : copy.untilPrefix) +
@@ -242,8 +307,8 @@ export function LiveScreen({ copy, locale, tournament, pendingScores, onPending,
         ) : null}
         <div className="pp-teams">
           <div>
-            <div style={{ fontWeight: 800, fontSize: 14 }}>{playerName(state, match.teamA[0])}</div>
-            <div style={{ fontWeight: 800, fontSize: 14, color: '#C9D8F5' }}>{playerName(state, match.teamA[1])}</div>
+            <div style={{ fontWeight: 800, fontSize: 14 }}>{renderName(match.teamA[0])}</div>
+            <div style={{ fontWeight: 800, fontSize: 14, color: '#C9D8F5' }}>{renderName(match.teamA[1])}</div>
           </div>
           {scoresEditable ? (
             <span style={{ color: '#FF9B1A', fontWeight: 900, fontSize: 13 }}>{copy.vs}</span>
@@ -253,8 +318,8 @@ export function LiveScreen({ copy, locale, tournament, pendingScores, onPending,
             </span>
           )}
           <div style={{ textAlign: 'right' }}>
-            <div style={{ fontWeight: 800, fontSize: 14 }}>{playerName(state, match.teamB[0])}</div>
-            <div style={{ fontWeight: 800, fontSize: 14, color: '#C9D8F5' }}>{playerName(state, match.teamB[1])}</div>
+            <div style={{ fontWeight: 800, fontSize: 14 }}>{renderName(match.teamB[0])}</div>
+            <div style={{ fontWeight: 800, fontSize: 14, color: '#C9D8F5' }}>{renderName(match.teamB[1])}</div>
           </div>
         </div>
         {scoresEditable ? (
@@ -343,18 +408,42 @@ export function LiveScreen({ copy, locale, tournament, pendingScores, onPending,
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 12, fontWeight: 800, color: '#C9D8F5' }}>
           <span style={{ width: 8, height: 8, borderRadius: 999, background: phase === 'live' ? '#D8F028' : '#FF9B1A' }} />
           {phase === 'upcoming' ? copy.phaseUpcoming : phase === 'live' ? copy.phaseLive : copy.phaseFinished}
-          {phase === 'finished' ? <span>{' · 🔒 ' + copy.resultsLocked}</span> : null}
+          {spectator ? <span style={{ color: '#C9D8F5', fontWeight: 600 }}>{' · ' + copy.readOnly}</span> : null}
+          {phase === 'finished' && !spectator ? <span>{' · 🔒 ' + copy.resultsLocked}</span> : null}
         </span>
         <span className="pp-inline">
-          <button type="button" className="pp-pill" data-tournament-tv="1" onClick={() => onToast(copy.comingSoon)}>
-            {copy.tvMode}
+          <button
+            type="button"
+            data-tournament-tv="1"
+            aria-label={copy.tvModeOpen}
+            title={copy.tvModeOpen}
+            onClick={() => onOpenTv?.()}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 5,
+              background: 'rgba(10, 31, 86, 0.8)',
+              border: '1.5px solid #FF9B1A',
+              color: '#FFFFFF',
+              fontWeight: 800,
+              fontSize: 12,
+              borderRadius: 999,
+              padding: '4px 10px',
+              minHeight: 28,
+              cursor: 'pointer',
+              whiteSpace: 'nowrap',
+              flexShrink: 0,
+            }}
+          >
+            <TvIcon size={15} />
+            <span>{copy.tvMode}</span>
           </button>
           <button
             type="button"
             className="pp-link-btn"
             style={{ color: '#D8F028' }}
             onClick={() => {
-              void navigator.clipboard?.writeText(window.location.href);
+              void navigator.clipboard?.writeText(shareHref ?? window.location.href);
               setCopied(true);
               window.setTimeout(() => setCopied(false), 2400);
             }}
@@ -363,6 +452,24 @@ export function LiveScreen({ copy, locale, tournament, pendingScores, onPending,
           </button>
         </span>
       </div>
+
+      {spectator ? (
+        <ViewerFilter
+          copy={copy}
+          value={viewerFilter}
+          names={state.players.map((player) => player.name)}
+          matchCount={
+            new Set(
+              [
+                ...state.matches.filter((match) => match.roundNumber === currentRound(state, match.groupId) && matchVisible(match)),
+                ...preview.filter(matchVisible),
+                ...pastRounds.flatMap(([, list]) => list.filter(matchVisible)),
+              ].map((match) => match.id),
+            ).size
+          }
+          onChange={(value) => onViewerFilter?.(value)}
+        />
+      ) : null}
 
       {phase === 'finished' ? (
         <section className="pp-card pp-podium">
@@ -393,7 +500,7 @@ export function LiveScreen({ copy, locale, tournament, pendingScores, onPending,
               </div>
               <span className="pp-hint">{targetLabel}</span>
             </div>
-            {phase === 'live' && state.courts.length >= 2 ? (
+            {phase === 'live' && !readOnly && state.courts.length >= 2 ? (
               <div data-court-bar="org" style={{ marginBottom: 10, padding: '8px 10px', borderRadius: 12, border: '1px solid rgba(255,255,255,0.14)', background: 'rgba(7, 25, 71, 0.6)' }}>
                 <div style={{ fontSize: 12, fontWeight: 800, color: '#FF9B1A', marginBottom: 6 }}>{copy.blockCourts}</div>
                 <div className="pp-pills">
@@ -429,7 +536,7 @@ export function LiveScreen({ copy, locale, tournament, pendingScores, onPending,
             {grouped ? (
               <div style={{ display: 'grid', gap: 12 }}>
                 {state.groups.map((group) => {
-                  const matches = currentMatches(state, group.id);
+                  const matches = currentMatches(state, group.id).filter(matchVisible);
                   const done = matches.filter((match) => match.status === 'done').length;
                   const ready = matches.length === 0 || matches.every((match) => match.status === 'done');
                   return (
@@ -448,9 +555,11 @@ export function LiveScreen({ copy, locale, tournament, pendingScores, onPending,
                             {leaving.filter((match) => match.groupId === group.id).map((match) => renderMatch(match))}
                           </div>
                         ) : null}
-                        <div className={leaving ? 'pp-round-in' : undefined}>{matches.map((match) => renderMatch(match))}</div>
+                        <div className={leaving ? 'pp-round-in' : undefined}>
+                          {filterOn && matches.length === 0 ? <ViewerFilterEmpty copy={copy} section={'group-' + group.id} query={viewerFilter} /> : matches.map((match) => renderMatch(match))}
+                        </div>
                       </div>
-                      {phase === 'live' ? (
+                      {phase === 'live' && !readOnly ? (
                         <div className="pp-inline" style={{ marginTop: 8 }}>
                           {ready ? (
                             <button type="button" className="pp-btn" style={{ flex: 1 }} onClick={() => advance(group.id)}>
@@ -481,7 +590,13 @@ export function LiveScreen({ copy, locale, tournament, pendingScores, onPending,
                     </div>
                   ) : null}
                   <div className={leaving ? 'pp-round-in' : undefined} data-round-in={leaving ? '1' : undefined}>
-                    <div className="pp-mgrid">{currentMatches(state, null).map((match) => renderMatch(match))}</div>
+                    <div className="pp-mgrid">
+                      {filterOn && currentMatches(state, null).filter(matchVisible).length === 0 ? (
+                        <ViewerFilterEmpty copy={copy} section="current" query={viewerFilter} />
+                      ) : (
+                        currentMatches(state, null).filter(matchVisible).map((match) => renderMatch(match))
+                      )}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -494,6 +609,8 @@ export function LiveScreen({ copy, locale, tournament, pendingScores, onPending,
               </div>
             ) : null}
 
+            {!readOnly ? (
+            <>
             <div className="pp-inline" style={{ marginTop: 12 }}>
               {phase === 'upcoming' ? (
                 <>
@@ -534,7 +651,7 @@ export function LiveScreen({ copy, locale, tournament, pendingScores, onPending,
                 </button>
               ) : null}
             </div>
-            {phase === 'live' && moreOpen ? (
+            {phase === 'live' && moreOpen && !readOnly ? (
               <div style={{ marginTop: 10, borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: 10 }}>
                 <div style={{ fontSize: 13, fontWeight: 800, color: '#FF9B1A' }}>{copy.lateJoin}</div>
                 <div className="pp-inline" style={{ marginTop: 8 }}>
@@ -588,20 +705,28 @@ export function LiveScreen({ copy, locale, tournament, pendingScores, onPending,
                 </div>
               </div>
             ) : null}
+            </>
+            ) : null}
           </section>
         ) : (
           <section className="pp-card pp-matches pp-land-only">
             <div style={{ fontSize: 18, fontWeight: 900, fontStyle: 'italic', marginBottom: 12 }}>
               {copy.lastMatches} · {copy.roundLabel} {currentRound(state, grouped ? state.groups[0]?.id ?? null : null)}
             </div>
-            <div className="pp-mgrid">{state.matches.filter((match) => match.roundNumber === currentRound(state, match.groupId)).map((match) => renderMatch(match))}</div>
+            <div className="pp-mgrid">
+              {filterOn && state.matches.filter((match) => match.roundNumber === currentRound(state, match.groupId) && matchVisible(match)).length === 0 ? (
+                <ViewerFilterEmpty copy={copy} section="last" query={viewerFilter} />
+              ) : (
+                state.matches.filter((match) => match.roundNumber === currentRound(state, match.groupId) && matchVisible(match)).map((match) => renderMatch(match))
+              )}
+            </div>
           </section>
         )}
 
         <StandingsTable copy={copy} state={state} phase={phase} />
       </div>
 
-      {phase === 'live' && state.config.format === 'mexicano' ? (
+      {phase === 'live' && !readOnly && state.config.format === 'mexicano' ? (
         <div data-algo-live="1" style={{ marginTop: 10, padding: '8px 10px', borderRadius: 12, border: '1px solid rgba(255,255,255,0.14)', background: 'rgba(7, 25, 71, 0.6)' }}>
           <div style={{ fontSize: 12, fontWeight: 800, color: '#FF9B1A', marginBottom: 6 }}>
             {copy.mexicanoLogic}: {algoName(copy, state.config.useElo ? 'elo' : state.config.mexicanoOption === 'rematch_avoidance' ? 'rotation' : state.config.mexicanoOption === 'balanced' ? 'swiss' : state.config.mexicanoOption === 'court_priority' ? 'rei' : state.config.mexicanoOption === 'super8' ? 'super8' : 'classic')} · {copy.appliesNextRound}
@@ -646,7 +771,7 @@ export function LiveScreen({ copy, locale, tournament, pendingScores, onPending,
         </div>
       ) : null}
 
-      {phase === 'live' && state.config.format === 'americano' ? (
+      {phase === 'live' && !readOnly && state.config.format === 'americano' ? (
         <div data-am-live="1" style={{ marginTop: 10, padding: '8px 10px', borderRadius: 12, border: '1px solid rgba(255,255,255,0.14)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between' }}>
             <div style={{ fontSize: 12, fontWeight: 800, color: '#FF9B1A' }}>
@@ -661,17 +786,21 @@ export function LiveScreen({ copy, locale, tournament, pendingScores, onPending,
       ) : null}
 
       {phase === 'live' && !grouped ? (
-        <details className="pp-subtle" open>
+        <details className="pp-subtle" open={filterOn || undefined} key={filterOn ? 'filter-preview' : 'preview'}>
           <summary style={{ cursor: 'pointer', fontSize: 13, fontWeight: 800, color: '#FF9B1A' }}>
             {copy.previewRound} {currentRound(state, null) + 1}
           </summary>
           <div style={{ marginTop: 8 }}>
-            {preview.map((match) => (
-              <div key={match.id} style={{ background: 'rgba(10, 31, 86, 0.6)', borderRadius: 8, padding: '7px 10px', marginBottom: 5, fontSize: 13 }}>
-                <span style={{ color: '#D8F028', fontWeight: 800, marginRight: 6 }}>{state.courts.find((court) => court.number === match.courtNumber)?.name}</span>
-                {playerName(state, match.teamA[0])} & {playerName(state, match.teamA[1])} <span style={{ color: '#FF9B1A' }}>vs</span> {playerName(state, match.teamB[0])} & {playerName(state, match.teamB[1])}
-              </div>
-            ))}
+            {filterOn && preview.filter(matchVisible).length === 0 ? (
+              <ViewerFilterEmpty copy={copy} section="upcoming" query={viewerFilter} />
+            ) : (
+              preview.filter(matchVisible).map((match) => (
+                <div key={match.id} style={{ background: 'rgba(10, 31, 86, 0.6)', borderRadius: 8, padding: '7px 10px', marginBottom: 5, fontSize: 13 }}>
+                  <span style={{ color: '#D8F028', fontWeight: 800, marginRight: 6 }}>{state.courts.find((court) => court.number === match.courtNumber)?.name}</span>
+                  {renderName(match.teamA[0])} & {renderName(match.teamA[1])} <span style={{ color: '#FF9B1A' }}>vs</span> {renderName(match.teamB[0])} & {renderName(match.teamB[1])}
+                </div>
+              ))
+            )}
           </div>
         </details>
       ) : null}
@@ -684,8 +813,11 @@ export function LiveScreen({ copy, locale, tournament, pendingScores, onPending,
             </span>
             <span style={{ color: '#D8F028' }}>{historyOpen ? '▲' : '▼'}</span>
           </button>
-          {historyOpen
-            ? pastRounds.map(([round, list]) => (
+          {historyOpen || filterOn
+            ? pastRounds
+                .map(([round, list]) => [round, list.filter(matchVisible)] as [number, Match[]])
+                .filter(([, list]) => list.length > 0)
+                .map(([round, list]) => (
                 <div key={round} style={{ marginTop: 10 }}>
                   <div style={{ color: '#D8F028', fontWeight: 800, fontSize: 12 }}>
                     {copy.roundLabel} {round}
@@ -693,7 +825,7 @@ export function LiveScreen({ copy, locale, tournament, pendingScores, onPending,
                   {list.map((match) => (
                     <div key={match.id} style={{ display: 'flex', justifyContent: 'space-between', background: '#0A1F56', borderRadius: 8, padding: '7px 10px', marginTop: 5, fontSize: 13 }}>
                       <span>
-                        {playerName(state, match.teamA[0])} & {playerName(state, match.teamA[1])} vs. {playerName(state, match.teamB[0])} & {playerName(state, match.teamB[1])}
+                        {renderName(match.teamA[0])} & {renderName(match.teamA[1])} vs. {renderName(match.teamB[0])} & {renderName(match.teamB[1])}
                       </span>
                       <strong style={{ color: '#FF9B1A' }}>
                         {match.scoreA ?? 0} : {match.scoreB ?? 0}
@@ -703,6 +835,7 @@ export function LiveScreen({ copy, locale, tournament, pendingScores, onPending,
                 </div>
               ))
             : null}
+          {filterOn && pastRounds.flatMap(([, list]) => list.filter(matchVisible)).length === 0 ? <ViewerFilterEmpty copy={copy} section="past" query={viewerFilter} /> : null}
         </section>
       ) : null}
 
@@ -715,7 +848,7 @@ export function LiveScreen({ copy, locale, tournament, pendingScores, onPending,
         </section>
       ) : null}
 
-      {phase === 'finished' ? (
+      {phase === 'finished' && !readOnly ? (
         <div style={{ textAlign: 'center', marginBottom: 14 }}>
           <button
             type="button"
@@ -744,7 +877,7 @@ export function LiveScreen({ copy, locale, tournament, pendingScores, onPending,
         {modeOpen ? <div className="pp-hint">{targetLabel}</div> : null}
       </section>
 
-      {picker ? (
+      {picker && !readOnly ? (
         <ScorePicker
           copy={copy}
           picker={picker}

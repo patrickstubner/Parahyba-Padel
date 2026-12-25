@@ -8,12 +8,13 @@ interface HeaderProps {
   title: string;
   info: string | null;
   menuOpen: boolean;
+  tv?: boolean;
   onLocale: (locale: Locale) => void;
   onToggleMenu: () => void;
   onSoon: () => void;
 }
 
-export function Header({ copy, locale, title, info, menuOpen, onLocale, onToggleMenu, onSoon }: HeaderProps) {
+export function Header({ copy, locale, title, info, menuOpen, tv = false, onLocale, onToggleMenu, onSoon }: HeaderProps) {
   const [langOpen, setLangOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement | null>(null);
 
@@ -47,7 +48,7 @@ export function Header({ copy, locale, title, info, menuOpen, onLocale, onToggle
         <div className="pp-kicker" data-header-club="1">
           {copy.clubKicker}
         </div>
-        <div className="pp-header-title" data-header-title="1">
+        <div className="pp-header-title" data-header-title="1" style={tv ? { fontSize: 22 } : undefined}>
           {title}
         </div>
         {info ? (

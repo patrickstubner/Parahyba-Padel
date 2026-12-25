@@ -195,11 +195,7 @@ export interface CopyBundle {
   cancelOverwrite: string;
   lateJoinBlocked: string;
   mergeFailed: string;
-  onlineSynced: string;
   offlinePending: string;
-  syncNow: string;
-  testOffline: string;
-  backOnline: string;
   langSoonToast: string;
   coOrganizers: string;
   coOrganizersSoon: string;
@@ -276,6 +272,30 @@ export interface CopyBundle {
   randomMixed: string;
   noActiveTournament: string;
   overviewSoon: string;
+  readOnly: string;
+  filterPlayer: string;
+  filterPlayerPlaceholder: string;
+  filterClear: string;
+  filterOneMatch: string;
+  filterManyMatches: string;
+  filterForPrefix: string;
+  filterEmptyPrefix: string;
+  filterQuoteEnd: string;
+  filterNameTitle: string;
+  tvModeOpen: string;
+  tvHeading: string;
+  tvStandings: string;
+  tvLiveMatches: string;
+  tvNext: string;
+  autoRefreshIn: string;
+  autoRefreshEtag: string;
+  autoRefreshPaused: string;
+  autoRefreshOn: string;
+  autoRefreshOff: string;
+  against: string;
+  spectatorNotFound: string;
+  offlineNow: string;
+  rankPos: string;
 }
 
 export const APP_VERSION = '0.1.0';
@@ -478,11 +498,7 @@ export const COPY: Record<Locale, CopyBundle> = {
     cancelOverwrite: 'Manter torneio atual',
     lateJoinBlocked: 'Inscrições tardias bloqueadas no Super 8: ',
     mergeFailed: 'Não foi possível unir os grupos selecionados.',
-    onlineSynced: 'Online · sincronizado',
     offlinePending: 'Offline · ',
-    syncNow: 'Sincronizar agora',
-    testOffline: 'Testar offline',
-    backOnline: 'Voltar para online',
     langSoonToast: 'Este idioma chegará em breve.',
     coOrganizers: 'OUTROS ORGANIZADORES',
     coOrganizersSoon: 'O convite de co-organizadores chega em breve.',
@@ -559,6 +575,30 @@ export const COPY: Record<Locale, CopyBundle> = {
     randomMixed: ' sorteada aleatoriamente.',
     noActiveTournament: 'Nenhum torneio ativo nos últimos 7 dias.',
     overviewSoon: 'A visão geral de torneios chega em breve.',
+    readOnly: 'somente leitura',
+    filterPlayer: 'Filtrar jogador',
+    filterPlayerPlaceholder: 'Filtrar jogador...',
+    filterClear: 'Limpar',
+    filterOneMatch: '1 jogo encontrado',
+    filterManyMatches: ' jogos encontrados',
+    filterForPrefix: ' para «',
+    filterEmptyPrefix: 'Sem jogos para «',
+    filterQuoteEnd: '»',
+    filterNameTitle: 'Mostrar apenas jogos de ',
+    tvModeOpen: 'Abrir modo TV',
+    tvHeading: 'MODO TV',
+    tvStandings: 'CLASSIFICAÇÃO ATUAL',
+    tvLiveMatches: 'JOGOS EM ANDAMENTO',
+    tvNext: 'A SEGUIR',
+    autoRefreshIn: 'Atualização automática em ',
+    autoRefreshEtag: 's (ETag econômico)',
+    autoRefreshPaused: 'Atualização automática pausada',
+    autoRefreshOn: 'Atualização automática LIGADA',
+    autoRefreshOff: 'Atualização automática DESLIGADA',
+    against: 'contra',
+    spectatorNotFound: 'Torneio não encontrado.',
+    offlineNow: 'Offline',
+    rankPos: 'POS.',
   },
   de: {
     languageLabel: 'Sprache',
@@ -758,11 +798,7 @@ export const COPY: Record<Locale, CopyBundle> = {
     cancelOverwrite: 'Aktuelles Turnier behalten',
     lateJoinBlocked: 'Nachzügler sind bei Super 8 gesperrt: ',
     mergeFailed: 'Die ausgewählten Gruppen konnten nicht zusammengelegt werden.',
-    onlineSynced: 'Online · synchronisiert',
     offlinePending: 'Offline · ',
-    syncNow: 'Jetzt synchronisieren',
-    testOffline: 'Offline testen',
-    backOnline: 'Zurück auf Online',
     langSoonToast: 'Diese Sprache folgt später.',
     coOrganizers: 'WEITERE ORGANISATOREN',
     coOrganizersSoon: 'Co-Organisatoren einladen folgt später.',
@@ -839,6 +875,30 @@ export const COPY: Record<Locale, CopyBundle> = {
     randomMixed: ' zufällig gemischt.',
     noActiveTournament: 'Kein aktives Turnier in den letzten 7 Tagen.',
     overviewSoon: 'Die Turnierübersicht folgt später.',
+    readOnly: 'nur lesen',
+    filterPlayer: 'Teilnehmer filtern',
+    filterPlayerPlaceholder: 'Teilnehmer filtern...',
+    filterClear: 'Zurücksetzen',
+    filterOneMatch: '1 Spiel gefunden',
+    filterManyMatches: ' Spiele gefunden',
+    filterForPrefix: ' für «',
+    filterEmptyPrefix: 'Keine Spiele für «',
+    filterQuoteEnd: '»',
+    filterNameTitle: 'Nur Spiele von ',
+    tvModeOpen: 'TV-Modus öffnen',
+    tvHeading: 'TV-MODUS',
+    tvStandings: 'AKTUELLER STAND',
+    tvLiveMatches: 'LAUFENDE SPIELE',
+    tvNext: 'ALS NÄCHSTES',
+    autoRefreshIn: 'Auto-Refresh in ',
+    autoRefreshEtag: 's (ETag sparsam)',
+    autoRefreshPaused: 'Auto-Refresh pausiert',
+    autoRefreshOn: 'Auto-Refresh EIN',
+    autoRefreshOff: 'Auto-Refresh AUS',
+    against: 'gegen',
+    spectatorNotFound: 'Turnier nicht gefunden.',
+    offlineNow: 'Offline',
+    rankPos: 'RANG',
   },
 };
 

@@ -19,4 +19,5 @@ export interface Env {
 export interface PagesContext {
   request: Request;
   env: Env;
+  params?: Record<string, string>;
 }

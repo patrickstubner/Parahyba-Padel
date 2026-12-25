@@ -1,0 +1,261 @@
+import { useMemo, useState } from 'react';
+import type { CopyBundle } from '../i18n.ts';
+import { computeStandings, computeTeamStandings, generateRound } from '../engine/index.ts';
+import type { Match, StandingRow, TournamentState } from '../engine/types.ts';
+import { OPEN_GROUP_KEY } from '../engine/types.ts';
+import { livestreamHref } from '../lib/livestream.ts';
+import type { StoredTournament } from '../state/storage.ts';
+
+interface TvScreenProps {
+  copy: CopyBundle;
+  tournament: StoredTournament;
+  countdown: number;
+  autoRefresh: boolean;
+  onToggleRefresh: () => void;
+}
+
+function playerName(state: TournamentState, playerId: string): string {
+  return state.players.find((player) => player.id === playerId)?.name ?? playerId;
+}
+
+function currentRound(state: TournamentState, groupId: string | null): number {
+  return state.groupRounds[groupId ?? OPEN_GROUP_KEY] ?? 0;
+}
+
+function rowsFor(state: TournamentState, groupId?: string | null): StandingRow[] {
+  if (state.config.format === 'americano' && state.config.americanoVariant === 'team') {
+    return computeTeamStandings(state, groupId);
+  }
+  return computeStandings(state, groupId);
+}
+
+export function TvScreen({ copy, tournament, countdown, autoRefresh, onToggleRefresh }: TvScreenProps) {
+  const state = tournament.engine;
+  const grouped = state.groups.length > 0;
+  const [groupFilter, setGroupFilter] = useState('all');
+  const round = currentRound(state, grouped ? (groupFilter !== 'all' ? groupFilter : state.groups[0]?.id ?? null) : null);
+  const unit = state.config.scoreUnit === 'points' ? copy.points : copy.gamesUnit;
+  const teamMode = state.config.format === 'americano' && state.config.americanoVariant === 'team';
+  const groupLabel = grouped && groupFilter !== 'all' ? (state.groups.find((group) => group.id === groupFilter)?.name ?? copy.allGroups) : grouped ? copy.allGroups : '';
+
+  const liveMatches = state.matches.filter((match) => {
+    const matchRound = currentRound(state, match.groupId);
+    if (match.roundNumber !== matchRound) {
+      return false;
+    }
+    if (grouped && groupFilter !== 'all') {
+      return match.groupId === groupFilter;
+    }
+    return true;
+  });
+
+  const standings = useMemo(() => {
+    if (!grouped || groupFilter === 'all') {
+      return rowsFor(state);
+    }
+    return rowsFor(state, groupFilter);
+  }, [groupFilter, grouped, state]);
+
+  const preview = useMemo(() => {
+    if (tournament.phase !== 'live' || grouped) {
+      return [] as Match[];
+    }
+    const generated = generateRound(state);
+    return generated.ok ? generated.value.round.matches : [];
+  }, [grouped, state, tournament.phase]);
+
+  return (
+    <div data-tv-mode="1">
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: 10,
+          background: 'rgba(5, 19, 56, 0.92)',
+          border: '1.5px solid #D8F028',
+          borderRadius: 14,
+          padding: '10px 16px',
+          marginBottom: 14,
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <span style={{ width: 10, height: 10, borderRadius: 999, background: '#D8F028', display: 'inline-block' }} />
+          <strong style={{ fontSize: 15, letterSpacing: '0.04em' }}>
+            {copy.tvHeading} · {copy.roundLabel} {round || 1}
+            {tournament.randomRounds.includes(round) ? (
+              <span className="pp-badge" style={{ marginLeft: 8 }}>
+                {'🎲 ' + copy.randomBadge}
+              </span>
+            ) : null}
+          </strong>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <span style={{ fontSize: 13, color: '#C9D8F5', fontVariantNumeric: 'tabular-nums' }}>
+            {autoRefresh ? copy.autoRefreshIn + countdown + copy.autoRefreshEtag : copy.autoRefreshPaused}
+          </span>
+          <button type="button" className={autoRefresh ? 'pp-pill is-active' : 'pp-pill'} onClick={onToggleRefresh}>
+            {autoRefresh ? copy.autoRefreshOn : copy.autoRefreshOff}
+          </button>
+        </div>
+      </div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(360px, 100%), 1fr))', gap: 16, alignItems: 'start' }}>
+        <div className="pp-card" style={{ marginBottom: 0 }}>
+          <div style={{ fontSize: 19, fontWeight: 900, fontStyle: 'italic', color: '#FF9B1A', marginBottom: 10 }}>
+            {copy.tvStandings}
+            {groupLabel ? ` · ${groupLabel.toUpperCase()}` : ''}
+          </div>
+          {grouped ? (
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 10 }}>
+              <button type="button" className={groupFilter === 'all' ? 'pp-pill is-active' : 'pp-pill'} onClick={() => setGroupFilter('all')} style={{ padding: '5px 11px', fontSize: 12 }}>
+                {copy.allGroups}
+              </button>
+              {state.groups.map((group) => (
+                <button
+                  key={group.id}
+                  type="button"
+                  className={groupFilter === group.id ? 'pp-pill is-active' : 'pp-pill'}
+                  onClick={() => setGroupFilter(group.id)}
+                  style={{ padding: '5px 11px', fontSize: 12 }}
+                >
+                  {group.name}
+                </button>
+              ))}
+            </div>
+          ) : null}
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 16 }}>
+            <thead>
+              <tr style={{ color: '#C9D8F5', borderBottom: '1.5px solid #F78812', textAlign: 'left', fontSize: 13 }}>
+                <th style={{ padding: '8px 6px' }}>{copy.rankPos}</th>
+                <th style={{ padding: '8px 6px' }}>{teamMode ? copy.team : copy.player}</th>
+                <th style={{ padding: '8px 6px', textAlign: 'right' }}>{unit.toUpperCase()}</th>
+                <th style={{ padding: '8px 6px', textAlign: 'right' }}>+/-</th>
+                <th style={{ padding: '8px 6px', textAlign: 'right' }}>{copy.winsShort}</th>
+                <th style={{ padding: '8px 6px', textAlign: 'right' }}>{copy.lossesShort}</th>
+                <th style={{ padding: '8px 6px', textAlign: 'right' }}>{copy.playedShort}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {standings.map((row) => (
+                <tr
+                  key={row.playerId}
+                  style={{
+                    borderBottom: '1px solid rgba(255,255,255,0.1)',
+                    background: row.rank === 1 ? 'rgba(216, 240, 40, 0.14)' : row.rank <= 3 ? 'rgba(247, 136, 18, 0.1)' : 'transparent',
+                  }}
+                >
+                  <td style={{ padding: '10px 6px', fontWeight: 900, color: row.rank === 1 ? '#D8F028' : '#FF9B1A' }}>{row.rank}.</td>
+                  <td style={{ padding: '10px 6px', fontWeight: 800 }}>{row.name}</td>
+                  <td style={{ padding: '10px 6px', textAlign: 'right', fontWeight: 900, fontSize: 18, fontVariantNumeric: 'tabular-nums' }}>{row.points}</td>
+                  <td
+                    style={{
+                      padding: '10px 6px',
+                      textAlign: 'right',
+                      fontWeight: 700,
+                      color: row.diff > 0 ? '#D8F028' : row.diff < 0 ? '#FDA4AF' : '#C9D8F5',
+                      fontVariantNumeric: 'tabular-nums',
+                    }}
+                  >
+                    {row.diff > 0 ? `+${row.diff}` : row.diff}
+                  </td>
+                  <td style={{ padding: '10px 6px', textAlign: 'right', color: '#C9D8F5' }}>{row.wins}</td>
+                  <td style={{ padding: '10px 6px', textAlign: 'right', color: '#C9D8F5' }}>{row.losses}</td>
+                  <td style={{ padding: '10px 6px', textAlign: 'right', color: '#C9D8F5' }}>{row.played}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <div className="pp-card" style={{ marginBottom: 0 }}>
+            <div style={{ fontSize: 18, fontWeight: 900, fontStyle: 'italic', color: '#D8F028', marginBottom: 10 }}>
+              {copy.tvLiveMatches} · {copy.roundLabel} {round || 1}
+            </div>
+            {liveMatches.map((match) => {
+              const stream = livestreamHref(tournament.livestreams[String(match.courtNumber)]);
+              const court = state.courts.find((item) => item.number === match.courtNumber);
+              return (
+                <div key={match.id} className="pp-match" style={{ padding: '14px 16px' }}>
+                  <div style={{ fontSize: 12, fontWeight: 900, color: '#FF9B1A', marginBottom: 6 }}>
+                    {(court?.name ?? `${copy.courtWord} ${match.courtNumber}`).toUpperCase()}
+                    {stream ? (
+                      <a className="pp-stream" href={stream} target="_blank" rel="noopener noreferrer" style={{ marginLeft: 8 }}>
+                        {copy.liveShort}
+                      </a>
+                    ) : null}
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center', gap: 10 }}>
+                    <div style={{ fontSize: 16, fontWeight: 800 }}>
+                      {playerName(state, match.teamA[0])} <span style={{ color: '#C9D8F5' }}>&</span> {playerName(state, match.teamA[1])}
+                    </div>
+                    <div
+                      style={{
+                        background: '#051338',
+                        border: '1.5px solid #F78812',
+                        borderRadius: 10,
+                        padding: '6px 14px',
+                        fontSize: 24,
+                        fontWeight: 900,
+                        color: '#D8F028',
+                        fontVariantNumeric: 'tabular-nums',
+                      }}
+                    >
+                      {match.scoreA ?? 0} : {match.scoreB ?? 0}
+                    </div>
+                    <div style={{ fontSize: 16, fontWeight: 800, textAlign: 'right' }}>
+                      {playerName(state, match.teamB[0])} <span style={{ color: '#C9D8F5' }}>&</span> {playerName(state, match.teamB[1])}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="pp-card" style={{ marginBottom: 0, borderColor: 'rgba(216, 240, 40, 0.7)' }}>
+            <div style={{ fontSize: 18, fontWeight: 900, fontStyle: 'italic', color: '#FF9B1A', marginBottom: 10 }}>
+              {copy.tvNext} · {copy.roundLabel} {(round || 1) + 1}
+            </div>
+            {preview.map((match) => {
+              const stream = livestreamHref(tournament.livestreams[String(match.courtNumber)]);
+              const court = state.courts.find((item) => item.number === match.courtNumber);
+              return (
+                <div
+                  key={match.id}
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    flexWrap: 'wrap',
+                    gap: 8,
+                    background: '#0A1F56',
+                    borderRadius: 10,
+                    padding: '11px 14px',
+                    marginBottom: 8,
+                    fontSize: 15,
+                  }}
+                >
+                  <span style={{ background: '#D8F028', color: '#051338', fontWeight: 900, fontSize: 12, padding: '3px 9px', borderRadius: 999 }}>
+                    {(court?.name ?? `${copy.courtWord} ${match.courtNumber}`).toUpperCase()}
+                  </span>
+                  {stream ? (
+                    <a className="pp-stream" href={stream} target="_blank" rel="noopener noreferrer">
+                      {copy.liveShort}
+                    </a>
+                  ) : null}
+                  <div style={{ fontWeight: 800 }}>
+                    {playerName(state, match.teamA[0])} & {playerName(state, match.teamA[1])}
+                    <span style={{ color: '#FF9B1A', margin: '0 8px' }}>{copy.against}</span>
+                    {playerName(state, match.teamB[0])} & {playerName(state, match.teamB[1])}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

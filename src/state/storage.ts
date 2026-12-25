@@ -6,11 +6,12 @@ import type { MexicanoAlgo, SetupCourt, SetupDraft, SetupGroup, SetupPlayer } fr
 
 export const SESSION_KEY = 'parahyba-padel-session-v1';
 
-export type AppView = 'setup' | 'live' | 'overview';
+export type AppView = 'setup' | 'live' | 'overview' | 'tv';
 export type TournamentPhase = 'upcoming' | 'live' | 'finished';
 
 export interface StoredTournament {
   id: string;
+  slug: string;
   title: string;
   eventDate: string;
   completedAt: string | null;
@@ -22,6 +23,7 @@ export interface StoredTournament {
   randomRounds: number[];
   groupRandomRounds: Record<string, number[]>;
   queuedMatchIds: string[];
+  version: number;
 }
 
 export interface AppSession {
@@ -40,7 +42,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function isView(value: unknown): value is AppView {
-  return value === 'setup' || value === 'live' || value === 'overview';
+  return value === 'setup' || value === 'live' || value === 'overview' || value === 'tv';
 }
 
 function isSafeKey(value: string): boolean {
@@ -250,6 +252,7 @@ export function parseSession(raw: unknown, fallback: AppSession): AppSession {
     }
     tournament = {
       id: raw.tournament.id,
+      slug: typeof raw.tournament.slug === 'string' && raw.tournament.slug.length > 0 ? raw.tournament.slug : raw.tournament.id,
       title: typeof raw.tournament.title === 'string' ? raw.tournament.title : fallback.draft.title,
       eventDate: typeof raw.tournament.eventDate === 'string' ? raw.tournament.eventDate : fallback.draft.eventDate,
       completedAt: typeof raw.tournament.completedAt === 'string' ? raw.tournament.completedAt : null,
@@ -277,6 +280,7 @@ export function parseSession(raw: unknown, fallback: AppSession): AppSession {
       queuedMatchIds: Array.isArray(raw.tournament.queuedMatchIds)
         ? raw.tournament.queuedMatchIds.filter((item): item is string => typeof item === 'string')
         : [],
+      version: typeof raw.tournament.version === 'number' && Number.isInteger(raw.tournament.version) && raw.tournament.version >= 1 ? raw.tournament.version : 1,
     };
   }
   return {
