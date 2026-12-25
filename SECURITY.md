@@ -1,0 +1,13 @@
+# Security — Parahyba Padel
+
+## Security Posture
+
+- **Package supply-chain:** `pnpm` only, `minimumReleaseAge: 5760` (4 days) in `pnpm-workspace.yaml`, `ignore-scripts=true` in `.npmrc`, and 4-day cooldown in `.github/dependabot.yml`.
+- **Static & secret scanning:** ESLint forbids `dangerouslySetInnerHTML`, `eval`, `new Function`, and `javascript:` URLs; GitHub Actions runs SHA-256-verified `gitleaks 8.30.1` across full git history.
+- **Runtime design rules:** Parameterized D1 queries only, server-side `WHERE is_test = 0` isolation for non-admin queries, URL-fragment one-time organizer tokens with two-step GET confirm + atomic POST consume, signed `HttpOnly; Secure; SameSite=Lax` cookies, strict `https://` validation on `livestream_url`, and GPS hidden by default for Phase 2 photos.
+
+## Audit Log
+
+| Date | Scope | Checks | Result |
+| --- | --- | --- | --- |
+| 2026-12-25 | Initial repository bootstrap (`v0.1.0`) | `pnpm audit --audit-level=high`, 4-day release age check on all lockfile packages, `gitleaks`, PII review of `prototype/` | Clean — 0 high/critical vulnerabilities, 0 secrets, 0 real PII |

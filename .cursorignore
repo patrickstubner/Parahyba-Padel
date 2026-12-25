@@ -1,0 +1,36 @@
+# Dependencies and lockfiles (terminal and MCP can still read them)
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+bun.lock
+bun.lockb
+node_modules/
+
+# Build and test artifacts
+dist/
+dev-dist/
+.cache/
+.vite/
+coverage/
+test-results/
+playwright-report/
+blob-report/
+.wrangler/
+.eslintcache
+
+# Archived prototype binaries and screenshots
+prototype/screenshots/
+prototype/icon-variants/
+
+# Local code index directories - never commit
+.codegraph/
+graphify-out/
+.serena/
+.codebase-memory/
+
+# Environment files
+.env
+.env.*
+!.env.example
+.dev.vars
+*.local

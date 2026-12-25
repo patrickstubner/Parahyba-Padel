@@ -1,0 +1,12 @@
+# Changelog
+
+All notable changes to Parahyba Padel are documented in this file.
+
+## [0.1.0] — 2026-12-25
+
+### Added
+- Initial public repository bootstrap (`Rsbuild` + `Rstest` + `React 19` + `TypeScript` + `pnpm`).
+- Starter shell with Parahyba Padel design tokens, PWA manifest, icons under `public/icons/`, minimal `pt-BR`/`de` locale switcher, and initial Rstest unit tests.
+- Supply-chain and security baseline: `pnpm` only, `minimumReleaseAge: 5760` (4 days), `ignore-scripts=true`, Dependabot 4-day cooldown, GitHub Actions CI with `pnpm audit` and SHA-256-verified `gitleaks 8.30.1`.
+- Cursor Cloud Agent setup (`.cursor/environment.json` with Graphify allowlist, `.cursor/install-dev-tools.sh`, `.cursorignore`).
+- Archived validated clickable prototype `v0.9.12`, concept snapshot, screenshots, and icon variants under `prototype/`.

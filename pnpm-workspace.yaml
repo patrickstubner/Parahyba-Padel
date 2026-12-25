@@ -1,0 +1,12 @@
+# Supply-chain minimum release age (AGENTS.md, SECURITY.md):
+# 4 days = 5760 minutes. Never lower or remove.
+# Exceptions only via minimumReleaseAgeExclude with a CVE/GHSA comment and date.
+minimumReleaseAge: 5760
+packages:
+  - "."
+
+# Pin transitive eslint-chain cross-spawn to the patched 7.x release.
+# Covers GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, and GHSA-w3gc-668g-rf8f
+# (all fixed by 7.1.1; 7.1.2 was published 2026-11-29, older than minimumReleaseAge).
+overrides:
+  cross-spawn: 7.1.2

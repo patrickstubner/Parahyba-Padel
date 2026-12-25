@@ -1,0 +1,74 @@
+# Architecture — Parahyba Padel
+
+Concise English technical specification derived from the validated Canvas concept (`prototype/concept-v0.9.12.tsx`).
+
+## 1. Overview & Locales
+
+- **Goal:** Zero-cost, mobile-first, offline-capable Padel tournament web app for club play (single-day Americano & Mexicano in Phase 1).
+- **Locales:** Brazilian Portuguese (`pt-BR`, default) and German (`de`) in Phase 1; English (`en`) and Spanish (`es`) planned for Phase 3.
+
+## 2. User Roles & Access Model
+
+1. **Spectators & Players (Read-Only):**
+   - Public tournament link (`/t/<slug>`), live standings, round schedule, accent- and case-insensitive player filter, and 16:9 **Club TV Mode** (unfiltered, 15s auto-refresh using `ETag` / `version`).
+   - Accessible directly under the active tournament card in the menu (7-day active window rule).
+2. **Organizers (Main & Co-Organizers):**
+   - No mandatory email or password. Access uses **personal one-time invite links** (24h TTL) and **live QR codes** (15m TTL) generated per organizer.
+   - **Security flow:** Token is passed in the URL fragment (`#token=...`) so it is never sent in HTTP `Referer` headers or server access logs. Opening the link triggers a read-only confirmation view (so WhatsApp/Telegram/Gmail link previewers never burn the token); clicking Confirm performs an atomic `POST` consume, marks the invite used, and sets a signed `HttpOnly; Secure; SameSite=Lax` session cookie.
+   - Supports sharing via WhatsApp, `mailto:`, and copy; supports revoking active links/devices and issuing replacement links.
+3. **Super-Admin:**
+   - Operates and tests the app directly on the live deployment.
+   - Test tournaments carry `is_test = 1`. Cloudflare Workers enforce `WHERE is_test = 0` server-side on every spectator, TV, photo, and club-organizer query so test data is never visible to clubs or spectators.
+
+## 3. Tournament Formats & Pairing Engine
+
+- **Americano:**
+  - Individual Americano and **Team-Americano (fixed pairs, default)** selectable in setup and on tournament day.
+  - Supports flexible scoring: `score_unit` (`games` default or `points`), `score_mode` (`total` or `target` up to `1..99`, default `6`).
+- **Mexicano (+ 6 Options):**
+  - Dynamic round generation based on current standings (1st+4th vs 2nd+3rd, or configurable variants), including 6 Mexicano pairing options (e.g., ranked, random first round, rematch avoidance, balanced partners/opponents, court-priority).
+- **Operational rules:**
+  - **Late joiners:** Assigned `joined_from_round` and enter from the next round without corrupting prior rounds.
+  - **Bye compensation:** Fair average/compensation scoring for sitting-out players when player count is not divisible by 4.
+  - **Court priority without forced rotation:** Higher-ranked matches stay on priority courts without mandatory court cycling.
+  - **Optional groups:** Tournaments can run open (`group_id = NULL`) or split into renameable groups (e.g., *Iniciante*, *Intermediario*, *Avancado*).
+
+## 4. Zero-Cost Architecture & Backend
+
+| Layer | Technology | Role |
+| --- | --- | --- |
+| Frontend PWA | Rsbuild + React 19 + TypeScript | Static SPA deployed on Cloudflare Pages |
+| API & Auth | Cloudflare Workers | REST/JSON API, ETag caching, cookie auth, server-side `is_test = 0` filter |
+| Database | Cloudflare D1 (SQLite) | Tournaments, groups, courts, players, rounds, matches, organizers, photo metadata |
+| Photos (Phase 2) | Cloudinary Free | Client-side WebP compression before upload; EXIF metadata stored in D1 |
+| OCR Import | Tesseract.js (client-side) | Camera/screenshot player list extraction with manual selection checklist |
+
+## 5. Core D1 Schema Overview
+
+- `tournaments`: `id`, `slug` (unique), `created_by`, `title`, `event_date`, `format` (`americano`|`mexicano`), `score_unit`, `score_mode`, `target_value`, `start_time`, `end_time`, `min_players`, `max_players`, `status`, `version` (ETag), `revision` (organizer-wins sync), `is_test` (indexed), `created_at`.
+- `groups`: `id`, `tournament_id`, `name`, `court_count`.
+- `courts`: `id`, `tournament_id`, `position`, `name`, `livestream_url` (strictly `https://` only).
+- `players`: `id`, `group_id` (nullable for open tournaments), `name`, `active`, `joined_from_round`.
+- `rounds`: `id`, `tournament_id`, `group_id` (nullable), `round_number`, `pairing_mode`, `created_at`.
+- `matches`: `id`, `group_id`, `round_number`, `court_number`, `team_a_p1`, `team_a_p2`, `team_b_p1`, `team_b_p2`, `score_a`, `score_b`, `status` (`scheduled`|`live`|`done`), `revision`, `updated_at`, `updated_by`.
+- `tournament_organizers`: `id`, `tournament_id`, `role` (`owner`|`co_organizer`), `name`, `note`, `token_hash`, `token_expires_at`, `status` (`open`|`active`|`revoked`), `session_expires_at`.
+- `photos` (Phase 2): `id`, `tournament_id`, `cloudinary_id`, `url`, `taken_at`, `camera_model`, `gps_lat`, `gps_lng`, `show_gps_public` (default `0`), `created_at`.
+
+## 6. Offline-First PWA & Sync
+
+- All pairing calculations, standings, and score edits run locally in the browser and persist immediately to **IndexedDB**.
+- Pending mutations queue in an outbox and sync when online using per-tournament and per-match `revision` numbers (organizer-wins conflict handling for concurrent co-organizers).
+- **No forced mid-tournament updates:** Service Worker updates never reload an active tournament session mid-match; users can switch versions cleanly and fall back locally to the previous stable version (`N-1`).
+
+## 7. System Status, Limits & Staging
+
+- Dedicated **System Status / Free-Tier Limits** page showing D1 reads/writes, Worker requests, and Cloudinary usage (Phase 2), with local browser reset timestamps and direct action links on warnings.
+- **Staging & Rollback:** Cloudflare Pages branch previews (`staging` branch gets a fixed staging URL); D1 migrations follow **expand-and-contract** so server rollbacks never break schema compatibility.
+
+## 8. Design Tokens
+
+Derived from the Parahyba Padel club flyers:
+- **Background Navy:** `#051338` (deep) to `#0A1F56` (mid)
+- **Primary Accent Orange:** `#F78812` / `#FF9B1A`
+- **Highlight Lime:** `#D8F028`
+- **Text:** `#FFFFFF` (primary), `#C9D8F5` (secondary)

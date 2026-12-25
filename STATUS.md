@@ -1,0 +1,23 @@
+# Status — Parahyba Padel
+
+> **Agent note:** Read the top sections first. Search older entries with `rg` only when needed.
+
+## Current State (2026-12-25)
+
+- **Repository bootstrapped (`v0.1.0`):** Public GitHub repository `patrickstubner/Parahyba-Padel` initialized with Rsbuild 2, Rstest 0.12.6, React 19, TypeScript (strict), `pnpm` 4-day supply-chain policy (`minimumReleaseAge: 5760`, `ignore-scripts=true`), GitHub Actions CI (lint, typecheck, unit tests, build, `pnpm audit`, pinned `gitleaks` 8.30.1), Dependabot (4-day cooldown), and Cursor Cloud Agent setup (`.cursor/environment.json` with Graphify allowlist + `.cursor/install-dev-tools.sh`).
+- **Prototype archived:** Validated Canvas prototype `v0.9.12`, concept snapshot, mobile screenshots, and icon variants are archived under `prototype/`, and production PWA icons are in `public/icons/`.
+- **Implementation status:** Starter shell builds, lints, and passes unit tests. Ready to begin Phase 1 issues (`#1`–`#10`).
+
+## Open Readiness Decisions (Tracked in Issue #10)
+
+Before public club launch, confirm:
+1. **Organizer device session TTL** after redeeming a one-time link (proposed default: until 7 days after tournament end).
+2. **Super-Admin login method** (Cloudflare Worker secret passphrase vs. dedicated admin setup link).
+3. **LGPD (Brazil) privacy defaults:** Full player names vs. first name + initial on public spectator links, plus brief photo consent notice for Phase 2 (GPS is already hidden by default).
+4. **Final app icon variant** selection from `public/icons/` and `prototype/icon-variants/`.
+
+## Roadmap Summary
+
+- **Phase 1 (MVP — Issues #1–#10):** Cloudflare Pages/Workers/D1 foundation, Americano/Mexicano engine, one-time link & QR organizer auth, Super-Admin `is_test` isolation, setup & live match UI, Tesseract.js OCR player import, spectator & 16:9 TV mode, offline-first PWA, System Status/Limits, and launch readiness decisions.
+- **Phase 2 (Issue #11):** Compressed WebP tournament photo upload to Cloudinary Free, EXIF extraction into D1, `show_gps_public` toggle (default off), and photo deletion page.
+- **Phase 3 (Issue #12):** Gripo copy-paste/CSV import, English & Spanish locales, Instagram Story flyer export, and multi-day team tournaments.

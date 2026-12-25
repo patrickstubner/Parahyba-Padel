@@ -1,0 +1,29 @@
+version: 2
+updates:
+  # Minimum release age for new package versions: at least 4 days (AGENTS.md, SECURITY.md)
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 4
+    ignore:
+      # Keep pre-1.0 Rstest pinned until upgraded intentionally in a dedicated PR
+      - dependency-name: "@rstest/core"
+      - dependency-name: "@rstest/adapter-rsbuild"
+      # jsdom 31.3.0 removed lib/generated/idl/utils.js required by @rstest/core 0.12.6
+      - dependency-name: "jsdom"
+        versions: [">= 31.3.0"]
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 4
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]

@@ -1,0 +1,124 @@
+:root {
+  --bg-deep: #051338;
+  --bg-mid: #0a1f56;
+  --accent-orange: #f78812;
+  --accent-orange-bright: #ff9b1a;
+  --accent-lime: #d8f028;
+  --text-primary: #ffffff;
+  --text-secondary: #c9d8f5;
+  --card-bg: rgba(10, 31, 86, 0.72);
+  --card-border: rgba(201, 216, 245, 0.18);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  min-height: 100%;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: linear-gradient(160deg, var(--bg-deep) 0%, var(--bg-mid) 100%);
+  color: var(--text-primary);
+}
+
+.pp-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem 2rem;
+}
+
+.pp-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+
+.pp-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.pp-logo {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  border: 1px solid var(--card-border);
+}
+
+.pp-tagline {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.pp-lang-select {
+  background: var(--bg-mid);
+  color: var(--text-primary);
+  border: 1px solid var(--card-border);
+  border-radius: 8px;
+  padding: 0.4rem 0.65rem;
+  font-size: 0.9rem;
+}
+
+.pp-card {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 16px;
+  padding: 1.5rem;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+}
+
+.pp-badge {
+  display: inline-block;
+  background: rgba(216, 240, 40, 0.14);
+  color: var(--accent-lime);
+  border: 1px solid rgba(216, 240, 40, 0.4);
+  border-radius: 999px;
+  padding: 0.25rem 0.75rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  margin-bottom: 0.75rem;
+}
+
+.pp-title {
+  margin: 0 0 0.75rem;
+  font-size: 1.9rem;
+  line-height: 1.15;
+}
+
+.pp-summary {
+  margin: 0 0 1.25rem;
+  color: var(--text-secondary);
+  line-height: 1.55;
+}
+
+.pp-subtitle {
+  margin: 0 0 0.6rem;
+  font-size: 1rem;
+  color: var(--accent-orange-bright);
+}
+
+.pp-list {
+  margin: 0;
+  padding-left: 1.2rem;
+  color: var(--text-primary);
+  line-height: 1.6;
+}
+
+.pp-footer {
+  margin-top: auto;
+  padding-top: 2rem;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  display: flex;
+  justify-content: space-between;
+}

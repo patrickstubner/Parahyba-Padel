@@ -1,0 +1,24 @@
+# Local code index directories (agent tools) - never commit
+.codegraph/
+graphify-out/
+.serena/
+.codebase-memory/
+
+# Environment files
+.env
+.env.*
+!.env.example
+.dev.vars
+
+# Dependencies, build and test artifacts
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
+.rstest/
+.wrangler/
+
+# Local agent config that may hold keys - never commit
+.agents/mcp_config.json
+.agent/mcp_config.json
