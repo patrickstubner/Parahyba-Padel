@@ -5,7 +5,7 @@ Free, offline-first Padel tournament web app (Americano & Mexicano) with live Cl
 ## Highlights
 
 - **Formats:** Americano (Individual & Team-Americano default) and Mexicano with 6 pairing options, late joiners, bye compensation, and court priority without forced rotation.
-- **Three layers:** Public spectator & 16:9 Club TV view (15s auto-refresh via ETag, accent-insensitive player filter), Organizer tournament management via personal one-time invite links & QR codes, and Super-Admin test-tournament isolation (`is_test = 1`).
+- **Three layers:** Public spectator & 16:9 Club TV view (WebSocket live sync with ETag polling fallback, accent-insensitive player filter), Organizer tournament management via personal one-time invite links & QR codes, and Super-Admin test-tournament isolation (`is_test = 1`).
 - **Offline-first PWA:** Runs in the browser with IndexedDB persistence, revision-based sync queue, and local previous-version fallback.
 - **Zero-cost architecture:** Cloudflare Pages + Cloudflare Workers + Cloudflare D1 (SQLite), plus Cloudinary Free in Phase 2 for compressed WebP tournament photos.
 - **Locales:** Portuguese (Brazil, `pt-BR`) and German (`de`) in Phase 1; English and Spanish planned for Phase 3.
@@ -39,7 +39,8 @@ pnpm run dev
 ## Repository Map
 
 - `src/` — Production web app source code
-- `functions/` — Cloudflare Pages Functions (`/api/health`, `/api/status`, and shared server helpers)
+- `functions/` — Cloudflare Pages Functions (`/api/health`, `/api/status`, `/ws/t/:slug` live-sync proxy, and shared server helpers)
+- `workers/live-sync/` — Companion Free Tier Worker with the `TournamentRoom` Durable Object
 - `migrations/` — Numbered D1 SQLite migrations (expand-and-contract)
 - `docs/` — Staging, rollback, and migration procedure
 - `public/` — Static assets, PWA manifest, Service Worker, app icons, `_headers`, and `_redirects`

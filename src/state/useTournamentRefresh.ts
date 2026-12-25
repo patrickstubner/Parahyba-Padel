@@ -1,5 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { fetchTournamentSnapshot, TOURNAMENT_REFRESH_MS } from '../lib/etagRefresh.ts';
+import { fetchTournamentSnapshot } from '../lib/etagRefresh.ts';
+import {
+  LIVE_SYNC_PING_MS,
+  LIVE_SYNC_POLL_MS,
+  liveSyncSocketUrl,
+  parseLiveSyncMessage,
+  reconnectDelayMs,
+  type LiveSyncStatus,
+} from '../lib/liveSync.ts';
 import { storedTournamentFromPublic } from '../lib/publicTournament.ts';
 import { loadSession, SESSION_KEY, type AppSession, type StoredTournament } from './storage.ts';
 
@@ -8,6 +16,7 @@ interface UseTournamentRefreshOptions {
   slug: string | null;
   localTournament: StoredTournament | null;
   fallbackSession: AppSession;
+  publicReadOnly?: boolean;
   onRemoteTournament: (tournament: StoredTournament) => void;
   onLocalSession: (session: AppSession) => void;
 }
@@ -16,11 +25,11 @@ export function useTournamentRefresh({
   enabled,
   slug,
   fallbackSession,
+  publicReadOnly = false,
   onRemoteTournament,
   onLocalSession,
-}: UseTournamentRefreshOptions): { countdown: number; autoRefresh: boolean; setAutoRefresh: (value: boolean | ((current: boolean) => boolean)) => void } {
-  const [countdown, setCountdown] = useState(15);
-  const [autoRefresh, setAutoRefresh] = useState(true);
+}: UseTournamentRefreshOptions): { liveSyncStatus: LiveSyncStatus } {
+  const [liveSyncStatus, setLiveSyncStatus] = useState<LiveSyncStatus>('idle');
   const etagRef = useRef<string | null>(null);
   const inFlightRef = useRef(false);
   const onRemoteRef = useRef(onRemoteTournament);
@@ -34,27 +43,31 @@ export function useTournamentRefresh({
   }, [fallbackSession, onLocalSession, onRemoteTournament]);
 
   useEffect(() => {
-    if (!enabled || !autoRefresh) {
-      return;
-    }
-    const timer = window.setInterval(() => {
-      setCountdown((current) => (current <= 1 ? 15 : current - 1));
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, [autoRefresh, enabled]);
-
-  useEffect(() => {
     if (!enabled || !slug) {
       return;
     }
 
     let cancelled = false;
+    let socket: WebSocket | null = null;
+    let reconnectTimer: number | null = null;
+    let pollTimer: number | null = null;
+    let pingTimer: number | null = null;
+    let attempt = 0;
+    let opened = false;
     etagRef.current = null;
     inFlightRef.current = false;
 
     const applyLocal = () => {
+      if (publicReadOnly) {
+        return;
+      }
       const session = loadSession(fallbackRef.current);
       onLocalRef.current(session);
+    };
+
+    const applySnapshot = (payload: Parameters<typeof storedTournamentFromPublic>[0], etag: string) => {
+      etagRef.current = etag;
+      onRemoteRef.current(storedTournamentFromPublic(payload));
     };
 
     const poll = async () => {
@@ -68,8 +81,7 @@ export function useTournamentRefresh({
           return;
         }
         if (result.kind === 'updated') {
-          etagRef.current = result.etag;
-          onRemoteRef.current(storedTournamentFromPublic(result.payload));
+          applySnapshot(result.payload, result.etag);
           return;
         }
         if (result.kind === 'not-modified') {
@@ -84,17 +96,127 @@ export function useTournamentRefresh({
       }
     };
 
-    void poll();
+    const stopPolling = () => {
+      if (pollTimer !== null) {
+        window.clearInterval(pollTimer);
+        pollTimer = null;
+      }
+    };
 
-    const refreshTimer = window.setInterval(() => {
-      if (!autoRefresh) {
+    const startPolling = () => {
+      if (cancelled || pollTimer !== null) {
         return;
       }
-      setCountdown(15);
+      setLiveSyncStatus('polling');
       void poll();
-    }, TOURNAMENT_REFRESH_MS);
+      pollTimer = window.setInterval(() => {
+        void poll();
+      }, LIVE_SYNC_POLL_MS);
+    };
+
+    const stopPing = () => {
+      if (pingTimer !== null) {
+        window.clearInterval(pingTimer);
+        pingTimer = null;
+      }
+    };
+
+    const closeSocket = () => {
+      stopPing();
+      if (!socket) {
+        return;
+      }
+      const current = socket;
+      socket = null;
+      current.onopen = null;
+      current.onmessage = null;
+      current.onerror = null;
+      current.onclose = null;
+      try {
+        current.close();
+      } catch {
+        // Ignore close failures on a half-open socket.
+      }
+    };
+
+    const scheduleReconnect = () => {
+      if (cancelled || reconnectTimer !== null) {
+        return;
+      }
+      setLiveSyncStatus(opened ? 'reconnecting' : 'polling');
+      startPolling();
+      const delay = reconnectDelayMs(attempt);
+      attempt += 1;
+      reconnectTimer = window.setTimeout(() => {
+        reconnectTimer = null;
+        connect();
+      }, delay);
+    };
+
+    const connect = () => {
+      if (cancelled) {
+        return;
+      }
+      const url = typeof window === 'undefined' ? null : liveSyncSocketUrl(slug);
+      if (!url || typeof WebSocket === 'undefined') {
+        startPolling();
+        return;
+      }
+      closeSocket();
+      try {
+        socket = new WebSocket(url);
+      } catch {
+        socket = null;
+        scheduleReconnect();
+        return;
+      }
+      socket.onopen = () => {
+        if (cancelled) {
+          return;
+        }
+        opened = true;
+        attempt = 0;
+        stopPolling();
+        setLiveSyncStatus('live');
+        stopPing();
+        pingTimer = window.setInterval(() => {
+          try {
+            socket?.send('ping');
+          } catch {
+            // The close handler will reconnect.
+          }
+        }, LIVE_SYNC_PING_MS);
+      };
+      socket.onmessage = (event) => {
+        if (cancelled) {
+          return;
+        }
+        const update = parseLiveSyncMessage(event.data, slug);
+        if (!update?.snapshot) {
+          return;
+        }
+        applySnapshot(update.snapshot, `"${update.version}"`);
+      };
+      socket.onerror = () => {
+        // Fail quietly; onclose starts fallback polling and jittered reconnect.
+      };
+      socket.onclose = () => {
+        if (cancelled) {
+          return;
+        }
+        stopPing();
+        socket = null;
+        scheduleReconnect();
+      };
+    };
+
+    void poll();
+    connect();
 
     const onStorage = (event: StorageEvent) => {
+      if (publicReadOnly) {
+        return;
+      }
       if (event.key === SESSION_KEY || event.key === null) {
         applyLocal();
       }
@@ -103,10 +225,14 @@ export function useTournamentRefresh({
 
     return () => {
       cancelled = true;
-      window.clearInterval(refreshTimer);
+      if (reconnectTimer !== null) {
+        window.clearTimeout(reconnectTimer);
+      }
+      stopPolling();
+      closeSocket();
       window.removeEventListener('storage', onStorage);
     };
-  }, [autoRefresh, enabled, slug]);
+  }, [enabled, publicReadOnly, slug]);
 
-  return { countdown, autoRefresh, setAutoRefresh };
+  return { liveSyncStatus: enabled && slug ? liveSyncStatus : 'idle' };
 }

@@ -5,13 +5,13 @@ import type { Match, StandingRow, TournamentState } from '../engine/types.ts';
 import { OPEN_GROUP_KEY } from '../engine/types.ts';
 import { livestreamHref } from '../lib/livestream.ts';
 import type { StoredTournament } from '../state/storage.ts';
+import type { LiveSyncStatus } from '../lib/liveSync.ts';
+import { LiveSyncIndicator } from './LiveSyncIndicator.tsx';
 
 interface TvScreenProps {
   copy: CopyBundle;
   tournament: StoredTournament;
-  countdown: number;
-  autoRefresh: boolean;
-  onToggleRefresh: () => void;
+  liveSyncStatus: LiveSyncStatus;
 }
 
 function playerName(state: TournamentState, playerId: string): string {
@@ -29,7 +29,7 @@ function rowsFor(state: TournamentState, groupId?: string | null): StandingRow[]
   return computeStandings(state, groupId);
 }
 
-export function TvScreen({ copy, tournament, countdown, autoRefresh, onToggleRefresh }: TvScreenProps) {
+export function TvScreen({ copy, tournament, liveSyncStatus }: TvScreenProps) {
   const state = tournament.engine;
   const grouped = state.groups.length > 0;
   const [groupFilter, setGroupFilter] = useState('all');
@@ -103,12 +103,7 @@ export function TvScreen({ copy, tournament, countdown, autoRefresh, onToggleRef
           </strong>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <span style={{ fontSize: 13, color: '#C9D8F5', fontVariantNumeric: 'tabular-nums' }}>
-            {autoRefresh ? copy.autoRefreshIn + countdown + copy.autoRefreshEtag : copy.autoRefreshPaused}
-          </span>
-          <button type="button" className={autoRefresh ? 'pp-pill is-active' : 'pp-pill'} onClick={onToggleRefresh}>
-            {autoRefresh ? copy.autoRefreshOn : copy.autoRefreshOff}
-          </button>
+          <LiveSyncIndicator copy={copy} status={liveSyncStatus} />
         </div>
       </div>
 

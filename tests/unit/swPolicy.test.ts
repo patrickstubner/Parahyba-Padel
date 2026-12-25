@@ -28,7 +28,9 @@ describe('service worker caching policy', () => {
     expect(isApiPath('/api/status')).toBe(true);
     expect(cacheStrategyFor({ method: 'GET', url: `${ORIGIN}/api/t/club-open` }, ORIGIN)).toBe('network-only');
     expect(cacheStrategyFor({ method: 'GET', url: `${ORIGIN}/api/health` }, ORIGIN)).toBe('network-only');
+    expect(cacheStrategyFor({ method: 'GET', url: `${ORIGIN}/ws/t/club-open` }, ORIGIN)).toBe('network-only');
     expect(shouldPrecacheUrl('/api/status')).toBe(false);
+    expect(shouldPrecacheUrl('/ws/t/club-open')).toBe(false);
   });
 
   it('caches tesseract assets lazily and keeps them out of the install precache list', () => {

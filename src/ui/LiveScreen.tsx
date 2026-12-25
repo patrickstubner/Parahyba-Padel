@@ -27,6 +27,8 @@ import { TvIcon } from './TvIcon.tsx';
 import { ViewerFilter, ViewerFilterEmpty } from './ViewerFilter.tsx';
 import type { ReactNode } from 'react';
 import { ScanPanel, type ScanImportItem } from './ScanPanel.tsx';
+import { LiveSyncIndicator } from './LiveSyncIndicator.tsx';
+import type { LiveSyncStatus } from '../lib/liveSync.ts';
 
 interface LiveScreenProps {
   copy: CopyBundle;
@@ -35,6 +37,7 @@ interface LiveScreenProps {
   pendingScores: Record<string, ScoreDraft>;
   readOnly?: boolean;
   spectator?: boolean;
+  liveSyncStatus?: LiveSyncStatus;
   viewerFilter?: string;
   shareHref?: string;
   onViewerFilter?: (value: string) => void;
@@ -100,6 +103,7 @@ export function LiveScreen({
   pendingScores,
   readOnly = false,
   spectator = false,
+  liveSyncStatus = 'idle',
   viewerFilter = '',
   shareHref,
   onViewerFilter,
@@ -415,6 +419,7 @@ export function LiveScreen({
           {phase === 'upcoming' ? copy.phaseUpcoming : phase === 'live' ? copy.phaseLive : copy.phaseFinished}
           {spectator ? <span style={{ color: '#C9D8F5', fontWeight: 600 }}>{' · ' + copy.readOnly}</span> : null}
           {phase === 'finished' && !spectator ? <span>{' · 🔒 ' + copy.resultsLocked}</span> : null}
+          {spectator ? <LiveSyncIndicator copy={copy} status={liveSyncStatus} /> : null}
         </span>
         <span className="pp-inline">
           <button

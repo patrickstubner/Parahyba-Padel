@@ -318,11 +318,9 @@ export interface CopyBundle {
   tvStandings: string;
   tvLiveMatches: string;
   tvNext: string;
-  autoRefreshIn: string;
-  autoRefreshEtag: string;
-  autoRefreshPaused: string;
-  autoRefreshOn: string;
-  autoRefreshOff: string;
+  liveSyncLive: string;
+  liveSyncReconnecting: string;
+  liveSyncPolling: string;
   against: string;
   spectatorNotFound: string;
   offlineNow: string;
@@ -775,11 +773,9 @@ export const COPY: Record<Locale, CopyBundle> = {
     tvStandings: 'CLASSIFICAÇÃO ATUAL',
     tvLiveMatches: 'JOGOS EM ANDAMENTO',
     tvNext: 'A SEGUIR',
-    autoRefreshIn: 'Atualização automática em ',
-    autoRefreshEtag: 's (ETag econômico)',
-    autoRefreshPaused: 'Atualização automática pausada',
-    autoRefreshOn: 'Atualização automática LIGADA',
-    autoRefreshOff: 'Atualização automática DESLIGADA',
+    liveSyncLive: 'Ao vivo',
+    liveSyncReconnecting: 'Reconectando',
+    liveSyncPolling: 'Atualização periódica',
     against: 'contra',
     spectatorNotFound: 'Torneio não encontrado.',
     offlineNow: 'Offline',
@@ -1228,11 +1224,9 @@ export const COPY: Record<Locale, CopyBundle> = {
     tvStandings: 'AKTUELLER STAND',
     tvLiveMatches: 'LAUFENDE SPIELE',
     tvNext: 'ALS NÄCHSTES',
-    autoRefreshIn: 'Auto-Refresh in ',
-    autoRefreshEtag: 's (ETag sparsam)',
-    autoRefreshPaused: 'Auto-Refresh pausiert',
-    autoRefreshOn: 'Auto-Refresh EIN',
-    autoRefreshOff: 'Auto-Refresh AUS',
+    liveSyncLive: 'Live',
+    liveSyncReconnecting: 'Verbindung wird wiederhergestellt',
+    liveSyncPolling: 'Periodische Aktualisierung',
     against: 'gegen',
     spectatorNotFound: 'Turnier nicht gefunden.',
     offlineNow: 'Offline',

@@ -22,6 +22,7 @@ Cloudflare Pages maps every non-production branch to the preview environment. Th
 6. Build command: `pnpm install --frozen-lockfile --ignore-scripts && pnpm run build`.
 7. Output directory: `dist`.
 8. Apply migrations to each database after IDs are in place.
+9. Optional live sync: deploy `workers/live-sync/` on the Free Tier, set `LIVE_SYNC_INTERNAL_SECRET` (at least 32 bytes), bind the same D1 database, and add a Pages service binding named `LIVE_SYNC`. Keep CSP `connect-src 'self'` while the browser uses the same-origin `/ws/t/<slug>` proxy. If a separate Worker origin is required later, add that exact `wss://` host to `public/_headers` and `functions/lib/headers.ts`.
 
 Local development uses `.dev.vars` copied from `.dev.vars.example`. `.dev.vars` stays gitignored.
 
