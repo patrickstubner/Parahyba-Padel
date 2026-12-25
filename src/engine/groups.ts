@@ -82,9 +82,10 @@ export function mergeGroups(
     .filter((group) => !selectedIds.has(group.id) || group.id === target.id)
     .map((group) => (group.id === target.id ? { ...group, name: mergedName } : group));
 
+  const mergedRound = Math.max(0, ...groups.map((group) => state.groupRounds[group.id] ?? 0));
   const nextRounds: Record<string, number> = {};
   for (const group of nextGroups) {
-    nextRounds[group.id] = state.groupRounds[group.id] ?? 0;
+    nextRounds[group.id] = group.id === target.id ? mergedRound : (state.groupRounds[group.id] ?? 0);
   }
 
   return ok({

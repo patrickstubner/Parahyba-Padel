@@ -144,6 +144,8 @@ export interface GenerateRoundOptions {
   mexicanoOption?: MexicanoAlgoInput;
   americanoVariant?: AmericanoVariant;
   rng?: () => number;
+  /** Optional cap used when several groups share courts in one generation pass. */
+  courtLimit?: number;
 }
 
 export interface GeneratedRound {

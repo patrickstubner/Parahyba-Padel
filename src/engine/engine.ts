@@ -31,6 +31,14 @@ function currentRoundOf(state: TournamentState, groupId: string | null): number 
   return state.groupRounds[key] ?? 0;
 }
 
+function occupiedCourtNumbers(state: TournamentState, groupId: string | null): Set<number> {
+  return new Set(
+    state.matches
+      .filter((match) => match.status !== 'done' && match.groupId !== groupId)
+      .map((match) => match.courtNumber),
+  );
+}
+
 function poolIds(state: TournamentState, roundNumber: number, groupId: string | null): string[] {
   return eligiblePlayers(state.players, roundNumber, groupId).map((player) => player.id);
 }
@@ -142,20 +150,18 @@ export function generateRound(state: TournamentState, options: GenerateRoundOpti
     return err('INVALID_COURT', 'at least one court must stay open');
   }
 
-  const occupied = new Set(
-    state.matches
-      .filter((match) => match.status !== 'done' && match.groupId !== groupId)
-      .map((match) => match.courtNumber),
-  );
-  const freeCourts = availableCourts.filter((court) => !occupied.has(court.number));
-  const usableCourts = grouped ? (freeCourts.length > 0 ? freeCourts : availableCourts) : availableCourts;
-  let maxCourts = Math.min(usableCourts.length, Math.floor(pool.length / 4));
-  if (grouped && groupId && options.groupId === undefined) {
-    const sizes = state.groups.map((group) => eligiblePlayers(state.players, nextRound, group.id).length);
-    const shares = allocateCourts(sizes, availableCourts.length);
-    const index = state.groups.findIndex((group) => group.id === groupId);
-    maxCourts = Math.min(maxCourts, shares[index] ?? 0);
+  const occupiedCourts = occupiedCourtNumbers(state, groupId);
+  const usableCourts = grouped
+    ? availableCourts.filter((court) => !occupiedCourts.has(court.number))
+    : availableCourts;
+  if (usableCourts.length === 0) {
+    return err('INVALID_COURT', 'no free court is available for this round');
   }
+  const courtLimit =
+    typeof options.courtLimit === 'number' && Number.isInteger(options.courtLimit) && options.courtLimit > 0
+      ? options.courtLimit
+      : usableCourts.length;
+  const maxCourts = Math.min(usableCourts.length, courtLimit, Math.floor(pool.length / 4));
   if (maxCourts < 1) {
     return err('INVALID_COURT', 'no court is available for this group round');
   }
@@ -187,6 +193,7 @@ export function generateRound(state: TournamentState, options: GenerateRoundOpti
       playerGroups,
       state.courts,
       state.courtPriorities,
+      [...occupiedCourts],
     );
   }
 
@@ -238,12 +245,21 @@ export function generateAllGroupRounds(
 
   let next = state;
   const rounds: GeneratedRound[] = [];
-  for (const group of state.groups) {
-    const eligible = eligiblePlayers(next.players, currentRoundOf(next, group.id) + 1, group.id);
-    if (eligible.length < MIN_PLAYERS) {
+  const playable = state.groups.filter((group) => {
+    const eligible = eligiblePlayers(state.players, currentRoundOf(state, group.id) + 1, group.id);
+    return eligible.length >= MIN_PLAYERS;
+  });
+  const sizes = playable.map(
+    (group) => eligiblePlayers(state.players, currentRoundOf(state, group.id) + 1, group.id).length,
+  );
+  const shares = allocateCourts(sizes, openCourts(state.courts).length);
+
+  for (const [index, group] of playable.entries()) {
+    const share = shares[index] ?? 0;
+    if (share < 1) {
       continue;
     }
-    const generated = generateRound(next, { ...options, groupId: group.id });
+    const generated = generateRound(next, { ...options, groupId: group.id, courtLimit: share });
     if (!generated.ok) return generated;
     next = generated.value.state;
     rounds.push(generated.value.round);

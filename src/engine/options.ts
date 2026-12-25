@@ -1,23 +1,23 @@
 import type { AmericanoVariant, MexicanoAlgoInput, MexicanoOption, PairingMode, TournamentFormat } from './types.ts';
 
-const MEXICANO_ALIASES: Record<string, MexicanoOption> = {
-  ranked: 'ranked',
-  classic: 'ranked',
-  random: 'random',
-  rematch_avoidance: 'rematch_avoidance',
-  rotation: 'rematch_avoidance',
-  balanced: 'balanced',
-  swiss: 'balanced',
-  court_priority: 'court_priority',
-  rei: 'court_priority',
-  super8: 'super8',
-};
+const MEXICANO_ALIASES = new Map<string, MexicanoOption>([
+  ['ranked', 'ranked'],
+  ['classic', 'ranked'],
+  ['random', 'random'],
+  ['rematch_avoidance', 'rematch_avoidance'],
+  ['rotation', 'rematch_avoidance'],
+  ['balanced', 'balanced'],
+  ['swiss', 'balanced'],
+  ['court_priority', 'court_priority'],
+  ['rei', 'court_priority'],
+  ['super8', 'super8'],
+]);
 
 export function normalizeMexicanoOption(value: unknown): MexicanoOption | null {
   if (typeof value !== 'string') {
     return null;
   }
-  return MEXICANO_ALIASES[value] ?? null;
+  return MEXICANO_ALIASES.get(value) ?? null;
 }
 
 export function isEloAlgo(value: unknown): boolean {
@@ -25,7 +25,7 @@ export function isEloAlgo(value: unknown): boolean {
 }
 
 export function isMexicanoAlgoInput(value: unknown): value is MexicanoAlgoInput {
-  return typeof value === 'string' && (value in MEXICANO_ALIASES || value === 'elo');
+  return typeof value === 'string' && (MEXICANO_ALIASES.has(value) || value === 'elo');
 }
 
 export function pairingModeFor(

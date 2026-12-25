@@ -2,7 +2,7 @@ export { createTournament, generateRound, generateAllGroupRounds, applyScore, ad
 export { validateTournamentInput, eligiblePlayers, openCourts } from './validation.ts';
 export { validateScorePair, validateTargetValue, isPlayedMatch, drawsPossible } from './scoring.ts';
 export { createRng, shuffle } from './rng.ts';
-export { byeCompensationPoints, normalizeMexicanoOption, pairingModeFor } from './options.ts';
+export { byeCompensationPoints, isMexicanoAlgoInput, normalizeMexicanoOption, pairingModeFor } from './options.ts';
 export { teamAmericanoMeta, planTeamAmericano, planIndividualAmericano, planMixedAmericano } from './americano.ts';
 export { planMexicano, planRankedMexicano, planRandomMexicano, planSuper8 } from './mexicano.ts';
 export { allocateCourts, assignCourtsByPriority, assignRankedCourts, priorityOrder } from './courts.ts';

@@ -146,6 +146,125 @@ describe('late joiners, courts, and groups', () => {
     if (!missing.ok) expect(missing.error.code).toBe('MATCH_NOT_FOUND');
   });
 
+  it('keeps the merged group round counter at the maximum of the merged groups', () => {
+    let state = mustCreate({
+      format: 'mexicano',
+      courtCount: 2,
+      groups: [
+        { id: 'g1', name: 'A' },
+        { id: 'g2', name: 'B' },
+      ],
+      players: [...makePlayers(4, 'g1', 'a'), ...makePlayers(4, 'g2', 'b')],
+    });
+    const first = generateAllGroupRounds(state);
+    expect(first.ok).toBe(true);
+    if (!first.ok) return;
+    state = first.value.state;
+    expect(state.groupRounds.g1).toBe(1);
+    expect(state.groupRounds.g2).toBe(1);
+
+    for (let round = 1; round < 3; round += 1) {
+      for (const match of state.matches.filter((item) => item.groupId === 'g2' && item.status !== 'done')) {
+        const scored = applyScore(state, match.id, 4, 2);
+        expect(scored.ok).toBe(true);
+        if (!scored.ok) return;
+        state = scored.value;
+      }
+      const next = generateRound(state, { groupId: 'g2' });
+      expect(next.ok).toBe(true);
+      if (!next.ok) return;
+      state = next.value.state;
+    }
+    expect(state.groupRounds.g1).toBe(1);
+    expect(state.groupRounds.g2).toBe(3);
+
+    const merged = mergeGroups(state, ['g1', 'g2']);
+    expect(merged.ok).toBe(true);
+    if (!merged.ok) return;
+    expect(merged.value.groups).toHaveLength(0);
+    expect(merged.value.groupRounds['']).toBe(3);
+
+    const partialBase = mustCreate({
+      format: 'mexicano',
+      courtCount: 3,
+      groups: [
+        { id: 'g1', name: 'A' },
+        { id: 'g2', name: 'B' },
+        { id: 'g3', name: 'C' },
+      ],
+      players: [...makePlayers(4, 'g1', 'a'), ...makePlayers(4, 'g2', 'b'), ...makePlayers(4, 'g3', 'c')],
+    });
+    const started = generateAllGroupRounds(partialBase);
+    expect(started.ok).toBe(true);
+    if (!started.ok) return;
+    let partial = started.value.state;
+    for (let round = 1; round < 3; round += 1) {
+      for (const match of partial.matches.filter((item) => item.groupId === 'g2' && item.status !== 'done')) {
+        const scored = applyScore(partial, match.id, 4, 2);
+        expect(scored.ok).toBe(true);
+        if (!scored.ok) return;
+        partial = scored.value;
+      }
+      const next = generateRound(partial, { groupId: 'g2' });
+      expect(next.ok).toBe(true);
+      if (!next.ok) return;
+      partial = next.value.state;
+    }
+    const partialMerged = mergeGroups(partial, ['g1', 'g2']);
+    expect(partialMerged.ok).toBe(true);
+    if (!partialMerged.ok) return;
+    expect(partialMerged.value.groupRounds.g1).toBe(3);
+    const nextMerged = generateRound(partialMerged.value, { groupId: 'g1' });
+    expect(nextMerged.ok).toBe(true);
+    if (!nextMerged.ok) return;
+    expect(nextMerged.value.round.roundNumber).toBe(4);
+  });
+
+  it('does not double-book courts when three groups share two courts', () => {
+    const state = mustCreate({
+      format: 'mexicano',
+      courtCount: 2,
+      groups: [
+        { id: 'g1', name: 'A' },
+        { id: 'g2', name: 'B' },
+        { id: 'g3', name: 'C' },
+      ],
+      players: [...makePlayers(4, 'g1', 'a'), ...makePlayers(4, 'g2', 'b'), ...makePlayers(4, 'g3', 'c')],
+      courtPriorities: { g1: [1], g2: [1], g3: [2] },
+    });
+    const generated = generateAllGroupRounds(state);
+    expect(generated.ok).toBe(true);
+    if (!generated.ok) return;
+    const courts = generated.value.state.matches.map((match) => match.courtNumber);
+    expect(new Set(courts).size).toBe(courts.length);
+    expect(courts.length).toBeLessThanOrEqual(2);
+
+    const blocked = generateRound(generated.value.state, { groupId: 'g3' });
+    expect(blocked.ok).toBe(false);
+    if (blocked.ok) return;
+    expect(blocked.error.code).toBe('INVALID_COURT');
+  });
+
+  it('allocates shared courts without double-booking 12 and 4 players on 3 courts', () => {
+    const state = mustCreate({
+      format: 'mexicano',
+      courtCount: 3,
+      groups: [
+        { id: 'g1', name: 'Large' },
+        { id: 'g2', name: 'Small' },
+      ],
+      players: [...makePlayers(12, 'g1', 'a'), ...makePlayers(4, 'g2', 'b')],
+      courtPriorities: { g1: [1, 2], g2: [1] },
+    });
+    const generated = generateAllGroupRounds(state);
+    expect(generated.ok).toBe(true);
+    if (!generated.ok) return;
+    const courts = generated.value.state.matches.map((match) => match.courtNumber);
+    expect(new Set(courts).size).toBe(courts.length);
+    expect(generated.value.state.matches.filter((match) => match.groupId === 'g1')).toHaveLength(2);
+    expect(generated.value.state.matches.filter((match) => match.groupId === 'g2')).toHaveLength(1);
+  });
+
   it('compensates a late joiner inside the same group only', () => {
     let state = mustCreate({
       format: 'mexicano',

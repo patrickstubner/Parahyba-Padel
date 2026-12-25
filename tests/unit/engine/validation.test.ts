@@ -1,5 +1,11 @@
 import { describe, expect, it } from '@rstest/core';
-import { createTournament, validateScorePair, validateTargetValue } from '../../../src/engine/index.ts';
+import {
+  createTournament,
+  isMexicanoAlgoInput,
+  normalizeMexicanoOption,
+  validateScorePair,
+  validateTargetValue,
+} from '../../../src/engine/index.ts';
 import { americanoInput, makePlayers, mexicanoInput } from './helpers.ts';
 
 describe('engine validation', () => {
@@ -77,6 +83,16 @@ describe('engine validation', () => {
     for (const option of ['classic', 'rotation', 'swiss', 'rei'] as const) {
       const created = createTournament(mexicanoInput({ mexicanoOption: option }));
       expect(created.ok).toBe(true);
+    }
+  });
+
+  it('rejects Object.prototype keys as Mexicano options', () => {
+    for (const option of ['__proto__', 'constructor', 'toString', 'valueOf']) {
+      expect(normalizeMexicanoOption(option)).toBeNull();
+      expect(isMexicanoAlgoInput(option)).toBe(false);
+      const created = createTournament(mexicanoInput({ mexicanoOption: option as 'ranked' }));
+      expect(created.ok).toBe(false);
+      if (!created.ok) expect(created.error.code).toBe('INVALID_INPUT');
     }
   });
 });

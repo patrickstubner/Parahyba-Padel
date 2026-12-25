@@ -48,8 +48,10 @@ export function assignCourtsByPriority(
   playerGroups: Record<string, string>,
   courts: readonly Court[],
   priorities: Record<string, number[]>,
+  occupiedCourts: readonly number[] = [],
 ): Match[] {
-  const open = courts.filter((court) => !court.closed);
+  const occupied = new Set(occupiedCourts);
+  const open = courts.filter((court) => !court.closed && !occupied.has(court.number));
   const courtCount = open.length;
   if (courtCount === 0) {
     return matches;
@@ -71,7 +73,8 @@ export function assignCourtsByPriority(
     byGroup[group] = list;
   }
 
-  const orderOf = (group: string): number[] => priorityOrder(courts, priorities[group]);
+  const orderOf = (group: string): number[] =>
+    priorityOrder(courts, priorities[group]).filter((court) => !occupied.has(court));
   const free = new Set(open.map((court) => court.number));
   const assigned = new Map<string, number>();
   const placed: Record<string, number> = {};

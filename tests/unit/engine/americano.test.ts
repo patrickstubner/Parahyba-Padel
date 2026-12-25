@@ -91,6 +91,28 @@ describe('Americano engine', () => {
     expect(rows[0]?.points).toBe(4);
   });
 
+  it('keys Team-Americano standings by player ids so identical display names do not collide', () => {
+    const state = mustCreate(
+      americanoInput({
+        players: [
+          { id: 'a1', name: 'Ana' },
+          { id: 'a2', name: 'Bruno' },
+          { id: 'b1', name: 'Ana' },
+          { id: 'b2', name: 'Bruno' },
+        ],
+        courtCount: 1,
+      }),
+    );
+    let next = mustRound(state).state;
+    next = scoreRound(next, 4, 2);
+    const rows = computeTeamStandings(next);
+    expect(rows).toHaveLength(2);
+    expect(rows[0]?.name).toBe('Ana / Bruno');
+    expect(rows[1]?.name).toBe('Ana / Bruno');
+    expect(new Set(rows.map((row) => row.playerId)).size).toBe(2);
+    expect(rows.every((row) => row.played === 1)).toBe(true);
+  });
+
   it('builds Mixed Americano pairs with one player from each pool', () => {
     const players = makePlayers(8);
     const mixedPools = Object.fromEntries(players.map((player, index) => [player.id, index < 4 ? 'A' : 'B'])) as Record<

@@ -133,15 +133,16 @@ export function computeTeamStandings(state: TournamentState, groupId?: string | 
       .filter((player) => player.active && (grouped ? player.groupId === group.id : true))
       .map((player) => player.id);
     for (const ids of fixedTeamsOf(list)) {
+      const key = ids[0] < ids[1] ? `${ids[0]}|${ids[1]}` : `${ids[1]}|${ids[0]}`;
       const label = `${nameOf.get(ids[0]) ?? ids[0]} / ${nameOf.get(ids[1]) ?? ids[1]}`;
       teamDefs.push({
-        key: label,
+        key,
         label,
         ids,
         groupId: grouped ? group.id : null,
       });
-      teamOfPlayer.set(ids[0], label);
-      teamOfPlayer.set(ids[1], label);
+      teamOfPlayer.set(ids[0], key);
+      teamOfPlayer.set(ids[1], key);
     }
   }
 
