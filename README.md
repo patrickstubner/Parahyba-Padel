@@ -39,7 +39,7 @@ pnpm run dev
 ## Repository Map
 
 - `src/` — Production web app source code
-- `functions/` — Cloudflare Pages Functions (`/api/health` and shared server helpers)
+- `functions/` — Cloudflare Pages Functions (`/api/health`, `/api/status`, and shared server helpers)
 - `migrations/` — Numbered D1 SQLite migrations (expand-and-contract)
 - `docs/` — Staging, rollback, and migration procedure
 - `public/` — Static assets, PWA manifest, app icons, `_headers`, and `_redirects`

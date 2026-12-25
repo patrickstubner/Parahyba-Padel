@@ -18,10 +18,12 @@ import { loadSession, saveSession, type AppSession, type AppView, type StoredTou
 import { useTournamentRefresh } from './state/useTournamentRefresh.ts';
 import type { ScoreDraft } from './state/scoreDraft.ts';
 import { Header } from './ui/Header.tsx';
-import { AppMenu } from './ui/AppMenu.tsx';
+import { AppMenu, type AppPage } from './ui/AppMenu.tsx';
 import { SetupScreen } from './ui/SetupScreen.tsx';
 import { LiveScreen } from './ui/LiveScreen.tsx';
 import { TvScreen } from './ui/TvScreen.tsx';
+import { SystemStatusPage } from './ui/SystemStatusPage.tsx';
+import { VersionHistoryPage } from './ui/VersionHistoryPage.tsx';
 
 function fallbackSession(): AppSession {
   return {
@@ -74,6 +76,7 @@ export function App() {
   const [route, setRoute] = useState(() => parseAppRoute(typeof window === 'undefined' ? '/' : window.location.pathname));
   const [viewerFilter, setViewerFilter] = useState('');
   const [remoteTournament, setRemoteTournament] = useState<StoredTournament | null>(null);
+  const [appPage, setAppPage] = useState<AppPage | null>(null);
   const copy = COPY[session.locale];
   const spectator = route.kind === 'spectator' || route.kind === 'spectator-missing';
   const spectatorSlug = route.kind === 'spectator' ? route.slug : null;
@@ -175,12 +178,22 @@ export function App() {
   }
 
   function openTv() {
+    setAppPage(null);
     update({ view: 'tv' });
     setMenuOpen(false);
   }
 
   function openCurrentTournament() {
+    setAppPage(null);
     update({ view: spectator || session.tournament || activeTournament ? 'live' : 'setup' });
+    setMenuOpen(false);
+  }
+
+  function openAppPage(page: AppPage) {
+    if (page === 'system' && spectator) {
+      return;
+    }
+    setAppPage(page);
     setMenuOpen(false);
   }
 
@@ -235,13 +248,24 @@ export function App() {
     update({ draft, tournament, view: 'live', pendingScores: {} });
   }
 
-  const headerTitle =
-    tvOpen || session.view === 'live' || spectator
-      ? activeTournament?.title || session.draft.title
-      : session.view === 'overview'
-        ? copy.headerOverview
-        : copy.headerSetup;
-  const headerInfo = (session.view === 'live' || tvOpen || spectator) && activeTournament ? targetLabel(copy, session.draft, activeTournament) : session.view === 'live' ? targetLabel(copy, session.draft, session.tournament) : null;
+  const headerTitle = appPage === 'system'
+    ? copy.systemStatus
+    : appPage === 'versions'
+      ? copy.versionsTitle
+      : tvOpen || session.view === 'live' || spectator
+        ? activeTournament?.title || session.draft.title
+        : session.view === 'overview'
+          ? copy.headerOverview
+          : copy.headerSetup;
+  const headerInfo = appPage === 'versions'
+    ? copy.headerAllVersions
+    : appPage
+      ? copy.headerAppWide
+      : (session.view === 'live' || tvOpen || spectator) && activeTournament
+        ? targetLabel(copy, session.draft, activeTournament)
+        : session.view === 'live'
+          ? targetLabel(copy, session.draft, session.tournament)
+          : null;
   const shareHref = activeTournament ? spectatorUrl(activeTournament.slug) : undefined;
 
   return (
@@ -267,15 +291,18 @@ export function App() {
               current={current}
               currentOpensSetup={!activeTournament}
               spectator={spectator}
+              appPage={appPage}
               onView={(view: AppView) => {
                 if (spectator && view === 'setup') {
                   return;
                 }
+                setAppPage(null);
                 update({ view });
                 setMenuOpen(false);
               }}
               onOpenCurrent={openCurrentTournament}
               onOpenTv={openTv}
+              onOpenPage={openAppPage}
               onSoon={(message) => {
                 showToast(message);
                 setMenuOpen(false);
@@ -294,7 +321,7 @@ export function App() {
 
           {toast ? <div className="pp-toast">{toast}</div> : null}
 
-          {pendingStart && !spectator ? (
+          {pendingStart && !spectator && !appPage ? (
             <section className="pp-card" data-overwrite-confirm="1">
               <p>{copy.overwriteWarning}</p>
               <div className="pp-inline">
@@ -316,7 +343,7 @@ export function App() {
             </section>
           ) : null}
 
-          {!spectator && session.view === 'setup' ? (
+          {!spectator && !appPage && session.view === 'setup' ? (
             <SetupScreen
               copy={copy}
               locale={session.locale}
@@ -390,7 +417,7 @@ export function App() {
             />
           ) : null}
 
-          {!tvOpen && (session.view === 'live' || spectator) && activeTournament ? (
+          {!tvOpen && !appPage && (session.view === 'live' || spectator) && activeTournament ? (
             <LiveScreen
               copy={copy}
               locale={session.locale}
@@ -417,7 +444,7 @@ export function App() {
             />
           ) : null}
 
-          {tvOpen && activeTournament ? (
+          {tvOpen && !appPage && activeTournament ? (
             <TvScreen
               copy={copy}
               tournament={activeTournament}
@@ -427,23 +454,31 @@ export function App() {
             />
           ) : null}
 
-          {spectator && !activeTournament ? (
+          {spectator && !appPage && !activeTournament ? (
             <section className="pp-card" data-spectator-missing="1">
               <p>{copy.spectatorNotFound}</p>
             </section>
           ) : null}
 
-          {!spectator && session.view === 'live' && !session.tournament ? (
+          {!spectator && !appPage && session.view === 'live' && !session.tournament ? (
             <section className="pp-card">
               <p>{copy.needPlayers}</p>
             </section>
           ) : null}
 
-          {!spectator && session.view === 'overview' ? (
+          {!spectator && !appPage && session.view === 'overview' ? (
             <section className="pp-card">
               <div className="pp-section-title">{copy.headerOverview}</div>
               <p className="pp-hint">{copy.overviewSoon}</p>
             </section>
+          ) : null}
+
+          {appPage === 'system' && !spectator ? (
+            <SystemStatusPage copy={copy} locale={session.locale} onBack={() => setAppPage(null)} />
+          ) : null}
+
+          {appPage === 'versions' ? (
+            <VersionHistoryPage copy={copy} locale={session.locale} onBack={() => setAppPage(null)} />
           ) : null}
         </div>
       </div>

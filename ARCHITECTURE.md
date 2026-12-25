@@ -66,8 +66,10 @@ Concise English technical specification derived from the validated Canvas concep
 ## 7. System Status, Limits & Staging
 
 - Dedicated **System Status / Free-Tier Limits** page showing D1 reads/writes, Worker requests, and Cloudinary usage (Phase 2), with local browser reset timestamps and direct action links on warnings.
+- **Status endpoint:** `GET /api/status` is read-only. It returns the app version, D1 ping/size when measurable, free-tier reference caps, and the next UTC midnight reset instant. Daily Cloudflare analytics counters stay `null` until a server-side metrics source exists. The payload never includes account IDs, API tokens, or billing secrets. If Functions are unavailable, the client falls back to local browser storage metrics and the same reference caps.
 - **Staging & Rollback:** Cloudflare Pages branch previews. The long-lived `staging` branch is aliased at `https://staging.parahyba-padel.pages.dev`. Production is `main` at `https://parahyba-padel.pages.dev`. Pages preview deployments share `env.preview` and the staging D1 database; production uses `env.production` and a separate D1 database. Instant rollback restores a previous production Pages deployment and does **not** rewind D1, so migrations follow **expand-and-contract**. Details: `docs/staging-and-rollback.md` and `docs/migrations.md`.
 - **Health check:** `GET /api/health` pings D1 with a parameterized `SELECT 1` and returns `{ status, database }` without internal error details.
+- **Version History:** The menu footer (`Version X.Y.Z ›`) opens a dedicated history page. The version string comes from `package.json`.
 - **Security headers:** `public/_headers` sets a same-origin Content-Security-Policy (no `unsafe-eval`, no third-party origins) plus `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, and `Permissions-Policy`. Pages Functions attach the same headers because `_headers` does not apply to Function responses.
 
 ## 8. Design Tokens
