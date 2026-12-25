@@ -1,0 +1,22 @@
+/** Minimal D1 types so Pages Functions typecheck without extra packages. */
+
+export interface D1PreparedStatement {
+  bind(...values: unknown[]): D1PreparedStatement;
+  first<T = Record<string, unknown>>(columnName?: string): Promise<T | null>;
+  all<T = Record<string, unknown>>(): Promise<{ results: T[]; success: boolean }>;
+  run(): Promise<{ success: boolean }>;
+}
+
+export interface D1Database {
+  prepare(query: string): D1PreparedStatement;
+}
+
+export interface Env {
+  DB?: D1Database;
+  APP_ENV?: string;
+}
+
+export interface PagesContext {
+  request: Request;
+  env: Env;
+}
