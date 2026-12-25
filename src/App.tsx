@@ -418,11 +418,14 @@ export function App() {
   async function deleteOverviewTournament(item: OverviewTournament) {
     if (online) {
       const remoteOk = await deleteRemoteTournament(item.id, isSuperAdmin && item.isTest);
-      if (!remoteOk) {
+      const knownRemote = remoteOverview.some((row) => row.id === item.id);
+      if (!remoteOk && knownRemote) {
         showToast(copy.overviewDeleteFailed);
         return;
       }
-      setRemoteOverview((rows) => rows.filter((row) => row.id !== item.id));
+      if (remoteOk) {
+        setRemoteOverview((rows) => rows.filter((row) => row.id !== item.id));
+      }
     }
     if (session.tournament?.id === item.id) {
       update({ tournament: null, view: 'overview', pendingScores: {} });

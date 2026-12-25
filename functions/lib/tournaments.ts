@@ -33,6 +33,7 @@ interface TournamentListRow {
   format: string;
   status: string;
   is_test: number;
+  created_by_organizer_id: string | null;
   player_count: number;
   group_count: number;
 }
@@ -50,7 +51,7 @@ export interface TournamentListItem {
 }
 
 const LIST_SELECT = `
-  SELECT t.id, t.slug, t.title, t.event_date, t.format, t.status, t.is_test,
+  SELECT t.id, t.slug, t.title, t.event_date, t.format, t.status, t.is_test, t.created_by_organizer_id,
     (SELECT COUNT(*) FROM players p WHERE p.tournament_id = t.id) AS player_count,
     (SELECT COUNT(*) FROM groups g WHERE g.tournament_id = t.id) AS group_count
   FROM tournaments t
@@ -101,31 +102,36 @@ async function listAllTournaments(db: D1Database): Promise<TournamentListItem[]>
   return rows.map(toListItem);
 }
 
-async function listClubTournamentsForOrganizer(db: D1Database, organizer: OrganizerRow): Promise<TournamentListItem[]> {
-  const rows = await queryAll<TournamentListRow>(
-    db,
-    `${LIST_SELECT}
-     WHERE t.is_test = ?
-       AND t.id IN (
-         SELECT tournament_id FROM tournament_organizers
-         WHERE status = ?
-           AND (id = ? OR (role = ? AND lower(name) = lower(?)))
-       )
-     ORDER BY t.event_date DESC, t.created_at DESC`,
-    [0, 'active', organizer.id, 'owner', organizer.name],
-  );
+async function listClubTournamentsForOrganizer(
+  db: D1Database,
+  organizer: OrganizerRow,
+  sessionTournamentId: string,
+): Promise<TournamentListItem[]> {
+  const rows =
+    organizer.role === 'owner'
+      ? await queryAll<TournamentListRow>(
+          db,
+          `${LIST_SELECT}
+           WHERE t.is_test = ?
+             AND (t.id = ? OR t.created_by_organizer_id = ?)
+           ORDER BY t.event_date DESC, t.created_at DESC`,
+          [0, sessionTournamentId, organizer.id],
+        )
+      : await queryAll<TournamentListRow>(
+          db,
+          `${LIST_SELECT}
+           WHERE t.is_test = ? AND t.id = ?
+           ORDER BY t.event_date DESC, t.created_at DESC`,
+          [0, sessionTournamentId],
+        );
   return rows.map(toListItem);
 }
 
-async function organizerOwnsClubTournament(db: D1Database, organizer: OrganizerRow, tournamentId: string): Promise<boolean> {
-  const row = await queryFirst<{ id: string }>(
-    db,
-    `SELECT id FROM tournament_organizers
-     WHERE tournament_id = ? AND status = ? AND role = ?
-       AND (id = ? OR lower(name) = lower(?))`,
-    [tournamentId, 'active', 'owner', organizer.id, organizer.name],
-  );
-  return Boolean(row);
+function organizerOwnsClubTournament(organizer: OrganizerRow, sessionTournamentId: string, tournament: TournamentListRow): boolean {
+  if (organizer.role !== 'owner') {
+    return false;
+  }
+  return tournament.id === sessionTournamentId || tournament.created_by_organizer_id === organizer.id;
 }
 
 function addSeconds(now: Date, seconds: number): string {
@@ -173,7 +179,7 @@ export async function handleListTournaments(context: PagesContext, now = new Dat
   }
   return jsonResponse({
     ok: true,
-    tournaments: await listClubTournamentsForOrganizer(context.env.DB, session.organizer),
+    tournaments: await listClubTournamentsForOrganizer(context.env.DB, session.organizer, session.tournament.id),
   });
 }
 
@@ -189,6 +195,9 @@ export async function handleCreateTournament(context: PagesContext, now = new Da
   const organizer = admin ? null : await requireOrganizerSession(context.env, context.request, now);
   if (!admin && organizer instanceof Response) {
     return organizer;
+  }
+  if (!admin && organizer && !(organizer instanceof Response) && organizer.organizer.role !== 'owner') {
+    return forbidden();
   }
   const limited = await enforceRateLimit(context.env, context.request, 'tournament-create', 20, 3600, nowSeconds(now));
   if (limited) {
@@ -208,22 +217,23 @@ export async function handleCreateTournament(context: PagesContext, now = new Da
   const wantsTest = body?.isTest === true || body?.is_test === 1 || body?.is_test === true;
   const isTest = admin && wantsTest ? 1 : 0;
   const createdBy = admin ? 'super-admin' : organizer && !(organizer instanceof Response) ? organizer.organizer.name : 'organizer';
+  const createdByOrganizerId = !admin && organizer && !(organizer instanceof Response) ? organizer.organizer.id : null;
   const ownerId = randomId('org');
   const ttl = sessionTtlSeconds(context.env);
   try {
     if (isTest === 1) {
       await executeChanges(
         context.env.DB,
-        `INSERT INTO tournaments (id, slug, created_by, title, event_date, format, status, is_test, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [id, slug, createdBy, title, eventDate, format, 'draft', isTest, nowIso(now)],
+        `INSERT INTO tournaments (id, slug, created_by, title, event_date, format, status, is_test, created_at, created_by_organizer_id)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [id, slug, createdBy, title, eventDate, format, 'draft', isTest, nowIso(now), createdByOrganizerId],
       );
     } else {
       await executeBatch(context.env.DB, [
         {
-          sql: `INSERT INTO tournaments (id, slug, created_by, title, event_date, format, status, is_test, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          params: [id, slug, createdBy, title, eventDate, format, 'draft', 0, nowIso(now)],
+          sql: `INSERT INTO tournaments (id, slug, created_by, title, event_date, format, status, is_test, created_at, created_by_organizer_id)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          params: [id, slug, createdBy, title, eventDate, format, 'draft', 0, nowIso(now), createdByOrganizerId],
         },
         {
           sql: `INSERT INTO tournament_organizers (
@@ -298,7 +308,7 @@ export async function handleDeleteTournament(context: PagesContext, now = new Da
   if (!hidden || hidden.is_test === 1) {
     return notFound();
   }
-  if (!(await organizerOwnsClubTournament(context.env.DB, session.organizer, id))) {
+  if (!organizerOwnsClubTournament(session.organizer, session.tournament.id, hidden)) {
     return notFound();
   }
   return deleteTournamentRow(context.env, id, false);

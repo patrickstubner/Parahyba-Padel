@@ -50,7 +50,7 @@ Concise English technical specification derived from the validated Canvas concep
 
 ## 5. Core D1 Schema Overview
 
-- `tournaments`: `id`, `slug` (unique), `created_by`, `title`, `event_date`, `format` (`americano`|`mexicano`), `score_unit`, `score_mode`, `target_value` (`1..99`), `start_time`, `end_time`, `min_players`, `max_players`, `status`, `version` (ETag), `revision` (organizer-wins sync), `is_test` (indexed as `idx_tournaments_is_test`), `created_at`.
+- `tournaments`: `id`, `slug` (unique), `created_by`, `created_by_organizer_id`, `title`, `event_date`, `format` (`americano`|`mexicano`), `score_unit`, `score_mode`, `target_value` (`1..99`), `start_time`, `end_time`, `min_players`, `max_players`, `status`, `version` (ETag), `revision` (organizer-wins sync), `is_test` (indexed as `idx_tournaments_is_test`), `created_at`.
 - `groups`: `id`, `tournament_id`, `name`, `court_count`.
 - `courts`: `id`, `tournament_id`, `position`, `name`, `livestream_url` (strictly `https://` only).
 - `players`: `id`, `tournament_id`, `group_id` (nullable for open tournaments), `name`, `active`, `joined_from_round`.
@@ -60,7 +60,7 @@ Concise English technical specification derived from the validated Canvas concep
 - `photos` (Phase 2): `id`, `tournament_id`, `cloudinary_id`, `url`, `taken_at`, `camera_model`, `gps_lat`, `gps_lng`, `show_gps_public` (default `0`), `created_at`.
 - Initial schema lives in `migrations/0001_init.sql`. Organizer auth columns and `auth_rate_limits` are added in expand-only `migrations/0002_organizer_auth.sql`. Super-Admin session revocation lives in expand-only `migrations/0003_super_admin.sql`. Child rows use foreign keys so deleting a tournament removes its groups, courts, players, rounds, matches, and organizers.
 - Invite redemption: `POST /api/auth/invite/preview` never consumes a token; `POST /api/auth/invite/redeem` atomically activates the organizer and sets the session cookie. `GET /api/auth/session` and `POST /api/auth/logout` verify or clear that cookie. `GET /api/auth/session` also reports `isSuperAdmin` when a valid admin cookie is present.
-- Tournament overview APIs: `GET /api/tournaments` lists club tournaments for the authenticated organizer and every tournament for Super-Admin. `POST /api/tournaments` always writes `is_test = 0` for non-admin callers; only Super-Admin may set `is_test = 1`. `DELETE /api/tournaments/:id` removes an authorized club tournament. `DELETE /api/admin/tournaments/:id` lets Super-Admin delete `is_test = 1` rows, cascade child records, and ask the live-sync Worker to disconnect spectators when that binding is configured.
+- Tournament overview APIs: `GET /api/tournaments` lists the session club tournament for a co-organizer, the session tournament plus tournaments whose `created_by_organizer_id` matches the owner id, and every tournament for Super-Admin. Authorization never uses display names. `POST /api/tournaments` is limited to owners and Super-Admin, always writes `is_test = 0` for non-admin callers, and only Super-Admin may set `is_test = 1`. `DELETE /api/tournaments/:id` removes a club tournament owned by the current owner id. `DELETE /api/admin/tournaments/:id` lets Super-Admin delete `is_test = 1` rows, cascade child records, and ask the live-sync Worker to disconnect spectators when that binding is configured.
 
 ## 6. Offline-First PWA & Sync
 

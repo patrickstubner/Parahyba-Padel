@@ -9,3 +9,7 @@ CREATE TABLE super_admin_sessions (
 
 INSERT INTO super_admin_sessions (id, session_version, session_expires_at)
 VALUES ('default', 0, NULL);
+
+ALTER TABLE tournaments ADD COLUMN created_by_organizer_id TEXT;
+
+CREATE INDEX idx_tournaments_created_by_organizer_id ON tournaments (created_by_organizer_id);

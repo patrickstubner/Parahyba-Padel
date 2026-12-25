@@ -48,6 +48,7 @@ describe('D1 schema migrations', () => {
     expect(indexes).toContain('idx_tournament_organizers_tournament');
     expect(indexes).toContain('idx_tournament_organizers_qr_token_hash');
     expect(indexes).toContain('idx_tournament_organizers_single_owner');
+    expect(indexes).toContain('idx_tournaments_created_by_organizer_id');
     expect(tables).toContain('auth_rate_limits');
     expect(tables).toContain('super_admin_sessions');
 
