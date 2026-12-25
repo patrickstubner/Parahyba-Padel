@@ -362,4 +362,16 @@ describe('spectator view and Club TV mode', () => {
     expect(screen.queryByText(COPY['pt-BR'].inviteOrganizer)).not.toBeInTheDocument();
     expect(screen.queryByText(COPY['pt-BR'].systemStatus)).not.toBeInTheDocument();
   });
+
+  it('keeps the not-found view for /t/Not_Valid! even when a local tournament is stored', () => {
+    startLiveTournament(['Lucas M.', 'Rafael S.', 'Camila R.', 'Bruno T.']);
+    expect(window.localStorage.getItem(SESSION_KEY)).toContain('Lucas M.');
+    window.history.replaceState({}, '', '/t/Not_Valid!');
+    render(<App />);
+    expect(document.querySelector('[data-spectator="1"]')).not.toBeNull();
+    expect(screen.getByText(COPY['pt-BR'].spectatorNotFound)).toBeInTheDocument();
+    expect(screen.queryByText(/somente leitura/)).not.toBeInTheDocument();
+    expect(screen.queryByText('Lucas M.')).not.toBeInTheDocument();
+    expect(document.querySelector('[data-match]')).toBeNull();
+  });
 });

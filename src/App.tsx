@@ -77,8 +77,8 @@ export function App() {
   const copy = COPY[session.locale];
   const spectator = route.kind === 'spectator' || route.kind === 'spectator-missing';
   const spectatorSlug = route.kind === 'spectator' ? route.slug : null;
-  const localMatch = localTournamentMatchesSlug(session.tournament, spectatorSlug ?? session.tournament?.slug ?? '');
-  const remoteSlug = spectatorSlug ?? session.tournament?.slug ?? null;
+  const localMatch = route.kind === 'spectator' && localTournamentMatchesSlug(session.tournament, spectatorSlug ?? '');
+  const remoteSlug = route.kind === 'spectator-missing' ? null : (spectatorSlug ?? session.tournament?.slug ?? null);
   const remoteMatch = Boolean(remoteTournament && remoteSlug && remoteTournament.slug === remoteSlug);
   const tvOpen = session.view === 'tv';
   const activeTournament = (spectator || tvOpen) && remoteMatch
