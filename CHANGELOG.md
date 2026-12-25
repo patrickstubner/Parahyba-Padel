@@ -2,6 +2,11 @@
 
 All notable changes to Parahyba Padel are documented in this file.
 
+## [Unreleased]
+
+### Added
+- Cloudflare Pages + D1 foundation: `wrangler.jsonc`, `.dev.vars.example`, initial expand-only migration, `/api/health`, parameterized query helpers, strict `https://` livestream validation, CSP and security headers, and staging/rollback documentation.
+
 ## [0.1.0] — 2026-12-25
 
 ### Added

@@ -6,7 +6,8 @@
 
 - **Repository bootstrapped (`v0.1.0`):** Public GitHub repository `patrickstubner/Parahyba-Padel` initialized with Rsbuild 2, Rstest 0.12.6, React 19, TypeScript (strict), `pnpm` 4-day supply-chain policy (`minimumReleaseAge: 5760`, `ignore-scripts=true`), GitHub Actions CI (lint, typecheck, unit tests, build, `pnpm audit`, pinned `gitleaks` 8.30.1), Dependabot (4-day cooldown), and Cursor Cloud Agent setup (`.cursor/environment.json` with Graphify allowlist + `.cursor/install-dev-tools.sh`).
 - **Prototype archived:** Validated Canvas prototype `v0.9.12`, concept snapshot, mobile screenshots, and icon variants are archived under `prototype/`, and production PWA icons are in `public/icons/`.
-- **Implementation status:** Starter shell builds, lints, and passes unit tests. Ready to begin Phase 1 issues (`#1`–`#10`).
+- **Implementation status:** Issue `#1` foundation is in progress on branch `cursor/foundation-pages-d1-c849`: Wrangler Pages + D1 config, initial expand-only migration, `/api/health`, parameterized query helpers, `https://` livestream validation, CSP/`_headers`, and staging/rollback docs. Cloudflare projects and D1 databases are **not** created from this repository change; the owner replaces placeholder IDs in `wrangler.jsonc` during one-time setup.
+- **Next:** Remaining Phase 1 issues (`#2`–`#10`) after `#1` lands.
 
 ## Open Readiness Decisions (Tracked in Issue #10)
 

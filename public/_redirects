@@ -1,0 +1,2 @@
+# SPA fallback for client routes. Pages Functions such as /api/health take precedence.
+/*    /index.html   200
