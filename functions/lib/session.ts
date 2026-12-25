@@ -1,0 +1,103 @@
+import { isStrongSecret, signPayload, verifySignature } from './crypto.ts';
+import type { Env } from '../types.ts';
+
+export const SESSION_COOKIE = 'pp_org_session';
+export const DEFAULT_SESSION_TTL_SECONDS = 86_400;
+
+export interface SessionClaims {
+  oid: string;
+  tid: string;
+  ver: number;
+  exp: number;
+}
+
+export function sessionTtlSeconds(env: Env): number {
+  const raw = env.SESSION_TTL_SECONDS;
+  if (typeof raw !== 'string' || raw.trim() === '') {
+    return DEFAULT_SESSION_TTL_SECONDS;
+  }
+  const parsed = Number.parseInt(raw, 10);
+  if (!Number.isInteger(parsed) || parsed < 60 || parsed > 60 * 60 * 24 * 30) {
+    return DEFAULT_SESSION_TTL_SECONDS;
+  }
+  return parsed;
+}
+
+export function encodeSessionCookie(value: string, maxAge: number): string {
+  return `${SESSION_COOKIE}=${value}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${maxAge}`;
+}
+
+export function clearSessionCookie(): string {
+  return `${SESSION_COOKIE}=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0`;
+}
+
+export function readCookie(header: string | null, name: string): string | null {
+  if (!header) {
+    return null;
+  }
+  for (const part of header.split(';')) {
+    const trimmed = part.trim();
+    const eq = trimmed.indexOf('=');
+    if (eq <= 0) {
+      continue;
+    }
+    if (trimmed.slice(0, eq) === name) {
+      return trimmed.slice(eq + 1);
+    }
+  }
+  return null;
+}
+
+function encodeClaims(claims: SessionClaims): string {
+  return btoa(JSON.stringify(claims)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+}
+
+function decodeClaims(value: string): SessionClaims | null {
+  try {
+    const padded = value.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (value.length % 4)) % 4);
+    const parsed = JSON.parse(atob(padded)) as Partial<SessionClaims>;
+    if (
+      typeof parsed.oid !== 'string' ||
+      typeof parsed.tid !== 'string' ||
+      typeof parsed.ver !== 'number' ||
+      typeof parsed.exp !== 'number' ||
+      !Number.isInteger(parsed.ver) ||
+      !Number.isInteger(parsed.exp)
+    ) {
+      return null;
+    }
+    return { oid: parsed.oid, tid: parsed.tid, ver: parsed.ver, exp: parsed.exp };
+  } catch {
+    return null;
+  }
+}
+
+export async function createSessionValue(secret: string, claims: SessionClaims): Promise<string> {
+  const payload = encodeClaims(claims);
+  const signature = await signPayload(secret, payload);
+  return `${payload}.${signature}`;
+}
+
+export async function readSessionClaims(secret: string | null, cookieHeader: string | null, nowSeconds: number): Promise<SessionClaims | null> {
+  if (!isStrongSecret(secret)) {
+    return null;
+  }
+  const raw = readCookie(cookieHeader, SESSION_COOKIE);
+  if (!raw) {
+    return null;
+  }
+  const dot = raw.lastIndexOf('.');
+  if (dot <= 0 || dot === raw.length - 1) {
+    return null;
+  }
+  const payload = raw.slice(0, dot);
+  const signature = raw.slice(dot + 1);
+  if (!(await verifySignature(secret, payload, signature))) {
+    return null;
+  }
+  const claims = decodeClaims(payload);
+  if (!claims || claims.exp <= nowSeconds) {
+    return null;
+  }
+  return claims;
+}

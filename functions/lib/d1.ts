@@ -35,6 +35,11 @@ export async function execute(db: D1Database, sql: string, params: readonly unkn
   await prepareBound(db, sql, params).run();
 }
 
+export async function executeChanges(db: D1Database, sql: string, params: readonly unknown[] = []): Promise<number> {
+  const result = await prepareBound(db, sql, params).run();
+  return typeof result.meta?.changes === 'number' ? result.meta.changes : 0;
+}
+
 const TABLE_ALIASES = new Set(['tournaments', 't']);
 
 /**

@@ -14,6 +14,24 @@ export interface ChangelogEntry {
 /** Shipped product milestones for the real app, newest first. */
 export const VERSION_HISTORY: ChangelogEntry[] = [
   {
+    id: 'organizer-invites',
+    version: '0.1.0',
+    date: '25.12.2026',
+    kind: 'feature',
+    titleDe: 'Organisatoren per Einmal-Link und QR-Code einladen',
+    titlePt: 'Convidar organizadores por link único e código QR',
+    itemsDe: [
+      'Persönliche Einmal-Links (24 Std.) und Live-QR-Codes (15 Min.) für Haupt-Organisator und Co-Organisatoren, ohne Pflicht-E-Mail.',
+      'Das Token steht nur hinter «#». Öffnen zeigt zuerst «Als Organisator anmelden?»; erst «Zugang aktivieren» löst den Link einmalig ein und setzt ein signiertes HttpOnly-Cookie.',
+      'Teilen per WhatsApp, E-Mail oder Kopieren. QR-Codes werden lokal erzeugt. Widerrufen und «Neuer Link» gelten für offene und aktive Zugänge.',
+    ],
+    itemsPt: [
+      'Links únicos pessoais (24 h) e códigos QR ao vivo (15 min) para o organizador principal e co-organizadores, sem e-mail obrigatório.',
+      'O token fica só depois de «#». Abrir mostra primeiro «Entrar como organizador?»; só «Ativar acesso» usa o link uma vez e grava um cookie HttpOnly assinado.',
+      'Compartilhar por WhatsApp, e-mail ou cópia. Os códigos QR são gerados localmente. Revogar e «Novo link» valem para acessos abertos e ativos.',
+    ],
+  },
+  {
     id: 'system-status',
     version: '0.1.0',
     date: '25.12.2026',

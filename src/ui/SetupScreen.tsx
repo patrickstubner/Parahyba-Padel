@@ -17,6 +17,7 @@ import { AlgoChips, AlgoInfo, AmChips, AmInfo } from './InfoDialogs.tsx';
 import { MergeDialog } from './MergeDialog.tsx';
 import { PlayerBoard } from './PlayerBoard.tsx';
 import { TemplateBar } from './TemplateBar.tsx';
+import type { ReactNode } from 'react';
 
 interface SetupScreenProps {
   copy: CopyBundle;
@@ -40,6 +41,7 @@ interface SetupScreenProps {
   onMergeConfirm: () => void;
   onMergeWithout: () => void;
   onMergeClose: () => void;
+  coOrganizersSlot?: ReactNode;
 }
 
 function parseLimit(value: string): number | null {
@@ -58,7 +60,6 @@ export function SetupScreen(props: SetupScreenProps) {
   const [prioOpen, setPrioOpen] = useState(false);
   const [algoInfo, setAlgoInfo] = useState(false);
   const [amInfo, setAmInfo] = useState(false);
-  const [coOpen, setCoOpen] = useState(false);
   const groups = activeGroups(draft);
   const minLimit = parseLimit(draft.minPlayers);
   const maxLimit = parseLimit(draft.maxPlayers);
@@ -478,13 +479,7 @@ export function SetupScreen(props: SetupScreenProps) {
         </button>
       </section>
 
-      <button type="button" className="pp-section-toggle" onClick={() => setCoOpen((open) => !open)} aria-expanded={coOpen} style={{ background: 'rgba(5, 19, 56, 0.86)', border: '1.5px solid rgba(247, 136, 18, 0.35)', borderRadius: 14, padding: '12px 14px', marginBottom: 14 }}>
-        <span style={{ color: '#FF9B1A' }}>
-          {copy.coOrganizers} (0)
-        </span>
-        <span style={{ color: '#D8F028' }}>{coOpen ? '▲' : '▼'}</span>
-      </button>
-      {coOpen ? <div className="pp-hint" style={{ marginBottom: 14 }}>{copy.coOrganizersSoon}</div> : null}
+      {props.coOrganizersSlot ?? null}
     </div>
   );
 }

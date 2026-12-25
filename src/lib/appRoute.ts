@@ -5,9 +5,12 @@ export type AppRoute =
   | { kind: 'spectator'; slug: string }
   | { kind: 'spectator-missing' }
   | { kind: 'tv'; slug: string }
-  | { kind: 'tv-missing' };
+  | { kind: 'tv-missing' }
+  | { kind: 'invite'; slug: string }
+  | { kind: 'invite-missing' };
 
 const SPECTATOR_PATH = /^\/t\/([^/]+)\/?$/;
+const INVITE_PATH = /^\/t\/([^/]+)\/einladen\/?$/;
 const TV_PATH = /^\/tv\/([^/]+)\/?$/;
 
 function parsePublicSlug(raw: string, missing: 'spectator-missing' | 'tv-missing', ok: 'spectator' | 'tv'): AppRoute {
@@ -31,6 +34,11 @@ export function parseAppRoute(pathname: string): AppRoute {
   const tvMatch = TV_PATH.exec(pathname);
   if (tvMatch?.[1]) {
     return parsePublicSlug(tvMatch[1], 'tv-missing', 'tv');
+  }
+  const inviteMatch = INVITE_PATH.exec(pathname);
+  if (inviteMatch?.[1]) {
+    const parsed = parsePublicSlug(inviteMatch[1], 'spectator-missing', 'spectator');
+    return parsed.kind === 'spectator' ? { kind: 'invite', slug: parsed.slug } : { kind: 'invite-missing' };
   }
   const match = SPECTATOR_PATH.exec(pathname);
   const raw = match?.[1];
