@@ -15,9 +15,14 @@ export function applySecurityHeaders(headers: Headers): Headers {
   return headers;
 }
 
-export function jsonResponse(body: unknown, status = 200): Response {
-  const headers = applySecurityHeaders(new Headers());
+export function jsonResponse(body: unknown, status = 200, extra?: HeadersInit): Response {
+  const headers = applySecurityHeaders(new Headers(extra));
   headers.set('Content-Type', 'application/json; charset=utf-8');
   headers.set('Cache-Control', 'no-store');
   return new Response(JSON.stringify(body), { status, headers });
+}
+
+export function tooManyRequests(retryAfterSeconds: number): Response {
+  const retryAfter = Math.max(1, Math.ceil(retryAfterSeconds));
+  return jsonResponse({ error: 'rate_limited' }, 429, { 'Retry-After': String(retryAfter) });
 }

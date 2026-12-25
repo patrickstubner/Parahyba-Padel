@@ -47,9 +47,9 @@ class SqliteStatement implements D1PreparedStatement {
     return { results, success: true };
   }
 
-  async run(): Promise<{ success: boolean }> {
-    this.db.prepare(this.sql).run(...toSqlValues(this.params));
-    return { success: true };
+  async run(): Promise<{ success: boolean; meta: { changes: number } }> {
+    const result = this.db.prepare(this.sql).run(...toSqlValues(this.params));
+    return { success: true, meta: { changes: Number(result.changes ?? 0) } };
   }
 }
 

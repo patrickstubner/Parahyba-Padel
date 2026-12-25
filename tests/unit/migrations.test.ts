@@ -8,6 +8,7 @@ describe('D1 schema migrations', () => {
   it('keeps numbered expand-and-contract filenames and SQL rules', () => {
     const files = listMigrationFiles();
     expect(files.map((file) => file.name)).toContain('0001_init.sql');
+    expect(files.map((file) => file.name)).toContain('0002_organizer_auth.sql');
     expect(validateMigrationSequence(files)).toEqual([]);
     expect(
       validateMigrationSequence([
@@ -44,6 +45,8 @@ describe('D1 schema migrations', () => {
       .map((row) => (row as { name: string }).name);
     expect(indexes).toContain('idx_tournaments_is_test');
     expect(indexes).toContain('idx_tournament_organizers_tournament');
+    expect(indexes).toContain('idx_tournament_organizers_qr_token_hash');
+    expect(tables).toContain('auth_rate_limits');
 
     sqlite
       .prepare(

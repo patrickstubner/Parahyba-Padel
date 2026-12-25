@@ -17,6 +17,8 @@ interface AppMenuProps {
   onOpenTv: () => void;
   onOpenPage: (page: AppPage) => void;
   onSoon: (message: string) => void;
+  onInvite?: () => void;
+  onOrganizerAccess?: () => void;
 }
 
 function formatMenuDate(iso: string): string {
@@ -36,6 +38,8 @@ export function AppMenu({
   onOpenTv,
   onOpenPage,
   onSoon,
+  onInvite,
+  onOrganizerAccess,
 }: AppMenuProps) {
   const badge =
     current?.kind === 'running' ? copy.currentRunning : current?.kind === 'open' ? copy.currentOpen : copy.currentRecent;
@@ -71,6 +75,12 @@ export function AppMenu({
           <span>{copy.tvModeDetail}</span>
         </button>
       ) : null}
+      {spectator ? (
+        <button type="button" className="pp-menu-item" data-menu-access="1" onClick={onOrganizerAccess}>
+          <strong>{'🔗 ' + copy.organizerAccess}</strong>
+          <span>{copy.organizerAccessDetail}</span>
+        </button>
+      ) : null}
       {spectator ? null : (
         <>
           <button
@@ -89,7 +99,7 @@ export function AppMenu({
             <strong>{copy.tournamentsNav}</strong>
             <span>{copy.tournamentsNavDetail}</span>
           </button>
-          <button type="button" className="pp-menu-item is-lime" data-menu-invite="1" onClick={() => onSoon(copy.coOrganizersSoon)}>
+          <button type="button" className="pp-menu-item is-lime" data-menu-invite="1" onClick={onInvite}>
             <strong>{'🔗 ' + copy.inviteOrganizer}</strong>
             <span>{copy.inviteOrganizerDetail}</span>
           </button>

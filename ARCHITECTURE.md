@@ -53,9 +53,10 @@ Concise English technical specification derived from the validated Canvas concep
 - `players`: `id`, `tournament_id`, `group_id` (nullable for open tournaments), `name`, `active`, `joined_from_round`.
 - `rounds`: `id`, `tournament_id`, `group_id` (nullable), `round_number`, `pairing_mode`, `created_at`.
 - `matches`: `id`, `tournament_id`, `group_id` (nullable), `round_number`, `court_number`, `team_a_p1`, `team_a_p2`, `team_b_p1`, `team_b_p2`, `score_a`, `score_b`, `status` (`scheduled`|`live`|`done`), `revision`, `updated_at`, `updated_by`.
-- `tournament_organizers`: `id`, `tournament_id`, `role` (`owner`|`co_organizer`), `name`, `note`, `token_hash`, `token_expires_at`, `status` (`open`|`active`|`revoked`), `session_expires_at`.
+- `tournament_organizers`: `id`, `tournament_id`, `role` (`owner`|`co_organizer`), `name`, `note`, `token_hash`, `token_expires_at`, `status` (`open`|`active`|`revoked`), `session_expires_at`, `redeemed_at`, `session_version`, `invite_kind`, `qr_token_hash`, `qr_expires_at`.
 - `photos` (Phase 2): `id`, `tournament_id`, `cloudinary_id`, `url`, `taken_at`, `camera_model`, `gps_lat`, `gps_lng`, `show_gps_public` (default `0`), `created_at`.
-- Initial schema lives in `migrations/0001_init.sql`. Child rows use foreign keys so deleting a tournament removes its groups, courts, players, rounds, matches, and organizers.
+- Initial schema lives in `migrations/0001_init.sql`. Organizer auth columns and `auth_rate_limits` are added in expand-only `migrations/0002_organizer_auth.sql`. Child rows use foreign keys so deleting a tournament removes its groups, courts, players, rounds, matches, and organizers.
+- Invite redemption: `POST /api/auth/invite/preview` never consumes a token; `POST /api/auth/invite/redeem` atomically activates the organizer and sets the session cookie. `GET /api/auth/session` and `POST /api/auth/logout` verify or clear that cookie.
 
 ## 6. Offline-First PWA & Sync
 

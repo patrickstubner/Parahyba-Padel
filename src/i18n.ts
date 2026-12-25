@@ -388,6 +388,66 @@ export interface CopyBundle {
   sysCloudinaryReset: string;
   sysCloudinaryNote: string;
   sysCloudinaryHint: string;
+
+  invitePanelTitle: string;
+  inviteHowTo: string;
+  inviteNamePlaceholder: string;
+  inviteNameAria: string;
+  inviteNotePlaceholder: string;
+  inviteNoteAria: string;
+  inviteCreate: string;
+  inviteOrganizersHeading: string;
+  inviteOrganizersExtra: string;
+  inviteQrShare: string;
+  inviteRevoke: string;
+  inviteNewLink: string;
+  inviteStatusOpen: string;
+  inviteStatusActive: string;
+  inviteStatusRevoked: string;
+  inviteStatusExpired: string;
+  inviteMainRole: string;
+  inviteCoRole: string;
+  inviteCardTitle: string;
+  inviteClose: string;
+  inviteQrHint: string;
+  inviteQrAria: string;
+  inviteTtlBadge: string;
+  invitePersonalLink: string;
+  inviteWhatsApp: string;
+  inviteMail: string;
+  inviteCopy: string;
+  inviteShareHint: string;
+  inviteShareBody: string;
+  inviteMailSubject: string;
+  inviteNewLinkHint: string;
+  inviteNeedName: string;
+  inviteDuplicate: string;
+  inviteCreated: string;
+  inviteRevoked: string;
+  inviteReplaced: string;
+  inviteCopied: string;
+  inviteCopyFail: string;
+  inviteApiUnavailable: string;
+  inviteNeedTournament: string;
+  inviteConfirmTitle: string;
+  inviteTournamentLabel: string;
+  invitePersonLabel: string;
+  inviteRoleLabel: string;
+  invitePreviewHint: string;
+  inviteActivate: string;
+  inviteWatchOnly: string;
+  inviteActivated: string;
+  inviteActivatedBody: string;
+  inviteGoTournament: string;
+  inviteDeadUsed: string;
+  inviteDeadRevoked: string;
+  inviteAskNew: string;
+  organizerAccess: string;
+  organizerAccessDetail: string;
+  organizerAccessBody: string;
+  loggedInAs: string;
+  logout: string;
+  loggedOut: string;
   sysActionPhotos: string;
 }
 
@@ -786,6 +846,65 @@ export const COPY: Record<Locale, CopyBundle> = {
     sysCloudinaryNote: 'Limite flexível: as fotos não param de funcionar de imediato. A compressão automática em WebP no navegador antes do envio mantém o consumo de créditos baixo (~150 a 250 KB por foto).',
     sysCloudinaryHint: 'Excluir fotos antigas de torneios encerrados ou comprimir mais.',
     sysActionPhotos: 'Limites do Cloudinary →',
+    invitePanelTitle: 'CONVIDAR ORGANIZADOR (LINK ÚNICO E CÓDIGO QR)',
+    inviteHowTo: 'Como fazer: 1. Digite o nome e toque em «Criar link único». 2. No cartão, escolha «Enviar por WhatsApp», «Abrir no e-mail» ou «Copiar link», ou mostre o código QR no local. 3. A pessoa abre o link e toca em «Ativar acesso». Depois disso o link fica inválido.',
+    inviteNamePlaceholder: 'Nome (obrigatório), ex.: Bia Santos',
+    inviteNameAria: 'Nome do co-organizador (obrigatório)',
+    inviteNotePlaceholder: 'E-mail / observação (opcional)',
+    inviteNoteAria: 'E-mail ou observação (opcional)',
+    inviteCreate: 'Criar link único',
+    inviteOrganizersHeading: 'ORGANIZADORES',
+    inviteOrganizersExtra: 'adicionais',
+    inviteQrShare: 'QR / Compartilhar',
+    inviteRevoke: 'Revogar',
+    inviteNewLink: 'Novo link',
+    inviteStatusOpen: 'Aberto',
+    inviteStatusActive: 'Ativo',
+    inviteStatusRevoked: 'Revogado',
+    inviteStatusExpired: 'Expirado',
+    inviteMainRole: 'Organizador principal',
+    inviteCoRole: 'Co-organizador',
+    inviteCardTitle: 'Link único e código QR para ',
+    inviteClose: 'Fechar',
+    inviteQrHint: 'Mostre para escanear no local. O celular abre o link único.',
+    inviteQrAria: 'Código QR único para ',
+    inviteTtlBadge: 'QR: válido por 15 min · Link: válido por 24 h',
+    invitePersonalLink: 'Link único pessoal',
+    inviteWhatsApp: 'Enviar por WhatsApp',
+    inviteMail: 'Abrir no e-mail',
+    inviteCopy: 'Copiar link',
+    inviteShareHint: 'WhatsApp e e-mail abrem seu próprio app com a mensagem e o link prontos. O token fica depois de «#», por isso robôs de pré-visualização não consomem o link.',
+    inviteShareBody: 'Olá, {name}! Aqui está seu link único pessoal como organizador de «{title}»:\n{link}\n\nO link funciona só uma vez. Abra e toque em «Ativar acesso». Depois disso ele fica inválido. Link: válido por 24 h.',
+    inviteMailSubject: 'Seu acesso de organizador: ',
+    inviteNewLinkHint: '«Novo link» ajuda quando a pessoa troca de celular ou apaga os dados do navegador: ela recebe um novo link único. «Revogar» bloqueia o acesso e os links abertos na hora.',
+    inviteNeedName: 'Digite o nome da pessoa (obrigatório).',
+    inviteDuplicate: 'Esta pessoa já foi convidada. Use «Novo link» na linha dela.',
+    inviteCreated: ' criado. Agora compartilhe por WhatsApp, e-mail ou código QR.',
+    inviteRevoked: 'Acesso revogado: ',
+    inviteReplaced: ' criado. O link antigo ficou inválido.',
+    inviteCopied: 'Link copiado.',
+    inviteCopyFail: 'Não foi possível copiar. Selecione o link acima e copie.',
+    inviteApiUnavailable: 'Os convites ao vivo ainda não estão disponíveis neste endereço. A área de organizadores continua utilizável neste aparelho; o uso entre dois celulares precisa das funções e do banco D1.',
+    inviteNeedTournament: 'Prepare um torneio antes de convidar organizadores.',
+    inviteConfirmTitle: 'Entrar como organizador?',
+    inviteTournamentLabel: 'Torneio: ',
+    invitePersonLabel: 'Pessoa: ',
+    inviteRoleLabel: 'Função: ',
+    invitePreviewHint: 'Robôs de pré-visualização (por exemplo, WhatsApp/e-mail) ainda não consomem este link. Só o seu toque em «Ativar acesso» usa o link, uma única vez.',
+    inviteActivate: 'Ativar acesso',
+    inviteWatchOnly: 'Só assistir',
+    inviteActivated: 'Acesso ativado',
+    inviteActivatedBody: 'Agora você está conectado como co-organizador de «{title}». Este link único agora é inválido, e o token foi removido da barra de endereço.',
+    inviteGoTournament: 'Ir para o torneio',
+    inviteDeadUsed: 'Este link único já foi usado ou expirou.',
+    inviteDeadRevoked: 'Este link único foi revogado.',
+    inviteAskNew: 'Peça um novo link único ao organizador principal.',
+    organizerAccess: 'Acesso de organizador',
+    organizerAccessDetail: 'Link único ou código QR',
+    organizerAccessBody: 'Para entrar como organizador, abra o link único pessoal (por exemplo, do WhatsApp/e-mail) ou escaneie o código QR único do organizador principal.',
+    loggedInAs: 'Conectado como co-organizador: ',
+    logout: 'Sair',
+    loggedOut: 'Desconectado. A página voltou à visão do espectador.',
   },
   de: {
     languageLabel: 'Sprache',
@@ -1179,6 +1298,66 @@ export const COPY: Record<Locale, CopyBundle> = {
     sysCloudinaryReset: 'Rollendes 30-Tage-Fenster (ältester Tag fällt täglich raus, kein fixer Monats-Reset)',
     sysCloudinaryNote: 'Soft-Limit: Fotos fallen nicht sofort aus. Die automatische WebP-Komprimierung im Browser vor dem Upload hält den Credit-Verbrauch tief (~150 bis 250 KB pro Foto).',
     sysCloudinaryHint: 'Alte Fotos abgeschlossener Turniere löschen oder stärker komprimieren.',
+
+    invitePanelTitle: 'ORGANISATOR EINLADEN (EINMAL-LINK & QR-CODE)',
+    inviteHowTo: 'So geht es: 1. Name eintragen und «Einmal-Link erstellen» tippen. 2. Auf der Karte «Per WhatsApp teilen», «Per E-Mail öffnen» oder «Link kopieren» wählen, oder den QR-Code vor Ort zeigen. 3. Die Person öffnet den Link und tippt auf «Zugang aktivieren». Danach ist der Link ungültig.',
+    inviteNamePlaceholder: 'Name (Pflicht), z. B. Bia Santos',
+    inviteNameAria: 'Name des Co-Organisators (Pflicht)',
+    inviteNotePlaceholder: 'E-Mail / Notiz (optional)',
+    inviteNoteAria: 'E-Mail oder Notiz (optional)',
+    inviteCreate: 'Einmal-Link erstellen',
+    inviteOrganizersHeading: 'ORGANISATOREN',
+    inviteOrganizersExtra: 'weitere',
+    inviteQrShare: 'QR / Teilen',
+    inviteRevoke: 'Widerrufen',
+    inviteNewLink: 'Neuer Link',
+    inviteStatusOpen: 'Offen',
+    inviteStatusActive: 'Aktiv',
+    inviteStatusRevoked: 'Widerrufen',
+    inviteStatusExpired: 'Abgelaufen',
+    inviteMainRole: 'Haupt-Organisator',
+    inviteCoRole: 'Co-Organisator',
+    inviteCardTitle: 'Einmal-Link & QR-Code für ',
+    inviteClose: 'Schliessen',
+    inviteQrHint: 'Zum Scannen vor Ort zeigen. Das Handy öffnet damit den Einmal-Link.',
+    inviteQrAria: 'Einmal-QR-Code für ',
+    inviteTtlBadge: 'QR: 15 Min. gültig · Link: 24 Std. gültig',
+    invitePersonalLink: 'Persönlicher Einmal-Link',
+    inviteWhatsApp: 'Per WhatsApp teilen',
+    inviteMail: 'Per E-Mail öffnen',
+    inviteCopy: 'Link kopieren',
+    inviteShareHint: 'WhatsApp und E-Mail öffnen deine eigene App mit fertiger Nachricht und Link. Das Token steht hinter «#», deshalb verbrauchen Vorschau-Bots den Link nicht.',
+    inviteShareBody: 'Hallo {name}! Hier ist dein persönlicher Einmal-Link als Organisator für «{title}»:\\n{link}\\n\\nDer Link funktioniert nur einmal. Öffne ihn und tippe auf «Zugang aktivieren». Danach ist er ungültig. Link: 24 Std. gültig.',
+    inviteMailSubject: 'Dein Organisator-Zugang: ',
+    inviteNewLinkHint: '«Neuer Link» hilft bei Handywechsel oder gelöschtem Browser-Speicher: Die Person bekommt einen frischen Einmal-Link. «Widerrufen» sperrt Zugang und offene Links sofort.',
+    inviteNeedName: 'Bitte den Namen der Person eingeben (Pflicht).',
+    inviteDuplicate: 'Diese Person ist bereits eingeladen. Nutze «Neuer Link» in ihrer Zeile.',
+    inviteCreated: ' erstellt. Jetzt per WhatsApp, E-Mail oder QR-Code teilen.',
+    inviteRevoked: 'Zugang widerrufen: ',
+    inviteReplaced: ' erstellt. Der alte Link ist ungültig.',
+    inviteCopied: 'Link kopiert.',
+    inviteCopyFail: 'Kopieren nicht möglich. Bitte den Link oben markieren und kopieren.',
+    inviteApiUnavailable: 'Live-Einladungen sind unter dieser Adresse noch nicht verfügbar. Der Organisatoren-Bereich bleibt auf diesem Gerät nutzbar; die Nutzung zwischen zwei Handys braucht Functions und die D1-Datenbank.',
+    inviteNeedTournament: 'Bitte zuerst ein Turnier vorbereiten, bevor Organisatoren eingeladen werden.',
+    inviteConfirmTitle: 'Als Organisator anmelden?',
+    inviteTournamentLabel: 'Turnier: ',
+    invitePersonLabel: 'Person: ',
+    inviteRoleLabel: 'Rolle: ',
+    invitePreviewHint: 'Vorschau-Bots (z. B. WhatsApp/E-Mail) verbrauchen diesen Link noch nicht. Erst dein Tipp auf «Zugang aktivieren» löst ihn einmalig ein.',
+    inviteActivate: 'Zugang aktivieren',
+    inviteWatchOnly: 'Nur zuschauen',
+    inviteActivated: 'Zugang aktiviert',
+    inviteActivatedBody: 'Du bist jetzt als Co-Organisator für «{title}» angemeldet. Dieser Einmal-Link ist ab sofort ungültig, und das Token wurde aus der Adresszeile entfernt.',
+    inviteGoTournament: 'Zum Turnier',
+    inviteDeadUsed: 'Dieser Einmal-Link wurde bereits verwendet oder ist abgelaufen.',
+    inviteDeadRevoked: 'Dieser Einmal-Link wurde widerrufen.',
+    inviteAskNew: 'Bitte neuen Einmal-Link beim Haupt-Organisator anfragen.',
+    organizerAccess: 'Organisator-Zugang',
+    organizerAccessDetail: 'Einmal-Link oder QR-Code',
+    organizerAccessBody: 'Um als Organisator zu starten, öffne den persönlichen Einmal-Link (z. B. aus WhatsApp/E-Mail) oder scanne den Einmal-QR-Code des Haupt-Organisators.',
+    loggedInAs: 'Als Co-Organisator angemeldet: ',
+    logout: 'Abmelden',
+    loggedOut: 'Abgemeldet. Die Seite ist wieder die Zuschauer-Ansicht.',
     sysActionPhotos: 'Cloudinary-Limits prüfen →',
   },
 };

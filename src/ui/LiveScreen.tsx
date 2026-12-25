@@ -25,6 +25,7 @@ import { placePicker, ScorePicker, type ScorePickerState } from './ScorePicker.t
 import { StandingsTable } from './StandingsTable.tsx';
 import { TvIcon } from './TvIcon.tsx';
 import { ViewerFilter, ViewerFilterEmpty } from './ViewerFilter.tsx';
+import type { ReactNode } from 'react';
 import { ScanPanel, type ScanImportItem } from './ScanPanel.tsx';
 
 interface LiveScreenProps {
@@ -42,6 +43,7 @@ interface LiveScreenProps {
   onSetup: () => void;
   onOpenTv?: () => void;
   onToast: (message: string) => void;
+  coOrganizersSlot?: ReactNode;
 }
 
 function playerName(state: TournamentState, playerId: string): string {
@@ -106,6 +108,7 @@ export function LiveScreen({
   onSetup,
   onOpenTv,
   onToast,
+  coOrganizersSlot,
 }: LiveScreenProps) {
   const state = tournament.engine;
   const phase: TournamentPhase = tournament.phase;
@@ -928,6 +931,8 @@ export function LiveScreen({
         </button>
         {modeOpen ? <div className="pp-hint">{targetLabel}</div> : null}
       </section>
+
+      {!readOnly && !spectator ? coOrganizersSlot ?? null : null}
 
       {picker && !readOnly ? (
         <ScorePicker

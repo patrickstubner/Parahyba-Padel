@@ -14,6 +14,7 @@ All notable changes to Parahyba Padel are documented in this file.
 - System Status / Free-tier Limits page with local browser reset time, warning thresholds, safe `https://` action links, `/api/status` with local fallback, and Version History from the menu footer.
 - Client-side Tesseract.js player import from camera or screenshot, with local file validation, editable selection checklist, duplicate filtering, group assignment, and paste fallback. OCR assets are self-hosted; CSP allows `'wasm-unsafe-eval'` and `img-src blob:` only.
 - Offline-first PWA: Web App Manifest, Service Worker app-shell caching with network-only `/api/*` and lazy `/tesseract/*`, IndexedDB persistence with `localStorage` migration, offline sync queue with reconnect flush, and a prototype-styled organizer connectivity banner.
+- Organizer invite auth: one-time fragment links and local QR codes, two-step confirmation, atomic token consume, signed HttpOnly session cookies, revoke/replace, and WhatsApp/email/copy sharing.
 
 ## [0.1.0] — 2026-12-25
 

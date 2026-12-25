@@ -28,6 +28,11 @@ import { TvScreen } from './ui/TvScreen.tsx';
 import { SystemStatusPage } from './ui/SystemStatusPage.tsx';
 import { VersionHistoryPage } from './ui/VersionHistoryPage.tsx';
 import { OnlineStatus } from './ui/OnlineStatus.tsx';
+import { AccessInfo } from './ui/AccessInfo.tsx';
+import { InviteActivation } from './ui/InviteActivation.tsx';
+import { CoOrganizerSection, InvitePanel, InviteSheet } from './ui/InvitePanel.tsx';
+import { useOrganizerInvites } from './state/useOrganizerInvites.ts';
+import { invitePath } from './lib/inviteToken.ts';
 
 function fallbackSession(): AppSession {
   return {
@@ -85,6 +90,7 @@ export function App() {
   const publicReadOnly = isPublicReadOnlyRoute(route);
   const spectator = route.kind === 'spectator' || route.kind === 'spectator-missing';
   const publicTv = route.kind === 'tv' || route.kind === 'tv-missing';
+  const inviteRoute = route.kind === 'invite' || route.kind === 'invite-missing';
   const publicSlug = publicRouteSlug(route);
   const localMatch = Boolean(publicSlug) && localTournamentMatchesSlug(session.tournament, publicSlug ?? '');
   const remoteSlug = route.kind === 'spectator-missing' || route.kind === 'tv-missing' ? null : (publicSlug ?? session.tournament?.slug ?? null);
@@ -97,9 +103,9 @@ export function App() {
         ? session.tournament
         : null
       : session.tournament;
-  setStorageWritesEnabled(!publicReadOnly);
+  setStorageWritesEnabled(!publicReadOnly && !inviteRoute);
   const offlineSync = useOfflineSync({
-    enabled: !publicReadOnly,
+    enabled: !publicReadOnly && !inviteRoute,
     session,
     online,
     fallback,
@@ -107,12 +113,12 @@ export function App() {
   });
 
   useEffect(() => {
-    setStorageWritesEnabled(!publicReadOnly);
-    if (!publicReadOnly) {
+    setStorageWritesEnabled(!publicReadOnly && !inviteRoute);
+    if (!publicReadOnly && !inviteRoute) {
       saveSession(session);
     }
     document.documentElement.lang = session.locale;
-  }, [session, publicReadOnly]);
+  }, [session, publicReadOnly, inviteRoute]);
 
   useEffect(() => {
     if (!toast) {
@@ -190,6 +196,58 @@ export function App() {
   function showToast(message: string) {
     setToast(message);
   }
+
+  const invites = useOrganizerInvites({
+    copy,
+    slug: session.tournament?.slug ?? (route.kind === 'invite' ? route.slug : null),
+    title: session.tournament?.title || session.draft.title || 'Parahyba Open',
+    inviteRoute,
+    enabled: !publicReadOnly && !inviteRoute,
+    onToast: showToast,
+  });
+
+  const inviteSlug = session.tournament?.slug ?? session.tournament?.id ?? 'torneio';
+  const invitePanel = (
+      <InvitePanel
+        copy={copy}
+        title={session.tournament?.title || session.draft.title || 'Parahyba Open'}
+        slug={inviteSlug}
+        organizers={invites.organizers}
+        secrets={invites.secrets}
+        apiUnavailable={invites.apiUnavailable}
+        inviteName={invites.inviteName}
+        inviteNote={invites.inviteNote}
+        inviteCardId={invites.inviteCardId}
+        onName={invites.setInviteName}
+        onNote={invites.setInviteNote}
+        onCreate={() => {
+          void invites.handleCreate();
+        }}
+        onToggleCard={(id) => {
+          void invites.handleToggleCard(id);
+        }}
+        onRevoke={(id) => {
+          void invites.handleRevoke(id);
+        }}
+        onReplace={(id) => {
+          void invites.handleReplace(id);
+        }}
+        onCopy={(link) => {
+          const ok = () => showToast(copy.inviteCopied);
+          const fail = () => showToast(copy.inviteCopyFail);
+          if (navigator.clipboard?.writeText) {
+            void navigator.clipboard.writeText(link).then(ok, fail);
+            return;
+          }
+          fail();
+        }}
+      />
+  );
+  const coSlot = (
+    <CoOrganizerSection copy={copy} count={invites.coCount}>
+      {invitePanel}
+    </CoOrganizerSection>
+  );
 
   function openTv() {
     setAppPage(null);
@@ -317,6 +375,14 @@ export function App() {
               onOpenCurrent={openCurrentTournament}
               onOpenTv={openTv}
               onOpenPage={openAppPage}
+              onInvite={() => {
+                setMenuOpen(false);
+                invites.setInviteSheetOpen(true);
+              }}
+              onOrganizerAccess={() => {
+                setMenuOpen(false);
+                invites.setAccessInfoOpen(true);
+              }}
               onSoon={(message) => {
                 showToast(message);
                 setMenuOpen(false);
@@ -329,6 +395,33 @@ export function App() {
           ) : null}
 
           {toast ? <div className="pp-toast">{toast}</div> : null}
+
+          {invites.loggedInAs && !publicReadOnly && !inviteRoute ? (
+            <div
+              data-co-session="1"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: 8,
+                background: 'rgba(216, 240, 40, 0.1)',
+                border: '1px solid rgba(216, 240, 40, 0.5)',
+                borderRadius: 12,
+                padding: '7px 12px',
+                marginBottom: 14,
+                fontSize: 12,
+                fontWeight: 700,
+              }}
+            >
+              <span>{`🔑 ${copy.loggedInAs}${invites.loggedInAs}`}</span>
+              <button type="button" className="pp-pill" style={{ padding: '4px 10px', fontSize: 12 }} onClick={() => void invites.handleLogout()}>
+                {copy.logout}
+              </button>
+            </div>
+          ) : null}
+
+          {invites.accessInfoOpen && publicReadOnly ? <AccessInfo copy={copy} onClose={() => invites.setAccessInfoOpen(false)} /> : null}
 
           {pendingStart && !publicReadOnly && !appPage ? (
             <section className="pp-card" data-overwrite-confirm="1">
@@ -352,7 +445,7 @@ export function App() {
             </section>
           ) : null}
 
-          {!publicReadOnly && !appPage && session.view === 'setup' ? (
+          {!publicReadOnly && !inviteRoute && !appPage && session.view === 'setup' ? (
             <SetupScreen
               copy={copy}
               locale={session.locale}
@@ -423,10 +516,11 @@ export function App() {
                 prepareFromDraft(session.draft, true);
               }}
               onMergeClose={() => setMergeOpen(false)}
+              coOrganizersSlot={coSlot}
             />
           ) : null}
 
-          {!tvOpen && !appPage && (session.view === 'live' || spectator) && activeTournament ? (
+          {!tvOpen && !inviteRoute && !appPage && (session.view === 'live' || spectator) && activeTournament ? (
             <LiveScreen
               copy={copy}
               locale={session.locale}
@@ -450,6 +544,7 @@ export function App() {
               onSetup={() => update({ view: 'setup' })}
               onOpenTv={openTv}
               onToast={showToast}
+              coOrganizersSlot={publicReadOnly ? undefined : coSlot}
             />
           ) : null}
 
@@ -469,13 +564,13 @@ export function App() {
             </section>
           ) : null}
 
-          {!publicReadOnly && !appPage && session.view === 'live' && !session.tournament ? (
+          {!publicReadOnly && !inviteRoute && !appPage && session.view === 'live' && !session.tournament ? (
             <section className="pp-card">
               <p>{copy.needPlayers}</p>
             </section>
           ) : null}
 
-          {!publicReadOnly && !appPage && session.view === 'overview' ? (
+          {!publicReadOnly && !inviteRoute && !appPage && session.view === 'overview' ? (
             <section className="pp-card">
               <div className="pp-section-title">{copy.headerOverview}</div>
               <p className="pp-hint">{copy.overviewSoon}</p>
@@ -488,6 +583,38 @@ export function App() {
 
           {appPage === 'versions' ? (
             <VersionHistoryPage copy={copy} locale={session.locale} onBack={() => setAppPage(null)} />
+          ) : null}
+
+          {invites.inviteSheetOpen && !publicReadOnly && !inviteRoute ? (
+            <InviteSheet copy={copy} title={session.tournament?.title || session.draft.title || 'Parahyba Open'} onClose={() => invites.setInviteSheetOpen(false)}>
+              {invitePanel}
+            </InviteSheet>
+          ) : null}
+
+          {inviteRoute ? (
+            <InviteActivation
+              copy={copy}
+              hostPath={
+                typeof window === 'undefined'
+                  ? invitePath(route.kind === 'invite' ? route.slug : 'torneio')
+                  : `${window.location.host}${invitePath(route.kind === 'invite' ? route.slug : 'torneio')}`
+              }
+              state={invites.activation === 'idle' ? 'confirm' : invites.activation}
+              deadReason={invites.deadReason}
+              tournamentTitle={invites.preview?.tournamentTitle || (route.kind === 'invite' ? route.slug : copy.spectatorNotFound)}
+              personName={invites.preview?.name || ''}
+              role={invites.preview?.role || 'co_organizer'}
+              onActivate={() => {
+                void invites.handleActivate();
+              }}
+              onCancel={() => {
+                window.location.assign(route.kind === 'invite' ? `/t/${route.slug}` : '/');
+              }}
+              onClose={() => {
+                invites.setActivation('idle');
+                window.location.assign('/');
+              }}
+            />
           ) : null}
         </div>
       </div>

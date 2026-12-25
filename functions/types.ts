@@ -4,7 +4,7 @@ export interface D1PreparedStatement {
   bind(...values: unknown[]): D1PreparedStatement;
   first<T = Record<string, unknown>>(columnName?: string): Promise<T | null>;
   all<T = Record<string, unknown>>(): Promise<{ results: T[]; success: boolean }>;
-  run(): Promise<{ success: boolean }>;
+  run(): Promise<{ success: boolean; meta?: { changes?: number } }>;
 }
 
 export interface D1Database {
@@ -14,6 +14,9 @@ export interface D1Database {
 export interface Env {
   DB?: D1Database;
   APP_ENV?: string;
+  SESSION_SIGNING_KEY?: string;
+  TOKEN_HASH_KEY?: string;
+  SESSION_TTL_SECONDS?: string;
 }
 
 export interface PagesContext {
