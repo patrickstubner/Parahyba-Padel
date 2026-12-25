@@ -9,6 +9,7 @@ All notable changes to Parahyba Padel are documented in this file.
 - Pure TypeScript tournament engine (`src/engine/`) for Americano and Mexicano, including Team-Americano default, six Mexicano pairing options, flexible scoring, standings, bye compensation, late joiners, court priority, and group merge.
 - Setup and live match UI: compact header, `pt-BR`/`de` language dropdown, tournament templates with a 1-tap demo, drag-and-drop player cards, score entry, live standings, landscape layout, and offline `localStorage` persistence.
 - Review fixes for the live UI: smallest-group late joiners, overwrite confirmation, stricter session validation, and draft menu routing.
+- Prototype v0.9.12 UI/UX parity for the organizer app: visual tokens, compact header, language popover, menu, setup flow, player cards, live match controls, standings, and landscape layout.
 
 ## [0.1.0] — 2026-12-25
 

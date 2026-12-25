@@ -1,18 +1,23 @@
 import { useEffect, useMemo, useState } from 'react';
 import './App.css';
-import { APP_VERSION, COPY, type Locale } from './i18n.ts';
+import { COPY, type Locale } from './i18n.ts';
 import { todayIso } from './state/ids.ts';
 import { getMenuCurrentTournament, type MenuTournament } from './state/menuCurrent.ts';
-import { applyTemplate, emptyDraft, TEMPLATES, type SetupDraft } from './state/templates.ts';
-import { draftHasInvalidLivestream, livestreamsFromDraft, startTournamentFromDraft } from './state/draftOps.ts';
+import {
+  emptyDraft,
+  loadTemplates,
+  persistTemplates,
+  snapshotTemplate,
+  type SetupDraft,
+  type TournamentTemplate,
+} from './state/templates.ts';
+import { activeGroups, assignDefaultGroups, draftHasInvalidLivestream, livestreamsFromDraft, startTournamentFromDraft } from './state/draftOps.ts';
 import { loadSession, saveSession, type AppSession, type AppView, type StoredTournament } from './state/storage.ts';
 import type { ScoreDraft } from './state/scoreDraft.ts';
-import type { TournamentState } from './engine/types.ts';
 import { Header } from './ui/Header.tsx';
 import { AppMenu } from './ui/AppMenu.tsx';
 import { SetupScreen } from './ui/SetupScreen.tsx';
-import { LiveScreen, advanceRound } from './ui/LiveScreen.tsx';
-import { StandingsTable } from './ui/StandingsTable.tsx';
+import { LiveScreen } from './ui/LiveScreen.tsx';
 
 function fallbackSession(): AppSession {
   return {
@@ -26,20 +31,37 @@ function fallbackSession(): AppSession {
 }
 
 function menuStatus(tournament: StoredTournament): MenuTournament['status'] {
-  if (tournament.engine.status === 'completed' || tournament.completedAt) {
+  if (tournament.phase === 'finished' || tournament.engine.status === 'completed' || tournament.completedAt) {
     return 'done';
   }
-  if (tournament.engine.status === 'live') {
+  if (tournament.phase === 'live') {
     return 'running';
   }
   return 'open';
 }
 
+function targetLabel(copy: (typeof COPY)['pt-BR'], draft: SetupDraft, tournament: StoredTournament | null): string {
+  const unit = (tournament?.engine.config.scoreUnit ?? draft.scoreUnit) === 'points' ? copy.points : copy.gamesUnit;
+  const mode = tournament?.engine.config.scoreMode ?? draft.scoreMode;
+  const value = tournament?.engine.config.targetValue ?? draft.targetValue;
+  const courts = tournament?.engine.courts.length ?? draft.courts.length;
+  const format = (tournament?.engine.config.format ?? draft.format) === 'americano' ? 'Americano' : 'Mexicano';
+  const score = (mode === 'total' ? copy.totalPrefix : copy.untilPrefix) + value + ' ' + unit + (mode === 'target' ? copy.toWin : '');
+  return `${format} · ${score} · ${courts} ${courts === 1 ? copy.courtWord.toLowerCase() : copy.courtsWord.toLowerCase()}`;
+}
+
 export function App() {
   const [session, setSession] = useState<AppSession>(() => loadSession(fallbackSession()));
   const [menuOpen, setMenuOpen] = useState(false);
-  const [error, setError] = useState('');
-  const [roundAnimKey, setRoundAnimKey] = useState(0);
+  const [toast, setToast] = useState('');
+  const [online, setOnline] = useState(true);
+  const [pendingChanges, setPendingChanges] = useState(0);
+  const [templates, setTemplates] = useState<TournamentTemplate[]>(() => loadTemplates());
+  const [selectedTemplate, setSelectedTemplate] = useState('');
+  const [startBlock, setStartBlock] = useState('');
+  const [mergeOpen, setMergeOpen] = useState(false);
+  const [mergeSel, setMergeSel] = useState<string[]>([]);
+  const [mergeName, setMergeName] = useState('');
   const [pendingStart, setPendingStart] = useState<SetupDraft | null>(null);
   const copy = COPY[session.locale];
 
@@ -47,6 +69,14 @@ export function App() {
     saveSession(session);
     document.documentElement.lang = session.locale;
   }, [session]);
+
+  useEffect(() => {
+    if (!toast) {
+      return;
+    }
+    const timer = window.setTimeout(() => setToast(''), 2600);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
 
   const current = useMemo(() => {
     const tournaments: MenuTournament[] = [];
@@ -75,31 +105,35 @@ export function App() {
     setSession((currentSession) => ({ ...currentSession, ...patch }));
   }
 
-  function requestStart(draft = session.draft) {
-    if (session.tournament) {
-      setPendingStart(draft);
-      setMenuOpen(false);
-      return;
-    }
-    startFromDraft(draft);
+  function showToast(message: string) {
+    setToast(message);
   }
 
-  function startFromDraft(draft = session.draft) {
+  function prepareFromDraft(draft = session.draft, skipSmall = false, replaceActive = false) {
     if (draftHasInvalidLivestream(draft)) {
-      setError(copy.livestreamInvalid);
+      setStartBlock(copy.livestreamInvalid);
       return;
     }
-    const started = startTournamentFromDraft(draft);
+    const groups = activeGroups(draft);
+    if (draft.players.length < 4) {
+      setStartBlock(copy.startNeedFour + draft.players.length + '.');
+      return;
+    }
+    if (!skipSmall && groups.length >= 2 && groups.some((group) => draft.players.filter((player) => player.groupId === group.id).length < 4)) {
+      const small = groups.filter((group) => draft.players.filter((player) => player.groupId === group.id).length < 4);
+      setMergeSel(small.length >= 2 && small.length < groups.length ? small.map((group) => group.id) : []);
+      setMergeName('');
+      setMergeOpen(true);
+      setStartBlock('');
+      return;
+    }
+    if (session.tournament && !replaceActive) {
+      setPendingStart(draft);
+      return;
+    }
+    const started = startTournamentFromDraft(assignDefaultGroups(draft));
     if (!started.ok) {
-      if (started.error.code === 'SUPER8_REQUIRES_EIGHT') {
-        setError(copy.super8NeedEight);
-      } else if (started.error.message.includes('even number')) {
-        setError(copy.evenTeams);
-      } else if (started.error.code === 'INVALID_PLAYER_COUNT') {
-        setError(copy.needPlayers);
-      } else {
-        setError(copy.errorGeneric);
-      }
+      setStartBlock(started.error.code === 'SUPER8_REQUIRES_EIGHT' ? copy.super8NeedEight : started.error.message.includes('even') ? copy.evenTeams : copy.errorGeneric);
       return;
     }
     const tournament: StoredTournament = {
@@ -109,166 +143,223 @@ export function App() {
       completedAt: null,
       livestreams: livestreamsFromDraft(draft),
       engine: started.value,
+      phase: 'upcoming',
+      startTime: draft.startTime,
+      endTime: draft.endTime,
+      randomRounds: [],
+      groupRandomRounds: {},
+      queuedMatchIds: [],
     };
-    setError('');
-    setMenuOpen(false);
+    setStartBlock('');
+    setMergeOpen(false);
     setPendingStart(null);
+    setMenuOpen(false);
     update({ draft, tournament, view: 'live', pendingScores: {} });
   }
 
-  function startDemo() {
-    const template = TEMPLATES.find((item) => item.demo) ?? TEMPLATES[0];
-    if (!template) {
-      return;
-    }
-    const draft = applyTemplate(template, session.locale, session.draft.eventDate);
-    requestStart(draft);
-  }
-
-  function applyTemplateById(id: string) {
-    const template = TEMPLATES.find((item) => item.id === id);
-    if (!template) {
-      return;
-    }
-    update({
-      draft: applyTemplate(template, session.locale, session.draft.eventDate),
-      view: 'setup',
-    });
-    setMenuOpen(false);
-  }
-
-  function setEngine(engine: TournamentState, pendingScores = session.pendingScores) {
-    if (!session.tournament) {
-      return;
-    }
-    update({
-      tournament: { ...session.tournament, engine },
-      pendingScores,
-    });
-  }
-
-  function handleAdvance(groupId: string | null) {
-    if (!session.tournament) {
-      return;
-    }
-    const next = advanceRound(session.tournament.engine, groupId);
-    if (!next) {
-      setError(copy.errorGeneric);
-      return;
-    }
-    setError('');
-    setRoundAnimKey((value) => value + 1);
-    setEngine(next, {});
-  }
-
-  const headerTitle = session.tournament?.title || 'Parahyba Padel';
-  const headerSubtitle =
-    session.view === 'setup'
-      ? copy.setupTitle
-      : session.view === 'standings'
-        ? copy.standingsTitle
-        : copy.liveTitle;
+  const headerTitle =
+    session.view === 'overview' ? copy.headerOverview : session.view === 'setup' ? copy.headerSetup : session.tournament?.title || session.draft.title;
+  const headerInfo = session.view === 'live' ? targetLabel(copy, session.draft, session.tournament) : null;
 
   return (
-    <div className="pp-shell">
-      <Header
-        copy={copy}
-        locale={session.locale}
-        title={headerTitle}
-        subtitle={headerSubtitle}
-        menuOpen={menuOpen}
-        onLocale={(locale: Locale) => update({ locale })}
-        onToggleMenu={() => setMenuOpen((open) => !open)}
-      />
+    <div className="pp-root">
+      <div className="pp-outer">
+        <div className="pp-frame">
+          <Header
+            copy={copy}
+            locale={session.locale}
+            title={headerTitle}
+            info={headerInfo}
+            menuOpen={menuOpen}
+            onLocale={(locale: Locale) => update({ locale })}
+            onToggleMenu={() => setMenuOpen((open) => !open)}
+            onSoon={() => showToast(copy.langSoonToast)}
+          />
 
-      {menuOpen ? (
-        <AppMenu
-          copy={copy}
-          locale={session.locale}
-          view={session.view}
-          current={current}
-          currentOpensSetup={!session.tournament}
-          onView={(view: AppView) => {
-            update({ view });
-            setMenuOpen(false);
-          }}
-          onDemo={startDemo}
-          onTemplate={applyTemplateById}
-        />
-      ) : null}
-
-      <p className="pp-offline">{copy.savedOffline}</p>
-      {error ? <p className="pp-error">{error}</p> : null}
-      {pendingStart ? (
-        <section className="pp-card" data-overwrite-confirm="1">
-          <p>{copy.overwriteWarning}</p>
-          <div className="pp-inline">
-            <button
-              type="button"
-              className="pp-btn"
-              onClick={() => {
-                startFromDraft(pendingStart);
+          {menuOpen ? (
+            <AppMenu
+              copy={copy}
+              view={session.view}
+              current={current}
+              currentOpensSetup={!session.tournament}
+              onView={(view: AppView) => {
+                update({ view });
+                setMenuOpen(false);
               }}
-            >
-              {copy.confirmOverwrite}
-            </button>
-            <button type="button" className="pp-btn-ghost" onClick={() => setPendingStart(null)}>
-              {copy.cancelOverwrite}
-            </button>
+              onOpenCurrent={() => {
+                update({ view: session.tournament ? 'live' : 'setup' });
+                setMenuOpen(false);
+              }}
+              onSoon={(message) => {
+                showToast(message);
+                setMenuOpen(false);
+              }}
+            />
+          ) : null}
+
+          <div className="pp-online">
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
+              <span className="pp-online-dot" style={{ background: online ? '#D8F028' : '#FF9B1A' }} />
+              {online ? copy.onlineSynced : `${copy.offlinePending}${pendingChanges}`}
+            </span>
+            <span className="pp-inline">
+              {!online ? (
+                <button
+                  type="button"
+                  className="pp-link-btn"
+                  style={{ color: '#D8F028' }}
+                  onClick={() => {
+                    setOnline(true);
+                    setPendingChanges(0);
+                  }}
+                >
+                  {copy.syncNow}
+                </button>
+              ) : null}
+              <button
+                type="button"
+                className="pp-link-btn"
+                style={{ color: '#C9D8F5', textDecoration: 'underline', fontWeight: 700 }}
+                onClick={() => {
+                  if (online) {
+                    setOnline(false);
+                    setPendingChanges((count) => count + 1);
+                  } else {
+                    setOnline(true);
+                    setPendingChanges(0);
+                  }
+                }}
+              >
+                {online ? copy.testOffline : copy.backOnline}
+              </button>
+            </span>
           </div>
-        </section>
-      ) : null}
 
-      {session.view === 'setup' ? (
-        <SetupScreen
-          copy={copy}
-          locale={session.locale}
-          draft={session.draft}
-          error={error}
-          onChange={(draft) => update({ draft })}
-          onStart={() => requestStart()}
-          onDemo={startDemo}
-        />
-      ) : null}
+          {toast ? <div className="pp-toast">{toast}</div> : null}
 
-      {session.view === 'live' && session.tournament ? (
-        <LiveScreen
-          copy={copy}
-          tournament={session.tournament}
-          pendingScores={session.pendingScores}
-          showStandings
-          roundAnimKey={roundAnimKey}
-          onPending={(pendingScores: Record<string, ScoreDraft>) => update({ pendingScores })}
-          onEngine={setEngine}
-          onAdvance={handleAdvance}
-        />
-      ) : null}
+          {pendingStart ? (
+            <section className="pp-card" data-overwrite-confirm="1">
+              <p>{copy.overwriteWarning}</p>
+              <div className="pp-inline">
+                <button
+                  type="button"
+                  className="pp-btn"
+                  onClick={() => {
+                    const draft = pendingStart;
+                    setPendingStart(null);
+                    prepareFromDraft(draft, false, true);
+                  }}
+                >
+                  {copy.confirmOverwrite}
+                </button>
+                <button type="button" className="pp-pill" onClick={() => setPendingStart(null)}>
+                  {copy.cancelOverwrite}
+                </button>
+              </div>
+            </section>
+          ) : null}
 
-      {session.view === 'live' && !session.tournament ? (
-        <section className="pp-card">
-          <p>{copy.needPlayers}</p>
-          <button type="button" className="pp-btn" onClick={startDemo}>
-            {copy.demoPreset}
-          </button>
-        </section>
-      ) : null}
+          {session.view === 'setup' ? (
+            <SetupScreen
+              copy={copy}
+              locale={session.locale}
+              draft={session.draft}
+              templates={templates}
+              selectedTemplate={selectedTemplate}
+              startBlock={startBlock}
+              mergeOpen={mergeOpen}
+              mergeSel={mergeSel}
+              mergeName={mergeName}
+              onChange={(draft) => update({ draft })}
+              onSelectTemplate={setSelectedTemplate}
+              onSaveTemplate={(name) => {
+                const clean = name.trim();
+                if (!clean) {
+                  showToast(copy.templateNeedName);
+                  return;
+                }
+                const existing = templates.find((item) => item.nameDe.toLowerCase() === clean.toLowerCase() || item.namePt.toLowerCase() === clean.toLowerCase());
+                const id = existing?.id ?? `tpl-${Date.now().toString(36)}`;
+                const next = existing ? templates.map((item) => (item.id === id ? snapshotTemplate(clean, id, session.draft) : item)) : [...templates, snapshotTemplate(clean, id, session.draft)];
+                setTemplates(next);
+                persistTemplates(next);
+                setSelectedTemplate(id);
+                showToast((existing ? copy.templateOverwritten : copy.templateSaved) + clean);
+              }}
+              onDeleteTemplate={() => {
+                const selected = templates.find((item) => item.id === selectedTemplate);
+                if (!selected) {
+                  return;
+                }
+                const next = templates.filter((item) => item.id !== selected.id);
+                setTemplates(next);
+                persistTemplates(next);
+                setSelectedTemplate('');
+                showToast(copy.templateDeleted + (session.locale === 'de' ? selected.nameDe : selected.namePt));
+              }}
+              onPrepare={() => prepareFromDraft()}
+              onToast={showToast}
+              onMergeToggle={(id) => setMergeSel((currentSel) => (currentSel.includes(id) ? currentSel.filter((item) => item !== id) : [...currentSel, id]))}
+              onMergeAll={() => {
+                const ids = activeGroups(session.draft).map((group) => group.id);
+                setMergeSel((currentSel) => (ids.every((id) => currentSel.includes(id)) ? [] : ids));
+              }}
+              onMergeName={setMergeName}
+              onMergeConfirm={() => {
+                if (mergeSel.length < 2) {
+                  return;
+                }
+                const target = mergeSel[0];
+                if (!target) {
+                  return;
+                }
+                const mergedName = mergeName.trim() || mergeSel.map((id) => session.draft.groups.find((group) => group.id === id)?.name ?? id).join(' / ');
+                const nextDraft: SetupDraft = {
+                  ...session.draft,
+                  groups: session.draft.groups
+                    .filter((group) => !mergeSel.includes(group.id) || group.id === target)
+                    .map((group) => (group.id === target ? { ...group, name: mergedName, active: true } : group)),
+                  players: session.draft.players.map((player) => (player.groupId && mergeSel.includes(player.groupId) ? { ...player, groupId: target } : player)),
+                };
+                update({ draft: nextDraft });
+                setMergeOpen(false);
+                prepareFromDraft(nextDraft);
+              }}
+              onMergeWithout={() => {
+                setMergeOpen(false);
+                prepareFromDraft(session.draft, true);
+              }}
+              onMergeClose={() => setMergeOpen(false)}
+            />
+          ) : null}
 
-      {session.view === 'standings' && session.tournament ? (
-        <StandingsTable copy={copy} state={session.tournament.engine} />
-      ) : null}
+          {session.view === 'live' && session.tournament ? (
+            <LiveScreen
+              copy={copy}
+              locale={session.locale}
+              tournament={session.tournament}
+              pendingScores={session.pendingScores}
+              onPending={(pendingScores: Record<string, ScoreDraft>) => update({ pendingScores })}
+              onTournament={(tournament, pendingScores) => update({ tournament, pendingScores: pendingScores ?? session.pendingScores })}
+              onSetup={() => update({ view: 'setup' })}
+              onToast={showToast}
+            />
+          ) : null}
 
-      {session.view === 'standings' && !session.tournament ? (
-        <section className="pp-card">
-          <p>{copy.noActiveTournament}</p>
-        </section>
-      ) : null}
+          {session.view === 'live' && !session.tournament ? (
+            <section className="pp-card">
+              <p>{copy.needPlayers}</p>
+            </section>
+          ) : null}
 
-      <footer className="pp-footer">
-        <span>Parahyba Padel</span>
-        <span>
-          {copy.versionLabel} v{APP_VERSION}
-        </span>
-      </footer>
+          {session.view === 'overview' ? (
+            <section className="pp-card">
+              <div className="pp-section-title">{copy.headerOverview}</div>
+              <p className="pp-hint">{copy.overviewSoon}</p>
+            </section>
+          ) : null}
+        </div>
+      </div>
     </div>
   );
 }

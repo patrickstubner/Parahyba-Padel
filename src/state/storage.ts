@@ -2,11 +2,12 @@ import type { Locale } from '../i18n.ts';
 import { isSupportedLocale } from '../i18n.ts';
 import type { TournamentState } from '../engine/types.ts';
 import type { ScoreDraft } from './scoreDraft.ts';
-import type { SetupCourt, SetupDraft, SetupGroup, SetupPlayer } from './templates.ts';
+import type { MexicanoAlgo, SetupCourt, SetupDraft, SetupGroup, SetupPlayer } from './templates.ts';
 
 export const SESSION_KEY = 'parahyba-padel-session-v1';
 
-export type AppView = 'setup' | 'live' | 'standings';
+export type AppView = 'setup' | 'live' | 'overview';
+export type TournamentPhase = 'upcoming' | 'live' | 'finished';
 
 export interface StoredTournament {
   id: string;
@@ -15,6 +16,12 @@ export interface StoredTournament {
   completedAt: string | null;
   livestreams: Record<string, string>;
   engine: TournamentState;
+  phase: TournamentPhase;
+  startTime: string;
+  endTime: string;
+  randomRounds: number[];
+  groupRandomRounds: Record<string, number[]>;
+  queuedMatchIds: string[];
 }
 
 export interface AppSession {
@@ -33,7 +40,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function isView(value: unknown): value is AppView {
-  return value === 'setup' || value === 'live' || value === 'standings';
+  return value === 'setup' || value === 'live' || value === 'overview';
 }
 
 function isSafeKey(value: string): boolean {
@@ -41,7 +48,12 @@ function isSafeKey(value: string): boolean {
 }
 
 function isSetupGroup(value: unknown): value is SetupGroup {
-  return isRecord(value) && typeof value.id === 'string' && typeof value.name === 'string';
+  return (
+    isRecord(value) &&
+    typeof value.id === 'string' &&
+    typeof value.name === 'string' &&
+    (value.active === undefined || typeof value.active === 'boolean')
+  );
 }
 
 function isSetupPlayer(value: unknown): value is SetupPlayer {
@@ -73,6 +85,47 @@ function isCourtPriorities(value: unknown): value is Record<string, number[]> {
   );
 }
 
+function isMexicanoAlgo(value: unknown): value is MexicanoAlgo {
+  return value === 'classic' || value === 'rotation' || value === 'swiss' || value === 'elo' || value === 'super8' || value === 'rei';
+}
+
+function algoFromOption(option: unknown): MexicanoAlgo {
+  if (option === 'rematch_avoidance') return 'rotation';
+  if (option === 'balanced') return 'swiss';
+  if (option === 'court_priority') return 'rei';
+  if (option === 'super8') return 'super8';
+  return 'classic';
+}
+
+export function migrateDraft(value: unknown): unknown {
+  if (!isRecord(value)) {
+    return value;
+  }
+  const grouped = value.grouped === true;
+  const groups = Array.isArray(value.groups)
+    ? value.groups.map((group) => {
+        if (!isRecord(group)) {
+          return group;
+        }
+        return {
+          ...group,
+          active: typeof group.active === 'boolean' ? group.active : grouped,
+        };
+      })
+    : value.groups;
+  return {
+    ...value,
+    startTime: typeof value.startTime === 'string' ? value.startTime : '16:30',
+    endTime: typeof value.endTime === 'string' ? value.endTime : '',
+    mexicanoAlgo: isMexicanoAlgo(value.mexicanoAlgo) ? value.mexicanoAlgo : algoFromOption(value.mexicanoOption),
+    useElo: typeof value.useElo === 'boolean' ? value.useElo : false,
+    maxRounds: typeof value.maxRounds === 'string' ? value.maxRounds : '',
+    minPlayers: typeof value.minPlayers === 'string' ? value.minPlayers : '',
+    maxPlayers: typeof value.maxPlayers === 'string' ? value.maxPlayers : '',
+    groups,
+  };
+}
+
 export function isSetupDraft(value: unknown): value is SetupDraft {
   if (!isRecord(value)) {
     return false;
@@ -86,6 +139,13 @@ export function isSetupDraft(value: unknown): value is SetupDraft {
     (value.scoreUnit === 'games' || value.scoreUnit === 'points') &&
     (value.scoreMode === 'total' || value.scoreMode === 'target') &&
     typeof value.targetValue === 'number' &&
+    typeof value.startTime === 'string' &&
+    typeof value.endTime === 'string' &&
+    typeof value.mexicanoAlgo === 'string' &&
+    typeof value.useElo === 'boolean' &&
+    typeof value.maxRounds === 'string' &&
+    typeof value.minPlayers === 'string' &&
+    typeof value.maxPlayers === 'string' &&
     typeof value.grouped === 'boolean' &&
     Array.isArray(value.groups) &&
     value.groups.every(isSetupGroup) &&
@@ -170,11 +230,19 @@ function readLivestreams(value: unknown): Record<string, string> {
 }
 
 export function parseSession(raw: unknown, fallback: AppSession): AppSession {
-  if (!isRecord(raw) || raw.version !== 1 || !isSetupDraft(raw.draft)) {
+  if (!isRecord(raw) || raw.version !== 1) {
+    return fallback;
+  }
+  const migrated = migrateDraft(raw.draft);
+  if (!isSetupDraft(migrated)) {
     return fallback;
   }
   const locale = typeof raw.locale === 'string' && isSupportedLocale(raw.locale) ? raw.locale : fallback.locale;
-  const view = isView(raw.view) ? raw.view : fallback.view;
+  const view = isView(raw.view) ? raw.view : raw.view === 'standings' ? 'live' : fallback.view;
+  const draft: SetupDraft = {
+    ...migrated,
+    groups: migrated.groups.map((group) => ({ ...group, active: group.active !== false })),
+  };
   let tournament: StoredTournament | null = null;
   if (raw.tournament !== null && raw.tournament !== undefined) {
     if (!isRecord(raw.tournament) || typeof raw.tournament.id !== 'string' || !isEngineState(raw.tournament.engine)) {
@@ -187,13 +255,35 @@ export function parseSession(raw: unknown, fallback: AppSession): AppSession {
       completedAt: typeof raw.tournament.completedAt === 'string' ? raw.tournament.completedAt : null,
       livestreams: readLivestreams(raw.tournament.livestreams),
       engine: raw.tournament.engine,
+      phase:
+        raw.tournament.phase === 'upcoming' || raw.tournament.phase === 'finished' || raw.tournament.phase === 'live'
+          ? raw.tournament.phase
+          : raw.tournament.engine.status === 'completed'
+            ? 'finished'
+            : 'live',
+      startTime: typeof raw.tournament.startTime === 'string' ? raw.tournament.startTime : '',
+      endTime: typeof raw.tournament.endTime === 'string' ? raw.tournament.endTime : '',
+      randomRounds: Array.isArray(raw.tournament.randomRounds)
+        ? raw.tournament.randomRounds.filter((item): item is number => typeof item === 'number')
+        : [],
+      groupRandomRounds: isRecord(raw.tournament.groupRandomRounds)
+        ? Object.fromEntries(
+            Object.entries(raw.tournament.groupRandomRounds).filter(
+              (entry): entry is [string, number[]] =>
+                isSafeKey(entry[0]) && Array.isArray(entry[1]) && entry[1].every((item) => typeof item === 'number'),
+            ),
+          )
+        : {},
+      queuedMatchIds: Array.isArray(raw.tournament.queuedMatchIds)
+        ? raw.tournament.queuedMatchIds.filter((item): item is string => typeof item === 'string')
+        : [],
     };
   }
   return {
     version: 1,
     locale,
     view,
-    draft: raw.draft,
+    draft,
     tournament,
     pendingScores: readPendingScores(raw.pendingScores),
   };
