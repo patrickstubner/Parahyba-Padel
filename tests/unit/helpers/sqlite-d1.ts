@@ -65,6 +65,20 @@ export function createMemoryD1(migrate = true): { d1: D1Database; sqlite: Databa
       prepare(query: string): D1PreparedStatement {
         return new SqliteStatement(sqlite, query);
       },
+      async batch(statements: D1PreparedStatement[]) {
+        sqlite.exec('BEGIN');
+        try {
+          const results = [];
+          for (const statement of statements) {
+            results.push(await statement.run());
+          }
+          sqlite.exec('COMMIT');
+          return results;
+        } catch (error) {
+          sqlite.exec('ROLLBACK');
+          throw error;
+        }
+      },
     },
   };
 }

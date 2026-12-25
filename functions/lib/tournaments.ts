@@ -1,10 +1,11 @@
 import { isSuperAdminSession } from './adminAuth.ts';
 import { randomId } from './crypto.ts';
-import { executeChanges, queryAll, queryFirst } from './d1.ts';
+import { executeBatch, executeChanges, queryAll, queryFirst } from './d1.ts';
 import { jsonResponse } from './headers.ts';
 import {
   badRequest,
   enforceRateLimit,
+  forbidden,
   notFound,
   nowIso,
   nowSeconds,
@@ -14,7 +15,8 @@ import {
   unavailable,
 } from './http.ts';
 import { signLiveSyncPublish } from './liveSyncAuth.ts';
-import { requireOrganizerSession } from './organizers.ts';
+import { requireOrganizerSession, type OrganizerRow } from './organizers.ts';
+import { sessionTtlSeconds } from './session.ts';
 import { isNonEmptyString, isValidId, isValidSlug } from './validation.ts';
 import type { D1Database, Env, PagesContext } from '../types.ts';
 
@@ -99,27 +101,39 @@ async function listAllTournaments(db: D1Database): Promise<TournamentListItem[]>
   return rows.map(toListItem);
 }
 
-async function listClubTournamentsForOrganizer(db: D1Database, organizerId: string): Promise<TournamentListItem[]> {
+async function listClubTournamentsForOrganizer(db: D1Database, organizer: OrganizerRow): Promise<TournamentListItem[]> {
   const rows = await queryAll<TournamentListRow>(
     db,
     `${LIST_SELECT}
      WHERE t.is_test = ?
        AND t.id IN (
          SELECT tournament_id FROM tournament_organizers
-         WHERE id = ? AND status = ?
+         WHERE status = ?
+           AND (id = ? OR (role = ? AND lower(name) = lower(?)))
        )
      ORDER BY t.event_date DESC, t.created_at DESC`,
-    [0, organizerId, 'active'],
+    [0, 'active', organizer.id, 'owner', organizer.name],
   );
   return rows.map(toListItem);
 }
 
-async function tournamentById(db: D1Database, id: string): Promise<TournamentListRow | null> {
-  return queryFirst<TournamentListRow>(db, `${LIST_SELECT} WHERE t.id = ?`, [id]);
+async function organizerOwnsClubTournament(db: D1Database, organizer: OrganizerRow, tournamentId: string): Promise<boolean> {
+  const row = await queryFirst<{ id: string }>(
+    db,
+    `SELECT id FROM tournament_organizers
+     WHERE tournament_id = ? AND status = ? AND role = ?
+       AND (id = ? OR lower(name) = lower(?))`,
+    [tournamentId, 'active', 'owner', organizer.id, organizer.name],
+  );
+  return Boolean(row);
 }
 
-async function clubTournamentById(db: D1Database, id: string): Promise<TournamentListRow | null> {
-  return queryFirst<TournamentListRow>(db, `${LIST_SELECT} WHERE t.is_test = ? AND t.id = ?`, [0, id]);
+function addSeconds(now: Date, seconds: number): string {
+  return new Date(now.getTime() + seconds * 1000).toISOString();
+}
+
+async function tournamentById(db: D1Database, id: string): Promise<TournamentListRow | null> {
+  return queryFirst<TournamentListRow>(db, `${LIST_SELECT} WHERE t.id = ?`, [id]);
 }
 
 async function notifyLiveSyncDisconnect(env: Env, slug: string): Promise<void> {
@@ -159,7 +173,7 @@ export async function handleListTournaments(context: PagesContext, now = new Dat
   }
   return jsonResponse({
     ok: true,
-    tournaments: await listClubTournamentsForOrganizer(context.env.DB, session.organizer.id),
+    tournaments: await listClubTournamentsForOrganizer(context.env.DB, session.organizer),
   });
 }
 
@@ -194,13 +208,32 @@ export async function handleCreateTournament(context: PagesContext, now = new Da
   const wantsTest = body?.isTest === true || body?.is_test === 1 || body?.is_test === true;
   const isTest = admin && wantsTest ? 1 : 0;
   const createdBy = admin ? 'super-admin' : organizer && !(organizer instanceof Response) ? organizer.organizer.name : 'organizer';
+  const ownerId = randomId('org');
+  const ttl = sessionTtlSeconds(context.env);
   try {
-    await executeChanges(
-      context.env.DB,
-      `INSERT INTO tournaments (id, slug, created_by, title, event_date, format, status, is_test, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [id, slug, createdBy, title, eventDate, format, 'draft', isTest, nowIso(now)],
-    );
+    if (isTest === 1) {
+      await executeChanges(
+        context.env.DB,
+        `INSERT INTO tournaments (id, slug, created_by, title, event_date, format, status, is_test, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [id, slug, createdBy, title, eventDate, format, 'draft', isTest, nowIso(now)],
+      );
+    } else {
+      await executeBatch(context.env.DB, [
+        {
+          sql: `INSERT INTO tournaments (id, slug, created_by, title, event_date, format, status, is_test, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          params: [id, slug, createdBy, title, eventDate, format, 'draft', 0, nowIso(now)],
+        },
+        {
+          sql: `INSERT INTO tournament_organizers (
+                  id, tournament_id, role, name, note, token_hash, token_expires_at, status, session_expires_at,
+                  redeemed_at, session_version, invite_kind, qr_token_hash, qr_expires_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          params: [ownerId, id, 'owner', createdBy, '', null, null, 'active', addSeconds(now, ttl), nowIso(now), 1, 'link', null, null],
+        },
+      ]);
+    }
   } catch {
     return jsonResponse({ error: 'conflict' }, 409);
   }
@@ -239,24 +272,33 @@ export async function handleDeleteTournament(context: PagesContext, now = new Da
   if (!context.env.DB) {
     return unavailable();
   }
+  const admin = await isSuperAdminSession(context.env, context.request, now);
+  const session = admin ? null : await requireOrganizerSession(context.env, context.request, now);
+  if (!admin && session instanceof Response) {
+    return unauthorized();
+  }
+  const limited = await enforceRateLimit(context.env, context.request, 'tournament-delete', 20, 3600, nowSeconds(now));
+  if (limited) {
+    return limited;
+  }
   const id = context.params?.id;
   if (!isValidId(id)) {
     return badRequest();
   }
-  const admin = await isSuperAdminSession(context.env, context.request, now);
   if (admin) {
     return deleteTournamentRow(context.env, id, false);
   }
-  const session = await requireOrganizerSession(context.env, context.request, now);
-  if (session instanceof Response) {
-    const hidden = await tournamentById(context.env.DB, id);
-    if (hidden?.is_test === 1) {
-      return notFound();
-    }
-    return session;
+  if (!session || session instanceof Response) {
+    return unauthorized();
   }
-  const club = await clubTournamentById(context.env.DB, id);
-  if (!club || club.id !== session.tournament.id) {
+  if (session.organizer.role !== 'owner') {
+    return forbidden();
+  }
+  const hidden = await tournamentById(context.env.DB, id);
+  if (!hidden || hidden.is_test === 1) {
+    return notFound();
+  }
+  if (!(await organizerOwnsClubTournament(context.env.DB, session.organizer, id))) {
     return notFound();
   }
   return deleteTournamentRow(context.env, id, false);
@@ -268,14 +310,11 @@ export async function handleAdminDeleteTournament(context: PagesContext, now = n
     return originError;
   }
   if (!(await isSuperAdminSession(context.env, context.request, now))) {
-    const id = context.params?.id;
-    if (isValidId(id) && context.env.DB) {
-      const row = await tournamentById(context.env.DB, id);
-      if (row?.is_test === 1) {
-        return notFound();
-      }
-    }
     return unauthorized();
+  }
+  const limited = await enforceRateLimit(context.env, context.request, 'admin-tournament-delete', 20, 3600, nowSeconds(now));
+  if (limited) {
+    return limited;
   }
   const id = context.params?.id;
   if (!isValidId(id)) {

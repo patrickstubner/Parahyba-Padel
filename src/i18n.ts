@@ -461,6 +461,7 @@ export interface CopyBundle {
   overviewDeleteYes: string;
   overviewDeleteNo: string;
   overviewDeleted: string;
+  overviewDeleteFailed: string;
   overviewOpened: string;
   overviewOpenedTest: string;
   overviewPlayers: string;
@@ -960,6 +961,7 @@ export const COPY: Record<Locale, CopyBundle> = {
     overviewDeleteYes: 'Excluir definitivamente',
     overviewDeleteNo: 'Cancelar',
     overviewDeleted: 'Torneio excluído.',
+    overviewDeleteFailed: 'Não foi possível excluir o torneio no servidor.',
     overviewOpened: 'Torneio aberto.',
     overviewOpenedTest: 'Torneio de teste aberto (somente Super-Admin).',
     overviewPlayers: 'jogadores',
@@ -1457,6 +1459,7 @@ export const COPY: Record<Locale, CopyBundle> = {
     overviewDeleteYes: 'Endgültig löschen',
     overviewDeleteNo: 'Abbrechen',
     overviewDeleted: 'Turnier gelöscht.',
+    overviewDeleteFailed: 'Das Turnier konnte auf dem Server nicht gelöscht werden.',
     overviewOpened: 'Turnier geöffnet.',
     overviewOpenedTest: 'Test-Turnier geöffnet (nur Super-Admin).',
     overviewPlayers: 'Spieler',

@@ -40,6 +40,17 @@ export async function executeChanges(db: D1Database, sql: string, params: readon
   return typeof result.meta?.changes === 'number' ? result.meta.changes : 0;
 }
 
+export async function executeBatch(db: D1Database, statements: ReadonlyArray<{ sql: string; params?: readonly unknown[] }>): Promise<void> {
+  const prepared = statements.map((statement) => prepareBound(db, statement.sql, statement.params ?? []));
+  if (typeof db.batch === 'function') {
+    await db.batch(prepared);
+    return;
+  }
+  for (const statement of prepared) {
+    await statement.run();
+  }
+}
+
 const TABLE_ALIASES = new Set(['tournaments', 't']);
 
 /**

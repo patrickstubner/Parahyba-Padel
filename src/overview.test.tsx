@@ -1,7 +1,9 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it } from '@rstest/core';
+import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { App } from './App.tsx';
 import { COPY } from './i18n.ts';
+import { SESSION_KEY } from './state/storage.ts';
+import { CATALOG_KEY } from './state/tournamentCatalog.ts';
 
 function addPlayers(names: string[]) {
   for (const name of names) {
@@ -20,6 +22,10 @@ describe('tournament overview', () => {
   beforeEach(() => {
     window.localStorage.clear();
     window.history.replaceState({}, '', '/');
+  });
+
+  afterEach(() => {
+    rs.unstubAllGlobals();
   });
 
   it('opens the overview from the menu, lists a tournament, and deletes it only after confirmation', async () => {
@@ -67,5 +73,109 @@ describe('tournament overview', () => {
     fireEvent.click(document.querySelector('[data-menu-admin="1"]') as HTMLElement);
     expect(screen.getByText(COPY['pt-BR'].adminTitle)).toBeInTheDocument();
     expect(document.querySelector('[data-app-header="1"]')?.textContent ?? '').not.toContain(COPY['pt-BR'].adminSecretLabel);
+  });
+
+  it('keeps a remote tournament and shows an error when server delete fails', async () => {
+    rs.stubGlobal(
+      'fetch',
+      rs.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (url.includes('/api/admin/session')) {
+          return new Response(JSON.stringify({ ok: true, isSuperAdmin: false }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+        }
+        if (url.includes('/api/tournaments') && (!init?.method || init.method === 'GET')) {
+          return new Response(
+            JSON.stringify({
+              ok: true,
+              tournaments: [
+                {
+                  id: 'remote-1',
+                  slug: 'remote-1',
+                  title: 'Remoto Open',
+                  eventDate: '2026-12-25',
+                  format: 'americano',
+                  status: 'draft',
+                  playerCount: 4,
+                  groupCount: 0,
+                  isTest: false,
+                },
+              ],
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          );
+        }
+        if (url.includes('/api/tournaments/') && init?.method === 'DELETE') {
+          return new Response(JSON.stringify({ error: 'unavailable' }), { status: 500, headers: { 'Content-Type': 'application/json' } });
+        }
+        return new Response(JSON.stringify({ error: 'not_found' }), { status: 404, headers: { 'Content-Type': 'application/json' } });
+      }),
+    );
+
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir menu' }));
+    fireEvent.click(screen.getByRole('button', { name: /Torneios/ }));
+    expect(await screen.findByText('Remoto Open')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: COPY['pt-BR'].overviewDelete }));
+    fireEvent.click(screen.getByRole('button', { name: COPY['pt-BR'].overviewDeleteYes }));
+    expect(await screen.findByText(COPY['pt-BR'].overviewDeleteFailed)).toBeInTheDocument();
+    expect(screen.getByText('Remoto Open')).toBeInTheDocument();
+    expect(screen.queryByText(COPY['pt-BR'].overviewDeleted)).not.toBeInTheDocument();
+  });
+
+  it('clears remote tournaments and leaves an active test tournament after Super-Admin logout', async () => {
+    rs.stubGlobal(
+      'fetch',
+      rs.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (url.includes('/api/admin/session') && (!init?.method || init.method === 'GET')) {
+          return new Response(JSON.stringify({ ok: true, isSuperAdmin: true }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+        }
+        if (url.includes('/api/admin/session') && init?.method === 'DELETE') {
+          return new Response(JSON.stringify({ ok: true, isSuperAdmin: false }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+        }
+        if (url.includes('/api/tournaments') && (!init?.method || init.method === 'GET')) {
+          return new Response(
+            JSON.stringify({
+              ok: true,
+              tournaments: [
+                {
+                  id: 'test-remote',
+                  slug: 'test-remote',
+                  title: 'Teste Remoto',
+                  eventDate: '2026-12-25',
+                  format: 'mexicano',
+                  status: 'draft',
+                  playerCount: 4,
+                  groupCount: 0,
+                  isTest: true,
+                },
+              ],
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          );
+        }
+        return new Response(JSON.stringify({ error: 'not_found' }), { status: 404, headers: { 'Content-Type': 'application/json' } });
+      }),
+    );
+
+    render(<App />);
+    startNamedTournament('Clube Open');
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir menu' }));
+    fireEvent.click(screen.getByRole('button', { name: /Torneios/ }));
+    expect(await screen.findByText(COPY['pt-BR'].overviewCreateTest)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: COPY['pt-BR'].overviewCreateTest }));
+    startNamedTournament('Teste Local');
+    fireEvent.click(screen.getByRole('button', { name: 'Substituir torneio' }));
+    expect(await screen.findByText(COPY['pt-BR'].testBannerTitle)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: COPY['pt-BR'].adminLogout }));
+    await waitFor(() => {
+      expect(screen.queryByText(COPY['pt-BR'].adminLoggedIn)).not.toBeInTheDocument();
+    });
+    expect(screen.queryByText(COPY['pt-BR'].testBannerTitle)).not.toBeInTheDocument();
+    expect(screen.queryByText('Teste Remoto')).not.toBeInTheDocument();
+    const stored = JSON.parse(window.localStorage.getItem(SESSION_KEY) ?? '{}') as { tournament?: { title?: string; isTest?: boolean } | null };
+    expect(stored.tournament?.isTest === true).toBe(false);
+    void CATALOG_KEY;
   });
 });

@@ -248,6 +248,50 @@ describe('live-sync companion Worker', () => {
     expect(socket?.closed).toEqual({ code: 1009, reason: 'too_large' });
   });
 
+  it('clears room_state on disconnect so a reused slug cannot replay a stale snapshot', async () => {
+    const { d1, sqlite } = createMemoryD1();
+    seed(sqlite, 'club-open', 'live', 2);
+    const { namespace, rooms } = createNamespace({} as never);
+    const env = liveSyncEnv(d1, SECRET, namespace);
+    await handleLiveSyncRequest(new Request('https://live.example/ws/t/club-open', { headers: { Upgrade: 'websocket' } }), env);
+    const publish = await handleLiveSyncRequest(
+      new Request('https://live.example/internal/t/club-open/publish', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${SECRET}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          status: 'live',
+          version: 4,
+          updatedAt: '2026-12-25T12:00:00Z',
+          snapshot: snapshot('club-open', 4),
+        }),
+      }),
+      env,
+    );
+    expect(publish.status).toBe(200);
+    const firstSocket = rooms.get('club-open')?.state.sockets[0];
+    expect(JSON.parse(firstSocket?.sent.at(-1) ?? '{}')).toMatchObject({ type: 'update', version: 4 });
+
+    const disconnect = await handleLiveSyncRequest(
+      new Request('https://live.example/internal/t/club-open/disconnect', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${SECRET}` },
+      }),
+      env,
+    );
+    expect(disconnect.status).toBe(200);
+    expect(firstSocket?.closed).toEqual({ code: 4001, reason: 'deleted' });
+
+    const room = rooms.get('club-open');
+    const stateRows = (room?.state.storage.sql.exec('SELECT slug, version, snapshot FROM room_state WHERE id = ?', 1).toArray() ?? []) as Array<{
+      slug: string;
+    }>;
+    expect(stateRows).toEqual([]);
+
+    await handleLiveSyncRequest(new Request('https://live.example/ws/t/club-open', { headers: { Upgrade: 'websocket' } }), env);
+    const reused = rooms.get('club-open')?.state.sockets.find((socket) => socket.readyState === 1);
+    expect(reused?.sent ?? []).toEqual([]);
+  });
+
   it('computes jittered exponential reconnect delays within the capped window', () => {
     expect(reconnectDelayMs(0, () => 0)).toBe(250);
     expect(reconnectDelayMs(0, () => 1)).toBe(500);

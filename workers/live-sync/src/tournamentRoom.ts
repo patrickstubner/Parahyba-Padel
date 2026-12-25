@@ -61,6 +61,7 @@ export class TournamentRoom {
         return this.publish(request);
       }
       if (request.method === 'POST' && url.pathname.endsWith('/disconnect')) {
+        this.ctx.storage.sql.exec('DELETE FROM room_state WHERE id = ?', 1);
         this.disconnectAll('deleted');
         return jsonResponse({ ok: true, disconnected: true });
       }

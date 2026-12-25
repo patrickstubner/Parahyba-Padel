@@ -416,15 +416,35 @@ export function App() {
   }
 
   async function deleteOverviewTournament(item: OverviewTournament) {
+    if (online) {
+      const remoteOk = await deleteRemoteTournament(item.id, isSuperAdmin && item.isTest);
+      if (!remoteOk) {
+        showToast(copy.overviewDeleteFailed);
+        return;
+      }
+      setRemoteOverview((rows) => rows.filter((row) => row.id !== item.id));
+    }
     if (session.tournament?.id === item.id) {
       update({ tournament: null, view: 'overview', pendingScores: {} });
     }
     await deleteLocalTournament(item.id);
-    if (online) {
-      await deleteRemoteTournament(item.id, isSuperAdmin && item.isTest);
-    }
     setCatalog((rows) => rows.filter((row) => row.id !== item.id));
     showToast(copy.overviewDeleted);
+  }
+
+  async function handleAdminLogout() {
+    await logoutAdmin();
+    setIsSuperAdmin(false);
+    setTestMode(false);
+    setRemoteOverview([]);
+    if (session.tournament?.isTest) {
+      const remaining = (await loadLocalTournaments()).find((row) => row.isTest !== true);
+      if (remaining) {
+        update({ tournament: remaining, view: 'overview', pendingScores: {} });
+      } else {
+        update({ tournament: null, view: 'overview', pendingScores: {} });
+      }
+    }
   }
 
   const headerTitle = appPage === 'system'
@@ -547,10 +567,7 @@ export function App() {
                 type="button"
                 className="pp-pill"
                 onClick={() => {
-                  void logoutAdmin().then(() => {
-                    setIsSuperAdmin(false);
-                    setTestMode(false);
-                  });
+                  void handleAdminLogout();
                 }}
               >
                 {copy.adminLogout}

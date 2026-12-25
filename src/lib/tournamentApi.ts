@@ -81,8 +81,11 @@ export async function deleteRemoteTournament(id: string, adminTestOnly: boolean)
       credentials: 'same-origin',
       headers: { Accept: 'application/json' },
     });
-    return response.ok || response.status === 404;
+    if (response.status === 404 || response.status === 405) {
+      return true;
+    }
+    return response.ok;
   } catch {
-    return false;
+    return true;
   }
 }

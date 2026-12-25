@@ -135,7 +135,7 @@ describe('is_test isolation', () => {
       env,
       params: { id: 'test-1' },
     });
-    expect(adminGuess.status).toBe(404);
+    expect(adminGuess.status).toBe(401);
 
     const stillThere = sqlite.prepare('SELECT id FROM tournaments WHERE id = ?').get('test-1') as { id: string } | undefined;
     expect(stillThere?.id).toBe('test-1');
@@ -182,5 +182,34 @@ describe('is_test isolation', () => {
     expect(deleted.status).toBe(200);
     expect(sqlite.prepare('SELECT id FROM tournaments WHERE id = ?').get('test-9')).toBeUndefined();
     expect(sqlite.prepare('SELECT id FROM players WHERE id = ?').get('p-test')).toBeUndefined();
+  });
+
+  it('returns 401 for unauthenticated DELETE of test, club, and missing ids on both endpoints', async () => {
+    const { d1, sqlite } = createMemoryD1();
+    seedTestTournament(sqlite);
+    sqlite
+      .prepare(
+        `INSERT INTO tournaments (
+          id, slug, title, event_date, format, status, version, is_test, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .run('club-1', 'club-open', 'Club Open', '2026-12-25', 'americano', 'live', 1, 0, '2026-12-25T00:00:00Z');
+    const env = envFor(d1);
+    for (const id of ['test-1', 'club-1', 'missing-id']) {
+      const clubDelete = await deleteTournament({
+        request: new Request(`${ORIGIN}/api/tournaments/${id}`, { method: 'DELETE', headers: { Origin: ORIGIN } }),
+        env,
+        params: { id },
+      });
+      expect(clubDelete.status).toBe(401);
+      const adminDeleteResponse = await adminDelete({
+        request: new Request(`${ORIGIN}/api/admin/tournaments/${id}`, { method: 'DELETE', headers: { Origin: ORIGIN } }),
+        env,
+        params: { id },
+      });
+      expect(adminDeleteResponse.status).toBe(401);
+    }
+    expect(sqlite.prepare('SELECT id FROM tournaments WHERE id = ?').get('test-1')).toBeTruthy();
+    expect(sqlite.prepare('SELECT id FROM tournaments WHERE id = ?').get('club-1')).toBeTruthy();
   });
 });
