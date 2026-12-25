@@ -8,7 +8,7 @@ import {
   reconnectDelayMs,
   type LiveSyncStatus,
 } from '../lib/liveSync.ts';
-import { storedTournamentFromPublic } from '../lib/publicTournament.ts';
+import { storedTournamentFromPublic, type PublicTournamentPayload } from '../lib/publicTournament.ts';
 import { loadSession, SESSION_KEY, type AppSession, type StoredTournament } from './storage.ts';
 
 interface UseTournamentRefreshOptions {
@@ -31,6 +31,7 @@ export function useTournamentRefresh({
 }: UseTournamentRefreshOptions): { liveSyncStatus: LiveSyncStatus } {
   const [liveSyncStatus, setLiveSyncStatus] = useState<LiveSyncStatus>('idle');
   const etagRef = useRef<string | null>(null);
+  const lastVersionRef = useRef(0);
   const inFlightRef = useRef(false);
   const onRemoteRef = useRef(onRemoteTournament);
   const onLocalRef = useRef(onLocalSession);
@@ -55,6 +56,7 @@ export function useTournamentRefresh({
     let attempt = 0;
     let opened = false;
     etagRef.current = null;
+    lastVersionRef.current = 0;
     inFlightRef.current = false;
 
     const applyLocal = () => {
@@ -65,7 +67,11 @@ export function useTournamentRefresh({
       onLocalRef.current(session);
     };
 
-    const applySnapshot = (payload: Parameters<typeof storedTournamentFromPublic>[0], etag: string) => {
+    const applySnapshot = (payload: PublicTournamentPayload, etag: string) => {
+      if (payload.version < lastVersionRef.current) {
+        return;
+      }
+      lastVersionRef.current = payload.version;
       etagRef.current = etag;
       onRemoteRef.current(storedTournamentFromPublic(payload));
     };
@@ -103,11 +109,14 @@ export function useTournamentRefresh({
       }
     };
 
-    const startPolling = () => {
-      if (cancelled || pollTimer !== null) {
+    const startPolling = (status: LiveSyncStatus = 'polling') => {
+      if (cancelled) {
         return;
       }
-      setLiveSyncStatus('polling');
+      setLiveSyncStatus(status);
+      if (pollTimer !== null) {
+        return;
+      }
       void poll();
       pollTimer = window.setInterval(() => {
         void poll();
@@ -143,8 +152,7 @@ export function useTournamentRefresh({
       if (cancelled || reconnectTimer !== null) {
         return;
       }
-      setLiveSyncStatus(opened ? 'reconnecting' : 'polling');
-      startPolling();
+      startPolling(opened ? 'reconnecting' : 'polling');
       const delay = reconnectDelayMs(attempt);
       attempt += 1;
       reconnectTimer = window.setTimeout(() => {
@@ -192,7 +200,13 @@ export function useTournamentRefresh({
           return;
         }
         const update = parseLiveSyncMessage(event.data, slug);
-        if (!update?.snapshot) {
+        if (!update) {
+          return;
+        }
+        if (!update.snapshot) {
+          if (update.version > lastVersionRef.current) {
+            void poll();
+          }
           return;
         }
         applySnapshot(update.snapshot, `"${update.version}"`);

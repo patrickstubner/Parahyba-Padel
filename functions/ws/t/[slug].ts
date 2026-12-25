@@ -7,6 +7,18 @@ function slugFrom(context: PagesContext): string {
   return typeof raw === 'string' ? raw.trim().toLowerCase() : '';
 }
 
+function isAllowedWebSocketOrigin(request: Request): boolean {
+  const origin = request.headers.get('Origin');
+  if (!origin) {
+    return true;
+  }
+  try {
+    return origin === new URL(request.url).origin;
+  } catch {
+    return false;
+  }
+}
+
 export async function onRequestGet(context: PagesContext): Promise<Response> {
   const slug = slugFrom(context);
   if (!isValidSlug(slug)) {
@@ -14,6 +26,9 @@ export async function onRequestGet(context: PagesContext): Promise<Response> {
   }
   if (context.request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') {
     return jsonResponse({ error: 'upgrade_required' }, 426);
+  }
+  if (!isAllowedWebSocketOrigin(context.request)) {
+    return jsonResponse({ error: 'forbidden' }, 403);
   }
   if (!context.env.LIVE_SYNC) {
     return jsonResponse({ error: 'unavailable' }, 503);

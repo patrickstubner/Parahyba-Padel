@@ -6,7 +6,7 @@
 name = "parahyba-padel-live-sync"
 main = "src/index.ts"
 compatibility_date = "2026-12-25"
-workers_dev = true
+workers_dev = false
 
 [durable_objects]
 bindings = [

@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from '@rstest/core';
 import { handleLiveSyncRequest } from '../../workers/live-sync/src/index.ts';
+import { signInternalPublish } from '../../workers/live-sync/src/auth.ts';
 import { reconnectDelayMs } from '../../src/lib/liveSync.ts';
+import { MAX_CLIENT_MESSAGE_BYTES, MAX_PUBLISH_BYTES } from '../../workers/live-sync/src/protocol.ts';
 import { createMemoryD1 } from './helpers/sqlite-d1.ts';
 import { createNamespace, installWebSocketPair, liveSyncEnv } from './helpers/live-sync-harness.ts';
 import type { DatabaseSync } from 'node:sqlite';
@@ -183,6 +185,67 @@ describe('live-sync companion Worker', () => {
     );
     expect(response.status).toBe(200);
     expect(socket?.closed).toEqual({ code: 4001, reason: 'unpublished' });
+  });
+
+  it('rejects a publish HMAC signed for another tournament slug', async () => {
+    const { d1, sqlite } = createMemoryD1();
+    seed(sqlite, 'tourney-a', 'live', 2);
+    seed(sqlite, 'tourney-b', 'live', 2);
+    const { namespace, rooms } = createNamespace({} as never);
+    const env = liveSyncEnv(d1, SECRET, namespace);
+    await handleLiveSyncRequest(new Request('https://live.example/ws/t/tourney-b', { headers: { Upgrade: 'websocket' } }), env);
+    const socket = rooms.get('tourney-b')?.state.sockets[0];
+    const body = JSON.stringify({ status: 'draft', version: 4, updatedAt: '2026-12-25T13:00:00Z', snapshot: null });
+    const signature = await signInternalPublish(SECRET, 'POST', '/internal/t/tourney-a/publish', body);
+
+    const replay = await handleLiveSyncRequest(
+      new Request('https://live.example/internal/t/tourney-b/publish', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Live-Sync-Signature': signature },
+        body,
+      }),
+      env,
+    );
+    expect(replay.status === 401 || replay.status === 403).toBe(true);
+    expect(socket?.closed).toBeNull();
+
+    const accepted = await handleLiveSyncRequest(
+      new Request('https://live.example/internal/t/tourney-a/publish', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Live-Sync-Signature': signature,
+        },
+        body,
+      }),
+      env,
+    );
+    expect(accepted.status).toBe(200);
+  });
+
+  it('rejects oversized publish bodies by UTF-8 byte length and oversized binary socket frames before decode', async () => {
+    const { d1, sqlite } = createMemoryD1();
+    seed(sqlite, 'club-open', 'live', 2);
+    const { namespace, rooms } = createNamespace({} as never);
+    const env = liveSyncEnv(d1, SECRET, namespace);
+    const oversized = `${'á'.repeat(MAX_PUBLISH_BYTES)}`;
+    expect(oversized.length).toBeLessThanOrEqual(MAX_PUBLISH_BYTES);
+    expect(new TextEncoder().encode(oversized).byteLength).toBeGreaterThan(MAX_PUBLISH_BYTES);
+    const tooBig = await handleLiveSyncRequest(
+      new Request('https://live.example/internal/t/club-open/publish', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${SECRET}`, 'Content-Type': 'application/json' },
+        body: oversized,
+      }),
+      env,
+    );
+    expect(tooBig.status).toBe(400);
+
+    await handleLiveSyncRequest(new Request('https://live.example/ws/t/club-open', { headers: { Upgrade: 'websocket' } }), env);
+    const socket = rooms.get('club-open')?.state.sockets[0];
+    const frame = new Uint8Array(MAX_CLIENT_MESSAGE_BYTES + 1).buffer;
+    await rooms.get('club-open')?.room.webSocketMessage(socket as never, frame);
+    expect(socket?.closed).toEqual({ code: 1009, reason: 'too_large' });
   });
 
   it('computes jittered exponential reconnect delays within the capped window', () => {

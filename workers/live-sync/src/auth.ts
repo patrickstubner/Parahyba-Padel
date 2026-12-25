@@ -40,6 +40,14 @@ function readBearer(header: string | null): string | null {
   return match?.[1] ?? null;
 }
 
+export function liveSyncSignaturePayload(method: string, pathname: string, rawBody: string): string {
+  return `${method.toUpperCase()}\n${pathname}\n${rawBody}`;
+}
+
+export async function signInternalPublish(secret: string, method: string, pathname: string, rawBody: string): Promise<string> {
+  return bytesToHex(await hmacSha256(secret, liveSyncSignaturePayload(method, pathname, rawBody)));
+}
+
 export async function authorizeInternalPublish(request: Request, secret: string, rawBody: string): Promise<boolean> {
   const bearer = readBearer(request.headers.get('Authorization'));
   if (bearer && timingSafeEqualText(bearer, secret)) {
@@ -49,6 +57,7 @@ export async function authorizeInternalPublish(request: Request, secret: string,
   if (!signature || !/^[0-9a-f]{64}$/i.test(signature)) {
     return false;
   }
-  const expected = bytesToHex(await hmacSha256(secret, rawBody));
+  const pathname = new URL(request.url).pathname;
+  const expected = await signInternalPublish(secret, request.method, pathname, rawBody);
   return timingSafeEqualText(signature.toLowerCase(), expected);
 }

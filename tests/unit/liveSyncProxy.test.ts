@@ -28,4 +28,47 @@ describe('Pages live-sync WebSocket proxy', () => {
     });
     expect(noUpgrade.status).toBe(426);
   });
+
+  it('rejects cross-origin WebSocket upgrades and accepts same-origin or missing Origin', async () => {
+    let forwarded = 0;
+    const env = {
+      LIVE_SYNC: {
+        fetch: async () => {
+          forwarded += 1;
+          return new Response(null, { status: 204 });
+        },
+      },
+    };
+
+    const cross = await onRequestGet({
+      request: new Request('https://example.test/ws/t/club-open', {
+        headers: { Upgrade: 'websocket', Origin: 'https://evil.example' },
+      }),
+      env,
+      params: { slug: 'club-open' },
+    });
+    expect(cross.status).toBe(403);
+    expect(cross.headers.get('Cache-Control')).toBe('no-store');
+    expect(await cross.json()).toEqual({ error: 'forbidden' });
+    expect(forwarded).toBe(0);
+
+    const same = await onRequestGet({
+      request: new Request('https://example.test/ws/t/club-open', {
+        headers: { Upgrade: 'websocket', Origin: 'https://example.test' },
+      }),
+      env,
+      params: { slug: 'club-open' },
+    });
+    expect(same.status).toBe(204);
+
+    const missing = await onRequestGet({
+      request: new Request('https://example.test/ws/t/club-open', {
+        headers: { Upgrade: 'websocket' },
+      }),
+      env,
+      params: { slug: 'club-open' },
+    });
+    expect(missing.status).toBe(204);
+    expect(forwarded).toBe(2);
+  });
 });

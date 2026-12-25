@@ -67,8 +67,12 @@ export class TournamentRoom {
   }
 
   async webSocketMessage(ws: HibernatableWebSocket, message: string | ArrayBuffer): Promise<void> {
+    if (typeof message !== 'string' && message.byteLength > MAX_CLIENT_MESSAGE_BYTES) {
+      ws.close(1009, 'too_large');
+      return;
+    }
     const text = typeof message === 'string' ? message : new TextDecoder().decode(message);
-    if (text.length > MAX_CLIENT_MESSAGE_BYTES) {
+    if (new TextEncoder().encode(text).byteLength > MAX_CLIENT_MESSAGE_BYTES) {
       ws.close(1009, 'too_large');
       return;
     }

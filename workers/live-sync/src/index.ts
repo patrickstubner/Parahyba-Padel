@@ -14,7 +14,8 @@ async function readPublishBody(request: Request): Promise<string | null> {
     return null;
   }
   const raw = await request.text();
-  if (raw.length === 0 || raw.length > MAX_PUBLISH_BYTES) {
+  const byteLength = new TextEncoder().encode(raw).byteLength;
+  if (byteLength === 0 || byteLength > MAX_PUBLISH_BYTES) {
     return null;
   }
   return raw;
