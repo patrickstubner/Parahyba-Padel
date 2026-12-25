@@ -295,11 +295,35 @@ body,
   margin: -4px 2px 12px;
 }
 
+.pp-online-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
 .pp-online-dot {
   width: 8px;
   height: 8px;
   border-radius: 999px;
   display: inline-block;
+}
+
+.pp-online-dot.is-online {
+  background: #d8f028;
+}
+
+.pp-online-dot.is-offline {
+  background: #ff9b1a;
+}
+
+.pp-online-sync {
+  background: transparent;
+  border: none;
+  color: #d8f028;
+  font-weight: 800;
+  font-size: 12px;
+  cursor: pointer;
+  padding: 0;
 }
 
 .pp-link-btn {

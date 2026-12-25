@@ -59,8 +59,12 @@ Concise English technical specification derived from the validated Canvas concep
 
 ## 6. Offline-First PWA & Sync
 
-- All pairing calculations, standings, and score edits run locally in the browser and persist immediately to **IndexedDB**.
-- Pending mutations queue in an outbox and sync when online using per-tournament and per-match `revision` numbers (organizer-wins conflict handling for concurrent co-organizers).
+- The installable PWA uses `public/manifest.webmanifest` (`display: standalone`, `start_url: /`, theme/background `#051338`) and registers `public/sw.js` in production.
+- The Service Worker intercepts same-origin `GET` requests only. `/api/*` is always network-only and is never cached. App-shell and hashed static assets use a versioned cache (`parahyba-shell-vX.Y.Z`) with old shell cache cleanup on `activate`, while the previous shell cache is retained as `N-1`. `/tesseract/*` is cached lazily on first OCR use and is not precached on install. Navigations fall back to the cached `/index.html` shell when offline.
+- All pairing calculations, standings, and score edits run locally in the browser and persist immediately to **IndexedDB** (`parahyba-padel`), with a `localStorage` fallback when IndexedDB is unavailable. Existing organizer `localStorage` sessions migrate into IndexedDB on first load.
+- Pending mutations queue in an outbox (`pendingMutations`) with unique operation IDs, timestamps, retry counts, and per-tournament coalescing. The queue flushes on reconnect using revision numbers and organizer-wins conflict handling. Missing sync endpoints (`404`/`405`) are treated as unconfigured and do not retry in a loop.
+- Organizer UI shows the prototype online / pending-sync banner from real `navigator.onLine` plus `online`/`offline` events. Prototype demo toggles are not ported.
+- Public spectator and TV routes (`/t/<slug>`, `/tv/<slug>`) never write IndexedDB or `localStorage`.
 - **No forced mid-tournament updates:** Service Worker updates never reload an active tournament session mid-match; users can switch versions cleanly and fall back locally to the previous stable version (`N-1`).
 
 ## 7. System Status, Limits & Staging

@@ -1,29 +1,43 @@
 import { isValidSlug } from '../../functions/lib/validation.ts';
 
-export type AppRoute = { kind: 'app' } | { kind: 'spectator'; slug: string } | { kind: 'spectator-missing' };
+export type AppRoute =
+  | { kind: 'app' }
+  | { kind: 'spectator'; slug: string }
+  | { kind: 'spectator-missing' }
+  | { kind: 'tv'; slug: string }
+  | { kind: 'tv-missing' };
 
 const SPECTATOR_PATH = /^\/t\/([^/]+)\/?$/;
+const TV_PATH = /^\/tv\/([^/]+)\/?$/;
+
+function parsePublicSlug(raw: string, missing: 'spectator-missing' | 'tv-missing', ok: 'spectator' | 'tv'): AppRoute {
+  let decoded = raw;
+  try {
+    decoded = decodeURIComponent(raw);
+  } catch {
+    return { kind: missing };
+  }
+  const slug = decoded.trim().toLowerCase();
+  if (!isValidSlug(slug)) {
+    return { kind: missing };
+  }
+  return { kind: ok, slug };
+}
 
 export function parseAppRoute(pathname: string): AppRoute {
   if (typeof pathname !== 'string') {
     return { kind: 'app' };
+  }
+  const tvMatch = TV_PATH.exec(pathname);
+  if (tvMatch?.[1]) {
+    return parsePublicSlug(tvMatch[1], 'tv-missing', 'tv');
   }
   const match = SPECTATOR_PATH.exec(pathname);
   const raw = match?.[1];
   if (!raw) {
     return { kind: 'app' };
   }
-  let decoded = raw;
-  try {
-    decoded = decodeURIComponent(raw);
-  } catch {
-    return { kind: 'spectator-missing' };
-  }
-  const slug = decoded.trim().toLowerCase();
-  if (!isValidSlug(slug)) {
-    return { kind: 'spectator-missing' };
-  }
-  return { kind: 'spectator', slug };
+  return parsePublicSlug(raw, 'spectator-missing', 'spectator');
 }
 
 export function spectatorPath(slug: string): string {

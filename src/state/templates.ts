@@ -1,4 +1,5 @@
 import type { AmericanoVariant, ScoreMode, ScoreUnit, TournamentFormat } from '../engine/types.ts';
+import { areStorageWritesEnabled } from './storageGate.ts';
 
 export type MexicanoAlgo = 'classic' | 'rotation' | 'swiss' | 'elo' | 'super8' | 'rei';
 
@@ -316,6 +317,9 @@ export function loadTemplates(): TournamentTemplate[] {
 export function persistTemplates(templates: TournamentTemplate[]): void {
   try {
     if (typeof window === 'undefined' || !window.localStorage) {
+      return;
+    }
+    if (!areStorageWritesEnabled()) {
       return;
     }
     window.localStorage.setItem(TEMPLATE_KEY, JSON.stringify(templates));
