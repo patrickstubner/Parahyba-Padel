@@ -2,8 +2,11 @@
   "name": "Parahyba Padel",
   "short_name": "Parahyba Padel",
   "description": "Free, offline-first Padel tournament web app (Americano & Mexicano) with live TV mode.",
+  "id": "/",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
+  "lang": "pt-BR",
   "background_color": "#051338",
   "theme_color": "#051338",
   "icons": [

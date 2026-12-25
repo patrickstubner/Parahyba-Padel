@@ -1,5 +1,6 @@
 import type { Locale } from '../i18n.ts';
 import { isSupportedLocale } from '../i18n.ts';
+import { areStorageWritesEnabled } from './storageGate.ts';
 import type { TournamentState } from '../engine/types.ts';
 import type { ScoreDraft } from './scoreDraft.ts';
 import type { MexicanoAlgo, SetupCourt, SetupDraft, SetupGroup, SetupPlayer } from './templates.ts';
@@ -310,7 +311,7 @@ export function loadSession(fallback: AppSession): AppSession {
 
 export function saveSession(session: AppSession): void {
   try {
-    if (typeof window === 'undefined' || !window.localStorage) {
+    if (!areStorageWritesEnabled() || typeof window === 'undefined' || !window.localStorage) {
       return;
     }
     window.localStorage.setItem(SESSION_KEY, JSON.stringify(session));

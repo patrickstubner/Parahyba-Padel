@@ -326,6 +326,11 @@ export interface CopyBundle {
   against: string;
   spectatorNotFound: string;
   offlineNow: string;
+  onlineSynced: string;
+  onlinePendingPrefix: string;
+  offlinePendingPrefix: string;
+  pendingSuffix: string;
+  syncNow: string;
   rankPos: string;
   headerAppWide: string;
   headerAllVersions: string;
@@ -718,6 +723,11 @@ export const COPY: Record<Locale, CopyBundle> = {
     against: 'contra',
     spectatorNotFound: 'Torneio não encontrado.',
     offlineNow: 'Offline',
+    onlineSynced: 'Online · sincronizado',
+    onlinePendingPrefix: 'Online · ',
+    offlinePendingPrefix: 'Offline · ',
+    pendingSuffix: ' pendente(s)',
+    syncNow: 'Sincronizar agora',
     rankPos: 'POS.',
     headerAppWide: 'Vale para o app inteiro',
     headerAllVersions: 'Todas as versões do app',
@@ -1107,6 +1117,11 @@ export const COPY: Record<Locale, CopyBundle> = {
     against: 'gegen',
     spectatorNotFound: 'Turnier nicht gefunden.',
     offlineNow: 'Offline',
+    onlineSynced: 'Online · synchronisiert',
+    onlinePendingPrefix: 'Online · ',
+    offlinePendingPrefix: 'Offline · ',
+    pendingSuffix: ' offen',
+    syncNow: 'Jetzt synchronisieren',
     rankPos: 'RANG',
     headerAppWide: 'Gilt für die ganze App',
     headerAllVersions: 'Alle Versionen der App',

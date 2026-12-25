@@ -6,6 +6,8 @@ describe('spectator routes and public payload mapping', () => {
   it('treats invalid /t/ paths as a spectator not-found route', () => {
     expect(parseAppRoute('/t/club-open')).toEqual({ kind: 'spectator', slug: 'club-open' });
     expect(parseAppRoute('/t/NOT VALID')).toEqual({ kind: 'spectator-missing' });
+    expect(parseAppRoute('/tv/club-open')).toEqual({ kind: 'tv', slug: 'club-open' });
+    expect(parseAppRoute('/tv/NOT VALID')).toEqual({ kind: 'tv-missing' });
     expect(parseAppRoute('/t/')).toEqual({ kind: 'app' });
     expect(parseAppRoute('/')).toEqual({ kind: 'app' });
   });
