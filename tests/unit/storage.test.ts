@@ -49,6 +49,49 @@ describe('session storage validation', () => {
     expect(parsed).toEqual(fallback);
   });
 
+  it('migrates a legacy main draft that is missing the new setup fields', () => {
+    const fallback = fallbackSession();
+    const parsed = parseSession(
+      {
+        version: 1,
+        locale: 'de',
+        view: 'setup',
+        draft: {
+          title: 'Altes Turnier',
+          eventDate: '2026-12-25',
+          format: 'mexicano',
+          americanoVariant: 'team',
+          mexicanoOption: 'super8',
+          scoreUnit: 'games',
+          scoreMode: 'total',
+          targetValue: 6,
+          grouped: true,
+          groups: [
+            { id: 'g1', name: 'Iniciante' },
+            { id: 'g2', name: 'Intermediário' },
+          ],
+          players: [{ id: 'p1', name: 'Ana P.', groupId: 'g1', mixedPool: 'A' }],
+          courts: [{ number: 1, name: 'Quadra 1', livestreamUrl: '', priority: 1 }],
+          courtPriorities: {},
+        },
+        tournament: null,
+        pendingScores: {},
+      },
+      fallback,
+    );
+    expect(parsed.draft.title).toBe('Altes Turnier');
+    expect(parsed.draft.startTime).toBe('16:30');
+    expect(parsed.draft.endTime).toBe('');
+    expect(parsed.draft.mexicanoAlgo).toBe('super8');
+    expect(parsed.draft.useElo).toBe(false);
+    expect(parsed.draft.maxRounds).toBe('');
+    expect(parsed.draft.minPlayers).toBe('');
+    expect(parsed.draft.maxPlayers).toBe('');
+    expect(parsed.draft.groups.every((group) => group.active)).toBe(true);
+    expect(parsed.draft.players[0]?.name).toBe('Ana P.');
+    expect(parsed.locale).toBe('de');
+  });
+
   it('skips prototype-polluting keys in pendingScores', () => {
     const fallback = fallbackSession();
     const parsed = parseSession(

@@ -265,12 +265,32 @@ export function snapshotTemplate(name: string, id: string, draft: SetupDraft): T
   };
 }
 
+function isTemplateGroup(value: unknown): boolean {
+  return (
+    !!value &&
+    typeof value === 'object' &&
+    typeof (value as SetupGroup).id === 'string' &&
+    typeof (value as SetupGroup).name === 'string' &&
+    typeof (value as SetupGroup).active === 'boolean'
+  );
+}
+
 function isTemplate(value: unknown): value is TournamentTemplate {
   if (!value || typeof value !== 'object') {
     return false;
   }
   const item = value as TournamentTemplate;
-  return typeof item.id === 'string' && typeof item.nameDe === 'string' && Array.isArray(item.courtNames);
+  return (
+    typeof item.id === 'string' &&
+    typeof item.nameDe === 'string' &&
+    typeof item.namePt === 'string' &&
+    Array.isArray(item.courtNames) &&
+    Array.isArray(item.groupDefs) &&
+    item.groupDefs.every(isTemplateGroup) &&
+    Array.isArray(item.courtStreams) &&
+    typeof item.courtPrios === 'object' &&
+    item.courtPrios !== null
+  );
 }
 
 export function loadTemplates(): TournamentTemplate[] {

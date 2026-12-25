@@ -3,6 +3,8 @@ import type { CopyBundle, Locale } from '../i18n.ts';
 import {
   addLateJoiner,
   applyScore,
+  computeStandings,
+  computeTeamStandings,
   finishTournament,
   generateRound,
   moveMatchCourt,
@@ -63,15 +65,30 @@ function isOpenMatch(match: Match, draft: ScoreDraft): boolean {
   return match.status !== 'done' && a === 0 && b === 0;
 }
 
+function smallestGroupId(state: TournamentState): string {
+  if (state.groups.length === 0) {
+    return '';
+  }
+  let best = state.groups[0]!;
+  let bestSize = state.players.filter((player) => player.active && player.groupId === best.id).length;
+  for (const group of state.groups.slice(1)) {
+    const size = state.players.filter((player) => player.active && player.groupId === group.id).length;
+    if (size < bestSize) {
+      best = group;
+      bestSize = size;
+    }
+  }
+  return best.id;
+}
+
 export function LiveScreen({ copy, locale, tournament, pendingScores, onPending, onTournament, onSetup, onToast }: LiveScreenProps) {
   const state = tournament.engine;
   const phase: TournamentPhase = tournament.phase;
   const [moreOpen, setMoreOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
-  const [courtsOpen, setCourtsOpen] = useState(false);
   const [modeOpen, setModeOpen] = useState(false);
   const [lateName, setLateName] = useState('');
-  const [lateGroup, setLateGroup] = useState(state.groups[0]?.id ?? '');
+  const [lateGroup, setLateGroup] = useState(() => smallestGroupId(state));
   const [courtMoveFor, setCourtMoveFor] = useState<string | null>(null);
   const [courtMsg, setCourtMsg] = useState('');
   const [picker, setPicker] = useState<ScorePickerState | null>(null);
@@ -155,9 +172,12 @@ export function LiveScreen({ copy, locale, tournament, pendingScores, onPending,
     return [...byRound.entries()].sort((a, b) => b[0] - a[0]);
   }, [grouped, state]);
 
-  const standingsRows = useMemo(() => {
-    return state.players;
-  }, [state.players]);
+  const podium = useMemo(() => {
+    if (state.config.format === 'americano' && state.config.americanoVariant === 'team') {
+      return computeTeamStandings(state).slice(0, 3);
+    }
+    return computeStandings(state).slice(0, 3);
+  }, [state]);
 
   function renderMatch(match: Match) {
     const draft = draftFor(match, pendingScores);
@@ -317,10 +337,6 @@ export function LiveScreen({ copy, locale, tournament, pendingScores, onPending,
     );
   }
 
-  const podium = [...state.players]
-    .map((player) => player)
-    .slice(0, 0);
-
   return (
     <div className="pp-live">
       <div className="pp-status">
@@ -352,10 +368,10 @@ export function LiveScreen({ copy, locale, tournament, pendingScores, onPending,
         <section className="pp-card pp-podium">
           <div className="pp-section-title">{'🏆 ' + copy.podium}</div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 }}>
-            {state.players.slice(0, 3).map((player, index) => (
-              <div key={player.id} style={{ background: index === 0 ? 'linear-gradient(180deg, rgba(247,136,18,0.28), rgba(10,31,86,0.9))' : '#0A1F56', border: index === 0 ? '2px solid #D8F028' : '1.5px solid rgba(247, 136, 18, 0.55)', borderRadius: 14, padding: '12px 8px', textAlign: 'center' }}>
+            {podium.map((row, index) => (
+              <div key={row.playerId} style={{ background: index === 0 ? 'linear-gradient(180deg, rgba(247,136,18,0.28), rgba(10,31,86,0.9))' : '#0A1F56', border: index === 0 ? '2px solid #D8F028' : '1.5px solid rgba(247, 136, 18, 0.55)', borderRadius: 14, padding: '12px 8px', textAlign: 'center' }}>
                 <div style={{ fontWeight: 900, color: index === 0 ? '#D8F028' : '#FF9B1A' }}>{index + 1}º</div>
-                <div style={{ fontWeight: 900, marginTop: 4 }}>{player.name}</div>
+                <div style={{ fontWeight: 900, marginTop: 4 }}>{row.name}</div>
               </div>
             ))}
           </div>
@@ -524,7 +540,7 @@ export function LiveScreen({ copy, locale, tournament, pendingScores, onPending,
                 <div className="pp-inline" style={{ marginTop: 8 }}>
                   <input className="pp-input" style={{ flex: 1 }} value={lateName} aria-label={copy.lateJoin} placeholder={copy.playerName} onChange={(event) => setLateName(event.target.value)} />
                   {grouped ? (
-                    <select className="pp-select" value={lateGroup} onChange={(event) => setLateGroup(event.target.value)} aria-label={copy.lateJoin}>
+                    <select className="pp-select" value={lateGroup} onChange={(event) => setLateGroup(event.target.value)} aria-label={copy.groupsLabel}>
                       {state.groups.map((group) => (
                         <option key={group.id} value={group.id}>
                           {group.name}
@@ -548,6 +564,7 @@ export function LiveScreen({ copy, locale, tournament, pendingScores, onPending,
                       onTournament({ ...tournament, engine: added.value });
                       onToast(lateName + copy.lateAdded + unit + copy.fromNextRound);
                       setLateName('');
+                      setLateGroup(smallestGroupId(added.value));
                     }}
                   >
                     {copy.addPlayer}
@@ -698,15 +715,6 @@ export function LiveScreen({ copy, locale, tournament, pendingScores, onPending,
         </section>
       ) : null}
 
-      <section className="pp-card">
-        <button type="button" className="pp-section-toggle" onClick={() => setCourtsOpen((open) => !open)}>
-          <span style={{ color: '#FF9B1A' }}>
-            {copy.courtsLivestream} ({state.courts.length})
-          </span>
-          <span style={{ color: '#D8F028' }}>{courtsOpen ? '▲' : '▼'}</span>
-        </button>
-      </section>
-
       {phase === 'finished' ? (
         <div style={{ textAlign: 'center', marginBottom: 14 }}>
           <button
@@ -751,7 +759,6 @@ export function LiveScreen({ copy, locale, tournament, pendingScores, onPending,
           onClose={() => setPicker(null)}
         />
       ) : null}
-      {podium.length + standingsRows.length > 0 ? null : null}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import type { CopyBundle } from '../i18n.ts';
 import { addPlayerToDraft, movePlayerInDraft, removePlayerFromDraft, reorderPlayer, activeGroups } from '../state/draftOps.ts';
 import type { SetupDraft } from '../state/templates.ts';
@@ -44,6 +44,23 @@ export function PlayerBoard({ copy, draft, maxReached, onChange, onToast }: Play
   useEffect(() => {
     draftRef.current = draft;
   }, [draft]);
+
+  function onCardKeyDown(event: ReactKeyboardEvent, playerId: string, groupedCard: boolean) {
+    if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') {
+      event.preventDefault();
+      onChange(reorderPlayer(draft, playerId, -1));
+      return;
+    }
+    if (event.key === 'ArrowDown' || event.key === 'ArrowRight') {
+      event.preventDefault();
+      onChange(reorderPlayer(draft, playerId, 1));
+      return;
+    }
+    if (groupedCard && (event.key === 'Enter' || event.key === ' ')) {
+      event.preventDefault();
+      setMoveFor(playerId);
+    }
+  }
 
   function submitPlayer() {
     const clean = name.replace(/\s+/g, ' ').trim();
@@ -313,7 +330,10 @@ export function PlayerBoard({ copy, draft, maxReached, onChange, onToast }: Play
                             ]
                               .filter(Boolean)
                               .join(' ')}
+                            tabIndex={0}
+                            aria-label={player.name}
                             onPointerDown={(event) => beginCardPointer(event, player.id, false)}
+                            onKeyDown={(event) => onCardKeyDown(event, player.id, true)}
                           >
                             <span
                               className="pp-grip"
@@ -433,7 +453,15 @@ export function PlayerBoard({ copy, draft, maxReached, onChange, onToast }: Play
       ) : (
         <div className="pp-player-grid" data-group-drop="">
           {draft.players.map((player, index) => (
-            <div key={player.id} className="pp-ungrouped-card" data-player-card={player.id} data-card-player={player.id}>
+            <div
+              key={player.id}
+              className="pp-ungrouped-card"
+              data-player-card={player.id}
+              data-card-player={player.id}
+              tabIndex={0}
+              aria-label={player.name}
+              onKeyDown={(event) => onCardKeyDown(event, player.id, false)}
+            >
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
                 <span className="pp-ellipsis" style={{ flex: 1 }}>
                   <span style={{ color: '#FF9B1A', marginRight: 5 }}>{index + 1}.</span>

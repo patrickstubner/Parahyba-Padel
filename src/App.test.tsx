@@ -117,4 +117,128 @@ describe('Parahyba Padel prototype UI parity', () => {
     fireEvent.click(document.querySelector('[data-menu-current="1"]') as HTMLElement);
     expect(screen.getByText('CONFIGURAR TORNEIO')).toBeInTheDocument();
   });
+
+  it('asks before replacing an active tournament and keeps it when cancelled', () => {
+    renderApp();
+    addPlayers(['Lucas M.', 'Rafael S.', 'Camila R.', 'Bruno T.']);
+    fireEvent.click(screen.getByRole('button', { name: COPY['pt-BR'].prepareTournament }));
+    expect(screen.getByText(/PRIMEIROS JOGOS/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir menu' }));
+    fireEvent.click(screen.getByRole('button', { name: /Criar novo torneio/ }));
+    fireEvent.change(screen.getByLabelText('Nome do torneio'), { target: { value: 'Outro torneio' } });
+    fireEvent.click(screen.getByRole('button', { name: COPY['pt-BR'].prepareTournament }));
+
+    expect(screen.getByText('Já existe um torneio ativo. Confirme para substituí-lo.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Manter torneio atual' }));
+    expect(screen.queryByText('Já existe um torneio ativo. Confirme para substituí-lo.')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir menu' }));
+    fireEvent.click(document.querySelector('[data-menu-current="1"]') as HTMLElement);
+    expect(screen.getByText(/PRIMEIROS JOGOS|JOGOS ATUAIS/)).toBeInTheDocument();
+    expect(screen.getAllByText('Parahyba Open').length).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir menu' }));
+    fireEvent.click(screen.getByRole('button', { name: /Criar novo torneio/ }));
+    fireEvent.click(screen.getByRole('button', { name: COPY['pt-BR'].prepareTournament }));
+    fireEvent.click(screen.getByRole('button', { name: 'Substituir torneio' }));
+    expect(screen.getByText(/PRIMEIROS JOGOS|JOGOS ATUAIS/)).toBeInTheDocument();
+    expect(screen.getAllByText('Outro torneio').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Já existe um torneio ativo. Confirme para substituí-lo.')).not.toBeInTheDocument();
+  });
+
+  it('assigns a late joiner to the smallest group', () => {
+    renderApp();
+    fireEvent.change(screen.getByLabelText('Escolher modelo'), { target: { value: 'tpl-demo-2plus1' } });
+    fireEvent.click(screen.getByRole('button', { name: COPY['pt-BR'].prepareTournament }));
+    fireEvent.click(screen.getByRole('button', { name: /Iniciar torneio/ }));
+    fireEvent.click(screen.getByRole('button', { name: COPY['pt-BR'].moreActions }));
+    fireEvent.change(screen.getByLabelText(COPY['pt-BR'].lateJoin), { target: { value: 'Novo P.' } });
+    fireEvent.click(screen.getByRole('button', { name: COPY['pt-BR'].addPlayer }));
+
+    const saved = JSON.parse(window.localStorage.getItem(SESSION_KEY) ?? '{}') as {
+      tournament: { engine: { players: Array<{ name: string; groupId: string | null }> } };
+    };
+    const late = saved.tournament.engine.players.find((player) => player.name === 'Novo P.');
+    expect(late?.groupId).toBe('g-avancado');
+  });
+
+  it('shows inline feedback when Super 8 blocks a late joiner', () => {
+    renderApp();
+    fireEvent.click(screen.getByRole('button', { name: COPY['pt-BR'].algoSuper8 }));
+    addPlayers(['Lucas M.', 'Rafael S.', 'Camila R.', 'Bruno T.', 'Mariana L.', 'Diego P.', 'Fernanda C.', 'Thiago A.']);
+    fireEvent.click(screen.getByRole('button', { name: COPY['pt-BR'].prepareTournament }));
+    fireEvent.click(screen.getByRole('button', { name: /Iniciar torneio/ }));
+    fireEvent.click(screen.getByRole('button', { name: COPY['pt-BR'].moreActions }));
+    fireEvent.change(screen.getByLabelText(COPY['pt-BR'].lateJoin), { target: { value: 'Novo P.' } });
+    fireEvent.click(screen.getByRole('button', { name: COPY['pt-BR'].addPlayer }));
+    expect(screen.getByText(COPY['pt-BR'].lateJoinBlocked + COPY['pt-BR'].super8NeedEight)).toBeInTheDocument();
+  });
+
+  it('migrates a legacy main session draft instead of discarding it', () => {
+    window.localStorage.setItem(
+      SESSION_KEY,
+      JSON.stringify({
+        version: 1,
+        locale: 'pt-BR',
+        view: 'setup',
+        draft: {
+          title: 'Sessao antiga',
+          eventDate: '2026-12-25',
+          format: 'americano',
+          americanoVariant: 'team',
+          mexicanoOption: 'ranked',
+          scoreUnit: 'games',
+          scoreMode: 'total',
+          targetValue: 6,
+          grouped: false,
+          groups: [
+            { id: 'g1', name: 'Iniciante' },
+            { id: 'g2', name: 'Intermediário' },
+            { id: 'g3', name: 'Avançado' },
+          ],
+          players: [{ id: 'p1', name: 'Ana P.', groupId: null, mixedPool: 'A' }],
+          courts: [
+            { number: 1, name: 'Quadra 1', livestreamUrl: '', priority: 1 },
+            { number: 2, name: 'Quadra 2', livestreamUrl: '', priority: 2 },
+          ],
+          courtPriorities: {},
+        },
+        tournament: null,
+        pendingScores: {},
+      }),
+    );
+    renderApp();
+    expect(screen.getByDisplayValue('Sessao antiga')).toBeInTheDocument();
+    expect(screen.getByText('Ana P.')).toBeInTheDocument();
+  });
+
+  it('shows the podium from calculated standings rather than roster order', () => {
+    renderApp();
+    addPlayers(['Zed A.', 'Ana B.', 'Mia C.', 'Bob D.']);
+    fireEvent.click(screen.getByRole('button', { name: COPY['pt-BR'].prepareTournament }));
+    fireEvent.click(screen.getByRole('button', { name: /Iniciar torneio/ }));
+    fireEvent.click(screen.getByRole('button', { name: COPY['pt-BR'].moreActions }));
+    fireEvent.click(screen.getByRole('button', { name: /Encerrar torneio/ }));
+
+    const podium = document.querySelector('.pp-podium') as HTMLElement;
+    expect(podium).not.toBeNull();
+    const names = [...podium.querySelectorAll('div')]
+      .map((node) => node.textContent ?? '')
+      .filter((text) => text === 'Ana B.' || text === 'Bob D.' || text === 'Mia C.' || text === 'Zed A.');
+    expect(names[0]).toBe('Ana B.');
+    expect(names).not.toEqual(['Zed A.', 'Ana B.', 'Mia C.']);
+  });
+
+  it('reorders player cards with arrow keys', () => {
+    renderApp();
+    addPlayers(['Ana P.', 'Joao V.', 'Camila R.']);
+    const card = document.querySelector('[data-player-card]') as HTMLElement;
+    const second = document.querySelectorAll('[data-player-card]')[1] as HTMLElement;
+    second.focus();
+    fireEvent.keyDown(second, { key: 'ArrowUp' });
+    const names = [...document.querySelectorAll('[data-player-card]')].map((node) => node.textContent ?? '');
+    expect(names[0]).toContain('Joao V.');
+    expect(card).not.toBeNull();
+  });
 });

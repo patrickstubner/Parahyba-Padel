@@ -109,7 +109,7 @@ export function App() {
     setToast(message);
   }
 
-  function prepareFromDraft(draft = session.draft, skipSmall = false) {
+  function prepareFromDraft(draft = session.draft, skipSmall = false, replaceActive = false) {
     if (draftHasInvalidLivestream(draft)) {
       setStartBlock(copy.livestreamInvalid);
       return;
@@ -127,7 +127,7 @@ export function App() {
       setStartBlock('');
       return;
     }
-    if (session.tournament) {
+    if (session.tournament && !replaceActive) {
       setPendingStart(draft);
       return;
     }
@@ -247,8 +247,7 @@ export function App() {
                   onClick={() => {
                     const draft = pendingStart;
                     setPendingStart(null);
-                    update({ tournament: null });
-                    prepareFromDraft(draft);
+                    prepareFromDraft(draft, false, true);
                   }}
                 >
                   {copy.confirmOverwrite}

@@ -560,6 +560,12 @@ body,
   font-weight: 700;
 }
 
+.pp-ungrouped-card:focus,
+.pp-grouped-card:focus {
+  outline: 2px solid #d8f028;
+  outline-offset: 2px;
+}
+
 .pp-group-section {
   border: 1.5px solid rgba(247, 136, 18, 0.4);
   background: rgba(7, 25, 71, 0.6);
