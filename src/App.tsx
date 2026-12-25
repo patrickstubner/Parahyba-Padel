@@ -218,6 +218,7 @@ export function App() {
         inviteName={invites.inviteName}
         inviteNote={invites.inviteNote}
         inviteCardId={invites.inviteCardId}
+        canManage={invites.canManage}
         onName={invites.setInviteName}
         onNote={invites.setInviteNote}
         onCreate={() => {

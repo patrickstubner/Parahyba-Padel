@@ -14,6 +14,7 @@ interface InvitePanelProps {
   inviteName: string;
   inviteNote: string;
   inviteCardId: string;
+  canManage?: boolean;
   onName: (value: string) => void;
   onNote: (value: string) => void;
   onCreate: () => void;
@@ -51,6 +52,7 @@ export function InvitePanel({
   inviteName,
   inviteNote,
   inviteCardId,
+  canManage = true,
   onName,
   onNote,
   onCreate,
@@ -108,29 +110,31 @@ export function InvitePanel({
         </div>
       ) : null}
       <div style={{ fontSize: 12, color: '#C9D8F5', lineHeight: 1.45, marginBottom: 10 }}>{copy.inviteHowTo}</div>
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
-        <input
-          type="text"
-          value={inviteName}
-          onChange={(event) => onName(event.target.value)}
-          onKeyDown={onKeyDown}
-          placeholder={copy.inviteNamePlaceholder}
-          aria-label={copy.inviteNameAria}
-          style={inputStyle}
-        />
-        <input
-          type="text"
-          value={inviteNote}
-          onChange={(event) => onNote(event.target.value)}
-          onKeyDown={onKeyDown}
-          placeholder={copy.inviteNotePlaceholder}
-          aria-label={copy.inviteNoteAria}
-          style={inputStyle}
-        />
-        <button type="button" className="pp-btn" data-invite-create="1" onClick={onCreate}>
-          {copy.inviteCreate}
-        </button>
-      </div>
+      {canManage ? (
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
+          <input
+            type="text"
+            value={inviteName}
+            onChange={(event) => onName(event.target.value)}
+            onKeyDown={onKeyDown}
+            placeholder={copy.inviteNamePlaceholder}
+            aria-label={copy.inviteNameAria}
+            style={inputStyle}
+          />
+          <input
+            type="text"
+            value={inviteNote}
+            onChange={(event) => onNote(event.target.value)}
+            onKeyDown={onKeyDown}
+            placeholder={copy.inviteNotePlaceholder}
+            aria-label={copy.inviteNoteAria}
+            style={inputStyle}
+          />
+          <button type="button" className="pp-btn" data-invite-create="1" onClick={onCreate}>
+            {copy.inviteCreate}
+          </button>
+        </div>
+      ) : null}
       <div style={{ fontSize: 12, fontWeight: 800, color: '#FF9B1A', marginBottom: 6 }}>
         {copy.inviteOrganizersHeading} ({coCount} {copy.inviteOrganizersExtra})
       </div>
@@ -165,7 +169,7 @@ export function InvitePanel({
                   >
                     {statusLabel(copy, row.status)}
                   </span>
-                  {row.status === 'open' ? (
+                  {canManage && row.role !== 'owner' && row.status === 'open' ? (
                     <>
                       <button type="button" data-invite-share={row.id} onClick={() => onToggleCard(row.id)} style={smallBtn('#D8F028')}>
                         {copy.inviteQrShare}
@@ -175,7 +179,7 @@ export function InvitePanel({
                       </button>
                     </>
                   ) : null}
-                  {row.status === 'active' ? (
+                  {canManage && row.role !== 'owner' && row.status === 'active' ? (
                     <>
                       <button type="button" data-invite-new={row.id} onClick={() => onReplace(row.id)} style={smallBtn('#D8F028')}>
                         {copy.inviteNewLink}
@@ -185,7 +189,7 @@ export function InvitePanel({
                       </button>
                     </>
                   ) : null}
-                  {row.status === 'revoked' || row.status === 'expired' ? (
+                  {canManage && row.role !== 'owner' && (row.status === 'revoked' || row.status === 'expired') ? (
                     <button type="button" data-invite-new={row.id} onClick={() => onReplace(row.id)} style={smallBtn('#D8F028')}>
                       {copy.inviteNewLink}
                     </button>

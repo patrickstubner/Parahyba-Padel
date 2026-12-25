@@ -278,51 +278,57 @@ export async function handleEnsure(context: PagesContext, now = new Date()): Pro
     });
   }
 
-  let tournament = await clubTournamentBySlug(context.env.DB, slug);
-  if (!tournament) {
-    const tournamentId = randomId('t');
+  const existingTournament = await clubTournamentBySlug(context.env.DB, slug);
+  if (existingTournament) {
+    const existing = await organizersForTournament(context.env.DB, existingTournament.id);
+    return existing.length > 0 ? jsonResponse({ error: 'conflict' }, 409) : forbidden();
+  }
+
+  const tournamentId = randomId('t');
+  try {
     await executeChanges(
       context.env.DB,
       `INSERT INTO tournaments (id, slug, created_by, title, event_date, format, status, is_test, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [tournamentId, slug, ownerName, title, nowIso(now).slice(0, 10), 'americano', 'live', 0, nowIso(now)],
     );
-    tournament = await clubTournamentBySlug(context.env.DB, slug);
+  } catch {
+    return jsonResponse({ error: 'conflict' }, 409);
   }
+  const tournament = await clubTournamentBySlug(context.env.DB, slug);
   if (!tournament) {
     return unavailable();
   }
 
-  const existing = await organizersForTournament(context.env.DB, tournament.id);
-  if (existing.length > 0) {
-    return unauthorized();
-  }
-
   const ownerId = randomId('org');
   const ttl = sessionTtlSeconds(context.env);
-  await executeChanges(
-    context.env.DB,
-    `INSERT INTO tournament_organizers (
-       id, tournament_id, role, name, note, token_hash, token_expires_at, status, session_expires_at,
-       redeemed_at, session_version, invite_kind, qr_token_hash, qr_expires_at
-     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    [
-      ownerId,
-      tournament.id,
-      'owner',
-      ownerName,
-      '',
-      null,
-      null,
-      'active',
-      addSeconds(now, ttl),
-      nowIso(now),
-      1,
-      'link',
-      null,
-      null,
-    ],
-  );
+  try {
+    await executeChanges(
+      context.env.DB,
+      `INSERT INTO tournament_organizers (
+         id, tournament_id, role, name, note, token_hash, token_expires_at, status, session_expires_at,
+         redeemed_at, session_version, invite_kind, qr_token_hash, qr_expires_at
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        ownerId,
+        tournament.id,
+        'owner',
+        ownerName,
+        '',
+        null,
+        null,
+        'active',
+        addSeconds(now, ttl),
+        nowIso(now),
+        1,
+        'link',
+        null,
+        null,
+      ],
+    );
+  } catch {
+    return jsonResponse({ error: 'conflict' }, 409);
+  }
   const owner = await organizerById(context.env.DB, ownerId);
   if (!owner) {
     return unavailable();
@@ -367,13 +373,16 @@ export async function handleCreateInvite(context: PagesContext, now = new Date()
   if (!keys || !context.env.DB) {
     return keys ? unavailable() : unauthorized();
   }
-  const limited = await enforceRateLimit(context.env, context.request, 'invite-create', 30, 3600, nowSeconds(now));
-  if (limited) {
-    return limited;
-  }
   const session = await requireOrganizerSession(context.env, context.request, now);
   if (session instanceof Response) {
     return session;
+  }
+  if (session.organizer.role !== 'owner') {
+    return forbidden();
+  }
+  const limited = await enforceRateLimit(context.env, context.request, 'invite-create', 30, 3600, nowSeconds(now));
+  if (limited) {
+    return limited;
   }
   const body = await readJsonObject(context.request);
   const name = sanitizeName(body?.name);
@@ -423,6 +432,9 @@ async function loadManagedOrganizer(
   if (session instanceof Response) {
     return session;
   }
+  if (session.organizer.role !== 'owner') {
+    return forbidden();
+  }
   const id = context.params?.id;
   if (!isValidId(id)) {
     return badRequest();
@@ -431,17 +443,20 @@ async function loadManagedOrganizer(
   if (!target || target.tournament_id !== session.tournament.id) {
     return notFound();
   }
+  if (target.role === 'owner' || target.id === session.organizer.id) {
+    return forbidden();
+  }
   return { session, target };
 }
 
 export async function handleRevokeOrganizer(context: PagesContext, now = new Date()): Promise<Response> {
-  const limited = await enforceRateLimit(context.env, context.request, 'invite-revoke', 30, 3600, nowSeconds(now));
-  if (limited) {
-    return limited;
-  }
   const loaded = await loadManagedOrganizer(context, now);
   if (loaded instanceof Response) {
     return loaded;
+  }
+  const limited = await enforceRateLimit(context.env, context.request, 'invite-revoke', 30, 3600, nowSeconds(now));
+  if (limited) {
+    return limited;
   }
   const changes = await executeChanges(
     context.env.DB!,
@@ -463,13 +478,13 @@ export async function handleReplaceInvite(context: PagesContext, now = new Date(
   if (!keys) {
     return unauthorized();
   }
-  const limited = await enforceRateLimit(context.env, context.request, 'invite-replace', 30, 3600, nowSeconds(now));
-  if (limited) {
-    return limited;
-  }
   const loaded = await loadManagedOrganizer(context, now);
   if (loaded instanceof Response) {
     return loaded;
+  }
+  const limited = await enforceRateLimit(context.env, context.request, 'invite-replace', 30, 3600, nowSeconds(now));
+  if (limited) {
+    return limited;
   }
   const minted = await mintInviteTokens(keys.hashing, now);
   const changes = await executeChanges(
@@ -501,13 +516,13 @@ export async function handleRefreshQr(context: PagesContext, now = new Date()): 
   if (!keys) {
     return unauthorized();
   }
-  const limited = await enforceRateLimit(context.env, context.request, 'invite-qr', 40, 3600, nowSeconds(now));
-  if (limited) {
-    return limited;
-  }
   const loaded = await loadManagedOrganizer(context, now);
   if (loaded instanceof Response) {
     return loaded;
+  }
+  const limited = await enforceRateLimit(context.env, context.request, 'invite-qr', 40, 3600, nowSeconds(now));
+  if (limited) {
+    return limited;
   }
   if (loaded.target.status !== 'open') {
     return jsonResponse({ error: 'invite_closed' }, 409);
@@ -637,6 +652,15 @@ export async function handleLogout(context: PagesContext, now = new Date()): Pro
   if (originError) {
     return originError;
   }
-  void now;
+  const session = await requireOrganizerSession(context.env, context.request, now);
+  if (!(session instanceof Response) && context.env.DB) {
+    await executeChanges(
+      context.env.DB,
+      `UPDATE tournament_organizers
+       SET session_version = session_version + 1, session_expires_at = NULL
+       WHERE id = ? AND session_version = ?`,
+      [session.organizer.id, session.organizer.session_version],
+    );
+  }
   return jsonResponse({ ok: true }, 200, { 'Set-Cookie': clearSessionCookie() });
 }

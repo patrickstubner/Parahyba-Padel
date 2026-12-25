@@ -24,6 +24,15 @@ describe('invite fragment handling and local QR encoding', () => {
     expect(window.location.hash).toBe('');
   });
 
+  it('strips #token= after a same-document hashchange', () => {
+    window.history.replaceState({}, '', '/t/club-open/einladen');
+    window.location.hash = `#token=${TOKEN}`;
+    expect(takeInviteTokenFromLocation()).toBe(TOKEN);
+    expect(window.location.hash).toBe('');
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    expect(window.location.hash).toBe('');
+  });
+
   it('encodes invite URLs as a local QR matrix', () => {
     const matrix = qrEncode(`https://example.test/t/club-open/einladen#token=${TOKEN}`);
     expect(matrix).not.toBeNull();

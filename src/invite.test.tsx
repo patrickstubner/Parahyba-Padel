@@ -84,6 +84,72 @@ describe('organizer invite UI', () => {
     expect(window.localStorage.getItem('parahyba-padel-session-v1')).toBeNull();
   });
 
+  it('keeps the activation screen on done after a successful redeem', async () => {
+    window.history.replaceState({}, '', `/t/club-open/einladen#token=${TOKEN}`);
+    rs.stubGlobal(
+      'fetch',
+      rs.fn(async (input: RequestInfo) => {
+        const url = String(input);
+        if (url.includes('/api/health')) {
+          return new Response(JSON.stringify({ status: 'ok' }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+        }
+        if (url.includes('/api/auth/invite/preview') || url.includes('/api/auth/invite/redeem')) {
+          return new Response(
+            JSON.stringify({
+              ok: true,
+              tournament: { slug: 'club-open', title: 'Club Open' },
+              organizer: { name: 'Bia Santos', role: 'co_organizer' },
+              kind: 'link',
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          );
+        }
+        return new Response(JSON.stringify({ error: 'not_found' }), { status: 404, headers: { 'Content-Type': 'application/json' } });
+      }),
+    );
+    render(<App />);
+    expect(await screen.findByText(COPY['pt-BR'].inviteConfirmTitle)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: COPY['pt-BR'].inviteActivate }));
+    expect(await screen.findByText(COPY['pt-BR'].inviteActivated)).toBeInTheDocument();
+    await waitFor(() => {
+      expect(document.querySelector('[data-activation-state="done"]')).not.toBeNull();
+    });
+    expect(document.querySelector('[data-activation-state="dead"]')).toBeNull();
+    expect(screen.queryByText(COPY['pt-BR'].inviteDeadUsed)).not.toBeInTheDocument();
+  });
+
+  it('strips a later #token= hashchange on the invite route', async () => {
+    window.history.replaceState({}, '', `/t/club-open/einladen#token=${TOKEN}`);
+    rs.stubGlobal(
+      'fetch',
+      rs.fn(async (input: RequestInfo) => {
+        const url = String(input);
+        if (url.includes('/api/health')) {
+          return new Response(JSON.stringify({ status: 'ok' }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+        }
+        if (url.includes('/api/auth/invite/preview')) {
+          return new Response(
+            JSON.stringify({
+              ok: true,
+              tournament: { slug: 'club-open', title: 'Club Open' },
+              organizer: { name: 'Bia Santos', role: 'co_organizer' },
+              kind: 'link',
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          );
+        }
+        return new Response(JSON.stringify({ error: 'not_found' }), { status: 404, headers: { 'Content-Type': 'application/json' } });
+      }),
+    );
+    render(<App />);
+    expect(await screen.findByText(COPY['pt-BR'].inviteConfirmTitle)).toBeInTheDocument();
+    window.location.hash = `#token=${'C'.repeat(43)}`;
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    await waitFor(() => {
+      expect(window.location.hash).toBe('');
+    });
+  });
+
   it('shows organizer access help on spectator routes without demo toggles', () => {
     window.history.replaceState({}, '', '/t/club-open');
     render(<App />);

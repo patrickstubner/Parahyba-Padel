@@ -11,6 +11,10 @@ CREATE UNIQUE INDEX idx_tournament_organizers_qr_token_hash
   ON tournament_organizers (qr_token_hash)
   WHERE qr_token_hash IS NOT NULL;
 
+CREATE UNIQUE INDEX idx_tournament_organizers_single_owner
+  ON tournament_organizers (tournament_id)
+  WHERE role = 'owner';
+
 CREATE TABLE auth_rate_limits (
   bucket TEXT PRIMARY KEY,
   window_start INTEGER NOT NULL,

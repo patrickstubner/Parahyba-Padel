@@ -46,6 +46,7 @@ describe('D1 schema migrations', () => {
     expect(indexes).toContain('idx_tournaments_is_test');
     expect(indexes).toContain('idx_tournament_organizers_tournament');
     expect(indexes).toContain('idx_tournament_organizers_qr_token_hash');
+    expect(indexes).toContain('idx_tournament_organizers_single_owner');
     expect(tables).toContain('auth_rate_limits');
 
     sqlite

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CopyBundle } from '../i18n.ts';
 import {
   createInvite,
@@ -16,8 +16,9 @@ import {
   type InvitePreview,
   type InviteSecrets,
   type OrganizerRecord,
+  type OrganizerRole,
 } from '../lib/organizerApi.ts';
-import { takeInviteTokenFromLocation } from '../lib/inviteToken.ts';
+import { clearInviteHash, takeInviteTokenFromLocation } from '../lib/inviteToken.ts';
 
 interface UseOrganizerInvitesArgs {
   copy: CopyBundle;
@@ -43,14 +44,18 @@ export function useOrganizerInvites({ copy, slug, title, inviteRoute, enabled, o
   const [inviteSheetOpen, setInviteSheetOpen] = useState(false);
   const [accessInfoOpen, setAccessInfoOpen] = useState(false);
   const [loggedInAs, setLoggedInAs] = useState('');
+  const [sessionRole, setSessionRole] = useState<OrganizerRole | null>(null);
   const [inviteToken, setInviteToken] = useState<string | null>(() => (inviteRoute ? takeInviteTokenFromLocation() : null));
   const [activation, setActivation] = useState<'idle' | 'confirm' | 'dead' | 'done' | 'unavailable'>(() =>
     inviteRoute ? 'confirm' : 'idle',
   );
   const [deadReason, setDeadReason] = useState<'used' | 'expired' | 'revoked' | 'invalid'>('invalid');
   const [preview, setPreview] = useState<InvitePreview | null>(null);
+  const inviteTokenRef = useRef(inviteToken);
+  const redeemedRef = useRef(false);
 
   const apiUnavailable = apiChecked && !apiReady;
+  const canManage = !apiReady || sessionRole === 'owner';
 
   const refreshList = useCallback(async () => {
     const rows = await listOrganizers();
@@ -58,6 +63,10 @@ export function useOrganizerInvites({ copy, slug, title, inviteRoute, enabled, o
       setOrganizers(rows);
     }
   }, []);
+
+  useEffect(() => {
+    inviteTokenRef.current = inviteToken;
+  }, [inviteToken]);
 
   useEffect(() => {
     if (!enabled && !inviteRoute) {
@@ -72,10 +81,14 @@ export function useOrganizerInvites({ copy, slug, title, inviteRoute, enabled, o
       setApiReady(ready);
       setApiChecked(true);
       if (!ready || !slug) {
+        if (!ready) {
+          setSessionRole('owner');
+        }
         return;
       }
       const session = await fetchSession();
       if (session) {
+        setSessionRole(session.organizer.role);
         setLoggedInAs(session.organizer.role === 'co_organizer' ? session.organizer.name : '');
         await refreshList();
         return;
@@ -83,6 +96,7 @@ export function useOrganizerInvites({ copy, slug, title, inviteRoute, enabled, o
       if (!inviteRoute) {
         const ensured = await ensureOrganizerSession({ slug, title, ownerName: 'Organizador' });
         if (ensured) {
+          setSessionRole('owner');
           await refreshList();
         }
       }
@@ -96,7 +110,28 @@ export function useOrganizerInvites({ copy, slug, title, inviteRoute, enabled, o
     if (!inviteRoute) {
       return;
     }
-    const token = inviteToken;
+    const onHashChange = () => {
+      const token = takeInviteTokenFromLocation();
+      if (window.location.hash) {
+        clearInviteHash();
+      }
+      if (redeemedRef.current) {
+        return;
+      }
+      if (token) {
+        inviteTokenRef.current = token;
+        setInviteToken(token);
+      }
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, [inviteRoute]);
+
+  useEffect(() => {
+    if (!inviteRoute || redeemedRef.current) {
+      return;
+    }
+    const token = inviteTokenRef.current ?? inviteToken;
     let cancelled = false;
     void (async () => {
       if (!token) {
@@ -105,7 +140,7 @@ export function useOrganizerInvites({ copy, slug, title, inviteRoute, enabled, o
         return;
       }
       const ready = await probeOrganizerApi();
-      if (cancelled) {
+      if (cancelled || redeemedRef.current) {
         return;
       }
       setApiReady(ready);
@@ -115,7 +150,7 @@ export function useOrganizerInvites({ copy, slug, title, inviteRoute, enabled, o
         return;
       }
       const result = await previewInvite(token);
-      if (cancelled) {
+      if (cancelled || redeemedRef.current) {
         return;
       }
       if ('reason' in result) {
@@ -134,6 +169,9 @@ export function useOrganizerInvites({ copy, slug, title, inviteRoute, enabled, o
   const coCount = useMemo(() => organizers.filter((row) => row.role === 'co_organizer').length, [organizers]);
 
   async function handleCreate() {
+    if (!canManage) {
+      return;
+    }
     const name = inviteName.trim().replace(/\s+/g, ' ');
     if (name.length < 2) {
       onToast(copy.inviteNeedName);
@@ -176,7 +214,7 @@ export function useOrganizerInvites({ copy, slug, title, inviteRoute, enabled, o
 
   async function handleRevoke(id: string) {
     const target = organizers.find((row) => row.id === id);
-    if (!target) {
+    if (!target || !canManage || target.role === 'owner') {
       return;
     }
     if (apiReady) {
@@ -205,7 +243,7 @@ export function useOrganizerInvites({ copy, slug, title, inviteRoute, enabled, o
 
   async function handleReplace(id: string) {
     const target = organizers.find((row) => row.id === id);
-    if (!target) {
+    if (!target || !canManage || target.role === 'owner') {
       return;
     }
     if (apiReady) {
@@ -250,15 +288,15 @@ export function useOrganizerInvites({ copy, slug, title, inviteRoute, enabled, o
   }
 
   async function handleActivate() {
-    if (!inviteToken) {
+    const token = inviteTokenRef.current;
+    if (!token) {
       return;
     }
     if (!apiReady) {
       setActivation('unavailable');
       return;
     }
-    const result = await redeemInvite(inviteToken);
-    setInviteToken(null);
+    const result = await redeemInvite(token);
     if ('reason' in result) {
       if (result.reason === 'unavailable') {
         setActivation('unavailable');
@@ -268,6 +306,7 @@ export function useOrganizerInvites({ copy, slug, title, inviteRoute, enabled, o
       setActivation('dead');
       return;
     }
+    redeemedRef.current = true;
     setPreview(result);
     setLoggedInAs(result.name);
     setActivation('done');
@@ -277,11 +316,13 @@ export function useOrganizerInvites({ copy, slug, title, inviteRoute, enabled, o
   async function handleLogout() {
     await logoutOrganizer();
     setLoggedInAs('');
+    setSessionRole(null);
     onToast(copy.loggedOut);
   }
 
   return {
     apiUnavailable,
+    canManage,
     organizers,
     secrets,
     inviteName,
