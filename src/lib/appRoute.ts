@@ -1,6 +1,6 @@
 import { isValidSlug } from '../../functions/lib/validation.ts';
 
-export type AppRoute = { kind: 'app' } | { kind: 'spectator'; slug: string };
+export type AppRoute = { kind: 'app' } | { kind: 'spectator'; slug: string } | { kind: 'spectator-missing' };
 
 const SPECTATOR_PATH = /^\/t\/([^/]+)\/?$/;
 
@@ -17,11 +17,11 @@ export function parseAppRoute(pathname: string): AppRoute {
   try {
     decoded = decodeURIComponent(raw);
   } catch {
-    return { kind: 'app' };
+    return { kind: 'spectator-missing' };
   }
   const slug = decoded.trim().toLowerCase();
   if (!isValidSlug(slug)) {
-    return { kind: 'app' };
+    return { kind: 'spectator-missing' };
   }
   return { kind: 'spectator', slug };
 }

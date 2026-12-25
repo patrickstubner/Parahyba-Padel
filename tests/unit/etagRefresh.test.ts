@@ -33,6 +33,15 @@ describe('ETag tournament refresh', () => {
     expect(etagMatches('"4"', 3)).toBe(false);
   });
 
+  it('does not send If-None-Match on the first request', async () => {
+    const fetchImpl = rs.fn(async (_url: string, init?: RequestInit) => {
+      expect((init?.headers as Record<string, string>)['If-None-Match']).toBeUndefined();
+      return new Response(JSON.stringify(payload), { status: 200, headers: { ETag: '"3"', 'Content-Type': 'application/json' } });
+    });
+    const result = await fetchTournamentSnapshot('club-open', null, fetchImpl as unknown as typeof fetch);
+    expect(result.kind).toBe('updated');
+  });
+
   it('sends If-None-Match and treats 304 as not modified', async () => {
     const fetchImpl = rs.fn(async (_url: string, init?: RequestInit) => {
       expect((init?.headers as Record<string, string>)['If-None-Match']).toBe('"3"');

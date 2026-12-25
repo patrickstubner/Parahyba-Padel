@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { fetchTournamentSnapshot, TOURNAMENT_REFRESH_MS, tournamentEtag } from '../lib/etagRefresh.ts';
+import { fetchTournamentSnapshot, TOURNAMENT_REFRESH_MS } from '../lib/etagRefresh.ts';
 import { storedTournamentFromPublic } from '../lib/publicTournament.ts';
 import { loadSession, SESSION_KEY, type AppSession, type StoredTournament } from './storage.ts';
 
@@ -15,15 +15,14 @@ interface UseTournamentRefreshOptions {
 export function useTournamentRefresh({
   enabled,
   slug,
-  localTournament,
   fallbackSession,
   onRemoteTournament,
   onLocalSession,
 }: UseTournamentRefreshOptions): { countdown: number; autoRefresh: boolean; setAutoRefresh: (value: boolean | ((current: boolean) => boolean)) => void } {
   const [countdown, setCountdown] = useState(15);
   const [autoRefresh, setAutoRefresh] = useState(true);
-  const etagRef = useRef<string | null>(localTournament ? tournamentEtag(localTournament.version) : null);
-  const apiAvailableRef = useRef<boolean | null>(null);
+  const etagRef = useRef<string | null>(null);
+  const inFlightRef = useRef(false);
   const onRemoteRef = useRef(onRemoteTournament);
   const onLocalRef = useRef(onLocalSession);
   const fallbackRef = useRef(fallbackSession);
@@ -50,6 +49,8 @@ export function useTournamentRefresh({
     }
 
     let cancelled = false;
+    etagRef.current = null;
+    inFlightRef.current = false;
 
     const applyLocal = () => {
       const session = loadSession(fallbackRef.current);
@@ -57,29 +58,30 @@ export function useTournamentRefresh({
     };
 
     const poll = async () => {
-      if (cancelled) {
+      if (cancelled || inFlightRef.current) {
         return;
       }
-      if (apiAvailableRef.current === false) {
+      inFlightRef.current = true;
+      try {
+        const result = await fetchTournamentSnapshot(slug, etagRef.current);
+        if (cancelled) {
+          return;
+        }
+        if (result.kind === 'updated') {
+          etagRef.current = result.etag;
+          onRemoteRef.current(storedTournamentFromPublic(result.payload));
+          return;
+        }
+        if (result.kind === 'not-modified') {
+          if (result.etag) {
+            etagRef.current = result.etag;
+          }
+          return;
+        }
         applyLocal();
-        return;
+      } finally {
+        inFlightRef.current = false;
       }
-      const result = await fetchTournamentSnapshot(slug, etagRef.current);
-      if (cancelled) {
-        return;
-      }
-      if (result.kind === 'updated') {
-        apiAvailableRef.current = true;
-        etagRef.current = result.etag;
-        onRemoteRef.current(storedTournamentFromPublic(result.payload));
-        return;
-      }
-      if (result.kind === 'not-modified') {
-        apiAvailableRef.current = true;
-        return;
-      }
-      apiAvailableRef.current = false;
-      applyLocal();
     };
 
     void poll();

@@ -12,6 +12,9 @@ export interface PublicTournamentPayload {
   scoreUnit: 'games' | 'points';
   scoreMode: 'total' | 'target';
   targetValue: number;
+  americanoVariant?: 'team' | 'individual' | 'mixed';
+  mexicanoOption?: 'ranked' | 'random' | 'rematch_avoidance' | 'balanced' | 'court_priority' | 'super8';
+  useElo?: boolean;
   startTime: string | null;
   endTime: string | null;
   groups: Array<{ id: string; name: string }>;
@@ -155,6 +158,18 @@ export function parsePublicTournament(value: unknown): PublicTournamentPayload |
     }
   }
 
+  const americanoVariant =
+    value.americanoVariant === 'team' || value.americanoVariant === 'individual' || value.americanoVariant === 'mixed' ? value.americanoVariant : undefined;
+  const mexicanoOption =
+    value.mexicanoOption === 'ranked' ||
+    value.mexicanoOption === 'random' ||
+    value.mexicanoOption === 'rematch_avoidance' ||
+    value.mexicanoOption === 'balanced' ||
+    value.mexicanoOption === 'court_priority' ||
+    value.mexicanoOption === 'super8'
+      ? value.mexicanoOption
+      : undefined;
+
   return {
     slug: value.slug,
     title: value.title,
@@ -165,6 +180,9 @@ export function parsePublicTournament(value: unknown): PublicTournamentPayload |
     scoreUnit: value.scoreUnit,
     scoreMode: value.scoreMode,
     targetValue: value.targetValue,
+    americanoVariant,
+    mexicanoOption,
+    useElo: typeof value.useElo === 'boolean' ? value.useElo : undefined,
     startTime: typeof value.startTime === 'string' ? value.startTime : null,
     endTime: typeof value.endTime === 'string' ? value.endTime : null,
     groups,
@@ -196,9 +214,9 @@ export function storedTournamentFromPublic(payload: PublicTournamentPayload): St
   const engine: TournamentState = {
     config: {
       format: payload.format,
-      americanoVariant: 'team',
-      mexicanoOption: 'ranked',
-      useElo: false,
+      americanoVariant: payload.americanoVariant ?? 'team',
+      mexicanoOption: payload.mexicanoOption ?? 'ranked',
+      useElo: payload.useElo ?? false,
       scoreUnit: payload.scoreUnit,
       scoreMode: payload.scoreMode,
       targetValue: payload.targetValue,

@@ -27,7 +27,7 @@ export function AppMenu({ copy, view, current, currentOpensSetup, spectator = fa
   return (
     <nav className="pp-menu" aria-label={copy.menuLabel}>
       <div className="pp-menu-kicker">
-        {copy.menuLabel} · {copy.menuOrganizer}
+        {spectator ? copy.menuLabel : `${copy.menuLabel} · ${copy.menuOrganizer}`}
       </div>
       {current ? (
         <button type="button" className="pp-current-card" data-menu-current="1" onClick={onOpenCurrent}>
@@ -56,31 +56,33 @@ export function AppMenu({ copy, view, current, currentOpensSetup, spectator = fa
         </button>
       ) : null}
       {spectator ? null : (
-      <button
-        type="button"
-        className={view === 'setup' ? 'pp-menu-item is-active' : 'pp-menu-item'}
-        onClick={() => onView('setup')}
-      >
-        <strong>{copy.newTournament}</strong>
-        <span>{copy.newTournamentDetail}</span>
-      </button>
+        <>
+          <button
+            type="button"
+            className={view === 'setup' ? 'pp-menu-item is-active' : 'pp-menu-item'}
+            onClick={() => onView('setup')}
+          >
+            <strong>{copy.newTournament}</strong>
+            <span>{copy.newTournamentDetail}</span>
+          </button>
+          <button
+            type="button"
+            className={view === 'overview' ? 'pp-menu-item is-active' : 'pp-menu-item'}
+            onClick={() => onSoon(copy.overviewSoon)}
+          >
+            <strong>{copy.tournamentsNav}</strong>
+            <span>{copy.tournamentsNavDetail}</span>
+          </button>
+          <button type="button" className="pp-menu-item is-lime" data-menu-invite="1" onClick={() => onSoon(copy.coOrganizersSoon)}>
+            <strong>{'🔗 ' + copy.inviteOrganizer}</strong>
+            <span>{copy.inviteOrganizerDetail}</span>
+          </button>
+          <button type="button" className="pp-menu-item" data-menu-sys="1" onClick={() => onSoon(copy.comingSoon)}>
+            <strong>{'📊 ' + copy.systemStatus}</strong>
+            <span>{copy.systemStatusDetail}</span>
+          </button>
+        </>
       )}
-      <button
-        type="button"
-        className={view === 'overview' ? 'pp-menu-item is-active' : 'pp-menu-item'}
-        onClick={() => onSoon(copy.overviewSoon)}
-      >
-        <strong>{copy.tournamentsNav}</strong>
-        <span>{copy.tournamentsNavDetail}</span>
-      </button>
-      <button type="button" className="pp-menu-item is-lime" data-menu-invite="1" onClick={() => onSoon(copy.coOrganizersSoon)}>
-        <strong>{'🔗 ' + copy.inviteOrganizer}</strong>
-        <span>{copy.inviteOrganizerDetail}</span>
-      </button>
-      <button type="button" className="pp-menu-item" data-menu-sys="1" onClick={() => onSoon(copy.comingSoon)}>
-        <strong>{'📊 ' + copy.systemStatus}</strong>
-        <span>{copy.systemStatusDetail}</span>
-      </button>
       <button type="button" className="pp-menu-item" onClick={() => onSoon(copy.comingSoon)}>
         <strong>{'📲 ' + copy.installApp}</strong>
         <span>{copy.installAppDetail}</span>

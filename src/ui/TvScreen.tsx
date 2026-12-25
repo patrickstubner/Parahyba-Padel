@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { CopyBundle } from '../i18n.ts';
-import { computeStandings, computeTeamStandings, generateRound } from '../engine/index.ts';
+import { computeStandings, computeTeamStandings, generateAllGroupRounds, generateRound } from '../engine/index.ts';
 import type { Match, StandingRow, TournamentState } from '../engine/types.ts';
 import { OPEN_GROUP_KEY } from '../engine/types.ts';
 import { livestreamHref } from '../lib/livestream.ts';
@@ -57,12 +57,23 @@ export function TvScreen({ copy, tournament, countdown, autoRefresh, onToggleRef
   }, [groupFilter, grouped, state]);
 
   const preview = useMemo(() => {
-    if (tournament.phase !== 'live' || grouped) {
+    if (tournament.phase !== 'live') {
       return [] as Match[];
     }
-    const generated = generateRound(state);
-    return generated.ok ? generated.value.round.matches : [];
-  }, [grouped, state, tournament.phase]);
+    if (!grouped) {
+      const generated = generateRound(state);
+      return generated.ok ? generated.value.round.matches : [];
+    }
+    const generated = generateAllGroupRounds(state);
+    if (!generated.ok) {
+      return [] as Match[];
+    }
+    const matches = generated.value.rounds.flatMap((item) => item.matches);
+    if (groupFilter === 'all') {
+      return matches;
+    }
+    return matches.filter((match) => match.groupId === groupFilter);
+  }, [groupFilter, grouped, state, tournament.phase]);
 
   return (
     <div data-tv-mode="1">

@@ -75,11 +75,20 @@ export function App() {
   const [viewerFilter, setViewerFilter] = useState('');
   const [remoteTournament, setRemoteTournament] = useState<StoredTournament | null>(null);
   const copy = COPY[session.locale];
-  const spectator = route.kind === 'spectator';
+  const spectator = route.kind === 'spectator' || route.kind === 'spectator-missing';
   const spectatorSlug = route.kind === 'spectator' ? route.slug : null;
   const localMatch = localTournamentMatchesSlug(session.tournament, spectatorSlug ?? session.tournament?.slug ?? '');
-  const activeTournament = spectator ? (remoteTournament && remoteTournament.slug === spectatorSlug ? remoteTournament : localMatch ? session.tournament : remoteTournament) : session.tournament;
+  const remoteSlug = spectatorSlug ?? session.tournament?.slug ?? null;
+  const remoteMatch = Boolean(remoteTournament && remoteSlug && remoteTournament.slug === remoteSlug);
   const tvOpen = session.view === 'tv';
+  const activeTournament = (spectator || tvOpen) && remoteMatch
+    ? remoteTournament
+    : spectator
+      ? localMatch
+        ? session.tournament
+        : null
+      : session.tournament;
+
 
   useEffect(() => {
     if (!spectator) {
@@ -97,7 +106,10 @@ export function App() {
   }, [toast]);
 
   useEffect(() => {
-    const syncRoute = () => setRoute(parseAppRoute(window.location.pathname));
+    const syncRoute = () => {
+      setRemoteTournament(null);
+      setRoute(parseAppRoute(window.location.pathname));
+    };
     window.addEventListener('popstate', syncRoute);
     return () => window.removeEventListener('popstate', syncRoute);
   }, []);
