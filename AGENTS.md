@@ -42,6 +42,7 @@ After every code addition or modification, run a focused security check before p
 
 ### Git, Branches & PRs
 - One task, one branch, one agent; all changes go through pull requests.
+- `main` is protected by the active `protect-main` ruleset: never commit directly to `main`, never force-push to `main`, and never delete `main`. Merge pull requests by squash only after `Lint, Tests, Build & Audit` and `Secret Scan (gitleaks)` pass.
 - Delete merged branches immediately (`delete_branch_on_merge` is enabled on GitHub).
 - Commit author/committer: `Patrick Stubner <691837+patrickstubner@users.noreply.github.com>`, clean English commit messages, zero trailers (no `Co-authored-by`, no `Signed-off-by`).
 - Keep `AGENTS.md` lean (rules & workflow only). Put milestone history in `STATUS.md` and technical specs in `ARCHITECTURE.md`.
