@@ -12,3 +12,4 @@
 | --- | --- | --- | --- |
 | 2026-12-25 | Initial repository bootstrap (`v0.1.0`) | `pnpm audit --audit-level=high`, 4-day release age check on all lockfile packages, `gitleaks`, PII review of `prototype/` | Clean — 0 high/critical vulnerabilities, 0 secrets, 0 real PII |
 | 2026-12-25 | Issue `#1` Pages + D1 foundation | Parameterized D1 helpers, `https://` `livestream_url` validation, CSP/`_headers`, health endpoint error hygiene, `.dev.vars` gitignore, no new dependencies, `pnpm audit --audit-level=high`, `gitleaks` | Clean — 0 high/critical vulnerabilities, 0 secrets, 0 new packages |
+| 2026-12-25 | Issue `#2` tournament engine | Strict input/score validation, typed errors, no network I/O, no new dependencies, `pnpm audit --audit-level=high`, injection/XSS scan of `src/engine/` | Clean — 0 high/critical vulnerabilities, 0 secrets, 0 new packages |
