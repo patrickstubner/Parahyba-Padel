@@ -68,7 +68,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['functions/**/*.ts', 'tests/**/*.ts'],
+    files: ['functions/**/*.ts', 'workers/**/*.ts', 'tests/**/*.ts'],
     languageOptions: {
       ecmaVersion: 2022,
       sourceType: 'module',

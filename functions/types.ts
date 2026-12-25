@@ -11,12 +11,17 @@ export interface D1Database {
   prepare(query: string): D1PreparedStatement;
 }
 
+export interface LiveSyncBinding {
+  fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response>;
+}
+
 export interface Env {
   DB?: D1Database;
   APP_ENV?: string;
   SESSION_SIGNING_KEY?: string;
   TOKEN_HASH_KEY?: string;
   SESSION_TTL_SECONDS?: string;
+  LIVE_SYNC?: LiveSyncBinding;
 }
 
 export interface PagesContext {

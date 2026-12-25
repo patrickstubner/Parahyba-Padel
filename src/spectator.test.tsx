@@ -32,6 +32,27 @@ describe('spectator view and Club TV mode', () => {
       'fetch',
       rs.fn(async () => new Response(JSON.stringify({ error: 'not_found' }), { status: 404 })),
     );
+    rs.stubGlobal(
+      'WebSocket',
+      class {
+        onopen: ((event: Event) => void) | null = null;
+        onclose: ((event: Event) => void) | null = null;
+        onerror: ((event: Event) => void) | null = null;
+        onmessage: ((event: MessageEvent) => void) | null = null;
+        close() {
+          this.onclose?.(new Event('close'));
+        }
+        send() {
+          return undefined;
+        }
+        constructor() {
+          queueMicrotask(() => {
+            this.onerror?.(new Event('error'));
+            this.onclose?.(new Event('close'));
+          });
+        }
+      },
+    );
   });
 
   afterEach(() => {
@@ -159,7 +180,9 @@ describe('spectator view and Club TV mode', () => {
     fireEvent.click(screen.getByRole('button', { name: COPY['pt-BR'].openMenu }));
     fireEvent.click(document.querySelector('[data-menu-tv="1"]') as HTMLElement);
     expect(screen.getByText(/MODO TV/)).toBeInTheDocument();
-    expect(screen.getByText(/ETag/)).toBeInTheDocument();
+    expect(screen.queryByText(/Atualização automática em/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/ETag/)).not.toBeInTheDocument();
+    expect(document.querySelector('[data-live-sync]')).not.toBeNull();
 
     await act(async () => {
       await rs.advanceTimersByTimeAsync(15_000);
@@ -349,6 +372,120 @@ describe('spectator view and Club TV mode', () => {
     });
     expect(screen.queryByText('Club Open')).not.toBeInTheDocument();
     expect(await screen.findByText('Other Open')).toBeInTheDocument();
+  });
+
+  it('shows a live-connection indicator and never the 15s countdown on spectator and TV views', async () => {
+    window.history.replaceState({}, '', '/t/club-open');
+    rs.stubGlobal(
+      'fetch',
+      rs.fn(async () =>
+        new Response(
+          JSON.stringify({
+            slug: 'club-open',
+            title: 'Club Open',
+            eventDate: '2026-12-25',
+            format: 'americano',
+            status: 'live',
+            version: 2,
+            scoreUnit: 'games',
+            scoreMode: 'total',
+            targetValue: 6,
+            startTime: null,
+            endTime: null,
+            groups: [],
+            courts: [{ number: 1, name: 'Quadra 1', livestreamUrl: null }],
+            players: [
+              { id: 'p1', name: 'João Silva', groupId: null, active: true, joinedFromRound: 1 },
+              { id: 'p2', name: 'Ana B.', groupId: null, active: true, joinedFromRound: 1 },
+              { id: 'p3', name: 'Mia C.', groupId: null, active: true, joinedFromRound: 1 },
+              { id: 'p4', name: 'Bob D.', groupId: null, active: true, joinedFromRound: 1 },
+            ],
+            matches: [],
+            groupRounds: { '': 1 },
+          }),
+          { status: 200, headers: { ETag: '"2"', 'Content-Type': 'application/json' } },
+        ),
+      ),
+    );
+    render(<App />);
+    expect(await screen.findByText('Club Open')).toBeInTheDocument();
+    expect(screen.queryByText(/Atualização automática em/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Auto-Refresh in/)).not.toBeInTheDocument();
+    expect(await screen.findByText(COPY['pt-BR'].liveSyncPolling)).toBeInTheDocument();
+    fireEvent.click(document.querySelector('[data-tournament-tv="1"]') as HTMLElement);
+    expect(screen.getByText(/MODO TV/)).toBeInTheDocument();
+    expect(screen.getByText(COPY['pt-BR'].liveSyncPolling)).toBeInTheDocument();
+    expect(screen.queryByText(/Atualização automática/)).not.toBeInTheDocument();
+  });
+
+  it('applies a pushed WebSocket snapshot immediately on the spectator route', async () => {
+    const sockets: Array<{ onmessage: ((event: MessageEvent) => void) | null; onopen: ((event: Event) => void) | null }> = [];
+    rs.stubGlobal(
+      'WebSocket',
+      class {
+        onopen: ((event: Event) => void) | null = null;
+        onclose: ((event: Event) => void) | null = null;
+        onerror: ((event: Event) => void) | null = null;
+        onmessage: ((event: MessageEvent) => void) | null = null;
+        close() {
+          return undefined;
+        }
+        send() {
+          return undefined;
+        }
+        constructor() {
+          sockets.push(this);
+          queueMicrotask(() => this.onopen?.(new Event('open')));
+        }
+      },
+    );
+    rs.stubGlobal(
+      'fetch',
+      rs.fn(async () => new Response(JSON.stringify({ error: 'not_found' }), { status: 404 })),
+    );
+    window.history.replaceState({}, '', '/t/club-open');
+    render(<App />);
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(sockets.length).toBeGreaterThan(0);
+    await act(async () => {
+      sockets[0]?.onmessage?.(
+        new MessageEvent('message', {
+          data: JSON.stringify({
+            type: 'update',
+            slug: 'club-open',
+            version: 8,
+            updatedAt: '2026-12-25T12:00:00Z',
+            snapshot: {
+              slug: 'club-open',
+              title: 'Pushed Open',
+              eventDate: '2026-12-25',
+              format: 'americano',
+              status: 'live',
+              version: 8,
+              scoreUnit: 'games',
+              scoreMode: 'total',
+              targetValue: 6,
+              startTime: null,
+              endTime: null,
+              groups: [],
+              courts: [{ number: 1, name: 'Quadra 1', livestreamUrl: null }],
+              players: [
+                { id: 'p1', name: 'João Silva', groupId: null, active: true, joinedFromRound: 1 },
+                { id: 'p2', name: 'Ana B.', groupId: null, active: true, joinedFromRound: 1 },
+                { id: 'p3', name: 'Mia C.', groupId: null, active: true, joinedFromRound: 1 },
+                { id: 'p4', name: 'Bob D.', groupId: null, active: true, joinedFromRound: 1 },
+              ],
+              matches: [],
+              groupRounds: { '': 1 },
+            },
+          }),
+        }),
+      );
+    });
+    expect(await screen.findByText('Pushed Open')).toBeInTheDocument();
+    expect(screen.getByText(COPY['pt-BR'].liveSyncLive)).toBeInTheDocument();
   });
 
   it('shows a read-only not-found view for invalid spectator slugs and hides organizer menu items', () => {

@@ -17,6 +17,10 @@ function isApiPath(pathname) {
   return pathname === '/api' || pathname.startsWith('/api/');
 }
 
+function isLiveSyncPath(pathname) {
+  return pathname === '/ws' || pathname.startsWith('/ws/');
+}
+
 function isTesseractPath(pathname) {
   return pathname === '/tesseract' || pathname.startsWith('/tesseract/');
 }
@@ -126,7 +130,7 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) {
     return;
   }
-  if (isApiPath(url.pathname)) {
+  if (isApiPath(url.pathname) || isLiveSyncPath(url.pathname)) {
     event.respondWith(fetch(request));
     return;
   }

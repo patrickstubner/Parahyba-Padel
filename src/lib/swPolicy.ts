@@ -40,6 +40,10 @@ export function isApiPath(pathname: string): boolean {
   return pathname === '/api' || pathname.startsWith('/api/');
 }
 
+export function isLiveSyncPath(pathname: string): boolean {
+  return pathname === '/ws' || pathname.startsWith('/ws/');
+}
+
 export function isTesseractPath(pathname: string): boolean {
   return pathname === '/tesseract' || pathname.startsWith('/tesseract/');
 }
@@ -56,7 +60,7 @@ export function cacheStrategyFor(request: SwRequestLike, origin: string): SwCach
   if (!parsed) {
     return null;
   }
-  if (isApiPath(parsed.pathname)) {
+  if (isApiPath(parsed.pathname) || isLiveSyncPath(parsed.pathname)) {
     return 'network-only';
   }
   if (request.mode === 'navigate') {
@@ -73,7 +77,7 @@ export function shouldPrecacheUrl(url: string): boolean {
   if (!parsed) {
     return false;
   }
-  if (isApiPath(parsed.pathname) || isTesseractPath(parsed.pathname)) {
+  if (isApiPath(parsed.pathname) || isLiveSyncPath(parsed.pathname) || isTesseractPath(parsed.pathname)) {
     return false;
   }
   return (SW_SHELL_URLS as readonly string[]).includes(parsed.pathname);

@@ -14,6 +14,22 @@ export interface ChangelogEntry {
 /** Shipped product milestones for the real app, newest first. */
 export const VERSION_HISTORY: ChangelogEntry[] = [
   {
+    id: 'live-sync',
+    version: '0.1.0',
+    date: '25.12.2026',
+    kind: 'feature',
+    titleDe: 'Live-Sync für Zuschauer und Club-TV',
+    titlePt: 'Sincronização ao vivo para espectadores e TV do clube',
+    itemsDe: [
+      'Zuschauer- und TV-Ansichten aktualisieren sich per WebSocket, sobald der Organisator Resultate speichert.',
+      'Faellt die Live-Verbindung aus oder ist der Worker noch nicht bereit, bleibt die sparsame ETag-Abfrage aktiv. Die 15-Sekunden-Countdown-Anzeige entfaellt.',
+    ],
+    itemsPt: [
+      'As visões de espectador e TV atualizam por WebSocket assim que o organizador salva placares.',
+      'Se a conexão ao vivo cair ou o Worker ainda não estiver publicado, a consulta ETag econômica continua. O temporizador de 15 segundos sai da tela.',
+    ],
+  },
+  {
     id: 'organizer-invites',
     version: '0.1.0',
     date: '25.12.2026',
@@ -58,11 +74,11 @@ export const VERSION_HISTORY: ChangelogEntry[] = [
     titlePt: 'Visão de espectador e modo TV do clube',
     itemsDe: [
       'Öffentliche Nur-Lesen-Route /t/<slug> mit Live-Stand, Rundenplan und Spielerfilter ohne Gross-/Kleinschreibung und Akzente.',
-      '16:9 Club-TV-Modus unter dem aktuellen Turnier, ungefiltert, mit 15-Sekunden-Aktualisierung per ETag und lokalem Fallback.',
+      '16:9 Club-TV-Modus unter dem aktuellen Turnier, ungefiltert, mit Live-Verbindung und ETag-Fallback.',
     ],
     itemsPt: [
       'Rota pública somente leitura /t/<slug> com classificação ao vivo, tabela de rodadas e filtro de jogadores sem diferenciar maiúsculas, minúsculas ou acentos.',
-      'Modo TV 16:9 do clube junto ao torneio atual, sem filtro, com atualização a cada 15 segundos via ETag e fallback local.',
+      'Modo TV 16:9 do clube junto ao torneio atual, sem filtro, com conexão ao vivo e fallback ETag.',
     ],
   },
   {

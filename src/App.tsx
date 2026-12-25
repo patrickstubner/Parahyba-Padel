@@ -153,6 +153,7 @@ export function App() {
     slug: publicSlug ?? activeTournament?.slug ?? null,
     localTournament: activeTournament,
     fallbackSession: fallback,
+    publicReadOnly,
     onRemoteTournament: (tournament) => setRemoteTournament(tournament),
     onLocalSession: (next) => {
       if (publicReadOnly) {
@@ -529,6 +530,7 @@ export function App() {
               pendingScores={publicReadOnly ? {} : session.pendingScores}
               readOnly={publicReadOnly}
               spectator={spectator}
+              liveSyncStatus={refresh.liveSyncStatus}
               viewerFilter={viewerFilter}
               shareHref={shareHref}
               onViewerFilter={setViewerFilter}
@@ -553,9 +555,7 @@ export function App() {
             <TvScreen
               copy={copy}
               tournament={activeTournament}
-              countdown={refresh.countdown}
-              autoRefresh={refresh.autoRefresh}
-              onToggleRefresh={() => refresh.setAutoRefresh((value) => !value)}
+              liveSyncStatus={refresh.liveSyncStatus}
             />
           ) : null}
 

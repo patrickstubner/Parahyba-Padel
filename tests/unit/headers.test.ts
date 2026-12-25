@@ -15,6 +15,9 @@ describe('security headers', () => {
     expect(headersFile).not.toMatch(/(^|[\s;])'unsafe-eval'/);
     expect(headersFile).not.toContain('unsafe-inline');
     expect(headersFile).not.toContain('https://');
+    expect(headersFile).toContain("connect-src 'self'");
+    expect(headersFile).not.toContain('wss://');
+    expect(SECURITY_HEADERS['Content-Security-Policy']).toContain("connect-src 'self'");
     expect(headersFile).toContain('X-Content-Type-Options: nosniff');
     expect(headersFile).toContain('Referrer-Policy: no-referrer');
     expect(headersFile).toContain('X-Frame-Options: DENY');

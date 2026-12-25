@@ -10,7 +10,7 @@ Concise English technical specification derived from the validated Canvas concep
 ## 2. User Roles & Access Model
 
 1. **Spectators & Players (Read-Only):**
-   - Public tournament link (`/t/<slug>`), live standings, round schedule, accent- and case-insensitive player filter, and 16:9 **Club TV Mode** (unfiltered, 15s auto-refresh using `ETag` / `version`).
+   - Public tournament link (`/t/<slug>`), live standings, round schedule, accent- and case-insensitive player filter, and 16:9 **Club TV Mode** (`/tv/<slug>`, unfiltered). Live updates use same-origin WebSockets when the companion Worker is bound, with automatic ETag polling fallback.
    - Accessible directly under the active tournament card in the menu (7-day active window rule).
 2. **Organizers (Main & Co-Organizers):**
    - No mandatory email or password. Access uses **personal one-time invite links** (24h TTL) and **live QR codes** (15m TTL) generated per organizer.
@@ -40,7 +40,8 @@ Concise English technical specification derived from the validated Canvas concep
 | Layer | Technology | Role |
 | --- | --- | --- |
 | Frontend PWA | Rsbuild + React 19 + TypeScript | Static SPA deployed on Cloudflare Pages |
-| API & Auth | Cloudflare Workers | REST/JSON API, ETag caching, cookie auth, server-side `is_test = 0` filter |
+| API & Auth | Cloudflare Pages Functions | REST/JSON API, ETag caching, cookie auth, server-side `is_test = 0` filter |
+| Live sync | Companion Cloudflare Worker + SQLite Durable Object | Read-only spectator/TV WebSockets with Hibernation API; internal HMAC/Bearer publish |
 | Database | Cloudflare D1 (SQLite) | Tournaments, groups, courts, players, rounds, matches, organizers, photo metadata |
 | Photos (Phase 2) | Cloudinary Free | Client-side WebP compression before upload; EXIF metadata stored in D1 |
 | OCR Import | Tesseract.js (client-side) | Camera/screenshot player list extraction with manual selection checklist |
@@ -66,6 +67,7 @@ Concise English technical specification derived from the validated Canvas concep
 - Pending mutations queue in an outbox (`pendingMutations`) with unique operation IDs, timestamps, retry counts, and per-tournament coalescing. The queue flushes on reconnect using revision numbers and organizer-wins conflict handling. Missing sync endpoints (`404`/`405`) are treated as unconfigured and do not retry in a loop.
 - Organizer UI shows the prototype online / pending-sync banner from real `navigator.onLine` plus `online`/`offline` events. Prototype demo toggles are not ported.
 - Public spectator and TV routes (`/t/<slug>`, `/tv/<slug>`) never write IndexedDB or `localStorage`.
+- **Live sync (Free Tier):** Spectator and Club TV clients open a same-origin WebSocket at `/ws/t/<slug>`. Pages Functions proxy that upgrade to the companion Worker `workers/live-sync/` when the `LIVE_SYNC` service binding is configured. The Worker hosts one SQLite-backed Durable Object (`TournamentRoom`) per tournament slug and uses the WebSocket Hibernation API (`ctx.acceptWebSocket`, `ctx.setWebSocketAutoResponse` for `ping`/`pong`). Connecting costs 1 request; outgoing pushes cost 0 requests; an idle hibernating room costs 0 GB-s. Example: 50 spectators over 3 hours is about 150 connect/publish requests instead of about 36,000 fifteen-second polls. Sockets are read-only and accepted only for published tournaments (`status IN ('live', 'completed', 'archived')`, `is_test = 0`). Draft or unknown slugs return `404` before upgrade. Client mutation messages are rejected. `POST /internal/t/:slug/publish` is protected by a constant-time Bearer or HMAC check against `LIVE_SYNC_INTERNAL_SECRET` (fail closed if missing or shorter than 32 bytes). HMAC signatures cover the uppercase method, pathname, and raw body, separated by newlines, so a signature for one tournament path cannot be replayed against another slug. The endpoint broadcasts `{ type: 'update', slug, version, updatedAt, snapshot }`. Pages WebSocket upgrades pass through `_middleware.ts` unchanged so `101` responses keep `response.webSocket`. Cross-origin `Origin` headers on `/ws/t/:slug` are rejected with `403`. Unpublishing to `draft` disconnects every socket in that room. If WebSockets are blocked or the Worker is not deployed, the client reconnects with jittered exponential backoff and falls back to `GET /api/t/:slug` ETag polling. CSP keeps `connect-src 'self'` because the browser talks only to the Pages origin. If a separate Worker origin is ever configured, add that exact `wss://` host to both `public/_headers` and `functions/lib/headers.ts` with no wildcards.
 - **No forced mid-tournament updates:** Service Worker updates never reload an active tournament session mid-match; users can switch versions cleanly and fall back locally to the previous stable version (`N-1`).
 
 ## 7. System Status, Limits & Staging
@@ -76,7 +78,7 @@ Concise English technical specification derived from the validated Canvas concep
 - **Health check:** `GET /api/health` pings D1 with a parameterized `SELECT 1` and returns `{ status, database }` without internal error details.
 - **Version History:** The menu footer (`Version X.Y.Z ›`) opens a dedicated history page. The version string comes from `package.json`.
 - **OCR import:** Tournament setup and late join can read a player list from a screenshot or photo with lazy-loaded Tesseract.js. Recognition stays in the browser; worker, WASM core, and Portuguese/German traineddata are copied to `/tesseract/` at build time.
-- **Security headers:** `public/_headers` sets a same-origin Content-Security-Policy (no `unsafe-eval`, no third-party origins) plus `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, and `Permissions-Policy`. Script sources allow `'wasm-unsafe-eval'` so the self-hosted Tesseract WASM core can compile. `img-src` allows `blob:` for local screenshot previews. Pages Functions attach the same headers because `_headers` does not apply to Function responses.
+- **Security headers:** `public/_headers` sets a same-origin Content-Security-Policy (no `unsafe-eval`, no third-party origins) plus `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, and `Permissions-Policy`. Script sources allow `'wasm-unsafe-eval'` so the self-hosted Tesseract WASM core can compile. `img-src` allows `blob:` for local screenshot previews. `connect-src` stays `'self'` for same-origin live-sync WebSockets. Pages Functions attach the same headers because `_headers` does not apply to Function responses.
 
 ## 8. Design Tokens
 
