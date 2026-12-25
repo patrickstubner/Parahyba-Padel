@@ -22,11 +22,13 @@ Concise English technical specification derived from the validated Canvas concep
 
 ## 3. Tournament Formats & Pairing Engine
 
+- **Engine location:** Pairing, scoring, and standings live in `src/engine/` as a pure, deterministic TypeScript module with no network I/O. Random paths accept an injectable seed/RNG.
 - **Americano:**
-  - Individual Americano and **Team-Americano (fixed pairs, default)** selectable in setup and on tournament day.
+  - Individual Americano and **Team-Americano (fixed pairs, default)** selectable in setup and on tournament day. Mixed / 2-pool Americano is also supported.
   - Supports flexible scoring: `score_unit` (`games` default or `points`), `score_mode` (`total` or `target` up to `1..99`, default `6`).
 - **Mexicano (+ 6 Options):**
-  - Dynamic round generation based on current standings (1st+4th vs 2nd+3rd, or configurable variants), including 6 Mexicano pairing options (e.g., ranked, random first round, rematch avoidance, balanced partners/opponents, court-priority).
+  - Dynamic round generation based on current standings (1st+4th vs 2nd+3rd, or configurable variants).
+  - Six pairing options: `ranked`, `random` (including a random first round), `rematch_avoidance`, `balanced`, `court_priority`, and `super8` (exactly 8 players). Prototype aliases (`classic`, `rotation`, `swiss`, `rei`) and optional Elo pairing are accepted at the engine boundary.
 - **Operational rules:**
   - **Late joiners:** Assigned `joined_from_round` and enter from the next round without corrupting prior rounds.
   - **Bye compensation:** Fair average/compensation scoring for sitting-out players when player count is not divisible by 4.
