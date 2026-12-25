@@ -2,7 +2,7 @@ import type { Locale } from '../i18n.ts';
 import { isSupportedLocale } from '../i18n.ts';
 import type { TournamentState } from '../engine/types.ts';
 import type { ScoreDraft } from './scoreDraft.ts';
-import type { SetupDraft } from './templates.ts';
+import type { SetupCourt, SetupDraft, SetupGroup, SetupPlayer } from './templates.ts';
 
 export const SESSION_KEY = 'parahyba-padel-session-v1';
 
@@ -26,6 +26,8 @@ export interface AppSession {
   pendingScores: Record<string, ScoreDraft>;
 }
 
+const BLOCKED_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
@@ -34,51 +36,167 @@ function isView(value: unknown): value is AppView {
   return value === 'setup' || value === 'live' || value === 'standings';
 }
 
-function isEngineState(value: unknown): value is TournamentState {
-  if (!isRecord(value) || !isRecord(value.config)) {
-    return false;
-  }
+function isSafeKey(value: string): boolean {
+  return value.length > 0 && !BLOCKED_KEYS.has(value);
+}
+
+function isSetupGroup(value: unknown): value is SetupGroup {
+  return isRecord(value) && typeof value.id === 'string' && typeof value.name === 'string';
+}
+
+function isSetupPlayer(value: unknown): value is SetupPlayer {
   return (
-    Array.isArray(value.players) &&
-    Array.isArray(value.matches) &&
-    Array.isArray(value.courts) &&
-    Array.isArray(value.groups) &&
-    isRecord(value.groupRounds)
+    isRecord(value) &&
+    typeof value.id === 'string' &&
+    typeof value.name === 'string' &&
+    (value.groupId === null || typeof value.groupId === 'string') &&
+    (value.mixedPool === 'A' || value.mixedPool === 'B')
   );
 }
 
+function isSetupCourt(value: unknown): value is SetupCourt {
+  return (
+    isRecord(value) &&
+    typeof value.number === 'number' &&
+    typeof value.name === 'string' &&
+    typeof value.livestreamUrl === 'string' &&
+    typeof value.priority === 'number'
+  );
+}
+
+function isCourtPriorities(value: unknown): value is Record<string, number[]> {
+  if (!isRecord(value)) {
+    return false;
+  }
+  return Object.entries(value).every(
+    ([key, list]) => isSafeKey(key) && Array.isArray(list) && list.every((item) => typeof item === 'number'),
+  );
+}
+
+export function isSetupDraft(value: unknown): value is SetupDraft {
+  if (!isRecord(value)) {
+    return false;
+  }
+  return (
+    typeof value.title === 'string' &&
+    typeof value.eventDate === 'string' &&
+    (value.format === 'americano' || value.format === 'mexicano') &&
+    (value.americanoVariant === 'team' || value.americanoVariant === 'individual' || value.americanoVariant === 'mixed') &&
+    typeof value.mexicanoOption === 'string' &&
+    (value.scoreUnit === 'games' || value.scoreUnit === 'points') &&
+    (value.scoreMode === 'total' || value.scoreMode === 'target') &&
+    typeof value.targetValue === 'number' &&
+    typeof value.grouped === 'boolean' &&
+    Array.isArray(value.groups) &&
+    value.groups.every(isSetupGroup) &&
+    Array.isArray(value.players) &&
+    value.players.every(isSetupPlayer) &&
+    Array.isArray(value.courts) &&
+    value.courts.every(isSetupCourt) &&
+    isCourtPriorities(value.courtPriorities)
+  );
+}
+
+function isTeamPair(value: unknown): value is [string, string] {
+  return Array.isArray(value) && value.length === 2 && typeof value[0] === 'string' && typeof value[1] === 'string';
+}
+
+function isEngineState(value: unknown): value is TournamentState {
+  if (!isRecord(value) || !isRecord(value.config) || !isRecord(value.groupRounds)) {
+    return false;
+  }
+  if (
+    !Array.isArray(value.players) ||
+    !Array.isArray(value.matches) ||
+    !Array.isArray(value.courts) ||
+    !Array.isArray(value.groups)
+  ) {
+    return false;
+  }
+  const groupsOk = value.groups.every(
+    (group) => isRecord(group) && typeof group.id === 'string' && typeof group.name === 'string',
+  );
+  const playersOk = value.players.every(
+    (player) =>
+      isRecord(player) &&
+      typeof player.id === 'string' &&
+      typeof player.name === 'string' &&
+      (player.groupId === null || typeof player.groupId === 'string') &&
+      typeof player.active === 'boolean' &&
+      typeof player.joinedFromRound === 'number',
+  );
+  const matchesOk = value.matches.every(
+    (match) =>
+      isRecord(match) &&
+      typeof match.id === 'string' &&
+      isTeamPair(match.teamA) &&
+      isTeamPair(match.teamB) &&
+      typeof match.roundNumber === 'number' &&
+      typeof match.courtNumber === 'number',
+  );
+  const roundsOk = Object.entries(value.groupRounds).every(
+    ([key, round]) => (key === '' || isSafeKey(key)) && typeof round === 'number',
+  );
+  return groupsOk && playersOk && matchesOk && roundsOk;
+}
+
+function readPendingScores(value: unknown): Record<string, ScoreDraft> {
+  const pendingScores: Record<string, ScoreDraft> = {};
+  if (!isRecord(value)) {
+    return pendingScores;
+  }
+  for (const [matchId, draftScore] of Object.entries(value)) {
+    if (!isSafeKey(matchId) || !isRecord(draftScore)) {
+      continue;
+    }
+    const scoreA = typeof draftScore.scoreA === 'number' ? draftScore.scoreA : null;
+    const scoreB = typeof draftScore.scoreB === 'number' ? draftScore.scoreB : null;
+    pendingScores[matchId] = { scoreA, scoreB };
+  }
+  return pendingScores;
+}
+
+function readLivestreams(value: unknown): Record<string, string> {
+  const livestreams: Record<string, string> = {};
+  if (!isRecord(value)) {
+    return livestreams;
+  }
+  for (const [key, url] of Object.entries(value)) {
+    if (isSafeKey(key) && typeof url === 'string') {
+      livestreams[key] = url;
+    }
+  }
+  return livestreams;
+}
+
 export function parseSession(raw: unknown, fallback: AppSession): AppSession {
-  if (!isRecord(raw) || raw.version !== 1) {
+  if (!isRecord(raw) || raw.version !== 1 || !isSetupDraft(raw.draft)) {
     return fallback;
   }
   const locale = typeof raw.locale === 'string' && isSupportedLocale(raw.locale) ? raw.locale : fallback.locale;
   const view = isView(raw.view) ? raw.view : fallback.view;
-  const draft = isRecord(raw.draft) ? (raw.draft as unknown as SetupDraft) : fallback.draft;
   let tournament: StoredTournament | null = null;
-  if (isRecord(raw.tournament) && typeof raw.tournament.id === 'string' && isEngineState(raw.tournament.engine)) {
+  if (raw.tournament !== null && raw.tournament !== undefined) {
+    if (!isRecord(raw.tournament) || typeof raw.tournament.id !== 'string' || !isEngineState(raw.tournament.engine)) {
+      return fallback;
+    }
     tournament = {
       id: raw.tournament.id,
       title: typeof raw.tournament.title === 'string' ? raw.tournament.title : fallback.draft.title,
       eventDate: typeof raw.tournament.eventDate === 'string' ? raw.tournament.eventDate : fallback.draft.eventDate,
       completedAt: typeof raw.tournament.completedAt === 'string' ? raw.tournament.completedAt : null,
-      livestreams: isRecord(raw.tournament.livestreams)
-        ? Object.fromEntries(
-            Object.entries(raw.tournament.livestreams).filter((entry): entry is [string, string] => typeof entry[1] === 'string'),
-          )
-        : {},
+      livestreams: readLivestreams(raw.tournament.livestreams),
       engine: raw.tournament.engine,
     };
   }
-  const pendingScores: Record<string, ScoreDraft> = {};
-  if (isRecord(raw.pendingScores)) {
-    for (const [matchId, draftScore] of Object.entries(raw.pendingScores)) {
-      if (!isRecord(draftScore)) continue;
-      const scoreA = typeof draftScore.scoreA === 'number' ? draftScore.scoreA : null;
-      const scoreB = typeof draftScore.scoreB === 'number' ? draftScore.scoreB : null;
-      pendingScores[matchId] = { scoreA, scoreB };
-    }
-  }
-  return { version: 1, locale, view, draft, tournament, pendingScores };
+  return {
+    version: 1,
+    locale,
+    view,
+    draft: raw.draft,
+    tournament,
+    pendingScores: readPendingScores(raw.pendingScores),
+  };
 }
 
 export function loadSession(fallback: AppSession): AppSession {

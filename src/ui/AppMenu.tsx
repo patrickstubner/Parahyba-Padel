@@ -8,12 +8,13 @@ interface AppMenuProps {
   locale: Locale;
   view: AppView;
   current: MenuCurrentResult | null;
+  currentOpensSetup: boolean;
   onView: (view: AppView) => void;
   onDemo: () => void;
   onTemplate: (id: string) => void;
 }
 
-export function AppMenu({ copy, locale, view, current, onView, onDemo, onTemplate }: AppMenuProps) {
+export function AppMenu({ copy, locale, view, current, currentOpensSetup, onView, onDemo, onTemplate }: AppMenuProps) {
   const badge =
     current?.kind === 'running' ? copy.currentRunning : current?.kind === 'open' ? copy.currentOpen : copy.currentRecent;
 
@@ -21,7 +22,12 @@ export function AppMenu({ copy, locale, view, current, onView, onDemo, onTemplat
     <nav className="pp-menu" aria-label={copy.menuLabel}>
       <div className="pp-menu-kicker">{copy.menuLabel}</div>
       {current ? (
-        <button type="button" className="pp-current-card" data-menu-current="1" onClick={() => onView('live')}>
+        <button
+          type="button"
+          className="pp-current-card"
+          data-menu-current="1"
+          onClick={() => onView(currentOpensSetup ? 'setup' : 'live')}
+        >
           <span className="pp-badge">{badge}</span>
           <strong>{current.tournament.title}</strong>
           <span className="pp-muted">

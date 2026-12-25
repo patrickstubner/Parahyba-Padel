@@ -67,8 +67,8 @@ export function emptyDraft(eventDate: string): SetupDraft {
     grouped: false,
     groups: [
       { id: 'g1', name: 'Iniciante' },
-      { id: 'g2', name: 'Intermediario' },
-      { id: 'g3', name: 'Avancado' },
+      { id: 'g2', name: 'Intermediário' },
+      { id: 'g3', name: 'Avançado' },
     ],
     players: [],
     courts: [
@@ -97,7 +97,7 @@ export const TEMPLATES: TournamentTemplate[] = [
       grouped: false,
       groups: [
         { id: 'g1', name: 'Iniciante' },
-        { id: 'g2', name: 'Intermediario' },
+        { id: 'g2', name: 'Intermediário' },
       ],
       players: DEMO_PLAYERS,
       courts: [
@@ -124,7 +124,7 @@ export const TEMPLATES: TournamentTemplate[] = [
       grouped: false,
       groups: [
         { id: 'g1', name: 'Iniciante' },
-        { id: 'g2', name: 'Avancado' },
+        { id: 'g2', name: 'Avançado' },
       ],
       players: DEMO_PLAYERS,
       courts: [
@@ -151,7 +151,7 @@ export const TEMPLATES: TournamentTemplate[] = [
       grouped: true,
       groups: [
         { id: 'g1', name: 'Iniciante' },
-        { id: 'g2', name: 'Avancado' },
+        { id: 'g2', name: 'Avançado' },
       ],
       players: [
         { id: 'p1', name: 'Lucas M.', groupId: 'g1', mixedPool: 'A' },

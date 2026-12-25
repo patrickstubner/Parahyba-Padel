@@ -27,7 +27,7 @@ export function StandingsTable({ copy, state, groupId }: StandingsTableProps) {
     drawsPossible(state.config.scoreMode, state.config.targetValue) ||
     state.matches.some((match) => match.scoreA !== null && match.scoreA === match.scoreB && match.scoreA > 0);
   const teamMode = state.config.format === 'americano' && state.config.americanoVariant === 'team';
-  const unit = state.config.scoreUnit === 'points' ? copy.points : 'Games';
+  const unit = state.config.scoreUnit === 'points' ? copy.points : copy.gamesUnit;
   const anyCompensation = groups.some((group) =>
     rowsFor(state, grouped ? group.id : undefined).some((row) => row.compensation > 0),
   );

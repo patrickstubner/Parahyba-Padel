@@ -59,6 +59,7 @@ export function LiveScreen({
   const state = tournament.engine;
   const [lateName, setLateName] = useState('');
   const [mergeIds, setMergeIds] = useState<string[]>([]);
+  const [actionError, setActionError] = useState('');
   const groups = state.groups.length > 0 ? state.groups : [{ id: '', name: '' }];
 
   const sittingOut = useMemo(() => {
@@ -95,7 +96,7 @@ export function LiveScreen({
             const groupId = group.id || null;
             const matches = currentMatches(state, groupId);
             const round = currentRound(state, groupId);
-            const ready = matches.length > 0 && matches.every((match) => match.status === 'done');
+            const ready = matches.length === 0 || matches.every((match) => match.status === 'done');
             return (
               <div key={group.id || 'open'} className="pp-round-block" data-round-block={group.id || 'open'}>
                 <div className="pp-section-head">
@@ -112,7 +113,7 @@ export function LiveScreen({
                     {group.id ? copy.nextGroupRound : copy.nextRound}
                   </button>
                 </div>
-                {!ready ? <p className="pp-hint">{copy.finishHint}</p> : null}
+                {matches.length > 0 && !ready ? <p className="pp-hint">{copy.finishHint}</p> : null}
                 <div key={`${group.id}-${round}-${roundAnimKey}`} className="pp-round-in">
                   {matches.map((match) => {
                     const draft = draftFor(match, pendingScores);
@@ -227,17 +228,20 @@ export function LiveScreen({
               const added = addLateJoiner(state, {
                 id: nextPlayerId(state.players.map((player) => player.id)),
                 name: lateName,
-                groupId: state.groups[0]?.id ?? null,
               });
               if (added.ok) {
+                setActionError('');
                 onEngine(added.value);
                 setLateName('');
+              } else {
+                setActionError(added.error.code === 'LATE_JOIN_BLOCKED' ? copy.lateJoinBlocked : copy.errorGeneric);
               }
             }}
           >
             {copy.addLateJoiner}
           </button>
         </div>
+        {actionError ? <p className="pp-error">{actionError}</p> : null}
       </section>
 
       {state.groups.length >= 2 ? (
@@ -263,13 +267,17 @@ export function LiveScreen({
             onClick={() => {
               const merged = mergeGroups(state, mergeIds);
               if (merged.ok) {
+                setActionError('');
                 onEngine(merged.value);
                 setMergeIds([]);
+              } else {
+                setActionError(copy.mergeFailed);
               }
             }}
           >
             {copy.mergeSelected}
           </button>
+          {actionError ? <p className="pp-error">{actionError}</p> : null}
         </section>
       ) : null}
     </div>

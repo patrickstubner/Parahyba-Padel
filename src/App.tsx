@@ -3,7 +3,7 @@ import './App.css';
 import { APP_VERSION, COPY, type Locale } from './i18n.ts';
 import { todayIso } from './state/ids.ts';
 import { getMenuCurrentTournament, type MenuTournament } from './state/menuCurrent.ts';
-import { applyTemplate, emptyDraft, TEMPLATES } from './state/templates.ts';
+import { applyTemplate, emptyDraft, TEMPLATES, type SetupDraft } from './state/templates.ts';
 import { draftHasInvalidLivestream, livestreamsFromDraft, startTournamentFromDraft } from './state/draftOps.ts';
 import { loadSession, saveSession, type AppSession, type AppView, type StoredTournament } from './state/storage.ts';
 import type { ScoreDraft } from './state/scoreDraft.ts';
@@ -40,6 +40,7 @@ export function App() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [error, setError] = useState('');
   const [roundAnimKey, setRoundAnimKey] = useState(0);
+  const [pendingStart, setPendingStart] = useState<SetupDraft | null>(null);
   const copy = COPY[session.locale];
 
   useEffect(() => {
@@ -74,6 +75,15 @@ export function App() {
     setSession((currentSession) => ({ ...currentSession, ...patch }));
   }
 
+  function requestStart(draft = session.draft) {
+    if (session.tournament) {
+      setPendingStart(draft);
+      setMenuOpen(false);
+      return;
+    }
+    startFromDraft(draft);
+  }
+
   function startFromDraft(draft = session.draft) {
     if (draftHasInvalidLivestream(draft)) {
       setError(copy.livestreamInvalid);
@@ -102,6 +112,7 @@ export function App() {
     };
     setError('');
     setMenuOpen(false);
+    setPendingStart(null);
     update({ draft, tournament, view: 'live', pendingScores: {} });
   }
 
@@ -111,7 +122,7 @@ export function App() {
       return;
     }
     const draft = applyTemplate(template, session.locale, session.draft.eventDate);
-    startFromDraft(draft);
+    requestStart(draft);
   }
 
   function applyTemplateById(id: string) {
@@ -176,6 +187,7 @@ export function App() {
           locale={session.locale}
           view={session.view}
           current={current}
+          currentOpensSetup={!session.tournament}
           onView={(view: AppView) => {
             update({ view });
             setMenuOpen(false);
@@ -187,6 +199,25 @@ export function App() {
 
       <p className="pp-offline">{copy.savedOffline}</p>
       {error ? <p className="pp-error">{error}</p> : null}
+      {pendingStart ? (
+        <section className="pp-card" data-overwrite-confirm="1">
+          <p>{copy.overwriteWarning}</p>
+          <div className="pp-inline">
+            <button
+              type="button"
+              className="pp-btn"
+              onClick={() => {
+                startFromDraft(pendingStart);
+              }}
+            >
+              {copy.confirmOverwrite}
+            </button>
+            <button type="button" className="pp-btn-ghost" onClick={() => setPendingStart(null)}>
+              {copy.cancelOverwrite}
+            </button>
+          </div>
+        </section>
+      ) : null}
 
       {session.view === 'setup' ? (
         <SetupScreen
@@ -195,7 +226,7 @@ export function App() {
           draft={session.draft}
           error={error}
           onChange={(draft) => update({ draft })}
-          onStart={() => startFromDraft()}
+          onStart={() => requestStart()}
           onDemo={startDemo}
         />
       ) : null}
