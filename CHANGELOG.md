@@ -10,6 +10,7 @@ All notable changes to Parahyba Padel are documented in this file.
 - Setup and live match UI: compact header, `pt-BR`/`de` language dropdown, tournament templates with a 1-tap demo, drag-and-drop player cards, score entry, live standings, landscape layout, and offline `localStorage` persistence.
 - Review fixes for the live UI: smallest-group late joiners, overwrite confirmation, stricter session validation, and draft menu routing.
 - Prototype v0.9.12 UI/UX parity for the organizer app: visual tokens, compact header, language popover, menu, setup flow, player cards, live match controls, standings, and landscape layout.
+- Spectator view and 16:9 Club TV mode: public `/t/<slug>` read-only route, accent-insensitive player filter, unfiltered TV dashboard, 15s ETag refresh with local fallback, and removal of the prototype offline test toggle.
 
 ## [0.1.0] — 2026-12-25
 

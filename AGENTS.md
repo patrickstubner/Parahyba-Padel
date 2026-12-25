@@ -25,6 +25,7 @@ pnpm audit --audit-level=high
 - `prototype/` (`v0.9.12`, `prototype/proto-v0.9.12.tsx`) is the **binding UI/UX source of truth**. Port its visual design, layout, copy, and interaction patterns 1:1 into `src/`. Do not invent a simplified or alternative UI.
 - `prototype/` stays read-only. Never import from `prototype/` in `src/` or `tests/`, never include it in `tsconfig.json`, ESLint, or production builds, and do not modify archived prototype snapshots.
 - Do not port the grey prototype debug/control bar (role/phase switcher). Features owned by later issues stay as prototype-looking placeholders or disabled entries until those issues land.
+- Prototype-only test/demo toggles (such as "Offline testen" / "Testar offline" and the grey role/phase switcher bar) must NOT be ported into the production app. Keep only real product controls and genuine runtime state (for connectivity: `navigator.onLine` plus `online`/`offline` events).
 
 ### Package & Supply-Chain Policy (Mandatory)
 - **Use `pnpm` only** — never `npm` or `yarn`.

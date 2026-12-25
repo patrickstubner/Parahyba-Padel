@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import './App.css';
 import { COPY, type Locale } from './i18n.ts';
+import { parseAppRoute, spectatorUrl } from './lib/appRoute.ts';
+import { localTournamentMatchesSlug } from './lib/publicTournament.ts';
 import { todayIso } from './state/ids.ts';
 import { getMenuCurrentTournament, type MenuTournament } from './state/menuCurrent.ts';
 import {
@@ -13,11 +15,13 @@ import {
 } from './state/templates.ts';
 import { activeGroups, assignDefaultGroups, draftHasInvalidLivestream, livestreamsFromDraft, startTournamentFromDraft } from './state/draftOps.ts';
 import { loadSession, saveSession, type AppSession, type AppView, type StoredTournament } from './state/storage.ts';
+import { useTournamentRefresh } from './state/useTournamentRefresh.ts';
 import type { ScoreDraft } from './state/scoreDraft.ts';
 import { Header } from './ui/Header.tsx';
 import { AppMenu } from './ui/AppMenu.tsx';
 import { SetupScreen } from './ui/SetupScreen.tsx';
 import { LiveScreen } from './ui/LiveScreen.tsx';
+import { TvScreen } from './ui/TvScreen.tsx';
 
 function fallbackSession(): AppSession {
   return {
@@ -50,12 +54,16 @@ function targetLabel(copy: (typeof COPY)['pt-BR'], draft: SetupDraft, tournament
   return `${format} · ${score} · ${courts} ${courts === 1 ? copy.courtWord.toLowerCase() : copy.courtsWord.toLowerCase()}`;
 }
 
+function readOnline(): boolean {
+  return typeof navigator === 'undefined' ? true : navigator.onLine;
+}
+
 export function App() {
-  const [session, setSession] = useState<AppSession>(() => loadSession(fallbackSession()));
+  const fallback = useMemo(() => fallbackSession(), []);
+  const [session, setSession] = useState<AppSession>(() => loadSession(fallback));
   const [menuOpen, setMenuOpen] = useState(false);
   const [toast, setToast] = useState('');
-  const [online, setOnline] = useState(true);
-  const [pendingChanges, setPendingChanges] = useState(0);
+  const [online, setOnline] = useState(readOnline);
   const [templates, setTemplates] = useState<TournamentTemplate[]>(() => loadTemplates());
   const [selectedTemplate, setSelectedTemplate] = useState('');
   const [startBlock, setStartBlock] = useState('');
@@ -63,12 +71,31 @@ export function App() {
   const [mergeSel, setMergeSel] = useState<string[]>([]);
   const [mergeName, setMergeName] = useState('');
   const [pendingStart, setPendingStart] = useState<SetupDraft | null>(null);
+  const [route, setRoute] = useState(() => parseAppRoute(typeof window === 'undefined' ? '/' : window.location.pathname));
+  const [viewerFilter, setViewerFilter] = useState('');
+  const [remoteTournament, setRemoteTournament] = useState<StoredTournament | null>(null);
   const copy = COPY[session.locale];
+  const spectator = route.kind === 'spectator' || route.kind === 'spectator-missing';
+  const spectatorSlug = route.kind === 'spectator' ? route.slug : null;
+  const localMatch = route.kind === 'spectator' && localTournamentMatchesSlug(session.tournament, spectatorSlug ?? '');
+  const remoteSlug = route.kind === 'spectator-missing' ? null : (spectatorSlug ?? session.tournament?.slug ?? null);
+  const remoteMatch = Boolean(remoteTournament && remoteSlug && remoteTournament.slug === remoteSlug);
+  const tvOpen = session.view === 'tv';
+  const activeTournament = (spectator || tvOpen) && remoteMatch
+    ? remoteTournament
+    : spectator
+      ? localMatch
+        ? session.tournament
+        : null
+      : session.tournament;
+
 
   useEffect(() => {
-    saveSession(session);
+    if (!spectator) {
+      saveSession(session);
+    }
     document.documentElement.lang = session.locale;
-  }, [session]);
+  }, [session, spectator]);
 
   useEffect(() => {
     if (!toast) {
@@ -78,18 +105,56 @@ export function App() {
     return () => window.clearTimeout(timer);
   }, [toast]);
 
+  useEffect(() => {
+    const syncRoute = () => {
+      setRemoteTournament(null);
+      setRoute(parseAppRoute(window.location.pathname));
+    };
+    window.addEventListener('popstate', syncRoute);
+    return () => window.removeEventListener('popstate', syncRoute);
+  }, []);
+
+  useEffect(() => {
+    const goOnline = () => setOnline(true);
+    const goOffline = () => setOnline(false);
+    window.addEventListener('online', goOnline);
+    window.addEventListener('offline', goOffline);
+    return () => {
+      window.removeEventListener('online', goOnline);
+      window.removeEventListener('offline', goOffline);
+    };
+  }, []);
+
+  const refresh = useTournamentRefresh({
+    enabled: Boolean(spectatorSlug) || (tvOpen && Boolean(activeTournament?.slug)),
+    slug: spectatorSlug ?? activeTournament?.slug ?? null,
+    localTournament: activeTournament,
+    fallbackSession: fallback,
+    onRemoteTournament: (tournament) => setRemoteTournament(tournament),
+    onLocalSession: (next) => {
+      if (spectator) {
+        if (localTournamentMatchesSlug(next.tournament, spectatorSlug ?? '')) {
+          setSession((current) => ({ ...current, locale: next.locale, tournament: next.tournament, pendingScores: next.pendingScores }));
+        }
+        return;
+      }
+      setSession(next);
+    },
+  });
+
   const current = useMemo(() => {
     const tournaments: MenuTournament[] = [];
-    if (session.tournament) {
+    const tournament = activeTournament;
+    if (tournament) {
       tournaments.push({
-        id: session.tournament.id,
-        title: session.tournament.title,
-        date: session.tournament.eventDate,
-        status: menuStatus(session.tournament),
-        completedAt: session.tournament.completedAt ?? undefined,
-        format: session.tournament.engine.config.format === 'mexicano' ? 'Mexicano' : 'Americano',
+        id: tournament.id,
+        title: tournament.title,
+        date: tournament.eventDate,
+        status: menuStatus(tournament),
+        completedAt: tournament.completedAt ?? undefined,
+        format: tournament.engine.config.format === 'mexicano' ? 'Mexicano' : 'Americano',
       });
-    } else if (session.draft.players.length > 0) {
+    } else if (!spectator && session.draft.players.length > 0) {
       tournaments.push({
         id: 'draft',
         title: session.draft.title,
@@ -99,7 +164,7 @@ export function App() {
       });
     }
     return getMenuCurrentTournament(tournaments, new Date());
-  }, [session.draft, session.tournament]);
+  }, [activeTournament, session.draft, spectator]);
 
   function update(patch: Partial<AppSession>) {
     setSession((currentSession) => ({ ...currentSession, ...patch }));
@@ -107,6 +172,16 @@ export function App() {
 
   function showToast(message: string) {
     setToast(message);
+  }
+
+  function openTv() {
+    update({ view: 'tv' });
+    setMenuOpen(false);
+  }
+
+  function openCurrentTournament() {
+    update({ view: spectator || session.tournament || activeTournament ? 'live' : 'setup' });
+    setMenuOpen(false);
   }
 
   function prepareFromDraft(draft = session.draft, skipSmall = false, replaceActive = false) {
@@ -136,8 +211,10 @@ export function App() {
       setStartBlock(started.error.code === 'SUPER8_REQUIRES_EIGHT' ? copy.super8NeedEight : started.error.message.includes('even') ? copy.evenTeams : copy.errorGeneric);
       return;
     }
+    const id = `t${Date.now()}`;
     const tournament: StoredTournament = {
-      id: `t${Date.now()}`,
+      id,
+      slug: id,
       title: draft.title.trim() || 'Parahyba Open',
       eventDate: draft.eventDate,
       completedAt: null,
@@ -149,6 +226,7 @@ export function App() {
       randomRounds: [],
       groupRandomRounds: {},
       queuedMatchIds: [],
+      version: 1,
     };
     setStartBlock('');
     setMergeOpen(false);
@@ -158,11 +236,16 @@ export function App() {
   }
 
   const headerTitle =
-    session.view === 'overview' ? copy.headerOverview : session.view === 'setup' ? copy.headerSetup : session.tournament?.title || session.draft.title;
-  const headerInfo = session.view === 'live' ? targetLabel(copy, session.draft, session.tournament) : null;
+    tvOpen || session.view === 'live' || spectator
+      ? activeTournament?.title || session.draft.title
+      : session.view === 'overview'
+        ? copy.headerOverview
+        : copy.headerSetup;
+  const headerInfo = (session.view === 'live' || tvOpen || spectator) && activeTournament ? targetLabel(copy, session.draft, activeTournament) : session.view === 'live' ? targetLabel(copy, session.draft, session.tournament) : null;
+  const shareHref = activeTournament ? spectatorUrl(activeTournament.slug) : undefined;
 
   return (
-    <div className="pp-root">
+    <div className={tvOpen ? 'pp-root is-tv' : 'pp-root'} data-spectator={spectator ? '1' : undefined}>
       <div className="pp-outer">
         <div className="pp-frame">
           <Header
@@ -171,6 +254,7 @@ export function App() {
             title={headerTitle}
             info={headerInfo}
             menuOpen={menuOpen}
+            tv={tvOpen}
             onLocale={(locale: Locale) => update({ locale })}
             onToggleMenu={() => setMenuOpen((open) => !open)}
             onSoon={() => showToast(copy.langSoonToast)}
@@ -181,15 +265,17 @@ export function App() {
               copy={copy}
               view={session.view}
               current={current}
-              currentOpensSetup={!session.tournament}
+              currentOpensSetup={!activeTournament}
+              spectator={spectator}
               onView={(view: AppView) => {
+                if (spectator && view === 'setup') {
+                  return;
+                }
                 update({ view });
                 setMenuOpen(false);
               }}
-              onOpenCurrent={() => {
-                update({ view: session.tournament ? 'live' : 'setup' });
-                setMenuOpen(false);
-              }}
+              onOpenCurrent={openCurrentTournament}
+              onOpenTv={openTv}
               onSoon={(message) => {
                 showToast(message);
                 setMenuOpen(false);
@@ -197,47 +283,18 @@ export function App() {
             />
           ) : null}
 
-          <div className="pp-online">
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
-              <span className="pp-online-dot" style={{ background: online ? '#D8F028' : '#FF9B1A' }} />
-              {online ? copy.onlineSynced : `${copy.offlinePending}${pendingChanges}`}
-            </span>
-            <span className="pp-inline">
-              {!online ? (
-                <button
-                  type="button"
-                  className="pp-link-btn"
-                  style={{ color: '#D8F028' }}
-                  onClick={() => {
-                    setOnline(true);
-                    setPendingChanges(0);
-                  }}
-                >
-                  {copy.syncNow}
-                </button>
-              ) : null}
-              <button
-                type="button"
-                className="pp-link-btn"
-                style={{ color: '#C9D8F5', textDecoration: 'underline', fontWeight: 700 }}
-                onClick={() => {
-                  if (online) {
-                    setOnline(false);
-                    setPendingChanges((count) => count + 1);
-                  } else {
-                    setOnline(true);
-                    setPendingChanges(0);
-                  }
-                }}
-              >
-                {online ? copy.testOffline : copy.backOnline}
-              </button>
-            </span>
-          </div>
+          {!spectator && !tvOpen && !online ? (
+            <div className="pp-online" data-offline-indicator="1">
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
+                <span className="pp-online-dot" style={{ background: '#FF9B1A' }} />
+                {copy.offlineNow}
+              </span>
+            </div>
+          ) : null}
 
           {toast ? <div className="pp-toast">{toast}</div> : null}
 
-          {pendingStart ? (
+          {pendingStart && !spectator ? (
             <section className="pp-card" data-overwrite-confirm="1">
               <p>{copy.overwriteWarning}</p>
               <div className="pp-inline">
@@ -259,7 +316,7 @@ export function App() {
             </section>
           ) : null}
 
-          {session.view === 'setup' ? (
+          {!spectator && session.view === 'setup' ? (
             <SetupScreen
               copy={copy}
               locale={session.locale}
@@ -333,26 +390,56 @@ export function App() {
             />
           ) : null}
 
-          {session.view === 'live' && session.tournament ? (
+          {!tvOpen && (session.view === 'live' || spectator) && activeTournament ? (
             <LiveScreen
               copy={copy}
               locale={session.locale}
-              tournament={session.tournament}
-              pendingScores={session.pendingScores}
-              onPending={(pendingScores: Record<string, ScoreDraft>) => update({ pendingScores })}
-              onTournament={(tournament, pendingScores) => update({ tournament, pendingScores: pendingScores ?? session.pendingScores })}
+              tournament={activeTournament}
+              pendingScores={spectator ? {} : session.pendingScores}
+              readOnly={spectator}
+              spectator={spectator}
+              viewerFilter={viewerFilter}
+              shareHref={shareHref}
+              onViewerFilter={setViewerFilter}
+              onPending={(pendingScores: Record<string, ScoreDraft>) => {
+                if (!spectator) {
+                  update({ pendingScores });
+                }
+              }}
+              onTournament={(tournament, pendingScores) => {
+                if (!spectator) {
+                  update({ tournament: { ...tournament, version: tournament.version + 1 }, pendingScores: pendingScores ?? session.pendingScores });
+                }
+              }}
               onSetup={() => update({ view: 'setup' })}
+              onOpenTv={openTv}
               onToast={showToast}
             />
           ) : null}
 
-          {session.view === 'live' && !session.tournament ? (
+          {tvOpen && activeTournament ? (
+            <TvScreen
+              copy={copy}
+              tournament={activeTournament}
+              countdown={refresh.countdown}
+              autoRefresh={refresh.autoRefresh}
+              onToggleRefresh={() => refresh.setAutoRefresh((value) => !value)}
+            />
+          ) : null}
+
+          {spectator && !activeTournament ? (
+            <section className="pp-card" data-spectator-missing="1">
+              <p>{copy.spectatorNotFound}</p>
+            </section>
+          ) : null}
+
+          {!spectator && session.view === 'live' && !session.tournament ? (
             <section className="pp-card">
               <p>{copy.needPlayers}</p>
             </section>
           ) : null}
 
-          {session.view === 'overview' ? (
+          {!spectator && session.view === 'overview' ? (
             <section className="pp-card">
               <div className="pp-section-title">{copy.headerOverview}</div>
               <p className="pp-hint">{copy.overviewSoon}</p>
