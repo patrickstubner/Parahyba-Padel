@@ -26,6 +26,7 @@
     "src",
     "tests",
     "functions",
+    "package.json",
     "rsbuild.config.ts",
     "rstest.config.ts"
   ],

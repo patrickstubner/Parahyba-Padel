@@ -1127,6 +1127,320 @@ input[type='number'] {
   font-size: 22px;
 }
 
+.pp-menu-version {
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  margin-top: 2px;
+  padding: 4px 4px 0;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #c9d8f5;
+  letter-spacing: 0.3px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.pp-menu-version-link {
+  background: transparent;
+  border: none;
+  padding: 4px;
+  color: #e5f0ff;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.pp-app-page {
+  min-width: 0;
+}
+
+.pp-app-back {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+
+.pp-sys-heading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.pp-sys-title {
+  margin: 0;
+}
+
+.pp-sys-badge {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 1px 7px;
+  border-radius: 999px;
+  color: #d8f028;
+  background: rgba(216, 240, 40, 0.14);
+}
+
+.pp-sys-lead {
+  font-size: 12px;
+  color: #c9d8f5;
+  margin: 3px 0 10px;
+}
+
+.pp-sys-grid,
+.pp-sys-rows,
+.pp-changelog-grid,
+.pp-changelog-items {
+  display: grid;
+  gap: 8px;
+}
+
+.pp-sys-rows,
+.pp-changelog-items {
+  gap: 6px;
+}
+
+.pp-changelog-items {
+  gap: 2px;
+}
+
+.pp-sys-card {
+  background: #0a1f56;
+  border: 1px solid rgba(216, 240, 40, 0.35);
+  border-radius: 10px;
+  padding: 9px 11px;
+  min-width: 0;
+}
+
+.pp-sys-card.is-orange {
+  border-color: #ff9b1a;
+}
+
+.pp-sys-card.is-red {
+  border-color: #ff5a5a;
+}
+
+.pp-sys-card-head,
+.pp-sys-row-head,
+.pp-changelog-head,
+.pp-changelog-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.pp-sys-card-head {
+  margin-bottom: 6px;
+}
+
+.pp-sys-card-title {
+  font-weight: 800;
+  font-size: 12.5px;
+  color: #ffffff;
+}
+
+.pp-sys-pill,
+.pp-changelog-kind {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 1px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.pp-sys-pill.is-green,
+.pp-changelog-kind.is-feature {
+  color: #d8f028;
+  background: rgba(216, 240, 40, 0.14);
+}
+
+.pp-sys-pill.is-orange {
+  color: #ff9b1a;
+  background: rgba(255, 155, 26, 0.16);
+}
+
+.pp-sys-pill.is-red {
+  color: #ff5a5a;
+  background: rgba(255, 90, 90, 0.18);
+}
+
+.pp-sys-row-head {
+  font-size: 12px;
+  color: #e5f0ff;
+}
+
+.pp-sys-row-head span:first-child,
+.pp-sys-pct {
+  font-weight: 700;
+}
+
+.pp-sys-pct.is-green {
+  color: #d8f028;
+}
+
+.pp-sys-pct.is-orange {
+  color: #ff9b1a;
+}
+
+.pp-sys-pct.is-red {
+  color: #ff5a5a;
+}
+
+.pp-sys-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 2px 10px;
+  font-size: 11.5px;
+  color: #e5f0ff;
+  margin-top: 2px;
+}
+
+.pp-sys-k {
+  color: #c9d8f5;
+  font-weight: 700;
+}
+
+.pp-sys-reset {
+  font-size: 11.5px;
+  color: #e5f0ff;
+  margin-top: 2px;
+  line-height: 1.35;
+}
+
+.pp-sys-bar {
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  margin-top: 3px;
+  overflow: hidden;
+}
+
+.pp-sys-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: #d8f028;
+}
+
+.pp-sys-bar-fill.is-orange {
+  background: #ff9b1a;
+}
+
+.pp-sys-bar-fill.is-red {
+  background: #ff5a5a;
+}
+
+.pp-sys-note,
+.pp-sys-hint {
+  font-size: 11.5px;
+  margin-top: 6px;
+  line-height: 1.4;
+}
+
+.pp-sys-note {
+  color: #c9d8f5;
+}
+
+.pp-sys-hint {
+  font-weight: 700;
+  margin-top: 4px;
+}
+
+.pp-sys-hint.is-orange {
+  color: #ff9b1a;
+}
+
+.pp-sys-hint.is-red {
+  color: #ff5a5a;
+}
+
+.pp-sys-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 7px;
+}
+
+.pp-sys-actions .pp-pill {
+  padding: 5px 11px;
+  font-size: 12px;
+  min-height: 32px;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+}
+
+.pp-sys-footer {
+  font-size: 10.5px;
+  color: #c9d8f5;
+  margin-top: 9px;
+  line-height: 1.4;
+}
+
+.pp-changelog-entry {
+  background: #0a1f56;
+  border-radius: 10px;
+  padding: 9px 11px;
+  min-width: 0;
+}
+
+.pp-changelog-entry.is-feature {
+  border: 1px solid rgba(216, 240, 40, 0.4);
+}
+
+.pp-changelog-entry.is-tech {
+  border: 1px solid rgba(201, 216, 245, 0.22);
+}
+
+.pp-changelog-head {
+  margin-bottom: 4px;
+}
+
+.pp-changelog-version {
+  font-weight: 900;
+  font-size: 13px;
+  color: #ffffff;
+}
+
+.pp-changelog-kind.is-tech {
+  color: #c9d8f5;
+  background: rgba(201, 216, 245, 0.14);
+}
+
+.pp-changelog-date {
+  font-size: 11px;
+  color: #c9d8f5;
+}
+
+.pp-changelog-title {
+  font-weight: 800;
+  font-size: 12.5px;
+  margin-bottom: 3px;
+}
+
+.pp-changelog-title.is-feature {
+  color: #ff9b1a;
+}
+
+.pp-changelog-title.is-tech,
+.pp-changelog-tech {
+  color: #c9d8f5;
+}
+
+.pp-changelog-items,
+.pp-changelog-tech {
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.pp-changelog-items {
+  color: #e5f0ff;
+}
+
 @media (min-width: 768px) {
   .pp-root.is-tv .pp-frame {
     max-width: 1240px;

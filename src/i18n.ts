@@ -296,9 +296,66 @@ export interface CopyBundle {
   spectatorNotFound: string;
   offlineNow: string;
   rankPos: string;
+  headerAppWide: string;
+  headerAllVersions: string;
+  versionsTitle: string;
+  versionsPageTitle: string;
+  versionsCurrentPrefix: string;
+  versionsBack: string;
+  versionsKindFeature: string;
+  versionsKindTech: string;
+  versionsOpen: string;
+  versionsOpenAriaSuffix: string;
+  sysPageTitle: string;
+  sysPageLead: string;
+  sysBack: string;
+  sysLocalBadge: string;
+  sysStand: string;
+  sysLimit: string;
+  sysReset: string;
+  sysHintPrefix: string;
+  sysNotMeasured: string;
+  sysLevelGreen: string;
+  sysLevelOrange: string;
+  sysLevelRed: string;
+  sysTrafficLegend: string;
+  sysFooterNote: string;
+  sysLocalTitle: string;
+  sysLocalLabel: string;
+  sysLocalLimit: string;
+  sysLocalReset: string;
+  sysLocalNote: string;
+  sysLocalHint: string;
+  sysD1StorageTitle: string;
+  sysD1SizeLabel: string;
+  sysD1SizeLimit: string;
+  sysD1StorageReset: string;
+  sysD1StorageNote: string;
+  sysD1StorageHint: string;
+  sysActionD1Storage: string;
+  sysD1QueriesTitle: string;
+  sysReadsSuffix: string;
+  sysWritesSuffix: string;
+  sysD1ReadsLimit: string;
+  sysD1WritesLimit: string;
+  sysD1QueriesNote: string;
+  sysD1QueriesHint: string;
+  sysActionD1Reads: string;
+  sysActionD1Writes: string;
+  sysWorkersTitle: string;
+  sysWorkersLimit: string;
+  sysWorkersNote: string;
+  sysWorkersHint: string;
+  sysActionWorkers: string;
+  sysCloudinaryTitle: string;
+  sysCloudinaryLimit: string;
+  sysCloudinaryReset: string;
+  sysCloudinaryNote: string;
+  sysCloudinaryHint: string;
+  sysActionPhotos: string;
 }
 
-export const APP_VERSION = '0.1.0';
+export { APP_VERSION } from './version.ts';
 
 export const COPY: Record<Locale, CopyBundle> = {
   'pt-BR': {
@@ -599,6 +656,63 @@ export const COPY: Record<Locale, CopyBundle> = {
     spectatorNotFound: 'Torneio não encontrado.',
     offlineNow: 'Offline',
     rankPos: 'POS.',
+    headerAppWide: 'Vale para o app inteiro',
+    headerAllVersions: 'Todas as versões do app',
+    versionsTitle: 'Histórico de versões',
+    versionsPageTitle: 'HISTÓRICO DE VERSÕES',
+    versionsCurrentPrefix: 'Atual: Versão ',
+    versionsBack: 'Voltar',
+    versionsKindFeature: 'Novidade / alteração',
+    versionsKindTech: 'Atualização técnica',
+    versionsOpen: 'Abrir histórico de versões',
+    versionsOpenAriaSuffix: ', abrir histórico de versões',
+    sysPageTitle: 'ESTADO DO SISTEMA / LIMITES',
+    sysPageLead: 'Vale para o app inteiro, todos os torneios, não apenas um torneio. Somente para organizador e Super-Admin.',
+    sysBack: 'Voltar ao torneio',
+    sysLocalBadge: 'Dados locais',
+    sysStand: 'Atual: ',
+    sysLimit: 'Limite: ',
+    sysReset: 'Reset: ',
+    sysHintPrefix: 'Recomendação: ',
+    sysNotMeasured: 'Ainda não medido',
+    sysLevelGreen: 'Verde',
+    sysLevelOrange: 'Laranja',
+    sysLevelRed: 'Vermelho',
+    sysTrafficLegend: 'Semáforo: verde abaixo de 60 %, laranja de 60 a 85 %, vermelho acima de 85 %',
+    sysFooterNote: 'Atualizado: cache de 15 a 60 min (economiza requisições) · tokens de API somente no servidor (Worker)',
+    sysLocalTitle: 'Armazenamento local do navegador',
+    sysLocalLabel: 'Sessão e modelos neste aparelho',
+    sysLocalLimit: 'cerca de 5 MB por origem',
+    sysLocalReset: 'Sem reset diário (permanece até limpar os dados do site)',
+    sysLocalNote: 'Medido neste navegador. Os limites do Cloudflare e do Cloudinary abaixo são valores de referência do plano gratuito.',
+    sysLocalHint: 'Encerrar torneios antigos ou limpar modelos não usados neste aparelho.',
+    sysD1StorageTitle: 'Cloudflare D1 Armazenamento (banco de dados)',
+    sysD1SizeLabel: 'Tamanho do banco',
+    sysD1SizeLimit: '500 MB por banco',
+    sysD1StorageReset: 'Sem reset (permanente até excluir ou arquivar)',
+    sysD1StorageNote: 'Limite da conta: 5 GB somando todos os bancos.',
+    sysD1StorageHint: 'Arquivar dados de torneios antigos ou limpar dados detalhados.',
+    sysActionD1Storage: 'Ver limites do D1 →',
+    sysD1QueriesTitle: 'Cloudflare D1 Consultas por dia',
+    sysReadsSuffix: ' leituras',
+    sysWritesSuffix: ' gravações',
+    sysD1ReadsLimit: '5 mi leituras / dia',
+    sysD1WritesLimit: '100.000 gravações / dia',
+    sysD1QueriesNote: 'Desde fev. 2025 é um limite rígido: depois disso as consultas falham até o reset.',
+    sysD1QueriesHint: 'Aumentar o intervalo de atualização dos espectadores e ajustar o salvamento automático.',
+    sysActionD1Reads: 'Limites do D1 (leituras) →',
+    sysActionD1Writes: 'Limites do D1 (gravações) →',
+    sysWorkersTitle: 'Cloudflare Workers Requisições / dia',
+    sysWorkersLimit: '100.000 requisições / dia',
+    sysWorkersNote: 'Páginas estáticas no Cloudflare Pages são ilimitadas.',
+    sysWorkersHint: 'Aumentar a duração do cache e os intervalos de atualização automática.',
+    sysActionWorkers: 'Limites dos Workers →',
+    sysCloudinaryTitle: 'Cloudinary Free (fotos, 25 créditos / 30 dias)',
+    sysCloudinaryLimit: '25 créditos / 30 dias',
+    sysCloudinaryReset: 'Janela móvel de 30 dias (o dia mais antigo sai todo dia, sem reset fixo mensal)',
+    sysCloudinaryNote: 'Limite flexível: as fotos não param de funcionar de imediato. A compressão automática em WebP no navegador antes do envio mantém o consumo de créditos baixo (~150 a 250 KB por foto).',
+    sysCloudinaryHint: 'Excluir fotos antigas de torneios encerrados ou comprimir mais.',
+    sysActionPhotos: 'Limites do Cloudinary →',
   },
   de: {
     languageLabel: 'Sprache',
@@ -899,6 +1013,63 @@ export const COPY: Record<Locale, CopyBundle> = {
     spectatorNotFound: 'Turnier nicht gefunden.',
     offlineNow: 'Offline',
     rankPos: 'RANG',
+    headerAppWide: 'Gilt für die ganze App',
+    headerAllVersions: 'Alle Versionen der App',
+    versionsTitle: 'Versionshistorie',
+    versionsPageTitle: 'VERSIONSHISTORIE',
+    versionsCurrentPrefix: 'Aktuell: Version ',
+    versionsBack: 'Zurück',
+    versionsKindFeature: 'Neue Funktion / Änderung',
+    versionsKindTech: 'Technisches Update',
+    versionsOpen: 'Versionshistorie öffnen',
+    versionsOpenAriaSuffix: ', Versionshistorie öffnen',
+    sysPageTitle: 'SYSTEMSTATUS / LIMITS',
+    sysPageLead: 'Gilt für die ganze App über alle Turniere, nicht nur für ein einzelnes Turnier. Nur für Organisator und Super-Admin.',
+    sysBack: 'Zurück zum Turnier',
+    sysLocalBadge: 'Lokale Daten',
+    sysStand: 'Stand: ',
+    sysLimit: 'Limit: ',
+    sysReset: 'Reset: ',
+    sysHintPrefix: 'Empfehlung: ',
+    sysNotMeasured: 'Noch nicht gemessen',
+    sysLevelGreen: 'Grün',
+    sysLevelOrange: 'Orange',
+    sysLevelRed: 'Rot',
+    sysTrafficLegend: 'Ampel: Grün unter 60 %, Orange 60 bis 85 %, Rot über 85 %',
+    sysFooterNote: 'Stand: Cache 15 bis 60 Min. (spart Requests) · API-Tokens nur serverseitig im Worker',
+    sysLocalTitle: 'Lokaler Browser-Speicher',
+    sysLocalLabel: 'Sitzung und Vorlagen auf diesem Gerät',
+    sysLocalLimit: 'ca. 5 MB pro Origin',
+    sysLocalReset: 'Kein täglicher Reset (bleibt bis Website-Daten gelöscht werden)',
+    sysLocalNote: 'Gemessen in diesem Browser. Die Cloudflare- und Cloudinary-Limits unten sind Referenzwerte des Gratis-Plans.',
+    sysLocalHint: 'Alte Turniere beenden oder ungenutzte Vorlagen auf diesem Gerät löschen.',
+    sysD1StorageTitle: 'Cloudflare D1 Speicher (Datenbank)',
+    sysD1SizeLabel: 'Datenbankgrösse',
+    sysD1SizeLimit: '500 MB pro DB',
+    sysD1StorageReset: 'Kein Reset (dauerhaft, erst durch Löschen/Archivieren frei)',
+    sysD1StorageNote: 'Account-Limit: 5 GB über alle Datenbanken.',
+    sysD1StorageHint: 'Ältere Turnierdaten archivieren oder Detaildaten bereinigen.',
+    sysActionD1Storage: 'D1-Limits prüfen →',
+    sysD1QueriesTitle: 'Cloudflare D1 Abfragen pro Tag',
+    sysReadsSuffix: ' Reads',
+    sysWritesSuffix: ' Writes',
+    sysD1ReadsLimit: '5 Mio. Reads / Tag',
+    sysD1WritesLimit: '100.000 Writes / Tag',
+    sysD1QueriesNote: 'Seit Feb. 2025 hartes Limit: danach schlagen Abfragen bis zum Reset fehl.',
+    sysD1QueriesHint: 'Aktualisierungsintervall der Zuschauer verlängern und Autosave-Takt anpassen.',
+    sysActionD1Reads: 'D1-Limits (Reads) →',
+    sysActionD1Writes: 'D1-Limits (Writes) →',
+    sysWorkersTitle: 'Cloudflare Workers Requests / Tag',
+    sysWorkersLimit: '100.000 Requests / Tag',
+    sysWorkersNote: 'Statische Seiten auf Cloudflare Pages sind unbegrenzt.',
+    sysWorkersHint: 'Cache-Dauer erhöhen und Auto-Refresh-Intervalle verlängern.',
+    sysActionWorkers: 'Worker-Limits prüfen →',
+    sysCloudinaryTitle: 'Cloudinary Free (Fotos, 25 Credits / 30 Tage)',
+    sysCloudinaryLimit: '25 Credits / 30 Tage',
+    sysCloudinaryReset: 'Rollendes 30-Tage-Fenster (ältester Tag fällt täglich raus, kein fixer Monats-Reset)',
+    sysCloudinaryNote: 'Soft-Limit: Fotos fallen nicht sofort aus. Die automatische WebP-Komprimierung im Browser vor dem Upload hält den Credit-Verbrauch tief (~150 bis 250 KB pro Foto).',
+    sysCloudinaryHint: 'Alte Fotos abgeschlossener Turniere löschen oder stärker komprimieren.',
+    sysActionPhotos: 'Cloudinary-Limits prüfen →',
   },
 };
 
