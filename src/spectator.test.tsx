@@ -211,10 +211,21 @@ describe('spectator view and Club TV mode', () => {
   it('retries polling after a transient failure and skips overlapping in-flight requests', async () => {
     rs.useFakeTimers();
     let releaseFirst: ((value: Response) => void) | undefined;
-    const fetchMock = rs.fn((_url: string, init?: RequestInit) => {
+    const isPhotosRequest = (url: unknown) => String(url).includes('/photos');
+    const tournamentCalls = () => fetchMock.mock.calls.filter((call: unknown[]) => !isPhotosRequest(call[0]));
+    const fetchMock = rs.fn((url: string, init?: RequestInit) => {
+      // The gallery loads /api/t/:slug/photos separately; it must not consume the pending tournament response.
+      if (isPhotosRequest(url)) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({ slug: 'club-open', title: 'Recovered Open', canManage: false, cloudinaryConfigured: false, photos: [] }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          ),
+        );
+      }
       const headers = init?.headers as Record<string, string> | undefined;
       expect(headers?.['If-None-Match']).toBeUndefined();
-      if (fetchMock.mock.calls.length === 1) {
+      if (tournamentCalls().length === 1) {
         return new Promise<Response>((resolve) => {
           releaseFirst = resolve;
         });
@@ -254,7 +265,7 @@ describe('spectator view and Club TV mode', () => {
     await act(async () => {
       await rs.advanceTimersByTimeAsync(15_000);
     });
-    expect(fetchMock.mock.calls.length).toBe(1);
+    expect(tournamentCalls().length).toBe(1);
     await act(async () => {
       releaseFirst?.(new Response(JSON.stringify({ error: 'unavailable' }), { status: 503 }));
       await Promise.resolve();
@@ -264,7 +275,7 @@ describe('spectator view and Club TV mode', () => {
     await act(async () => {
       await rs.advanceTimersByTimeAsync(15_000);
     });
-    expect(fetchMock.mock.calls.length).toBe(2);
+    expect(tournamentCalls().length).toBe(2);
     expect(screen.getByText('Recovered Open')).toBeInTheDocument();
   });
 

@@ -3,7 +3,7 @@ import type { MenuCurrentResult } from '../state/menuCurrent.ts';
 import type { AppView } from '../state/storage.ts';
 import { TvIcon } from './TvIcon.tsx';
 
-export type AppPage = 'system' | 'versions' | 'users';
+export type AppPage = 'system' | 'versions' | 'users' | 'photos';
 
 interface AppMenuProps {
   copy: CopyBundle;
@@ -117,6 +117,15 @@ export function AppMenu({
           >
             <strong>{'📊 ' + copy.systemStatus}</strong>
             <span>{copy.systemStatusDetail}</span>
+          </button>
+          <button
+            type="button"
+            className={appPage === 'photos' ? 'pp-menu-item is-active' : 'pp-menu-item'}
+            data-menu-photos="1"
+            onClick={() => onOpenPage('photos')}
+          >
+            <strong>{'🖼️ ' + copy.photoManageNav}</strong>
+            <span>{copy.photoManageNavDetail}</span>
           </button>
         </>
       )}
