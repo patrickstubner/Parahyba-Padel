@@ -24,7 +24,8 @@ export const LOCALES = ['pt-BR', 'de', 'en', 'es', 'fr', 'it', 'nl', 'pl', 'ru',
 
 export type Locale = (typeof LOCALES)[number];
 
-export const DEFAULT_LOCALE: Locale = 'pt-BR';
+/** Used when no language was saved and none of the browser languages is supported. */
+export const DEFAULT_LOCALE: Locale = 'en';
 
 export interface LanguageOption {
   locale: Locale;
@@ -71,9 +72,82 @@ export function isSupportedLocale(value: string): value is Locale {
   return (LOCALES as readonly string[]).includes(value);
 }
 
-/** Returns the locale when supported, otherwise the default locale. */
+/** Maps a primary language subtag to the supported locale that serves it. */
+const PRIMARY_LANGUAGE_LOCALES: Readonly<Record<string, Locale>> = {
+  pt: 'pt-BR',
+  de: 'de',
+  en: 'en',
+  es: 'es',
+  fr: 'fr',
+  it: 'it',
+  nl: 'nl',
+  pl: 'pl',
+  ru: 'ru',
+  sv: 'sv',
+  ht: 'ht',
+};
+
+/**
+ * Matches a BCP 47 language tag to a supported locale, case-insensitively,
+ * by exact code or by primary language prefix (`pt-PT` -> `pt-BR`, `de-CH` -> `de`).
+ * Returns `null` when the tag is not a string or no supported language matches.
+ */
+export function matchLocale(value: unknown): Locale | null {
+  if (typeof value !== 'string') {
+    return null;
+  }
+  const tag = value.trim().toLowerCase().replace(/_/g, '-');
+  if (tag === '') {
+    return null;
+  }
+  const exact = LOCALES.find((locale) => locale.toLowerCase() === tag);
+  if (exact) {
+    return exact;
+  }
+  const primary = tag.split('-')[0] ?? '';
+  return Object.prototype.hasOwnProperty.call(PRIMARY_LANGUAGE_LOCALES, primary) ? PRIMARY_LANGUAGE_LOCALES[primary]! : null;
+}
+
+/** Returns the matching supported locale (exact or normalized), otherwise the default locale. */
 export function resolveLocale(value: unknown): Locale {
-  return typeof value === 'string' && isSupportedLocale(value) ? value : DEFAULT_LOCALE;
+  return matchLocale(value) ?? DEFAULT_LOCALE;
+}
+
+export interface BrowserLanguages {
+  readonly languages?: readonly string[] | null;
+  readonly language?: string | null;
+}
+
+/**
+ * Picks the first supported language from the browser preferences
+ * (`navigator.languages` in order, then `navigator.language`), or `null` if none matches.
+ */
+export function matchBrowserLocale(source: BrowserLanguages | null | undefined): Locale | null {
+  if (!source) {
+    return null;
+  }
+  const preferred = Array.isArray(source.languages) ? source.languages : [];
+  for (const candidate of [...preferred, source.language]) {
+    const matched = matchLocale(candidate);
+    if (matched) {
+      return matched;
+    }
+  }
+  return null;
+}
+
+/** Browser language mapped to a supported locale, or English when none is supported. */
+export function detectBrowserLocale(source?: BrowserLanguages | null): Locale {
+  const nav = source === undefined ? (typeof navigator === 'undefined' ? null : navigator) : source;
+  return matchBrowserLocale(nav) ?? DEFAULT_LOCALE;
+}
+
+/**
+ * Initial UI language: an explicitly saved supported language wins; otherwise the
+ * browser language is used, falling back to English when it is not supported.
+ */
+export function resolveInitialLocale(stored: unknown, source?: BrowserLanguages | null): Locale {
+  return matchLocale(stored) ?? detectBrowserLocale(source);
 }
 
 export function languageOption(locale: Locale): LanguageOption {

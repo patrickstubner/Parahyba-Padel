@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import './App.css';
-import { COPY, type Locale } from './i18n.ts';
+import { COPY, detectBrowserLocale, type Locale } from './i18n.ts';
 import { parseAppRoute, spectatorUrl, tvUrl } from './lib/appRoute.ts';
 import { rememberTestKey, takeTestKeyForSlug, withTestKeyFragment } from './lib/privateTestKey.ts';
 import { isPublicReadOnlyRoute, publicRouteSlug } from './lib/publicRoute.ts';
@@ -56,7 +56,8 @@ import { isResetHash, takeResetTokenFromLocation } from './lib/resetToken.ts';
 function fallbackSession(): AppSession {
   return {
     version: 1,
-    locale: 'pt-BR',
+    // Saved language is applied by loadSession; otherwise use the browser language, or English.
+    locale: detectBrowserLocale(),
     view: 'setup',
     draft: emptyDraft(todayIso()),
     tournament: null,
