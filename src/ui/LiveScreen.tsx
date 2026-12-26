@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CopyBundle, Locale } from '../i18n.ts';
 import {
   addLateJoiner,
@@ -57,6 +57,9 @@ interface LiveScreenProps {
 function playerName(state: TournamentState, playerId: string): string {
   return state.players.find((player) => player.id === playerId)?.name ?? playerId;
 }
+
+/** Round transition length: covers the 520 ms outgoing and 620 ms incoming animations. */
+export const ROUND_TRANSITION_MS = 700;
 
 function currentRound(state: TournamentState, groupId: string | null): number {
   return state.groupRounds[groupId ?? OPEN_GROUP_KEY] ?? 0;
@@ -135,8 +138,47 @@ export function LiveScreen({
   const [amInfo, setAmInfo] = useState(false);
   const [copied, setCopied] = useState(false);
   const [tvCopied, setTvCopied] = useState(false);
-  const [leaving, setLeaving] = useState<Match[] | null>(null);
+  /**
+   * Round transition state per round block (group id, or OPEN_GROUP_KEY for open tournaments).
+   * `matches` holds the outgoing snapshot while the transition runs and is null afterwards;
+   * `token` stays so the incoming wrapper keeps its identity and is not re-mounted when the transition ends.
+   */
+  const [leavingByGroup, setLeavingByGroup] = useState<Record<string, { matches: Match[] | null; token: number }>>({});
+  const leavingTimers = useRef<Record<string, number>>({});
+  const leavingTokens = useRef(0);
+
+  useEffect(() => {
+    const timers = leavingTimers.current;
+    return () => {
+      for (const timer of Object.values(timers)) {
+        window.clearTimeout(timer);
+      }
+    };
+  }, []);
+
+  /** Starts the round transition for one round block only; other groups keep their own state. */
+  function startLeaving(groupId: string | null, matches: Match[]) {
+    const key = groupId ?? OPEN_GROUP_KEY;
+    leavingTokens.current += 1;
+    const token = leavingTokens.current;
+    setLeavingByGroup((prev) => ({ ...prev, [key]: { matches, token } }));
+    const previousTimer = leavingTimers.current[key];
+    if (previousTimer !== undefined) {
+      window.clearTimeout(previousTimer);
+    }
+    leavingTimers.current[key] = window.setTimeout(() => {
+      delete leavingTimers.current[key];
+      setLeavingByGroup((prev) => {
+        if (prev[key]?.token !== token) {
+          return prev;
+        }
+        return { ...prev, [key]: { matches: null, token } };
+      });
+    }, ROUND_TRANSITION_MS);
+  }
   const grouped = state.groups.length > 0;
+  const openLeaving = leavingByGroup[OPEN_GROUP_KEY];
+  const openOutgoing = openLeaving?.matches ?? null;
   const scoresEditable = !readOnly && phase === 'live';
   const filterOn = spectator && foldName(viewerFilter).length > 0;
 
@@ -224,8 +266,7 @@ export function LiveScreen({
       onToast(copy.errorGeneric);
       return;
     }
-    setLeaving(leavingMatches);
-    window.setTimeout(() => setLeaving(null), 460);
+    startLeaving(groupId, leavingMatches);
     const nextTournament: StoredTournament = {
       ...tournament,
       engine: generated.value.state,
@@ -359,12 +400,13 @@ export function LiveScreen({
                 <ScoreTriggerButton
                   label={copy.scoreTeam + 'A'}
                   value={scoreA}
-                  onOpen={(rect) =>
+                  onOpen={(rect, touchHold) =>
                     setPicker({
                       matchId: match.id,
                       team: 'A',
                       value: scoreA,
                       ...placePicker(rect.left + rect.width / 2, rect.top + rect.height / 2, state.config.targetValue),
+                      openedByTouchHold: touchHold === true,
                     })
                   }
                 />
@@ -396,12 +438,13 @@ export function LiveScreen({
                 <ScoreTriggerButton
                   label={copy.scoreTeam + 'B'}
                   value={scoreB}
-                  onOpen={(rect) =>
+                  onOpen={(rect, touchHold) =>
                     setPicker({
                       matchId: match.id,
                       team: 'B',
                       value: scoreB,
                       ...placePicker(rect.left + rect.width / 2, rect.top + rect.height / 2, state.config.targetValue),
+                      openedByTouchHold: touchHold === true,
                     })
                   }
                 />
@@ -567,6 +610,8 @@ export function LiveScreen({
               <div style={{ display: 'grid', gap: 12 }}>
                 {state.groups.map((group) => {
                   const matches = currentMatches(state, group.id).filter(matchVisible);
+                  const groupLeaving = leavingByGroup[group.id];
+                  const groupOutgoing = groupLeaving?.matches ?? null;
                   const done = matches.filter((match) => match.status === 'done').length;
                   const ready = matches.length === 0 || matches.every((match) => match.status === 'done');
                   return (
@@ -580,12 +625,12 @@ export function LiveScreen({
                         </span>
                       </div>
                       <div className="pp-round-stage">
-                        {leaving ? (
-                          <div className="pp-round-out" style={{ position: 'absolute', left: 0, right: 0, top: 0 }}>
-                            {leaving.filter((match) => match.groupId === group.id).map((match) => renderMatch(match))}
+                        {groupLeaving && groupOutgoing ? (
+                          <div key={`out-${groupLeaving.token}`} className="pp-round-out" style={{ position: 'absolute', left: 0, right: 0, top: 0, pointerEvents: 'none' }}>
+                            {groupOutgoing.map((match) => renderMatch(match))}
                           </div>
                         ) : null}
-                        <div className={leaving ? 'pp-round-in' : undefined}>
+                        <div key={groupLeaving ? `in-${groupLeaving.token}` : 'current'} className={groupOutgoing ? 'pp-round-in' : undefined}>
                           {filterOn && matches.length === 0 ? <ViewerFilterEmpty copy={copy} section={'group-' + group.id} query={viewerFilter} /> : matches.map((match) => renderMatch(match))}
                         </div>
                       </div>
@@ -614,12 +659,12 @@ export function LiveScreen({
             ) : (
               <div className="pp-mgrid">
                 <div className="pp-round-stage" data-round-stage="1">
-                  {leaving ? (
-                    <div className="pp-round-out" data-round-out="1" style={{ position: 'absolute', left: 0, right: 0, top: 0, pointerEvents: 'none' }}>
-                      <div className="pp-mgrid">{leaving.map((match) => renderMatch(match))}</div>
+                  {openLeaving && openOutgoing ? (
+                    <div key={`out-${openLeaving.token}`} className="pp-round-out" data-round-out="1" style={{ position: 'absolute', left: 0, right: 0, top: 0, pointerEvents: 'none' }}>
+                      <div className="pp-mgrid">{openOutgoing.map((match) => renderMatch(match))}</div>
                     </div>
                   ) : null}
-                  <div className={leaving ? 'pp-round-in' : undefined} data-round-in={leaving ? '1' : undefined}>
+                  <div key={openLeaving ? `in-${openLeaving.token}` : 'current'} className={openOutgoing ? 'pp-round-in' : undefined} data-round-in={openOutgoing ? '1' : undefined}>
                     <div className="pp-mgrid">
                       {filterOn && currentMatches(state, null).filter(matchVisible).length === 0 ? (
                         <ViewerFilterEmpty copy={copy} section="current" query={viewerFilter} />

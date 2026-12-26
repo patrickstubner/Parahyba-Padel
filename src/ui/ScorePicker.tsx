@@ -10,7 +10,12 @@ export interface ScorePickerState {
   cols: number;
   cell: number;
   vertical: boolean;
+  /** True when a touch hold opened the picker while the finger was still down. */
+  openedByTouchHold?: boolean;
 }
+
+/** Delay after the opening finger lifts before the picker accepts input again. */
+export const PICKER_ARM_DELAY_MS = 120;
 
 export function pickLayout(target: number): { vertical: boolean; cols: number; cell: number } {
   if (target <= 10) {
@@ -48,6 +53,49 @@ interface ScorePickerProps {
 export function ScorePicker({ copy, picker, targetValue, onCommit, onClose }: ScorePickerProps) {
   const [hover, setHover] = useState<number | null>(null);
   const drag = useRef({ active: false, moved: false, sx: 0, sy: 0 });
+  // Touch-hold opening: stay disarmed until the opening finger lifts and a short
+  // delay has passed, so the lift (and its trailing synthetic click) never picks a value.
+  const disarmedRef = useRef(picker.openedByTouchHold === true);
+  const [disarmed, setDisarmed] = useState(picker.openedByTouchHold === true);
+
+  useEffect(() => {
+    if (!disarmedRef.current) {
+      return;
+    }
+    let armTimer: ReturnType<typeof setTimeout> | null = null;
+    const swallow = (event: Event) => {
+      if (!disarmedRef.current) {
+        return;
+      }
+      event.preventDefault();
+      event.stopPropagation();
+    };
+    const onRelease = () => {
+      if (armTimer !== null) {
+        return;
+      }
+      armTimer = setTimeout(() => {
+        armTimer = null;
+        disarmedRef.current = false;
+        setDisarmed(false);
+      }, PICKER_ARM_DELAY_MS);
+    };
+    window.addEventListener('pointerup', onRelease, true);
+    window.addEventListener('touchend', onRelease, true);
+    window.addEventListener('pointercancel', onRelease, true);
+    window.addEventListener('touchcancel', onRelease, true);
+    window.addEventListener('click', swallow, true);
+    return () => {
+      window.removeEventListener('pointerup', onRelease, true);
+      window.removeEventListener('touchend', onRelease, true);
+      window.removeEventListener('pointercancel', onRelease, true);
+      window.removeEventListener('touchcancel', onRelease, true);
+      window.removeEventListener('click', swallow, true);
+      if (armTimer !== null) {
+        clearTimeout(armTimer);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     const hoverFromPoint = (x: number, y: number): number | null => {
@@ -60,7 +108,7 @@ export function ScorePicker({ copy, picker, targetValue, onCommit, onClose }: Sc
       return Number.isFinite(value) ? value : null;
     };
     const onMove = (event: PointerEvent) => {
-      if (!drag.current.active) {
+      if (!drag.current.active || disarmedRef.current) {
         return;
       }
       if (Math.hypot(event.clientX - drag.current.sx, event.clientY - drag.current.sy) >= 6) {
@@ -72,7 +120,8 @@ export function ScorePicker({ copy, picker, targetValue, onCommit, onClose }: Sc
       setHover(hoverFromPoint(event.clientX, event.clientY));
     };
     const onUp = (event: PointerEvent) => {
-      if (!drag.current.active) {
+      if (!drag.current.active || disarmedRef.current) {
+        drag.current.active = false;
         return;
       }
       drag.current.active = false;
@@ -91,6 +140,9 @@ export function ScorePicker({ copy, picker, targetValue, onCommit, onClose }: Sc
     const onDown = (event: PointerEvent) => {
       const target = event.target as HTMLElement | null;
       if (drag.current.active) {
+        return;
+      }
+      if (disarmedRef.current) {
         return;
       }
       if (target?.closest?.('[data-pick-overlay]') || target?.closest?.('[data-pick-trigger]')) {
@@ -120,8 +172,12 @@ export function ScorePicker({ copy, picker, targetValue, onCommit, onClose }: Sc
       data-pick-overlay="1"
       role="listbox"
       aria-label={copy.pickScore}
-      style={{ left: picker.left, top: picker.top }}
+      data-pick-disarmed={disarmed ? '1' : undefined}
+      style={{ left: picker.left, top: picker.top, pointerEvents: disarmed ? 'none' : undefined }}
       onPointerDown={(event) => {
+        if (disarmedRef.current) {
+          return;
+        }
         drag.current = { active: true, moved: false, sx: event.clientX, sy: event.clientY };
       }}
     >
@@ -142,7 +198,11 @@ export function ScorePicker({ copy, picker, targetValue, onCommit, onClose }: Sc
               role="option"
               aria-selected={current}
               className={hovered ? 'pp-pick-val is-hover' : current ? 'pp-pick-val is-current' : 'pp-pick-val'}
-              onClick={() => onCommit(value)}
+              onClick={() => {
+                if (!disarmedRef.current) {
+                  onCommit(value);
+                }
+              }}
             >
               {value}
             </button>
