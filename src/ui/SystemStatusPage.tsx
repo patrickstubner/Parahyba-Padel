@@ -17,6 +17,7 @@ interface SystemStatusPageProps {
   copy: CopyBundle;
   locale: Locale;
   onBack: () => void;
+  onManagePhotos?: () => void;
 }
 
 interface SysAction {
@@ -178,7 +179,7 @@ function buildCards(copy: CopyBundle, locale: Locale, snapshot: SystemStatusSnap
   return cards;
 }
 
-export function SystemStatusPage({ copy, locale, onBack }: SystemStatusPageProps) {
+export function SystemStatusPage({ copy, locale, onBack, onManagePhotos }: SystemStatusPageProps) {
   const [snapshot, setSnapshot] = useState<SystemStatusSnapshot | null>(null);
   const [now, setNow] = useState(() => new Date());
 
@@ -291,6 +292,13 @@ export function SystemStatusPage({ copy, locale, onBack }: SystemStatusPageProps
                         </a>
                       );
                     })}
+                  </div>
+                ) : null}
+                {card.key === 'cloudinary' && onManagePhotos ? (
+                  <div className="pp-sys-actions">
+                    <button type="button" className="pp-pill is-active" data-sys-manage-photos="1" onClick={onManagePhotos}>
+                      {'🖼️ ' + copy.photoManageNav}
+                    </button>
                   </div>
                 ) : null}
               </article>

@@ -27,6 +27,8 @@ import { SetupScreen } from './ui/SetupScreen.tsx';
 import { LiveScreen } from './ui/LiveScreen.tsx';
 import { TvScreen } from './ui/TvScreen.tsx';
 import { SystemStatusPage } from './ui/SystemStatusPage.tsx';
+import { PhotoGallery } from './ui/PhotoGallery.tsx';
+import { PhotoManagePage } from './ui/PhotoManagePage.tsx';
 import { VersionHistoryPage } from './ui/VersionHistoryPage.tsx';
 import { OnlineStatus } from './ui/OnlineStatus.tsx';
 import { AccessInfo } from './ui/AccessInfo.tsx';
@@ -550,6 +552,8 @@ export function App() {
     ? copy.usersTitle
     : appPage === 'system'
     ? copy.systemStatus
+    : appPage === 'photos'
+      ? copy.photoManageNav
     : appPage === 'versions'
       ? copy.versionsTitle
       : tvOpen || session.view === 'live' || publicReadOnly
@@ -844,6 +848,18 @@ export function App() {
               onOpenTv={openTv}
               onToast={showToast}
               coOrganizersSlot={publicReadOnly ? undefined : coSlot}
+              photosSlot={
+                activeTournament.slug ? (
+                  <PhotoGallery
+                    copy={copy}
+                    locale={session.locale}
+                    slug={activeTournament.slug}
+                    organizer={!publicReadOnly && !spectator}
+                    testKey={spectatorTestKey ?? activeTournament.privateViewKey ?? null}
+                    onToast={showToast}
+                  />
+                ) : null
+              }
             />
           ) : null}
 
@@ -962,7 +978,16 @@ export function App() {
           ) : null}
 
           {appPage === 'system' && !publicReadOnly ? (
-            <SystemStatusPage copy={copy} locale={session.locale} onBack={() => setAppPage(null)} />
+            <SystemStatusPage
+              copy={copy}
+              locale={session.locale}
+              onBack={() => setAppPage(null)}
+              onManagePhotos={() => setAppPage('photos')}
+            />
+          ) : null}
+
+          {appPage === 'photos' && !publicReadOnly ? (
+            <PhotoManagePage copy={copy} locale={session.locale} onBack={() => setAppPage('system')} />
           ) : null}
 
           {appPage === 'versions' ? (

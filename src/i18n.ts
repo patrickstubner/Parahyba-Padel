@@ -553,6 +553,59 @@ export interface CopyBundle {
   resetFailed: string;
   resetSuccess: string;
   resetToLogin: string;
+  photoGalleryTitle: string;
+  photoGalleryOrganizerHint: string;
+  photoGalleryPublicHint: string;
+  photoAdd: string;
+  photoLgpdTitle: string;
+  photoLgpdNotice: string;
+  photoNotConfigured: string;
+  photoCompressHint: string;
+  photoCompressed: string;
+  photoMetaDateGps: string;
+  photoMetaDate: string;
+  photoMetaNone: string;
+  photoProgress: string;
+  photoUploaded: string;
+  photoDeleted: string;
+  photoEmpty: string;
+  photoTaken: string;
+  photoGpsHidden: string;
+  photoGpsToggle: string;
+  photoDelete: string;
+  photoDeleteYes: string;
+  photoCancel: string;
+  photoDeleteConfirmOne: string;
+  photoOpen: string;
+  photoAlt: string;
+  photoLightbox: string;
+  photoClose: string;
+  photoLoadFailed: string;
+  photoLoading: string;
+  photoErrType: string;
+  photoErrTooLarge: string;
+  photoErrDimensions: string;
+  photoErrCompressed: string;
+  photoErrRead: string;
+  photoErrUnauthorized: string;
+  photoErrRate: string;
+  photoErrUpload: string;
+  photoErrDelete: string;
+  photoManageNav: string;
+  photoManageNavDetail: string;
+  photoManageTitle: string;
+  photoManageIntro: string;
+  photoManageEmpty: string;
+  photoBackToStatus: string;
+  photoSelectAll: string;
+  photoSelectOne: string;
+  photoItemLabel: string;
+  photoCountLabel: string;
+  photoDeleteSelected: string;
+  photoSelected: string;
+  photoDeleteConfirmMany: string;
+  photoFreed: string;
+  photoManageLink: string;
 }
 
 export { APP_VERSION } from './version.ts';
@@ -1113,6 +1166,59 @@ export const COPY: Record<Locale, CopyBundle> = {
     resetFailed: 'Não foi possível salvar a senha. Tente de novo.',
     resetSuccess: 'Sua senha foi salva. Agora você pode entrar.',
     resetToLogin: 'Ir para o login',
+    photoGalleryTitle: 'GALERIA DE FOTOS DO TORNEIO',
+    photoGalleryOrganizerHint: 'Upload somente no modo organizador · o navegador comprime automaticamente para WebP, máx. 1600 px (aprox. 150 a 250 KB)',
+    photoGalleryPublicHint: 'Fotos do torneio comprimidas em WebP',
+    photoAdd: 'Adicionar foto',
+    photoLgpdTitle: 'Aviso de privacidade (LGPD):',
+    photoLgpdNotice: 'As fotos do torneio enviadas podem ficar visíveis para jogadores e espectadores pelo link público do torneio. Os metadados de localização GPS são removidos ou ocultados, a menos que sejam ativados explicitamente.',
+    photoNotConfigured: 'O envio de fotos ainda não está configurado. O administrador precisa cadastrar os dados gratuitos do Cloudinary no Cloudflare Pages.',
+    photoCompressHint: 'Antes do envio, comprimida automaticamente no navegador: máx. 1600 px, WebP (qualidade 0,78), alvo aprox. 150 a 250 KB.',
+    photoCompressed: 'Comprimida automaticamente: {before} → {after} (WebP, máx. 1600 px)',
+    photoMetaDateGps: 'data e GPS salvos no D1',
+    photoMetaDate: 'data salva no D1, sem GPS na foto',
+    photoMetaNone: 'sem dados EXIF (data/GPS)',
+    photoProgress: 'Enviando foto {n} de {total}…',
+    photoUploaded: '{n} foto(s) enviada(s).',
+    photoDeleted: 'Foto excluída.',
+    photoEmpty: 'Ainda não há fotos.',
+    photoTaken: 'Capturada em',
+    photoGpsHidden: 'oculto para o público',
+    photoGpsToggle: 'Mostrar GPS ao público',
+    photoDelete: 'Excluir',
+    photoDeleteYes: 'Sim, excluir definitivamente',
+    photoCancel: 'Cancelar',
+    photoDeleteConfirmOne: 'Excluir esta foto definitivamente?',
+    photoOpen: 'Abrir foto {n}',
+    photoAlt: 'Foto do torneio {n}',
+    photoLightbox: 'Foto ampliada',
+    photoClose: 'Fechar',
+    photoLoadFailed: 'Não foi possível carregar as fotos.',
+    photoLoading: 'Carregando fotos…',
+    photoErrType: 'Formato não suportado. Use JPEG, PNG ou WebP.',
+    photoErrTooLarge: 'A foto é grande demais (máx. 20 MB).',
+    photoErrDimensions: 'A foto tem dimensões grandes demais.',
+    photoErrCompressed: 'A foto continua grande demais após a compressão (máx. 5 MB).',
+    photoErrRead: 'Não foi possível ler a foto.',
+    photoErrUnauthorized: 'Sem permissão para gerenciar fotos deste torneio.',
+    photoErrRate: 'Muitas solicitações. Tente novamente em instantes.',
+    photoErrUpload: 'Não foi possível enviar a foto.',
+    photoErrDelete: 'Não foi possível excluir a foto.',
+    photoManageNav: 'Gerenciar fotos',
+    photoManageNavDetail: 'Selecionar e excluir fotos de torneios, liberar GPS',
+    photoManageTitle: 'GERENCIAR FOTOS',
+    photoManageIntro: 'Fotos dos seus torneios. Excluir remove o registro e o arquivo no Cloudinary e libera armazenamento.',
+    photoManageEmpty: 'Não há fotos para gerenciar.',
+    photoBackToStatus: 'Voltar',
+    photoSelectAll: 'Selecionar todas as fotos',
+    photoSelectOne: 'Selecionar foto: {name}',
+    photoItemLabel: 'Foto {n}',
+    photoCountLabel: 'fotos',
+    photoDeleteSelected: 'Excluir selecionadas',
+    photoSelected: 'selecionadas',
+    photoDeleteConfirmMany: 'Deseja realmente excluir {n} fotos ({size}) definitivamente?',
+    photoFreed: '{n} fotos ({size}) liberadas',
+    photoManageLink: 'Gerenciar fotos →',
   },
   de: {
     languageLabel: 'Sprache',
@@ -1671,6 +1777,59 @@ export const COPY: Record<Locale, CopyBundle> = {
     resetFailed: 'Das Passwort konnte nicht gespeichert werden. Bitte erneut versuchen.',
     resetSuccess: 'Dein Passwort wurde gespeichert. Du kannst dich jetzt anmelden.',
     resetToLogin: 'Zur Anmeldung',
+    photoGalleryTitle: 'TURNIER-FOTOGALERIE',
+    photoGalleryOrganizerHint: 'Upload nur im Organisator-Modus · Browser komprimiert automatisch auf WebP, max. 1600 px (ca. 150 bis 250 KB)',
+    photoGalleryPublicHint: 'Turnierfotos, komprimiert als WebP',
+    photoAdd: 'Foto hinzufügen',
+    photoLgpdTitle: 'Datenschutzhinweis (LGPD):',
+    photoLgpdNotice: 'Hochgeladene Turnierfotos können für Spieler und Zuschauer über den öffentlichen Turnierlink sichtbar sein. GPS-Standortdaten werden entfernt oder ausgeblendet, sofern sie nicht ausdrücklich freigegeben werden.',
+    photoNotConfigured: 'Der Foto-Upload ist noch nicht eingerichtet. Die Administration muss die kostenlosen Cloudinary-Zugangsdaten in Cloudflare Pages hinterlegen.',
+    photoCompressHint: 'Vor dem Upload automatisch im Browser komprimiert: max. 1600 px, WebP (Qualität 0,78), Ziel ca. 150 bis 250 KB.',
+    photoCompressed: 'Automatisch komprimiert: {before} → {after} (WebP, max. 1600 px)',
+    photoMetaDateGps: 'Datum & GPS für D1 gesichert',
+    photoMetaDate: 'Datum für D1 gesichert, kein GPS im Foto',
+    photoMetaNone: 'keine EXIF-Daten (Datum/GPS)',
+    photoProgress: 'Foto {n} von {total} wird hochgeladen…',
+    photoUploaded: '{n} Foto(s) hochgeladen.',
+    photoDeleted: 'Foto gelöscht.',
+    photoEmpty: 'Noch keine Fotos vorhanden.',
+    photoTaken: 'Aufgenommen',
+    photoGpsHidden: 'für Zuschauer verborgen',
+    photoGpsToggle: 'GPS für Zuschauer sichtbar',
+    photoDelete: 'Löschen',
+    photoDeleteYes: 'Ja, endgültig löschen',
+    photoCancel: 'Abbrechen',
+    photoDeleteConfirmOne: 'Dieses Foto endgültig löschen?',
+    photoOpen: 'Foto {n} öffnen',
+    photoAlt: 'Turnierfoto {n}',
+    photoLightbox: 'Vergrössertes Foto',
+    photoClose: 'Schliessen',
+    photoLoadFailed: 'Fotos konnten nicht geladen werden.',
+    photoLoading: 'Fotos werden geladen…',
+    photoErrType: 'Format nicht unterstützt. Bitte JPEG, PNG oder WebP verwenden.',
+    photoErrTooLarge: 'Das Foto ist zu gross (max. 20 MB).',
+    photoErrDimensions: 'Das Foto hat zu grosse Abmessungen.',
+    photoErrCompressed: 'Das Foto ist auch nach der Komprimierung zu gross (max. 5 MB).',
+    photoErrRead: 'Foto konnte nicht gelesen werden.',
+    photoErrUnauthorized: 'Keine Berechtigung, Fotos dieses Turniers zu verwalten.',
+    photoErrRate: 'Zu viele Anfragen. Bitte gleich nochmals versuchen.',
+    photoErrUpload: 'Foto konnte nicht hochgeladen werden.',
+    photoErrDelete: 'Foto konnte nicht gelöscht werden.',
+    photoManageNav: 'Fotos verwalten',
+    photoManageNavDetail: 'Turnierfotos auswählen und löschen, GPS freigeben',
+    photoManageTitle: 'FOTOS VERWALTEN',
+    photoManageIntro: 'Fotos deiner Turniere. Löschen entfernt den Eintrag und die Datei bei Cloudinary und gibt Speicher frei.',
+    photoManageEmpty: 'Keine Fotos zum Verwalten vorhanden.',
+    photoBackToStatus: 'Zurück',
+    photoSelectAll: 'Alle Fotos auswählen',
+    photoSelectOne: 'Foto auswählen: {name}',
+    photoItemLabel: 'Foto {n}',
+    photoCountLabel: 'Fotos',
+    photoDeleteSelected: 'Ausgewählte löschen',
+    photoSelected: 'ausgewählt',
+    photoDeleteConfirmMany: 'Wirklich {n} Fotos ({size}) endgültig löschen?',
+    photoFreed: '{n} Fotos ({size}) freigegeben',
+    photoManageLink: 'Fotos verwalten →',
   },
 };
 

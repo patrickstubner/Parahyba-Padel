@@ -52,6 +52,7 @@ interface LiveScreenProps {
   onOpenTv?: () => void;
   onToast: (message: string) => void;
   coOrganizersSlot?: ReactNode;
+  photosSlot?: ReactNode;
 }
 
 function playerName(state: TournamentState, playerId: string): string {
@@ -122,6 +123,7 @@ export function LiveScreen({
   onOpenTv,
   onToast,
   coOrganizersSlot,
+  photosSlot,
 }: LiveScreenProps) {
   const state = tournament.engine;
   const phase: TournamentPhase = tournament.phase;
@@ -1001,6 +1003,8 @@ export function LiveScreen({
         </button>
         {modeOpen ? <div className="pp-hint">{targetLabel}</div> : null}
       </section>
+
+      {photosSlot ?? null}
 
       {!readOnly && !spectator ? coOrganizersSlot ?? null : null}
 

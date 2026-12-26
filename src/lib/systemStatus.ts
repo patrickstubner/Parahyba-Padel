@@ -89,7 +89,7 @@ export function localStatusSnapshot(storage?: Storage): SystemStatusSnapshot {
       d1ReadsToday: null,
       d1WritesToday: null,
       workerRequestsToday: null,
-      cloudinaryCredits: 0,
+      cloudinaryCredits: null,
       localStorageBytes: measureLocalStorageBytes(storage),
     },
   };
@@ -118,7 +118,7 @@ export function parseStatusPayload(raw: unknown): SystemStatusSnapshot | null {
       d1ReadsToday: readNonNegativeNumber(usageRaw.d1ReadsToday),
       d1WritesToday: readNonNegativeNumber(usageRaw.d1WritesToday),
       workerRequestsToday: readNonNegativeNumber(usageRaw.workerRequestsToday),
-      cloudinaryCredits: readNonNegativeNumber(usageRaw.cloudinaryCredits) ?? 0,
+      cloudinaryCredits: readNonNegativeNumber(usageRaw.cloudinaryCredits),
       localStorageBytes: null,
     },
   };
