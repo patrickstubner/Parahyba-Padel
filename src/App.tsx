@@ -45,6 +45,9 @@ import {
 } from './state/tournamentCatalog.ts';
 import { TournamentOverview } from './ui/TournamentOverview.tsx';
 import { AdminLogin } from './ui/AdminLogin.tsx';
+import { UserManagement } from './ui/UserManagement.tsx';
+import { PasswordResetView } from './ui/PasswordResetView.tsx';
+import { isResetHash, takeResetTokenFromLocation } from './lib/resetToken.ts';
 
 function fallbackSession(): AppSession {
   return {
@@ -103,6 +106,21 @@ export function App() {
   const [loginUser, setLoginUser] = useState<string | null>(null);
   const [organizerUser, setOrganizerUser] = useState<string | null>(null);
   const [adminApiAvailable, setAdminApiAvailable] = useState(false);
+  const [resetRoute, setResetRoute] = useState(() => takeResetTokenFromLocation());
+
+  useEffect(() => {
+    // A reset link pasted into an already open tab only changes the fragment (hashchange),
+    // so pick it up without requiring a reload. takeResetTokenFromLocation strips the fragment.
+    const onHashChange = () => {
+      if (isResetHash(window.location.hash)) {
+        setResetRoute(takeResetTokenFromLocation());
+      }
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+  const [loginPrefillEmail, setLoginPrefillEmail] = useState('');
+  const [loginEmail, setLoginEmail] = useState<string | null>(null);
   const [adminOpen, setAdminOpen] = useState(() => parseAppRoute(typeof window === 'undefined' ? '/' : window.location.pathname).kind === 'admin');
   const [testMode, setTestMode] = useState(false);
   const [catalog, setCatalog] = useState<StoredTournament[]>([]);
@@ -179,6 +197,7 @@ export function App() {
       setIsSuperAdmin(state.isSuperAdmin);
       setLoginSignedIn(state.signedIn);
       setLoginUser(state.signedIn ? (state.displayName ?? state.email) : null);
+      setLoginEmail(state.signedIn ? state.email : null);
     });
     void fetchOrganizerIdentity().then((identity) => {
       setOrganizerUser(identity.signedIn ? identity.displayName : null);
@@ -448,8 +467,10 @@ export function App() {
     setIsSuperAdmin(false);
     setLoginSignedIn(false);
     setLoginUser(null);
+    setLoginEmail(null);
     setOrganizerUser(null);
     setTestMode(false);
+    setAppPage((page) => (page === 'users' ? null : page));
     setRemoteOverview([]);
     if (session.tournament?.isTest) {
       const remaining = (await loadLocalTournaments()).find((row) => row.isTest !== true);
@@ -461,7 +482,13 @@ export function App() {
     }
   }
 
-  const headerTitle = appPage === 'system'
+  const usersPageOpen = appPage === 'users' && isSuperAdmin;
+  const resetActive = resetRoute.present && !publicReadOnly && !inviteRoute;
+  const headerTitle = resetActive
+    ? copy.resetTitle
+    : usersPageOpen
+    ? copy.usersTitle
+    : appPage === 'system'
     ? copy.systemStatus
     : appPage === 'versions'
       ? copy.versionsTitle
@@ -526,6 +553,13 @@ export function App() {
               onOrganizerAccess={() => {
                 setMenuOpen(false);
                 invites.setAccessInfoOpen(true);
+              }}
+              onUsers={() => {
+                setMenuOpen(false);
+                if (isSuperAdmin) {
+                  setAdminOpen(false);
+                  setAppPage('users');
+                }
               }}
               onAdmin={() => {
                 setMenuOpen(false);
@@ -624,7 +658,7 @@ export function App() {
             </section>
           ) : null}
 
-          {!publicReadOnly && !inviteRoute && !appPage && session.view === 'setup' && !(adminRoute && !loginSignedIn) ? (
+          {!resetActive && !publicReadOnly && !inviteRoute && !appPage && session.view === 'setup' && !(adminRoute && !loginSignedIn) ? (
             <SetupScreen
               copy={copy}
               locale={session.locale}
@@ -699,7 +733,7 @@ export function App() {
             />
           ) : null}
 
-          {!tvOpen && !inviteRoute && !appPage && (session.view === 'live' || spectator) && activeTournament && !(adminRoute && !loginSignedIn) ? (
+          {!resetActive && !tvOpen && !inviteRoute && !appPage && (session.view === 'live' || spectator) && activeTournament && !(adminRoute && !loginSignedIn) ? (
             <LiveScreen
               copy={copy}
               locale={session.locale}
@@ -728,7 +762,7 @@ export function App() {
             />
           ) : null}
 
-          {tvOpen && !appPage && activeTournament ? (
+          {!resetActive && tvOpen && !appPage && activeTournament ? (
             <TvScreen
               copy={copy}
               tournament={activeTournament}
@@ -736,28 +770,31 @@ export function App() {
             />
           ) : null}
 
-          {publicReadOnly && !appPage && !activeTournament ? (
+          {!resetActive && publicReadOnly && !appPage && !activeTournament ? (
             <section className="pp-card" data-spectator-missing="1">
               <p>{copy.spectatorNotFound}</p>
             </section>
           ) : null}
 
-          {!publicReadOnly && !inviteRoute && !appPage && session.view === 'live' && !session.tournament ? (
+          {!resetActive && !publicReadOnly && !inviteRoute && !appPage && session.view === 'live' && !session.tournament ? (
             <section className="pp-card">
               <p>{copy.needPlayers}</p>
             </section>
           ) : null}
 
-          {!publicReadOnly && !inviteRoute && !appPage && (adminRoute && !loginSignedIn) ? (
+          {!resetActive && !publicReadOnly && !inviteRoute && !appPage && (adminRoute && !loginSignedIn) ? (
             <AdminLogin
               copy={copy}
               unavailable={!adminApiAvailable}
+              initialEmail={loginPrefillEmail}
               onSubmit={async (email, password) => {
                 const result = await loginAdmin(email, password);
                 if (result.ok) {
                   setIsSuperAdmin(result.isSuperAdmin);
                   setLoginSignedIn(true);
                   setLoginUser(result.displayName ?? result.email ?? email);
+                  setLoginEmail(result.email ?? email);
+                  setLoginPrefillEmail('');
                   setAdminApiAvailable(true);
                   setAdminOpen(false);
                   update({ view: 'overview' });
@@ -781,7 +818,7 @@ export function App() {
             />
           ) : null}
 
-          {!publicReadOnly && !inviteRoute && !appPage && session.view === 'overview' && !(adminRoute && !loginSignedIn) ? (
+          {!resetActive && !publicReadOnly && !inviteRoute && !appPage && session.view === 'overview' && !(adminRoute && !loginSignedIn) ? (
             <TournamentOverview
               copy={copy}
               tournaments={overviewTournaments}
@@ -808,6 +845,32 @@ export function App() {
               onDelete={(item) => {
                 void deleteOverviewTournament(item);
               }}
+            />
+          ) : null}
+
+          {resetActive ? (
+            <PasswordResetView
+              copy={copy}
+              token={resetRoute.token}
+              onDone={(email) => {
+                setResetRoute({ present: false, token: null });
+                setLoginPrefillEmail(email ?? '');
+                setAppPage(null);
+                setAdminOpen(true);
+                if (typeof window !== 'undefined') {
+                  window.history.replaceState({}, '', '/admin');
+                  setRoute({ kind: 'admin' });
+                }
+              }}
+            />
+          ) : null}
+
+          {usersPageOpen && !resetActive && !publicReadOnly && !inviteRoute ? (
+            <UserManagement
+              copy={copy}
+              currentEmail={loginEmail}
+              onBack={() => setAppPage(null)}
+              onToast={showToast}
             />
           ) : null}
 
