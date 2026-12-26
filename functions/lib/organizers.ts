@@ -314,7 +314,8 @@ export async function handleEnsure(context: PagesContext, now = new Date()): Pro
     // Never let /api/organizers/ensure mint an owner session for a private test tournament.
     const email = await readSignedInEmail(context.env, context.request, now);
     if (!isCreator(privateExisting, email)) {
-      return notFound();
+      // Same 409 as an occupied public slug, so foreign private test slugs are not distinguishable.
+      return jsonResponse({ error: 'conflict' }, 409);
     }
     return jsonResponse({
       ok: true,
@@ -461,7 +462,24 @@ async function privateTestOwnerContext(
   return 'hidden';
 }
 
+/**
+ * Organizer management requires some valid session (admin, account, or tournament-scoped organizer).
+ * Returns the error response for anonymous callers, or null when a session is present.
+ * Callers run this before any private-test lookup so anonymous requests cannot probe slugs or ids.
+ */
+async function requireAnyManagementSession(context: PagesContext, now: Date): Promise<Response | null> {
+  if (await readSignedInEmail(context.env, context.request, now)) {
+    return null;
+  }
+  const session = await requireOrganizerSession(context.env, context.request, now);
+  return session instanceof Response ? session : null;
+}
+
 export async function handleListOrganizers(context: PagesContext, now = new Date()): Promise<Response> {
+  const unauthenticated = await requireAnyManagementSession(context, now);
+  if (unauthenticated) {
+    return unauthenticated;
+  }
   if (context.env.DB) {
     const creator = await privateTestOwnerContext(context, now);
     if (creator === 'hidden') {
@@ -514,6 +532,14 @@ export async function handleCreateInvite(context: PagesContext, now = new Date()
   if (!keys || !context.env.DB) {
     return keys ? unavailable() : unauthorized();
   }
+  const unauthenticated = await requireAnyManagementSession(context, now);
+  if (unauthenticated) {
+    return unauthenticated;
+  }
+  const limited = await enforceRateLimit(context.env, context.request, 'invite-create', 30, 3600, nowSeconds(now));
+  if (limited) {
+    return limited;
+  }
   let tournamentId: string | null = null;
   const creator = await privateTestOwnerContext(context, now);
   if (creator === 'hidden') {
@@ -530,10 +556,6 @@ export async function handleCreateInvite(context: PagesContext, now = new Date()
       return forbidden();
     }
     tournamentId = session.tournament.id;
-  }
-  const limited = await enforceRateLimit(context.env, context.request, 'invite-create', 30, 3600, nowSeconds(now));
-  if (limited) {
-    return limited;
   }
   const body = await readJsonObject(context.request);
   const name = sanitizeName(body?.name);
@@ -590,6 +612,10 @@ async function loadManagedOrganizer(
   const id = context.params?.id;
   if (!isValidId(id)) {
     return badRequest();
+  }
+  const unauthenticated = await requireAnyManagementSession(context, now);
+  if (unauthenticated) {
+    return unauthenticated;
   }
   const candidate = await organizerById(context.env.DB, id);
   if (candidate) {

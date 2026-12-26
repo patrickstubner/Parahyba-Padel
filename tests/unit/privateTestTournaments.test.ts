@@ -338,7 +338,7 @@ describe('private test tournaments: invited co-organizers', () => {
     const ensure = await ensurePost(
       ctx(request('POST', '/api/organizers/ensure', { body: { slug: created.slug, title: 'Private', ownerName: 'Mallory' } }), env),
     );
-    expect(ensure.status).toBe(404);
+    expect(ensure.status).toBe(409);
   });
 });
 
@@ -401,6 +401,7 @@ describe('private test tournaments: live-sync WebSocket', () => {
     }
     expect(sync.seen.length).toBe(2);
     expect(sync.seen.every((req) => req.headers.get('X-Private-Test-Access') === '1')).toBe(true);
+    expect(sync.seen.every((req) => !new URL(req.url).searchParams.has('key'))).toBe(true);
     const expected = await signInternalPublish(
       LIVE_SYNC_SECRET,
       'GET',
@@ -495,5 +496,87 @@ describe('private test tournaments: live-sync WebSocket', () => {
     );
     // The signed marker passes the lookup; without a Durable Object binding the Worker answers 503, never 404.
     expect(direct.status).not.toBe(404);
+  });
+});
+
+describe('private test tournaments: no unauthenticated existence oracle', () => {
+  it('answers anonymous requests with the same 401 for private test and non-existent targets', async () => {
+    const { sqlite, env } = await setup();
+    const admin = await login(env, ADMIN_EMAIL, ADMIN_PASSWORD);
+    const created = await createPrivate(env, admin, 'priv-oracle');
+    const invite = await invitePost(
+      ctx(request('POST', '/api/organizers', { cookie: admin, body: { name: 'Coorg Oracle', note: '' }, headers: { 'X-Tournament-Slug': created.slug } }), env),
+    );
+    expect(invite.status).toBe(200);
+    const inviteBody = (await invite.json()) as { organizer: { id: string } };
+    const organizerId = inviteBody.organizer.id;
+    expect(organizerId).toBeTruthy();
+
+    const { onRequestPost: revokePost } = await import('../../functions/api/organizers/[id]/revoke.ts');
+    const { onRequestPost: replacePost } = await import('../../functions/api/organizers/[id]/replace.ts');
+    const { onRequestPost: qrPost } = await import('../../functions/api/organizers/[id]/qr.ts');
+
+    const adminDeletePrivate = await adminDeleteTournament(
+      ctx(request('DELETE', `/api/admin/tournaments/${created.id}`), env, { id: created.id }),
+    );
+    const adminDeleteMissing = await adminDeleteTournament(
+      ctx(request('DELETE', '/api/admin/tournaments/missing-oracle'), env, { id: 'missing-oracle' }),
+    );
+    expect(adminDeletePrivate.status).toBe(401);
+    expect(adminDeleteMissing.status).toBe(401);
+
+    const listPrivate = await organizersGet(ctx(request('GET', `/api/organizers?slug=${created.slug}`), env));
+    const listMissing = await organizersGet(ctx(request('GET', '/api/organizers?slug=missing-oracle'), env));
+    expect(listPrivate.status).toBe(401);
+    expect(listMissing.status).toBe(401);
+
+    const invitePrivate = await invitePost(
+      ctx(request('POST', '/api/organizers', { body: { name: 'Anon', note: '' }, headers: { 'X-Tournament-Slug': created.slug } }), env),
+    );
+    const inviteMissing = await invitePost(
+      ctx(request('POST', '/api/organizers', { body: { name: 'Anon', note: '' }, headers: { 'X-Tournament-Slug': 'missing-oracle' } }), env),
+    );
+    expect(invitePrivate.status).toBe(401);
+    expect(inviteMissing.status).toBe(401);
+
+    for (const [name, handler] of [
+      ['revoke', revokePost],
+      ['replace', replacePost],
+      ['qr', qrPost],
+    ] as const) {
+      const onPrivate = await handler(
+        ctx(request('POST', `/api/organizers/${organizerId}/${name}`, { body: {} }), env, { id: organizerId }),
+      );
+      const onMissing = await handler(
+        ctx(request('POST', `/api/organizers/org-missing-oracle/${name}`, { body: {} }), env, { id: 'org-missing-oracle' }),
+      );
+      expect(onPrivate.status, name).toBe(401);
+      expect(onMissing.status, name).toBe(401);
+    }
+
+    expect(sqlite.prepare('SELECT COUNT(*) AS n FROM tournaments WHERE id = ?').get(created.id)).toEqual({ n: 1 });
+  });
+
+  it('returns 409 from ensure for a foreign private test slug, same as an occupied public slug', async () => {
+    const { env } = await setup();
+    const admin = await login(env, ADMIN_EMAIL, ADMIN_PASSWORD);
+    const created = await createPrivate(env, admin, 'priv-ensure');
+    const foreign = await ensurePost(
+      ctx(request('POST', '/api/organizers/ensure', { body: { slug: created.slug, title: 'Private', ownerName: 'Mallory' } }), env),
+    );
+    expect(foreign.status).toBe(409);
+    expect(await foreign.json()).toEqual({ error: 'conflict' });
+    const admin2 = await login(env, 'admin2@example.com', 'second-admin-password');
+    const otherAdmin = await ensurePost(
+      ctx(
+        request('POST', '/api/organizers/ensure', { cookie: admin2, body: { slug: created.slug, title: 'Private', ownerName: 'Mallory' } }),
+        env,
+      ),
+    );
+    expect(otherAdmin.status).toBe(409);
+    const creator = await ensurePost(
+      ctx(request('POST', '/api/organizers/ensure', { cookie: admin, body: { slug: created.slug, title: 'Private', ownerName: 'Owner' } }), env),
+    );
+    expect(creator.status).toBe(200);
   });
 });

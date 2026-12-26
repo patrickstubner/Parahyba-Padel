@@ -404,26 +404,32 @@ export async function handleAdminDeleteTournament(context: PagesContext, now = n
   if (!isValidId(id)) {
     return badRequest();
   }
-  if (context.env.DB) {
-    const target = await tournamentById(context.env.DB, id);
-    if (target && target.is_private_test === 1) {
-      const originProblem = requireSameOrigin(context.request);
-      if (originProblem) {
-        return originProblem;
-      }
-      const email = await readSignedInEmail(context.env, context.request, now);
-      if (!isCreator(target, email)) {
-        return notFound();
-      }
-      return deleteTournamentRow(context.env, id, false);
+  // Authenticate before any tournament lookup so anonymous callers cannot tell private test ids apart.
+  const admin = await isSuperAdminSession(context.env, context.request, now);
+  const signedInEmail = await readSignedInEmail(context.env, context.request, now);
+  if (!admin && !signedInEmail) {
+    const session = await requireOrganizerSession(context.env, context.request, now);
+    if (session instanceof Response) {
+      return session.status === 401 ? unauthorized() : session;
     }
-  }
-  if (!(await isSuperAdminSession(context.env, context.request, now))) {
-    return unauthorized();
   }
   const limited = await enforceRateLimit(context.env, context.request, 'admin-tournament-delete', 20, 3600, nowSeconds(now));
   if (limited) {
     return limited;
+  }
+  if (!context.env.DB) {
+    return unavailable();
+  }
+  const target = await tournamentById(context.env.DB, id);
+  if (target && target.is_private_test === 1) {
+    // Only the creator may delete a private test tournament; everyone else gets 404.
+    if (!isCreator(target, signedInEmail)) {
+      return notFound();
+    }
+    return deleteTournamentRow(context.env, id, false);
+  }
+  if (!admin) {
+    return unauthorized();
   }
   return deleteTournamentRow(context.env, id, true);
 }

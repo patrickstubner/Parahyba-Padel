@@ -89,7 +89,10 @@ export async function onRequestGet(context: PagesContext): Promise<Response> {
     }
   }
   try {
-    return await context.env.LIVE_SYNC.fetch(new Request(context.request, { headers: forwardHeaders }));
+    // The Worker authorizes via the signed access marker, so never forward the raw view key.
+    const forwardUrl = new URL(context.request.url);
+    forwardUrl.searchParams.delete(TEST_KEY_QUERY);
+    return await context.env.LIVE_SYNC.fetch(new Request(forwardUrl.toString(), new Request(context.request, { headers: forwardHeaders })));
   } catch {
     return jsonResponse({ error: 'unavailable' }, 503);
   }
