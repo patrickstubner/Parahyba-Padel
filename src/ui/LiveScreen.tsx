@@ -22,6 +22,7 @@ import type { StoredTournament, TournamentPhase } from '../state/storage.ts';
 import { applyMexicanoAlgo, type MexicanoAlgo } from '../state/templates.ts';
 import { AlgoChips, AlgoInfo, AmInfo, algoName, amName } from './InfoDialogs.tsx';
 import { placePicker, ScorePicker, type ScorePickerState } from './ScorePicker.tsx';
+import { ScoreTriggerButton } from './ScoreTriggerButton.tsx';
 import { StandingsTable } from './StandingsTable.tsx';
 import { TvIcon } from './TvIcon.tsx';
 import { ViewerFilter, ViewerFilterEmpty } from './ViewerFilter.tsx';
@@ -338,24 +339,18 @@ export function LiveScreen({
                 <button type="button" className="pp-sb" aria-label={copy.lessFor + 'A'} onClick={() => commitScores(match, applyDraftDelta(draft, 'A', -1, state.config.scoreMode, state.config.targetValue))}>
                   −
                 </button>
-                <button
-                  type="button"
-                  className="pp-si"
-                  data-pick-trigger="1"
-                  aria-label={copy.scoreTeam + 'A'}
-                  onPointerDown={(event) => {
-                    event.preventDefault();
-                    const rect = event.currentTarget.getBoundingClientRect();
+                <ScoreTriggerButton
+                  label={copy.scoreTeam + 'A'}
+                  value={scoreA}
+                  onOpen={(rect) =>
                     setPicker({
                       matchId: match.id,
                       team: 'A',
                       value: scoreA,
                       ...placePicker(rect.left + rect.width / 2, rect.top + rect.height / 2, state.config.targetValue),
-                    });
-                  }}
-                >
-                  {scoreA}
-                </button>
+                    })
+                  }
+                />
                 <button type="button" className="pp-sb" aria-label={copy.moreFor + 'A'} onClick={() => commitScores(match, applyDraftDelta(draft, 'A', 1, state.config.scoreMode, state.config.targetValue))}>
                   +
                 </button>
@@ -382,24 +377,18 @@ export function LiveScreen({
                 <button type="button" className="pp-sb" aria-label={copy.lessFor + 'B'} onClick={() => commitScores(match, applyDraftDelta(draft, 'B', -1, state.config.scoreMode, state.config.targetValue))}>
                   −
                 </button>
-                <button
-                  type="button"
-                  className="pp-si"
-                  data-pick-trigger="1"
-                  aria-label={copy.scoreTeam + 'B'}
-                  onPointerDown={(event) => {
-                    event.preventDefault();
-                    const rect = event.currentTarget.getBoundingClientRect();
+                <ScoreTriggerButton
+                  label={copy.scoreTeam + 'B'}
+                  value={scoreB}
+                  onOpen={(rect) =>
                     setPicker({
                       matchId: match.id,
                       team: 'B',
                       value: scoreB,
                       ...placePicker(rect.left + rect.width / 2, rect.top + rect.height / 2, state.config.targetValue),
-                    });
-                  }}
-                >
-                  {scoreB}
-                </button>
+                    })
+                  }
+                />
                 <button type="button" className="pp-sb" aria-label={copy.moreFor + 'B'} onClick={() => commitScores(match, applyDraftDelta(draft, 'B', 1, state.config.scoreMode, state.config.targetValue))}>
                   +
                 </button>
