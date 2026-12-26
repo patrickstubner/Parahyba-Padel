@@ -229,6 +229,27 @@ describe('password reset view', () => {
     expect(document.body.textContent ?? '').not.toMatch(/super.?admin/i);
   });
 
+  it('opens the reset view when a reset link is pasted into an already open tab (hashchange)', async () => {
+    window.history.replaceState({}, '', '/');
+    const mock = stubFetch((url, init) => {
+      if (url.includes('/api/auth/password-reset/preview')) {
+        expect(JSON.parse(String(init?.body))).toEqual({ token: TOKEN });
+        return json({ ok: true, valid: true, email: 'maria@example.com', displayName: 'Maria', purpose: 'reset', expiresAt: 'x' });
+      }
+      if (url.includes('/api/admin/session')) return adminSession(false, null);
+      return null;
+    });
+    render(<App />);
+    expect(document.querySelector('[data-password-reset]')).toBeNull();
+
+    window.location.hash = 'reset=' + TOKEN;
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    await waitFor(() => expect(document.querySelector('[data-password-reset="ready"]')).not.toBeNull());
+    expect(document.querySelector('[data-reset-account="1"]')?.textContent ?? '').toContain('maria@example.com');
+    expect(window.location.hash).toBe('');
+    expect(mock.mock.calls.some((call) => String(call[0]).includes('/api/auth/password-reset/preview'))).toBe(true);
+  });
+
   it('shows a neutral error for invalid or expired links', async () => {
     window.history.replaceState({}, '', `/#reset=${TOKEN}`);
     stubFetch((url) => {

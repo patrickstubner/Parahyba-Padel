@@ -241,6 +241,12 @@ export async function handleCreateUser(context: PagesContext, now = new Date()):
   if (!email || !displayName || !isAccountRole(role)) {
     return badRequest();
   }
+  // The environment admin (ADMIN_EMAIL) is not stored in user_accounts. Creating a row for it
+  // would add a second shadow password and a row the environment admin cannot disable.
+  const envEmail = normalizeEmail(context.env.ADMIN_EMAIL);
+  if (envEmail && email === envEmail) {
+    return jsonResponse({ error: 'email_exists' }, 409);
+  }
   const existing = await queryFirst<{ id: string }>(prepared.db, 'SELECT id FROM user_accounts WHERE email = ?', [email]);
   if (existing) {
     return jsonResponse({ error: 'email_exists' }, 409);

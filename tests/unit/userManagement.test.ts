@@ -263,6 +263,21 @@ describe('admin user management', () => {
     expect((await usersPost(ctx(post('/api/users', { email: 'ok@example.com', displayName: 'X', role: 'owner' }, cookie), env))).status).toBe(400);
   });
 
+  it('rejects the environment ADMIN_EMAIL, including mixed case and whitespace, without inserting rows', async () => {
+    const { d1, sqlite } = createMemoryD1();
+    const env = envFor(d1);
+    const cookie = await adminCookie(env);
+    for (const email of [ADMIN_EMAIL, '  ADMIN@Example.COM ', 'Admin@example.com']) {
+      const { response, body } = await createUser(env, cookie, email, 'admin');
+      expect(response.status).toBe(409);
+      expect(body.error).toBe('email_exists');
+    }
+    const accounts = sqlite.prepare('SELECT COUNT(*) AS n FROM user_accounts').get() as { n: number };
+    const tokens = sqlite.prepare('SELECT COUNT(*) AS n FROM password_reset_tokens').get() as { n: number };
+    expect(accounts.n).toBe(0);
+    expect(tokens.n).toBe(0);
+  });
+
   it('lists accounts without password hashes', async () => {
     const { d1, sqlite } = createMemoryD1();
     const env = envFor(d1);

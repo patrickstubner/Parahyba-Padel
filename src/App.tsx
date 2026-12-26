@@ -47,7 +47,7 @@ import { TournamentOverview } from './ui/TournamentOverview.tsx';
 import { AdminLogin } from './ui/AdminLogin.tsx';
 import { UserManagement } from './ui/UserManagement.tsx';
 import { PasswordResetView } from './ui/PasswordResetView.tsx';
-import { takeResetTokenFromLocation } from './lib/resetToken.ts';
+import { isResetHash, takeResetTokenFromLocation } from './lib/resetToken.ts';
 
 function fallbackSession(): AppSession {
   return {
@@ -107,6 +107,18 @@ export function App() {
   const [organizerUser, setOrganizerUser] = useState<string | null>(null);
   const [adminApiAvailable, setAdminApiAvailable] = useState(false);
   const [resetRoute, setResetRoute] = useState(() => takeResetTokenFromLocation());
+
+  useEffect(() => {
+    // A reset link pasted into an already open tab only changes the fragment (hashchange),
+    // so pick it up without requiring a reload. takeResetTokenFromLocation strips the fragment.
+    const onHashChange = () => {
+      if (isResetHash(window.location.hash)) {
+        setResetRoute(takeResetTokenFromLocation());
+      }
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
   const [loginPrefillEmail, setLoginPrefillEmail] = useState('');
   const [loginEmail, setLoginEmail] = useState<string | null>(null);
   const [adminOpen, setAdminOpen] = useState(() => parseAppRoute(typeof window === 'undefined' ? '/' : window.location.pathname).kind === 'admin');
