@@ -2226,3 +2226,116 @@ form .pp-label[for='login-email'] {
     margin-top: 2px;
   }
 }
+
+/* Past-round score correction (Issue #42) */
+.pp-past-match {
+  background: #0a1f56;
+  border-radius: 8px;
+  padding: 7px 10px;
+  margin-top: 5px;
+  font-size: 13px;
+  min-width: 0;
+}
+
+.pp-past-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.pp-past-names {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pp-past-score {
+  color: #ff9b1a;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.pp-past-edit {
+  flex-shrink: 0;
+  width: 30px;
+  min-width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  border: 1.5px solid rgba(216, 240, 40, 0.55);
+  background: rgba(7, 25, 71, 0.8);
+  color: #d8f028;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+}
+
+.pp-past-edit[aria-expanded='true'] {
+  border-color: #ff9b1a;
+  color: #ff9b1a;
+}
+
+.pp-past-editor {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.pp-past-editor .pp-scorerow {
+  margin-top: 0;
+}
+
+.pp-past-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.pp-past-actions .pp-pill,
+.pp-past-actions .pp-btn {
+  min-height: 36px;
+  white-space: normal;
+  text-align: center;
+}
+
+.pp-past-save {
+  padding: 6px 14px;
+  font-size: 13px;
+}
+
+.pp-recalc-prompt {
+  margin-top: 8px;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1.5px solid #ff9b1a;
+  background: rgba(247, 136, 18, 0.14);
+}
+
+.pp-recalc-title {
+  font-weight: 900;
+  color: #ff9b1a;
+  font-size: 13px;
+}
+
+.pp-recalc-body {
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #c9d8f5;
+}
+
+@media (max-width: 374px) {
+  .pp-past-match {
+    padding: 7px 8px;
+  }
+
+  .pp-past-actions .pp-pill,
+  .pp-past-actions .pp-btn {
+    flex: 1 1 120px;
+  }
+}

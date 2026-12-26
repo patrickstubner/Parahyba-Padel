@@ -303,6 +303,17 @@ export interface CopyBundle {
   lateScoreBody: string;
   lateScoreCancel: string;
   lateScoreConfirm: string;
+  editPastScore: string;
+  savePastScore: string;
+  cancelPastEdit: string;
+  pastScoreSaved: string;
+  pastScoreInvalid: string;
+  recalcPromptTitle: string;
+  recalcPromptBody: string;
+  recalcNextRound: string;
+  keepCurrentRound: string;
+  roundRecalculated: string;
+  roundKept: string;
   tournamentStarted: string;
   tournamentFinished: string;
   tournamentReopened: string;
@@ -917,6 +928,17 @@ export const COPY: Record<Locale, CopyBundle> = {
     lateScoreBody: 'O dia do torneio já passou. Tem certeza que deseja alterar este resultado?',
     lateScoreCancel: 'Cancelar',
     lateScoreConfirm: 'Sim, alterar',
+    editPastScore: 'Editar placar',
+    savePastScore: 'Salvar',
+    cancelPastEdit: 'Cancelar',
+    pastScoreSaved: 'Placar corrigido. A classificação foi atualizada.',
+    pastScoreInvalid: 'Informe um placar válido antes de salvar.',
+    recalcPromptTitle: 'Recalcular a próxima rodada?',
+    recalcPromptBody: 'O placar corrigido mudou a classificação. A rodada atual ainda está 0 : 0 e não começou.',
+    recalcNextRound: 'Recalcular próxima rodada',
+    keepCurrentRound: 'Manter rodada atual',
+    roundRecalculated: 'Próxima rodada recalculada com a classificação atualizada.',
+    roundKept: 'Rodada atual mantida.',
     tournamentStarted: 'Torneio iniciado. A rodada 1 está em andamento.',
     tournamentFinished: 'Torneio encerrado. Os resultados estão bloqueados.',
     tournamentReopened: 'Torneio reaberto.',
@@ -1527,6 +1549,17 @@ export const COPY: Record<Locale, CopyBundle> = {
     lateScoreBody: 'Der Turniertag ist bereits vorbei. Möchtest du dieses Resultat wirklich ändern?',
     lateScoreCancel: 'Abbrechen',
     lateScoreConfirm: 'Ja, ändern',
+    editPastScore: 'Resultat bearbeiten',
+    savePastScore: 'Speichern',
+    cancelPastEdit: 'Abbrechen',
+    pastScoreSaved: 'Resultat korrigiert. Die Rangliste wurde aktualisiert.',
+    pastScoreInvalid: 'Bitte vor dem Speichern ein gültiges Resultat eingeben.',
+    recalcPromptTitle: 'Nächste Runde neu berechnen?',
+    recalcPromptBody: 'Das korrigierte Resultat hat die Rangliste verändert. Die aktuelle Runde steht noch auf 0 : 0 und hat noch nicht begonnen.',
+    recalcNextRound: 'Nächste Runde neu berechnen',
+    keepCurrentRound: 'Aktuelle Runde beibehalten',
+    roundRecalculated: 'Nächste Runde mit der aktualisierten Rangliste neu berechnet.',
+    roundKept: 'Aktuelle Runde beibehalten.',
     tournamentStarted: 'Turnier gestartet. Runde 1 läuft.',
     tournamentFinished: 'Turnier abgeschlossen. Resultate sind gesperrt.',
     tournamentReopened: 'Turnier wieder geöffnet.',
