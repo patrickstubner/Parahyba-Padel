@@ -1,6 +1,6 @@
 # Architecture — Parahyba Padel
 
-Concise English technical specification derived from the validated Canvas concept (`prototype/concept-v0.9.12.tsx`).
+Concise English technical specification derived from the current concept in [`docs/CONCEPT.md`](docs/CONCEPT.md). The earlier concept snapshot from the click-prototype phase is archived at [`prototype/concept-v0.9.12.tsx`](prototype/concept-v0.9.12.tsx).
 
 ## 1. Overview & Locales
 
