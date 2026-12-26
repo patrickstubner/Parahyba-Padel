@@ -1,14 +1,14 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from '@rstest/core';
-import { COPY } from '../i18n.ts';
+import { COPY, LANGUAGE_OPTIONS } from '../i18n.ts';
 import { Header } from './Header.tsx';
 import { TemplateBar } from './TemplateBar.tsx';
 import { ScorePicker, placePicker } from './ScorePicker.tsx';
 import { TEMPLATES } from '../state/templates.ts';
 
 describe('prototype parity components', () => {
-  it('opens the language dropdown with DE/PT and coming-soon EN/ES', () => {
-    let soon = 0;
+  it('opens the language dropdown with all 11 supported languages and selects English', () => {
+    const selected: string[] = [];
     render(
       <Header
         copy={COPY['pt-BR']}
@@ -16,17 +16,25 @@ describe('prototype parity components', () => {
         title="Novo torneio"
         info={null}
         menuOpen={false}
-        onLocale={() => undefined}
-        onToggleMenu={() => undefined}
-        onSoon={() => {
-          soon += 1;
+        onLocale={(locale) => {
+          selected.push(locale);
         }}
+        onToggleMenu={() => undefined}
       />,
     );
     fireEvent.click(screen.getByRole('button', { name: 'Idioma' }));
     expect(screen.getByRole('option', { name: /PT · Português/ })).toBeInTheDocument();
+    const options = screen.getAllByRole('option');
+    expect(options).toHaveLength(LANGUAGE_OPTIONS.length);
+    expect(LANGUAGE_OPTIONS).toHaveLength(11);
+    for (const option of options) {
+      expect(option).not.toHaveAttribute('aria-disabled');
+      expect(option.className).not.toContain('is-soon');
+    }
+    expect(screen.queryByText(/em breve|bald|coming soon/i)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('option', { name: /EN · English/ }));
-    expect(soon).toBe(1);
+    expect(selected).toEqual(['en']);
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
   });
 
   it('renders the template bar select, save, and delete controls', () => {

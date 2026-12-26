@@ -41,7 +41,10 @@ describe('Parahyba Padel prototype UI parity', () => {
     }
     expect(isSupportedLocale('pt-BR')).toBe(true);
     expect(isSupportedLocale('de')).toBe(true);
-    expect(isSupportedLocale('en')).toBe(false);
+    for (const locale of ['en', 'es', 'fr', 'it', 'nl', 'pl', 'ru', 'sv', 'ht']) {
+      expect(isSupportedLocale(locale)).toBe(true);
+    }
+    expect(isSupportedLocale('xx')).toBe(false);
   });
 
   it('shows Mexicano formats including Rating-Elo', () => {

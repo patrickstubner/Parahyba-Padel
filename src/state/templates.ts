@@ -1,3 +1,4 @@
+import type { Locale } from '../i18n.ts';
 import type { AmericanoVariant, ScoreMode, ScoreUnit, TournamentFormat } from '../engine/types.ts';
 import { areStorageWritesEnabled } from './storageGate.ts';
 
@@ -193,7 +194,7 @@ export function applyMexicanoAlgo(draft: SetupDraft, algo: MexicanoAlgo): SetupD
   return next;
 }
 
-export function applyTemplate(template: TournamentTemplate, _locale: 'pt-BR' | 'de', current: SetupDraft): SetupDraft {
+export function applyTemplate(template: TournamentTemplate, _locale: Locale, current: SetupDraft): SetupDraft {
   const groups = template.groupDefs.map((group) => ({ ...group }));
   const active = groups.filter((group) => group.active).map((group) => group.id);
   let players = current.players.map((player) => ({ ...player }));
@@ -326,4 +327,22 @@ export function persistTemplates(templates: TournamentTemplate[]): void {
   } catch {
     // Ignore storage failures; in-memory templates still work.
   }
+}
+
+/** English names of the built-in templates, used for every language except de and pt-BR. */
+const BUILTIN_TEMPLATE_NAMES_EN: Record<string, string> = {
+  'tpl-mex-abend': 'Mexicano evening (2 courts)',
+  'tpl-ame-3g': 'Americano 3 groups (3 courts)',
+  'tpl-demo-2plus1': 'Groups 2+1 courts (Demo)',
+};
+
+/** Display name of a template in the active language (user templates keep the name they were saved with). */
+export function templateDisplayName(template: TournamentTemplate, locale: Locale): string {
+  if (locale === 'de') {
+    return template.nameDe;
+  }
+  if (locale === 'pt-BR') {
+    return template.namePt;
+  }
+  return BUILTIN_TEMPLATE_NAMES_EN[template.id] ?? template.namePt;
 }

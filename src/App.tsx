@@ -12,6 +12,7 @@ import {
   loadTemplates,
   persistTemplates,
   snapshotTemplate,
+  templateDisplayName,
   type SetupDraft,
   type TournamentTemplate,
 } from './state/templates.ts';
@@ -596,7 +597,6 @@ export function App() {
             signedInUser={publicReadOnly || inviteRoute ? null : (loginUser ?? organizerUser ?? invites.loggedInAs) || null}
             onLocale={(locale: Locale) => update({ locale })}
             onToggleMenu={() => setMenuOpen((open) => !open)}
-            onSoon={() => showToast(copy.langSoonToast)}
           />
 
           {menuOpen ? (
@@ -767,7 +767,7 @@ export function App() {
                 setTemplates(next);
                 persistTemplates(next);
                 setSelectedTemplate('');
-                showToast(copy.templateDeleted + (session.locale === 'de' ? selected.nameDe : selected.namePt));
+                showToast(copy.templateDeleted + templateDisplayName(selected, session.locale));
               }}
               onPrepare={() => prepareFromDraft()}
               onToast={showToast}
