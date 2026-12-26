@@ -2,7 +2,7 @@
 
 > **Agent note:** Read the top sections first. Search older entries with `rg` only when needed.
 
-## Current State (2026-12-25)
+## Current State (2026-12-26)
 
 - **Repository bootstrapped (`v0.1.0`):** Public GitHub repository `patrickstubner/Parahyba-Padel` initialized with Rsbuild 2, Rstest 0.12.6, React 19, TypeScript (strict), `pnpm` 4-day supply-chain policy (`minimumReleaseAge: 5760`, `ignore-scripts=true`), GitHub Actions CI (lint, typecheck, unit tests, build, `pnpm audit`, pinned `gitleaks` 8.30.1), Dependabot (4-day cooldown), and Cursor Cloud Agent setup (`.cursor/environment.json` with Graphify allowlist + `.cursor/install-dev-tools.sh`).
 - **Prototype archived:** Validated Canvas prototype `v0.9.12`, concept snapshot, mobile screenshots, and icon variants are archived under `prototype/`, and production PWA icons are in `public/icons/`.
@@ -17,15 +17,17 @@
 - **Issue `#3` organizer invite auth:** Personal one-time invite links (24h) and live QR codes (15m) with fragment-only tokens, two-step GET confirm + atomic POST consume, signed `HttpOnly; Secure; SameSite=Lax` cookies, revoke/replace, WhatsApp/`mailto:`/copy sharing, local QR rendering, and a static-hosting fallback when invite APIs are not deployed.
 - **Issue `#24` spectator and Club TV live sync:** Companion Worker `workers/live-sync/` with SQLite Durable Object `TournamentRoom` and the WebSocket Hibernation API. Same-origin `/ws/t/<slug>` proxy, read-only published-tournament sockets, internal publish auth, jittered reconnect, ETag polling fallback, and a bilingual live-connection indicator replace the 15s countdown. Spectator `/t/<slug>` and `/tv/<slug>` still never write IndexedDB or `localStorage`. The owner deploys the Worker and binds `LIVE_SYNC`; this change does not create Cloudflare resources.
 - **Issue `#4` Super-Admin access and tournament overview:** Super-Admin login uses `SUPER_ADMIN_SECRET` (fail-closed if unset or shorter than 32 bytes), constant-time HMAC comparison, IP rate limits, and a signed `HttpOnly; Secure; SameSite=Lax` admin cookie with server-side `session_version` revocation. Tournaments created in Super-Admin test mode are stored with `is_test = 1`. Non-admin spectator, organizer, WebSocket, and live-sync queries keep `WHERE is_test = 0` and return `404` for guessed test IDs or slugs. The menu entry `Turniere` / `Torneios` opens a Tournament Overview that lists, opens, creates, and safely deletes tournaments from IndexedDB offline and from D1 when the API is available.
-- **Next:** Remaining Phase 1 issue (`#10`).
+- **Free-Tier Cloudflare backend live:** The production backend is live on `https://parahyba-padel.pages.dev` (commit `8420fede`). It uses the D1 database `parahyba-padel` with migrations `0001` through `0003` applied, the companion Worker `parahyba-padel-live-sync` with the SQLite Durable Object `TournamentRoom`, and Pages Functions with the `DB` and `LIVE_SYNC` bindings. Only Cloudflare Free Tier services are used. `SUPER_ADMIN_SECRET` is intentionally left unset (fail-closed) until the owner sets a personal passphrase.
+- **Issue `#10` launch decisions:** All four launch readiness decisions were confirmed by the owner on 2026-12-26 and are documented below and in `ARCHITECTURE.md` section 9.
+- **Next:** Phase 2 photo upload and gallery (`#11`), after the `#10` documentation is merged.
 
-## Open Readiness Decisions (Tracked in Issue #10)
+## Confirmed Launch Decisions (Issue #10)
 
-Before public club launch, confirm:
-1. **Organizer device session TTL** after redeeming a one-time link (proposed default: until 7 days after tournament end).
-2. **Super-Admin login method** (Cloudflare Worker secret passphrase vs. dedicated admin setup link).
-3. **LGPD (Brazil) privacy defaults:** Full player names vs. first name + initial on public spectator links, plus brief photo consent notice for Phase 2 (GPS is already hidden by default).
-4. **Final app icon variant** selection from `public/icons/` and `prototype/icon-variants/`.
+Confirmed by the owner on 2026-12-26:
+1. **Organizer device session TTL (`#3`):** **24 hours** (`SESSION_TTL_SECONDS=86400`, already configured in production on Cloudflare Pages).
+2. **Super-Admin login method (`#4`):** **Cloudflare secret passphrase** `SUPER_ADMIN_SECRET` via `POST /api/admin/session` (constant-time HMAC, rate limits, signed `HttpOnly` cookie, and `session_version` revocation, implemented in PR `#27`). The secret stays intentionally unset (fail-closed) until the owner sets a personal passphrase.
+3. **LGPD (Brazil) privacy defaults (`#7`, `#11`):** Public spectator and TV views show **full player names as entered by the organizer**. Photo GPS metadata stays hidden by default (`show_gps_public = 0`). Draft photo consent notice for Phase 2 (`#11`), English specification: "Uploaded tournament photos may be visible to players and spectators through the public tournament link. GPS location metadata is stripped or hidden unless it is explicitly enabled." German and Brazilian Portuguese reference wording is in `ARCHITECTURE.md` section 9.
+4. **Final PWA app icon:** Keep the **Full** icon set currently active in `public/icons/`, matching `prototype/icon-variants/icon-512-full.png`.
 
 ## Roadmap Summary
 
