@@ -16,12 +16,17 @@ export interface LiveSyncUpdateMessage {
   snapshot: PublicTournamentPayload | null;
 }
 
-export function liveSyncSocketUrl(slug: string, locationLike: Pick<Location, 'protocol' | 'host'> = window.location): string | null {
+export function liveSyncSocketUrl(
+  slug: string,
+  locationLike: Pick<Location, 'protocol' | 'host'> = window.location,
+  testKey: string | null = null,
+): string | null {
   if (!isValidSlug(slug) || !locationLike.host) {
     return null;
   }
   const protocol = locationLike.protocol === 'https:' ? 'wss:' : 'ws:';
-  return `${protocol}//${locationLike.host}/ws/t/${encodeURIComponent(slug)}`;
+  const keyQuery = testKey && /^[A-Za-z0-9_-]{43}$/.test(testKey) ? `?key=${encodeURIComponent(testKey)}` : '';
+  return `${protocol}//${locationLike.host}/ws/t/${encodeURIComponent(slug)}${keyQuery}`;
 }
 
 export function reconnectDelayMs(attempt: number, random: () => number = Math.random): number {

@@ -1,5 +1,19 @@
 import { isClientInviteToken } from './inviteToken.ts';
 
+let organizerTournamentSlug: string | null = null;
+
+/**
+ * Names the tournament for organizer management by its signed-in creator (private test tournaments,
+ * whose creator has no tournament-scoped organizer session). Sent as the X-Tournament-Slug header.
+ */
+export function setOrganizerTournamentSlug(slug: string | null): void {
+  organizerTournamentSlug = slug && /^[a-z0-9-]{1,80}$/.test(slug) ? slug : null;
+}
+
+function withSlugHeader(headers: Record<string, string> = {}): Record<string, string> {
+  return organizerTournamentSlug ? { ...headers, 'X-Tournament-Slug': organizerTournamentSlug } : { ...headers };
+}
+
 export type OrganizerRole = 'owner' | 'co_organizer';
 export type OrganizerStatus = 'open' | 'active' | 'revoked' | 'expired';
 
@@ -106,7 +120,7 @@ export async function ensureOrganizerSession(input: { slug: string; title: strin
       method: 'POST',
       credentials: 'include',
       cache: 'no-store',
-      headers: JSON_HEADERS,
+      headers: withSlugHeader(JSON_HEADERS),
       body: JSON.stringify(input),
     });
     return response.ok;
@@ -117,7 +131,7 @@ export async function ensureOrganizerSession(input: { slug: string; title: strin
 
 export async function listOrganizers(): Promise<OrganizerRecord[] | null> {
   try {
-    const response = await fetch('/api/organizers', { method: 'GET', credentials: 'include', cache: 'no-store' });
+    const response = await fetch('/api/organizers', { method: 'GET', credentials: 'include', cache: 'no-store', headers: withSlugHeader({ Accept: 'application/json' }) });
     if (!response.ok) {
       return null;
     }
@@ -137,7 +151,7 @@ export async function createInvite(name: string, note: string): Promise<{ organi
       method: 'POST',
       credentials: 'include',
       cache: 'no-store',
-      headers: JSON_HEADERS,
+      headers: withSlugHeader(JSON_HEADERS),
       body: JSON.stringify({ name, note }),
     });
     const body = await parseJson(response);
@@ -172,7 +186,7 @@ export async function revokeOrganizer(id: string): Promise<boolean> {
       method: 'POST',
       credentials: 'include',
       cache: 'no-store',
-      headers: JSON_HEADERS,
+      headers: withSlugHeader(JSON_HEADERS),
       body: '{}',
     });
     return response.ok;
@@ -187,7 +201,7 @@ export async function replaceInvite(id: string): Promise<{ organizer: OrganizerR
       method: 'POST',
       credentials: 'include',
       cache: 'no-store',
-      headers: JSON_HEADERS,
+      headers: withSlugHeader(JSON_HEADERS),
       body: '{}',
     });
     const body = await parseJson(response);
@@ -216,7 +230,7 @@ export async function refreshQr(id: string): Promise<{ qrToken: string; qrExpire
       method: 'POST',
       credentials: 'include',
       cache: 'no-store',
-      headers: JSON_HEADERS,
+      headers: withSlugHeader(JSON_HEADERS),
       body: '{}',
     });
     const body = await parseJson(response);
@@ -235,7 +249,7 @@ export async function previewInvite(token: string): Promise<InvitePreview | { re
       method: 'POST',
       credentials: 'include',
       cache: 'no-store',
-      headers: JSON_HEADERS,
+      headers: withSlugHeader(JSON_HEADERS),
       body: JSON.stringify({ token }),
     });
     const body = await parseJson(response);
@@ -265,7 +279,7 @@ export async function redeemInvite(token: string): Promise<InvitePreview | { rea
       method: 'POST',
       credentials: 'include',
       cache: 'no-store',
-      headers: JSON_HEADERS,
+      headers: withSlugHeader(JSON_HEADERS),
       body: JSON.stringify({ token }),
     });
     const body = await parseJson(response);
@@ -295,7 +309,7 @@ export async function logoutOrganizer(): Promise<void> {
       method: 'POST',
       credentials: 'include',
       cache: 'no-store',
-      headers: JSON_HEADERS,
+      headers: withSlugHeader(JSON_HEADERS),
       body: '{}',
     });
   } catch {

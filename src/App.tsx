@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import './App.css';
 import { COPY, type Locale } from './i18n.ts';
-import { parseAppRoute, spectatorUrl } from './lib/appRoute.ts';
+import { parseAppRoute, spectatorUrl, tvUrl } from './lib/appRoute.ts';
+import { rememberTestKey, takeTestKeyForSlug, withTestKeyFragment } from './lib/privateTestKey.ts';
 import { isPublicReadOnlyRoute, publicRouteSlug } from './lib/publicRoute.ts';
 import { localTournamentMatchesSlug } from './lib/publicTournament.ts';
 import { todayIso } from './state/ids.ts';
@@ -123,6 +124,8 @@ export function App() {
   const [loginEmail, setLoginEmail] = useState<string | null>(null);
   const [adminOpen, setAdminOpen] = useState(() => parseAppRoute(typeof window === 'undefined' ? '/' : window.location.pathname).kind === 'admin');
   const [testMode, setTestMode] = useState(false);
+  const [privateTestChoice, setPrivateTestChoice] = useState(false);
+  const canCreatePrivateTest = loginSignedIn && Boolean(loginEmail);
   const [catalog, setCatalog] = useState<StoredTournament[]>([]);
   const [remoteOverview, setRemoteOverview] = useState<OverviewTournament[]>([]);
   const copy = COPY[session.locale];
@@ -132,7 +135,36 @@ export function App() {
   const inviteRoute = route.kind === 'invite' || route.kind === 'invite-missing';
   const adminRoute = route.kind === 'admin' || adminOpen;
   const publicSlug = publicRouteSlug(route);
-  const localMatch = Boolean(publicSlug) && localTournamentMatchesSlug(session.tournament, publicSlug ?? '');
+  const [spectatorTestKey, setSpectatorTestKey] = useState<string | null>(() =>
+    takeTestKeyForSlug(publicRouteSlug(parseAppRoute(typeof window === 'undefined' ? '/' : window.location.pathname))),
+  );
+  useEffect(() => {
+    if (!publicReadOnly) {
+      return;
+    }
+    const syncKey = () => {
+      const slug = publicRouteSlug(parseAppRoute(window.location.pathname));
+      const key = takeTestKeyForSlug(slug);
+      if (key) {
+        setSpectatorTestKey(key);
+      }
+    };
+    syncKey();
+    window.addEventListener('hashchange', syncKey);
+    window.addEventListener('popstate', syncKey);
+    return () => {
+      window.removeEventListener('hashchange', syncKey);
+      window.removeEventListener('popstate', syncKey);
+    };
+  }, [publicReadOnly, route]);
+  const localSlugMatch = Boolean(publicSlug) && localTournamentMatchesSlug(session.tournament, publicSlug ?? '');
+  // A local copy of a private test tournament is only shown on its public link to its creator or with the share key.
+  const localPrivate = session.tournament?.isPrivateTest === true;
+  const localPrivateAllowed =
+    !localPrivate ||
+    (Boolean(spectatorTestKey) && spectatorTestKey === session.tournament?.privateViewKey) ||
+    (Boolean(loginEmail) && loginEmail?.toLowerCase() === session.tournament?.createdByEmail);
+  const localMatch = localSlugMatch && localPrivateAllowed;
   const remoteSlug = route.kind === 'spectator-missing' || route.kind === 'tv-missing' ? null : (publicSlug ?? session.tournament?.slug ?? null);
   const remoteMatch = Boolean(remoteTournament && remoteSlug && remoteTournament.slug === remoteSlug);
   const tvOpen = publicTv || session.view === 'tv';
@@ -235,6 +267,9 @@ export function App() {
     localTournament: activeTournament,
     fallbackSession: fallback,
     publicReadOnly,
+    testKey:
+      spectatorTestKey ??
+      (activeTournament?.isPrivateTest && activeTournament.privateViewKey ? activeTournament.privateViewKey : null),
     onRemoteTournament: (tournament) => setRemoteTournament(tournament),
     onLocalSession: (next) => {
       if (publicReadOnly) {
@@ -397,6 +432,13 @@ export function App() {
       version: 1,
       isTest: isSuperAdmin && testMode,
     };
+    const wantsPrivateTest = canCreatePrivateTest && (privateTestChoice || (isSuperAdmin && testMode));
+    if (wantsPrivateTest) {
+      tournament.isTest = true;
+      tournament.isPrivateTest = true;
+      tournament.createdByEmail = loginEmail ? loginEmail.trim().toLowerCase() : null;
+      tournament.privateViewKey = null;
+    }
     if (session.tournament) {
       void saveLocalTournament(session.tournament);
     }
@@ -409,8 +451,22 @@ export function App() {
         eventDate: tournament.eventDate,
         format: tournament.engine.config.format === 'mexicano' ? 'mexicano' : 'americano',
         isTest: tournament.isTest,
+        isPrivateTest: wantsPrivateTest,
+      }).then((result) => {
+        if (!wantsPrivateTest || !result.privateViewKey) {
+          return;
+        }
+        rememberTestKey(tournament.slug, result.privateViewKey);
+        const withKey = { ...tournament, privateViewKey: result.privateViewKey };
+        void saveLocalTournament(withKey);
+        setSession((currentSession) =>
+          currentSession.tournament?.id === tournament.id
+            ? { ...currentSession, tournament: { ...currentSession.tournament, privateViewKey: result.privateViewKey } }
+            : currentSession,
+        );
       });
     }
+    setPrivateTestChoice(false);
     setStartBlock('');
     setMergeOpen(false);
     setPendingStart(null);
@@ -420,12 +476,16 @@ export function App() {
   }
 
   const overviewTournaments = useMemo(() => {
-    const local = catalog.map(toOverviewTournament);
-    if (session.tournament && !local.some((item) => item.id === session.tournament?.id)) {
+    const me = loginEmail ? loginEmail.trim().toLowerCase() : null;
+    // Local copies of private test tournaments are hidden from any other user on this device.
+    const visibleLocally = (item: { isPrivateTest?: boolean; createdByEmail?: string | null }) =>
+      item.isPrivateTest !== true || (me !== null && item.createdByEmail === me);
+    const local = catalog.filter(visibleLocally).map(toOverviewTournament);
+    if (session.tournament && visibleLocally(session.tournament) && !local.some((item) => item.id === session.tournament?.id)) {
       local.unshift(toOverviewTournament(session.tournament));
     }
     return mergeOverviewLists(local, remoteOverview, isSuperAdmin);
-  }, [catalog, session.tournament, remoteOverview, isSuperAdmin]);
+  }, [catalog, session.tournament, remoteOverview, isSuperAdmin, loginEmail]);
 
   async function openOverviewTournament(item: OverviewTournament) {
     if (session.tournament) {
@@ -444,7 +504,7 @@ export function App() {
 
   async function deleteOverviewTournament(item: OverviewTournament) {
     if (online) {
-      const remoteOk = await deleteRemoteTournament(item.id, isSuperAdmin && item.isTest);
+      const remoteOk = await deleteRemoteTournament(item.id, isSuperAdmin && item.isTest && item.isPrivateTest !== true);
       const knownRemote = remoteOverview.some((row) => row.id === item.id);
       if (!remoteOk && knownRemote) {
         showToast(copy.overviewDeleteFailed);
@@ -506,7 +566,14 @@ export function App() {
         : session.view === 'live'
           ? targetLabel(copy, session.draft, session.tournament)
           : null;
-  const shareHref = activeTournament ? spectatorUrl(activeTournament.slug) : undefined;
+  const shareKey =
+    activeTournament?.isPrivateTest && activeTournament.privateViewKey
+      ? activeTournament.privateViewKey
+      : activeTournament?.isPrivateTest
+        ? spectatorTestKey
+        : null;
+  const shareHref = activeTournament ? withTestKeyFragment(spectatorUrl(activeTournament.slug), shareKey) : undefined;
+  const tvShareHref = activeTournament?.isPrivateTest ? withTestKeyFragment(tvUrl(activeTournament.slug), shareKey) : undefined;
 
   return (
     <div className={tvOpen ? 'pp-root is-tv' : 'pp-root'} data-spectator={spectator ? '1' : undefined} data-public-tv={publicTv ? '1' : undefined}>
@@ -517,6 +584,9 @@ export function App() {
             locale={session.locale}
             title={headerTitle}
             info={headerInfo}
+            testBadge={
+              !publicReadOnly && !appPage && activeTournament?.isPrivateTest && session.view !== 'overview' ? copy.privateTestBadge : null
+            }
             menuOpen={menuOpen}
             tv={tvOpen}
             signedInUser={publicReadOnly || inviteRoute ? null : (loginUser ?? organizerUser ?? invites.loggedInAs) || null}
@@ -729,6 +799,14 @@ export function App() {
                 prepareFromDraft(session.draft, true);
               }}
               onMergeClose={() => setMergeOpen(false)}
+              showPrivateTestOption={canCreatePrivateTest}
+              privateTest={privateTestChoice || (isSuperAdmin && testMode)}
+              onPrivateTest={(value) => {
+                setPrivateTestChoice(value);
+                if (!value) {
+                  setTestMode(false);
+                }
+              }}
               coOrganizersSlot={coSlot}
             />
           ) : null}
@@ -744,6 +822,7 @@ export function App() {
               liveSyncStatus={refresh.liveSyncStatus}
               viewerFilter={viewerFilter}
               shareHref={shareHref}
+              tvShareHref={tvShareHref}
               onViewerFilter={setViewerFilter}
               onPending={(pendingScores: Record<string, ScoreDraft>) => {
                 if (!publicReadOnly) {
@@ -833,6 +912,7 @@ export function App() {
                   void saveLocalTournament(session.tournament);
                 }
                 setTestMode(false);
+                setPrivateTestChoice(false);
                 update({ view: 'setup', draft: emptyDraft(todayIso()) });
               }}
               onCreateTest={() => {
@@ -840,6 +920,7 @@ export function App() {
                   void saveLocalTournament(session.tournament);
                 }
                 setTestMode(true);
+                setPrivateTestChoice(true);
                 update({ view: 'setup', draft: emptyDraft(todayIso()) });
               }}
               onDelete={(item) => {

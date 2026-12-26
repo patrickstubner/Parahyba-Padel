@@ -8,6 +8,7 @@ import {
   logoutOrganizer,
   previewInvite,
   probeOrganizerApi,
+  setOrganizerTournamentSlug,
   randomClientToken,
   redeemInvite,
   refreshQr,
@@ -67,6 +68,8 @@ export function useOrganizerInvites({ copy, slug, title, inviteRoute, enabled, o
   useEffect(() => {
     inviteTokenRef.current = inviteToken;
   }, [inviteToken]);
+
+  setOrganizerTournamentSlug(inviteRoute ? null : slug);
 
   useEffect(() => {
     if (!enabled && !inviteRoute) {

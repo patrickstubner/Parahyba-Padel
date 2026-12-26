@@ -26,6 +26,12 @@ export interface StoredTournament {
   queuedMatchIds: string[];
   version: number;
   isTest: boolean;
+  /** Private test tournament: visible only to its creator (plus invited co-organizers and key holders). */
+  isPrivateTest?: boolean;
+  /** Normalized email of the creator, used to hide local copies from other users on the same device. */
+  createdByEmail?: string | null;
+  /** Secret spectator/TV view key, known only to the creator. */
+  privateViewKey?: string | null;
 }
 
 export interface AppSession {
@@ -283,7 +289,13 @@ export function parseSession(raw: unknown, fallback: AppSession): AppSession {
         ? raw.tournament.queuedMatchIds.filter((item): item is string => typeof item === 'string')
         : [],
       version: typeof raw.tournament.version === 'number' && Number.isInteger(raw.tournament.version) && raw.tournament.version >= 1 ? raw.tournament.version : 1,
-      isTest: raw.tournament.isTest === true,
+      isTest: raw.tournament.isTest === true || raw.tournament.isPrivateTest === true,
+      isPrivateTest: raw.tournament.isPrivateTest === true,
+      createdByEmail: typeof raw.tournament.createdByEmail === 'string' ? raw.tournament.createdByEmail.trim().toLowerCase() : null,
+      privateViewKey:
+        typeof raw.tournament.privateViewKey === 'string' && /^[A-Za-z0-9_-]{43}$/.test(raw.tournament.privateViewKey)
+          ? raw.tournament.privateViewKey
+          : null,
     };
   }
   return {

@@ -1,4 +1,10 @@
 import { isSuperAdminSession } from './adminAuth.ts';
+import {
+  generatePrivateViewKey,
+  isCreator,
+  readScopedOrganizerTournamentId,
+  readSignedInEmail,
+} from './privateTest.ts';
 import { randomId } from './crypto.ts';
 import { executeBatch, executeChanges, queryAll, queryFirst } from './d1.ts';
 import { jsonResponse } from './headers.ts';
@@ -33,6 +39,9 @@ interface TournamentListRow {
   format: string;
   status: string;
   is_test: number;
+  is_private_test: number;
+  created_by_email: string | null;
+  private_view_key: string | null;
   created_by_organizer_id: string | null;
   player_count: number;
   group_count: number;
@@ -46,12 +55,15 @@ export interface TournamentListItem {
   format: 'americano' | 'mexicano';
   status: TournamentStatus;
   isTest: boolean;
+  isPrivateTest: boolean;
+  privateViewKey?: string;
   playerCount: number;
   groupCount: number;
 }
 
 const LIST_SELECT = `
-  SELECT t.id, t.slug, t.title, t.event_date, t.format, t.status, t.is_test, t.created_by_organizer_id,
+  SELECT t.id, t.slug, t.title, t.event_date, t.format, t.status, t.is_test, t.is_private_test, t.created_by_email,
+    t.private_view_key, t.created_by_organizer_id,
     (SELECT COUNT(*) FROM players p WHERE p.tournament_id = t.id) AS player_count,
     (SELECT COUNT(*) FROM groups g WHERE g.tournament_id = t.id) AS group_count
   FROM tournaments t
@@ -69,7 +81,8 @@ function toListItem(row: TournamentListRow): TournamentListItem {
     eventDate: row.event_date,
     format: row.format === 'mexicano' ? 'mexicano' : 'americano',
     status: asStatus(row.status),
-    isTest: row.is_test === 1,
+    isTest: row.is_test === 1 || row.is_private_test === 1,
+    isPrivateTest: row.is_private_test === 1,
     playerCount: Number(row.player_count) || 0,
     groupCount: Number(row.group_count) || 0,
   };
@@ -97,16 +110,48 @@ function slugFromTitle(title: string, fallback: string): string {
   return isValidSlug(slug) ? slug : fallback;
 }
 
-async function listAllTournaments(db: D1Database): Promise<TournamentListItem[]> {
+interface ListViewer {
+  email: string | null;
+  scopedTournamentId: string | null;
+}
+
+/** Private test rows are listed only for their creator or an organizer scoped to that tournament. */
+function canSeePrivate(row: TournamentListRow, viewer: ListViewer): boolean {
+  if (row.is_private_test !== 1) {
+    return true;
+  }
+  return isCreator(row, viewer.email) || (viewer.scopedTournamentId !== null && viewer.scopedTournamentId === row.id);
+}
+
+function toVisibleItems(rows: TournamentListRow[], viewer: ListViewer): TournamentListItem[] {
+  return rows
+    .filter((row) => canSeePrivate(row, viewer))
+    .map((row) => {
+      const item = toListItem(row);
+      if (row.is_private_test === 1 && isCreator(row, viewer.email) && row.private_view_key) {
+        item.privateViewKey = row.private_view_key;
+      }
+      return item;
+    });
+}
+
+async function listViewer(env: Env, request: Request, now: Date): Promise<ListViewer> {
+  return {
+    email: await readSignedInEmail(env, request, now),
+    scopedTournamentId: await readScopedOrganizerTournamentId(env, request, now),
+  };
+}
+
+async function listAllTournaments(db: D1Database, viewer: ListViewer): Promise<TournamentListItem[]> {
   const rows = await queryAll<TournamentListRow>(db, `${LIST_SELECT} ORDER BY t.event_date DESC, t.created_at DESC`);
-  return rows.map(toListItem);
+  return toVisibleItems(rows, viewer);
 }
 
 async function listClubTournamentsForOrganizer(
   db: D1Database,
   organizer: OrganizerRow,
   sessionTournamentId: string,
-): Promise<TournamentListItem[]> {
+): Promise<TournamentListRow[]> {
   const rows =
     organizer.role === 'owner'
       ? await queryAll<TournamentListRow>(
@@ -124,7 +169,7 @@ async function listClubTournamentsForOrganizer(
            ORDER BY t.event_date DESC, t.created_at DESC`,
           [0, sessionTournamentId],
         );
-  return rows.map(toListItem);
+  return rows;
 }
 
 function organizerOwnsClubTournament(organizer: OrganizerRow, sessionTournamentId: string, tournament: TournamentListRow): boolean {
@@ -171,15 +216,19 @@ export async function handleListTournaments(context: PagesContext, now = new Dat
     return unavailable();
   }
   if (await isSuperAdminSession(context.env, context.request, now)) {
-    return jsonResponse({ ok: true, tournaments: await listAllTournaments(context.env.DB) });
+    return jsonResponse({
+      ok: true,
+      tournaments: await listAllTournaments(context.env.DB, await listViewer(context.env, context.request, now)),
+    });
   }
   const session = await requireOrganizerSession(context.env, context.request, now);
   if (session instanceof Response) {
     return session;
   }
+  const rows = await listClubTournamentsForOrganizer(context.env.DB, session.organizer, session.tournament.id);
   return jsonResponse({
     ok: true,
-    tournaments: await listClubTournamentsForOrganizer(context.env.DB, session.organizer, session.tournament.id),
+    tournaments: toVisibleItems(rows, await listViewer(context.env, context.request, now)),
   });
 }
 
@@ -214,14 +263,33 @@ export async function handleCreateTournament(context: PagesContext, now = new Da
   if (!isValidSlug(slug)) {
     return badRequest();
   }
+  const wantsPrivateTest =
+    body?.isPrivateTest === true || body?.is_private_test === 1 || body?.is_private_test === true;
+  const creatorEmail = wantsPrivateTest ? await readSignedInEmail(context.env, context.request, now) : null;
+  if (wantsPrivateTest && !creatorEmail) {
+    // Private test tournaments need an identifiable signed-in account email (invite sessions have none).
+    return forbidden();
+  }
   const wantsTest = body?.isTest === true || body?.is_test === 1 || body?.is_test === true;
-  const isTest = admin && wantsTest ? 1 : 0;
+  // Private test tournaments keep is_test = 0 so invite redemption still resolves them; every public
+  // query additionally filters is_private_test = 0, and listings filter by creator.
+  const isTest = admin && wantsTest && !wantsPrivateTest ? 1 : 0;
+  const privateViewKey = wantsPrivateTest ? generatePrivateViewKey() : null;
   const createdBy = admin ? 'super-admin' : organizer && !(organizer instanceof Response) ? organizer.organizer.name : 'organizer';
   const createdByOrganizerId = !admin && organizer && !(organizer instanceof Response) ? organizer.organizer.id : null;
   const ownerId = randomId('org');
   const ttl = sessionTtlSeconds(context.env);
   try {
-    if (isTest === 1) {
+    if (wantsPrivateTest) {
+      // No owner organizer row: nobody can obtain an owner session through /api/organizers/ensure.
+      await executeChanges(
+        context.env.DB,
+        `INSERT INTO tournaments (id, slug, created_by, title, event_date, format, status, is_test, created_at,
+                                 created_by_organizer_id, is_private_test, created_by_email, private_view_key)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [id, slug, createdBy, title, eventDate, format, 'draft', 0, nowIso(now), createdByOrganizerId, 1, creatorEmail, privateViewKey],
+      );
+    } else if (isTest === 1) {
       await executeChanges(
         context.env.DB,
         `INSERT INTO tournaments (id, slug, created_by, title, event_date, format, status, is_test, created_at, created_by_organizer_id)
@@ -251,7 +319,11 @@ export async function handleCreateTournament(context: PagesContext, now = new Da
   if (!created) {
     return unavailable();
   }
-  return jsonResponse({ ok: true, tournament: toListItem(created) }, 201);
+  const item = toListItem(created);
+  if (created.is_private_test === 1 && created.private_view_key) {
+    item.privateViewKey = created.private_view_key;
+  }
+  return jsonResponse({ ok: true, tournament: item }, 201);
 }
 
 async function deleteTournamentRow(env: Env, id: string, requireTest: boolean): Promise<Response> {
@@ -295,6 +367,15 @@ export async function handleDeleteTournament(context: PagesContext, now = new Da
   if (!isValidId(id)) {
     return badRequest();
   }
+  const target = await tournamentById(context.env.DB, id);
+  if (target && target.is_private_test === 1) {
+    // Only the creator may delete a private test tournament; invited co-organizers and other admins get 404.
+    const email = await readSignedInEmail(context.env, context.request, now);
+    if (!isCreator(target, email)) {
+      return notFound();
+    }
+    return deleteTournamentRow(context.env, id, false);
+  }
   if (admin) {
     return deleteTournamentRow(context.env, id, false);
   }
@@ -304,7 +385,7 @@ export async function handleDeleteTournament(context: PagesContext, now = new Da
   if (session.organizer.role !== 'owner') {
     return forbidden();
   }
-  const hidden = await tournamentById(context.env.DB, id);
+  const hidden = target;
   if (!hidden || hidden.is_test === 1) {
     return notFound();
   }
@@ -319,16 +400,36 @@ export async function handleAdminDeleteTournament(context: PagesContext, now = n
   if (originError) {
     return originError;
   }
-  if (!(await isSuperAdminSession(context.env, context.request, now))) {
-    return unauthorized();
+  const id = context.params?.id;
+  if (!isValidId(id)) {
+    return badRequest();
+  }
+  // Authenticate before any tournament lookup so anonymous callers cannot tell private test ids apart.
+  const admin = await isSuperAdminSession(context.env, context.request, now);
+  const signedInEmail = await readSignedInEmail(context.env, context.request, now);
+  if (!admin && !signedInEmail) {
+    const session = await requireOrganizerSession(context.env, context.request, now);
+    if (session instanceof Response) {
+      return session.status === 401 ? unauthorized() : session;
+    }
   }
   const limited = await enforceRateLimit(context.env, context.request, 'admin-tournament-delete', 20, 3600, nowSeconds(now));
   if (limited) {
     return limited;
   }
-  const id = context.params?.id;
-  if (!isValidId(id)) {
-    return badRequest();
+  if (!context.env.DB) {
+    return unavailable();
+  }
+  const target = await tournamentById(context.env.DB, id);
+  if (target && target.is_private_test === 1) {
+    // Only the creator may delete a private test tournament; everyone else gets 404.
+    if (!isCreator(target, signedInEmail)) {
+      return notFound();
+    }
+    return deleteTournamentRow(context.env, id, false);
+  }
+  if (!admin) {
+    return unauthorized();
   }
   return deleteTournamentRow(context.env, id, true);
 }

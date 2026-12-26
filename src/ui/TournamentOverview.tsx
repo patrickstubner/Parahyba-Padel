@@ -102,14 +102,26 @@ export function TournamentOverview({
       {visible.map((tournament) => (
         <article
           key={tournament.id}
-          className={tournament.isTest ? 'pp-subtle pp-overview-item is-test' : 'pp-subtle pp-overview-item'}
+          className={
+            tournament.isPrivateTest
+              ? 'pp-subtle pp-overview-item is-test is-private-test'
+              : tournament.isTest
+                ? 'pp-subtle pp-overview-item is-test'
+                : 'pp-subtle pp-overview-item'
+          }
           data-overview-item={tournament.id}
         >
           <div className="pp-overview-row">
             <div>
               <div className="pp-overview-name">
                 <strong>{tournament.title}</strong>
-                {tournament.isTest ? <span className="pp-test-badge">{copy.testBadge}</span> : null}
+                {tournament.isPrivateTest ? (
+                  <span className="pp-test-badge is-private-test" data-private-test-badge="1">
+                    {copy.privateTestBadge}
+                  </span>
+                ) : tournament.isTest ? (
+                  <span className="pp-test-badge">{copy.testBadge}</span>
+                ) : null}
                 <span className={tournament.status === 'live' ? 'pp-status-badge is-live' : 'pp-status-badge'}>
                   {statusLabel(copy, tournament.status)}
                 </span>

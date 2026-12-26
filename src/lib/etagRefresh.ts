@@ -32,6 +32,7 @@ export async function fetchTournamentSnapshot(
   slug: string,
   etag: string | null,
   fetchImpl: typeof fetch = fetch,
+  testKey: string | null = null,
 ): Promise<TournamentFetchResult> {
   if (!isValidSlug(slug)) {
     return { kind: 'unavailable' };
@@ -40,6 +41,9 @@ export async function fetchTournamentSnapshot(
     const headers: Record<string, string> = { Accept: 'application/json' };
     if (etag) {
       headers['If-None-Match'] = etag;
+    }
+    if (testKey && /^[A-Za-z0-9_-]{43}$/.test(testKey)) {
+      headers['X-Test-Key'] = testKey;
     }
     const response = await fetchImpl(tournamentApiPath(slug), {
       method: 'GET',
