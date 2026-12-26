@@ -17,6 +17,9 @@ export interface OverviewTournament {
   playerCount: number;
   groupCount: number;
   isTest: boolean;
+  isPrivateTest?: boolean;
+  createdByEmail?: string | null;
+  privateViewKey?: string | null;
   local: boolean;
 }
 
@@ -44,7 +47,10 @@ export function toOverviewTournament(tournament: StoredTournament): OverviewTour
     status: tournamentStatus(tournament),
     playerCount: tournament.engine.players.length,
     groupCount: tournament.engine.groups.length,
-    isTest: tournament.isTest === true,
+    isTest: tournament.isTest === true || tournament.isPrivateTest === true,
+    isPrivateTest: tournament.isPrivateTest === true,
+    createdByEmail: tournament.createdByEmail ?? null,
+    privateViewKey: tournament.privateViewKey ?? null,
     local: true,
   };
 }

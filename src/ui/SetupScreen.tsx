@@ -38,6 +38,10 @@ interface SetupScreenProps {
   onMergeToggle: (id: string) => void;
   onMergeAll: () => void;
   onMergeName: (value: string) => void;
+  /** Show the private test tournament checkbox (signed-in users with an account email only). */
+  showPrivateTestOption?: boolean;
+  privateTest?: boolean;
+  onPrivateTest?: (value: boolean) => void;
   onMergeConfirm: () => void;
   onMergeWithout: () => void;
   onMergeClose: () => void;
@@ -473,6 +477,17 @@ export function SetupScreen(props: SetupScreenProps) {
           <div className="pp-alert" data-super8-warn="1">
             {copy.super8NeedEight}
           </div>
+        ) : null}
+        {props.showPrivateTestOption ? (
+          <label className="pp-private-test-option" data-private-test-option="1">
+            <input
+              type="checkbox"
+              data-private-test-toggle="1"
+              checked={props.privateTest === true}
+              onChange={(event) => props.onPrivateTest?.(event.target.checked)}
+            />
+            <span>{copy.privateTestOption}</span>
+          </label>
         ) : null}
         <button type="button" className="pp-btn pp-btn-wide" data-prepare-btn="1" disabled={super8Bad} onClick={props.onPrepare}>
           {copy.prepareTournament}

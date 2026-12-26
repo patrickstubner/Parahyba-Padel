@@ -11,6 +11,8 @@ interface HeaderProps {
   tv?: boolean;
   /** Display name or email of the signed-in user, or null when nobody is signed in. */
   signedInUser?: string | null;
+  /** Badge text shown next to the title for a private test tournament (e.g. `Test` / `Teste`). */
+  testBadge?: string | null;
   onLocale: (locale: Locale) => void;
   onToggleMenu: () => void;
   onSoon: () => void;
@@ -24,6 +26,7 @@ export function Header({
   menuOpen,
   tv = false,
   signedInUser = null,
+  testBadge = null,
   onLocale,
   onToggleMenu,
   onSoon,
@@ -63,6 +66,11 @@ export function Header({
         </div>
         <div className="pp-header-title" data-header-title="1" style={tv ? { fontSize: 22 } : undefined}>
           {title}
+          {testBadge ? (
+            <span className="pp-test-badge is-private-test pp-header-test-badge" data-header-test-badge="1">
+              {testBadge}
+            </span>
+          ) : null}
         </div>
         {info ? (
           <div className="pp-header-info" data-header-info="1">

@@ -56,6 +56,14 @@ export function spectatorPath(slug: string): string {
   return `/t/${slug}`;
 }
 
+export function tvPath(slug: string): string {
+  return `/tv/${slug}`;
+}
+
+export function tvUrl(slug: string, origin = typeof window === 'undefined' ? '' : window.location.origin): string {
+  return `${origin}${tvPath(slug)}`;
+}
+
 export function spectatorUrl(slug: string, origin = typeof window === 'undefined' ? '' : window.location.origin): string {
   return `${origin}${spectatorPath(slug)}`;
 }

@@ -1,4 +1,5 @@
 import { queryAll, queryFirst } from './d1.ts';
+import { TEST_KEY_HEADER, canViewPrivateTest, loadPrivateTestBySlug } from './privateTest.ts';
 import { applySecurityHeaders } from './headers.ts';
 import { isValidSlug, validateLivestreamUrl } from './validation.ts';
 import type { D1Database, Env } from '../types.ts';
@@ -96,14 +97,27 @@ function ifNoneMatchHits(header: string | null, version: number): boolean {
     .some((part) => part === expected || part === `W/${expected}` || part === String(version));
 }
 
-async function loadPublicTournament(db: D1Database, slug: string): Promise<Record<string, unknown> | null> {
-  const tournament = await queryFirst<TournamentRow>(
-    db,
-    `SELECT id, slug, title, event_date, format, score_unit, score_mode, target_value, start_time, end_time, status, version
-     FROM tournaments
-     WHERE is_test = ? AND slug = ? AND status IN (?, ?, ?)`,
-    [0, slug, ...PUBLIC_SPECTATOR_STATUSES],
-  );
+async function loadPublicTournament(
+  db: D1Database,
+  slug: string,
+  privateAccess = false,
+): Promise<Record<string, unknown> | null> {
+  // Authorized viewers of a private test tournament may read it in any status (draft included).
+  const tournament = privateAccess
+    ? await queryFirst<TournamentRow>(
+        db,
+        `SELECT id, slug, title, event_date, format, score_unit, score_mode, target_value, start_time, end_time, status, version
+         FROM tournaments
+         WHERE is_private_test = ? AND slug = ?`,
+        [1, slug],
+      )
+    : await queryFirst<TournamentRow>(
+        db,
+        `SELECT id, slug, title, event_date, format, score_unit, score_mode, target_value, start_time, end_time, status, version
+         FROM tournaments
+         WHERE is_test = ? AND is_private_test = ? AND slug = ? AND status IN (?, ?, ?)`,
+        [0, 0, slug, ...PUBLIC_SPECTATOR_STATUSES],
+      );
   if (!tournament) {
     return null;
   }
@@ -179,7 +193,13 @@ async function loadPublicTournament(db: D1Database, slug: string): Promise<Recor
   };
 }
 
-export async function buildPublicTournamentResponse(env: Env, slug: string, ifNoneMatch: string | null): Promise<Response> {
+export async function buildPublicTournamentResponse(
+  env: Env,
+  slug: string,
+  ifNoneMatch: string | null,
+  request?: Request,
+  now = new Date(),
+): Promise<Response> {
   if (!isValidSlug(slug)) {
     return badRequest();
   }
@@ -187,6 +207,24 @@ export async function buildPublicTournamentResponse(env: Env, slug: string, ifNo
     return unavailable();
   }
   try {
+    const privateRow = await loadPrivateTestBySlug(env.DB, slug);
+    if (privateRow && privateRow.is_private_test === 1) {
+      const allowed = request
+        ? await canViewPrivateTest(env, request, privateRow, request.headers.get(TEST_KEY_HEADER), now)
+        : false;
+      if (!allowed) {
+        return notFound();
+      }
+      const privatePayload = await loadPublicTournament(env.DB, slug, true);
+      if (!privatePayload || typeof privatePayload.version !== 'number') {
+        return notFound();
+      }
+      const privateEtag = quotedEtag(privatePayload.version);
+      if (ifNoneMatchHits(ifNoneMatch, privatePayload.version)) {
+        return jsonWithEtag(null, 304, privateEtag, 'no-store');
+      }
+      return jsonWithEtag(privatePayload, 200, privateEtag, 'no-store');
+    }
     const payload = await loadPublicTournament(env.DB, slug);
     if (!payload || typeof payload.version !== 'number') {
       return notFound();

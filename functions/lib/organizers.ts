@@ -21,6 +21,12 @@ import {
 } from './session.ts';
 import { signingSecret } from './crypto.ts';
 import { readAccountOrganizerSession, readAdminSessionInfo, revokeAllSessions } from './adminAuth.ts';
+import {
+  TOURNAMENT_SLUG_HEADER,
+  isCreator,
+  readScopedOrganizerTournamentId,
+  readSignedInEmail,
+} from './privateTest.ts';
 import type { UserAccountRow } from './adminAuth.ts';
 import { isNonEmptyString, isValidId, isValidSlug } from './validation.ts';
 import type { D1Database, Env, PagesContext } from '../types.ts';
@@ -142,7 +148,7 @@ function toPublic(row: OrganizerRow, now: string): PublicOrganizer {
 async function clubTournamentBySlug(db: D1Database, slug: string): Promise<TournamentAuthRow | null> {
   return queryFirst<TournamentAuthRow>(
     db,
-    'SELECT id, slug, title, is_test FROM tournaments WHERE is_test = ? AND slug = ?',
+    'SELECT id, slug, title, is_test FROM tournaments WHERE is_test = ? AND is_private_test = 0 AND slug = ?',
     [0, slug],
   );
 }
@@ -303,6 +309,20 @@ export async function handleEnsure(context: PagesContext, now = new Date()): Pro
     return badRequest();
   }
 
+  const privateExisting = await privateTournamentBySlug(context.env.DB, slug);
+  if (privateExisting) {
+    // Never let /api/organizers/ensure mint an owner session for a private test tournament.
+    const email = await readSignedInEmail(context.env, context.request, now);
+    if (!isCreator(privateExisting, email)) {
+      return notFound();
+    }
+    return jsonResponse({
+      ok: true,
+      created: false,
+      tournament: { slug: privateExisting.slug, title: privateExisting.title },
+    });
+  }
+
   const existingSession = await requireOrganizerSession(context.env, context.request, now);
   if (!(existingSession instanceof Response)) {
     if (isAccountScopedSession(existingSession) || existingSession.tournament.slug !== slug) {
@@ -374,7 +394,87 @@ export async function handleEnsure(context: PagesContext, now = new Date()): Pro
   return issueSessionResponse(context.env, owner, tournament, now, { created: true });
 }
 
+
+interface PrivateTournamentRef {
+  id: string;
+  slug: string;
+  title: string;
+  is_private_test: number;
+  created_by_email: string | null;
+}
+
+async function privateTournamentBySlug(db: D1Database, slug: string): Promise<PrivateTournamentRef | null> {
+  return queryFirst<PrivateTournamentRef>(
+    db,
+    'SELECT id, slug, title, is_private_test, created_by_email FROM tournaments WHERE slug = ? AND is_private_test = 1',
+    [slug],
+  );
+}
+
+async function privateTournamentById(db: D1Database, id: string): Promise<PrivateTournamentRef | null> {
+  return queryFirst<PrivateTournamentRef>(
+    db,
+    'SELECT id, slug, title, is_private_test, created_by_email FROM tournaments WHERE id = ? AND is_private_test = 1',
+    [id],
+  );
+}
+
+function slugHint(request: Request): string | null {
+  const header = request.headers.get(TOURNAMENT_SLUG_HEADER);
+  const query = new URL(request.url).searchParams.get('slug');
+  const raw = (header ?? query ?? '').trim().toLowerCase();
+  return isValidSlug(raw) ? raw : null;
+}
+
+/**
+ * Organizer management of a private test tournament: allowed for its creator (signed-in email match,
+ * tournament named by the X-Tournament-Slug header) or for a tournament-scoped owner session of it.
+ * Anyone else gets null (caller falls through) or, when the slug names a foreign private test, 'hidden'.
+ */
+async function privateTestOwnerContext(
+  context: PagesContext,
+  now: Date,
+  tournamentId?: string,
+): Promise<{ tournament: TournamentAuthRow } | 'hidden' | null> {
+  const db = context.env.DB;
+  if (!db) {
+    return null;
+  }
+  let target: PrivateTournamentRef | null = null;
+  if (tournamentId) {
+    target = await privateTournamentById(db, tournamentId);
+  } else {
+    const slug = slugHint(context.request);
+    target = slug ? await privateTournamentBySlug(db, slug) : null;
+  }
+  if (!target) {
+    return null;
+  }
+  const email = await readSignedInEmail(context.env, context.request, now);
+  if (isCreator(target, email)) {
+    return { tournament: { id: target.id, slug: target.slug, title: target.title, is_test: 0 } };
+  }
+  const scoped = await readScopedOrganizerTournamentId(context.env, context.request, now);
+  if (scoped === target.id) {
+    return null; // fall through to the normal tournament-scoped owner checks
+  }
+  return 'hidden';
+}
+
 export async function handleListOrganizers(context: PagesContext, now = new Date()): Promise<Response> {
+  if (context.env.DB) {
+    const creator = await privateTestOwnerContext(context, now);
+    if (creator === 'hidden') {
+      return notFound();
+    }
+    if (creator) {
+      const rows = await organizersForTournament(context.env.DB, creator.tournament.id);
+      return jsonResponse({
+        tournament: { slug: creator.tournament.slug, title: creator.tournament.title },
+        organizers: rows.map((row) => toPublic(row, nowIso(now))),
+      });
+    }
+  }
   const session = await requireOrganizerSession(context.env, context.request, now);
   if (session instanceof Response) {
     return session;
@@ -414,12 +514,22 @@ export async function handleCreateInvite(context: PagesContext, now = new Date()
   if (!keys || !context.env.DB) {
     return keys ? unavailable() : unauthorized();
   }
-  const session = await requireOrganizerSession(context.env, context.request, now);
-  if (session instanceof Response) {
-    return session;
+  let tournamentId: string | null = null;
+  const creator = await privateTestOwnerContext(context, now);
+  if (creator === 'hidden') {
+    return notFound();
   }
-  if (isAccountScopedSession(session) || session.organizer.role !== 'owner') {
-    return forbidden();
+  if (creator) {
+    tournamentId = creator.tournament.id;
+  } else {
+    const session = await requireOrganizerSession(context.env, context.request, now);
+    if (session instanceof Response) {
+      return session;
+    }
+    if (isAccountScopedSession(session) || session.organizer.role !== 'owner') {
+      return forbidden();
+    }
+    tournamentId = session.tournament.id;
   }
   const limited = await enforceRateLimit(context.env, context.request, 'invite-create', 30, 3600, nowSeconds(now));
   if (limited) {
@@ -431,7 +541,7 @@ export async function handleCreateInvite(context: PagesContext, now = new Date()
   if (!name) {
     return badRequest();
   }
-  const current = await organizersForTournament(context.env.DB, session.tournament.id);
+  const current = await organizersForTournament(context.env.DB, tournamentId);
   if (current.some((row) => row.role === 'co_organizer' && row.status !== 'revoked' && row.name.toLowerCase() === name.toLowerCase())) {
     return jsonResponse({ error: 'already_invited' }, 409);
   }
@@ -443,7 +553,7 @@ export async function handleCreateInvite(context: PagesContext, now = new Date()
        id, tournament_id, role, name, note, token_hash, token_expires_at, status, session_expires_at,
        redeemed_at, session_version, invite_kind, qr_token_hash, qr_expires_at
      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    [id, session.tournament.id, 'co_organizer', name, note, minted.linkHash, minted.linkExpires, 'open', null, null, 0, 'link', minted.qrHash, minted.qrExpires],
+    [id, tournamentId, 'co_organizer', name, note, minted.linkHash, minted.linkExpires, 'open', null, null, 0, 'link', minted.qrHash, minted.qrExpires],
   );
   const created = await organizerById(context.env.DB, id);
   if (!created) {
@@ -477,6 +587,23 @@ async function loadManagedOrganizer(
   if (!context.env.DB) {
     return unavailable();
   }
+  const id = context.params?.id;
+  if (!isValidId(id)) {
+    return badRequest();
+  }
+  const candidate = await organizerById(context.env.DB, id);
+  if (candidate) {
+    const creator = await privateTestOwnerContext(context, now, candidate.tournament_id);
+    if (creator === 'hidden') {
+      return notFound();
+    }
+    if (creator) {
+      if (candidate.role === 'owner') {
+        return forbidden();
+      }
+      return { session: { organizer: candidate, tournament: creator.tournament }, target: candidate };
+    }
+  }
   const session = await requireOrganizerSession(context.env, context.request, now);
   if (session instanceof Response) {
     return session;
@@ -484,11 +611,7 @@ async function loadManagedOrganizer(
   if (isAccountScopedSession(session) || session.organizer.role !== 'owner') {
     return forbidden();
   }
-  const id = context.params?.id;
-  if (!isValidId(id)) {
-    return badRequest();
-  }
-  const target = await organizerById(context.env.DB, id);
+  const target = candidate;
   if (!target || target.tournament_id !== session.tournament.id) {
     return notFound();
   }

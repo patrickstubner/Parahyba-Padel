@@ -149,6 +149,7 @@ export interface CopyBundle {
   phaseFinished: string;
   resultsLocked: string;
   shareLink: string;
+  tvShareLink: string;
   linkCopied: string;
   blockCourts: string;
   blockCourtsHint: string;
@@ -477,6 +478,8 @@ export interface CopyBundle {
   statusCompleted: string;
   statusArchived: string;
   testBadge: string;
+  privateTestOption: string;
+  privateTestBadge: string;
   testBannerTitle: string;
   testBannerDetail: string;
   testBannerBack: string;
@@ -700,6 +703,7 @@ export const COPY: Record<Locale, CopyBundle> = {
     phaseFinished: 'Encerrado',
     resultsLocked: 'resultados bloqueados',
     shareLink: 'Compartilhar link',
+    tvShareLink: 'Link da TV',
     linkCopied: 'Link copiado!',
     blockCourts: 'Bloquear quadras (clima/chuva)',
     blockCourtsHint:
@@ -1028,6 +1032,8 @@ export const COPY: Record<Locale, CopyBundle> = {
     statusCompleted: 'Concluído',
     statusArchived: 'Arquivado',
     testBadge: 'TESTE',
+    privateTestOption: 'Torneio de teste (visível só para mim)',
+    privateTestBadge: 'Teste',
     testBannerTitle: 'TORNEIO DE TESTE',
     testBannerDetail: ' · visível somente para você',
     testBannerBack: 'Voltar à visão geral',
@@ -1247,6 +1253,7 @@ export const COPY: Record<Locale, CopyBundle> = {
     phaseFinished: 'Abgeschlossen',
     resultsLocked: 'Resultate gesperrt',
     shareLink: 'Link teilen',
+    tvShareLink: 'TV-Link',
     linkCopied: 'Link kopiert!',
     blockCourts: 'Plätze sperren (Wetter/Regen)',
     blockCourtsHint:
@@ -1577,6 +1584,8 @@ export const COPY: Record<Locale, CopyBundle> = {
     statusCompleted: 'Abgeschlossen',
     statusArchived: 'Archiviert',
     testBadge: 'TEST',
+    privateTestOption: 'Test-Turnier (nur für mich sichtbar)',
+    privateTestBadge: 'Test',
     testBannerTitle: 'TEST-TURNIER',
     testBannerDetail: ' · nur für dich sichtbar',
     testBannerBack: 'Zur Übersicht',

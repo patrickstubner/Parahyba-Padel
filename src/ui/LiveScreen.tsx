@@ -40,6 +40,8 @@ interface LiveScreenProps {
   liveSyncStatus?: LiveSyncStatus;
   viewerFilter?: string;
   shareHref?: string;
+  /** Private test tournaments: TV link that carries the secret view key. */
+  tvShareHref?: string;
   onViewerFilter?: (value: string) => void;
   onPending: (pending: Record<string, ScoreDraft>) => void;
   onTournament: (tournament: StoredTournament, pending?: Record<string, ScoreDraft>) => void;
@@ -106,6 +108,7 @@ export function LiveScreen({
   liveSyncStatus = 'idle',
   viewerFilter = '',
   shareHref,
+  tvShareHref,
   onViewerFilter,
   onPending,
   onTournament,
@@ -128,6 +131,7 @@ export function LiveScreen({
   const [algoInfo, setAlgoInfo] = useState(false);
   const [amInfo, setAmInfo] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [tvCopied, setTvCopied] = useState(false);
   const [leaving, setLeaving] = useState<Match[] | null>(null);
   const grouped = state.groups.length > 0;
   const scoresEditable = !readOnly && phase === 'live';
@@ -460,6 +464,21 @@ export function LiveScreen({
           >
             {'🔗 ' + (copied ? copy.linkCopied : copy.shareLink)}
           </button>
+          {tvShareHref ? (
+            <button
+              type="button"
+              className="pp-link-btn"
+              data-tv-share-link="1"
+              style={{ color: '#D8F028' }}
+              onClick={() => {
+                void navigator.clipboard?.writeText(tvShareHref);
+                setTvCopied(true);
+                window.setTimeout(() => setTvCopied(false), 2400);
+              }}
+            >
+              {'📺 ' + (tvCopied ? copy.linkCopied : copy.tvShareLink)}
+            </button>
+          ) : null}
         </span>
       </div>
 
