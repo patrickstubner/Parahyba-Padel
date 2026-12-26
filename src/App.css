@@ -920,14 +920,14 @@ body,
     opacity: 1;
   }
   to {
-    transform: translateY(-100%);
+    transform: translateY(-32px);
     opacity: 0;
   }
 }
 
 @keyframes ppRoundIn {
   from {
-    transform: translateY(60%);
+    transform: translateY(32px);
     opacity: 0;
   }
   to {
@@ -937,11 +937,11 @@ body,
 }
 
 .pp-round-out {
-  animation: ppRoundOut 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: ppRoundOut 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .pp-round-in {
-  animation: ppRoundIn 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: ppRoundIn 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { App } from './App.tsx';
 import { COPY } from './i18n.ts';
+import { PICKER_ARM_DELAY_MS } from './ui/ScorePicker.tsx';
 
 function addPlayers(names: string[]) {
   for (const name of names) {
@@ -101,7 +102,9 @@ describe('mobile score scroll guard', () => {
     fireEvent.click(option, { detail: 1 });
     expect(picker()).not.toBeNull();
     expect(field).toHaveTextContent('0');
-    // A deliberate later tap on a picker value still commits.
+    // A deliberate later tap on a picker value still commits once the picker is armed again.
+    advance(PICKER_ARM_DELAY_MS);
+    expect(picker()).not.toHaveAttribute('data-pick-disarmed');
     fireEvent.pointerDown(option, { pointerType: 'touch', pointerId: 8, clientX: 100, clientY: 300 });
     fireEvent.click(option, { detail: 1 });
     expect(picker()).toBeNull();
@@ -145,5 +148,79 @@ describe('mobile score scroll guard', () => {
     fireEvent.keyUp(field, { key: ' ' });
     fireEvent.click(field, { detail: 0 });
     expect(picker()).not.toBeNull();
+  });
+
+  it('ignores the opening finger lift and its synthetic click on a number after a touch hold', () => {
+    startLiveTournament();
+    const field = scoreField();
+    touch(field, 'pointerDown', 100, 300);
+    advance(500);
+    const overlay = picker() as HTMLElement;
+    expect(overlay).toHaveAttribute('data-pick-disarmed', '1');
+    const option = within(overlay).getByRole('option', { name: '4' });
+
+    // Finger still down: nothing is selected yet.
+    fireEvent.click(option, { detail: 1 });
+    expect(picker()).not.toBeNull();
+    expect(field).toHaveTextContent('0');
+
+    // Lifting the opening finger, followed by the synthetic click on the number under it.
+    touch(window, 'pointerUp', 100, 300);
+    fireEvent.touchEnd(window);
+    fireEvent.click(option, { detail: 1 });
+    expect(picker()).not.toBeNull();
+    expect(picker()).toHaveAttribute('data-pick-disarmed', '1');
+    expect(field).toHaveTextContent('0');
+
+    // Still disarmed shortly after the lift, then armed.
+    advance(PICKER_ARM_DELAY_MS - 1);
+    expect(picker()).toHaveAttribute('data-pick-disarmed', '1');
+    advance(1);
+    expect(picker()).not.toHaveAttribute('data-pick-disarmed');
+
+    // A fresh deliberate tap afterwards selects the number.
+    fireEvent.pointerDown(option, { pointerType: 'touch', pointerId: 9, clientX: 100, clientY: 300 });
+    fireEvent.pointerUp(option, { pointerType: 'touch', pointerId: 9, clientX: 100, clientY: 300 });
+    fireEvent.click(option, { detail: 1 });
+    expect(picker()).toBeNull();
+    expect(field).toHaveTextContent('4');
+  });
+
+  it('does not close a touch-hold picker when the opening finger lift lands outside it', () => {
+    startLiveTournament();
+    const field = scoreField();
+    touch(field, 'pointerDown', 100, 300);
+    advance(500);
+    expect(picker()).not.toBeNull();
+    touch(window, 'pointerUp', 100, 300);
+    fireEvent.pointerDown(document.body, { pointerType: 'touch', pointerId: 7, clientX: 5, clientY: 5 });
+    expect(picker()).not.toBeNull();
+  });
+
+  it('arms the picker immediately when opened by mouse, so a click selects right away', () => {
+    startLiveTournament();
+    const field = scoreField();
+    fireEvent.pointerDown(field, { pointerType: 'mouse', pointerId: 1, button: 0, clientX: 40, clientY: 40 });
+    const overlay = picker() as HTMLElement;
+    expect(overlay).not.toBeNull();
+    expect(overlay).not.toHaveAttribute('data-pick-disarmed');
+    fireEvent.click(within(overlay).getByRole('option', { name: '5' }), { detail: 1 });
+    expect(picker()).toBeNull();
+    expect(field).toHaveTextContent('5');
+  });
+
+  it('arms the picker immediately when opened by keyboard, so a click selects right away', () => {
+    startLiveTournament();
+    const field = scoreField('B');
+    field.focus();
+    fireEvent.keyDown(field, { key: 'Enter' });
+    fireEvent.keyUp(field, { key: 'Enter' });
+    fireEvent.click(field, { detail: 0 });
+    const overlay = picker() as HTMLElement;
+    expect(overlay).not.toBeNull();
+    expect(overlay).not.toHaveAttribute('data-pick-disarmed');
+    fireEvent.click(within(overlay).getByRole('option', { name: '2' }), { detail: 1 });
+    expect(picker()).toBeNull();
+    expect(field).toHaveTextContent('2');
   });
 });

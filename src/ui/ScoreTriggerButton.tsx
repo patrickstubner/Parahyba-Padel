@@ -18,7 +18,8 @@ interface HoldState {
 interface ScoreTriggerButtonProps {
   label: string;
   value: number;
-  onOpen: (rect: DOMRect) => void;
+  /** `touchHold` is true when a touch hold opened the picker while the finger is still on the screen. */
+  onOpen: (rect: DOMRect, touchHold?: boolean) => void;
 }
 
 /**
@@ -186,7 +187,7 @@ export function ScoreTriggerButton({ label, value, onOpen }: ScoreTriggerButtonP
         window.removeEventListener('pointercancel', finish, true);
       };
       armClickSuppression();
-      onOpen(button.getBoundingClientRect());
+      onOpen(button.getBoundingClientRect(), true);
     }, SCORE_HOLD_MS);
 
     holdRef.current = { pointerId, startX, startY, timer, cleanup };
