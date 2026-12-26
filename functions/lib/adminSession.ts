@@ -8,6 +8,10 @@ export interface AdminSessionClaims {
   kind: 'admin';
   ver: number;
   exp: number;
+  /** Present for D1 `user_accounts` admin logins; absent for the env-configured primary admin. */
+  uid?: string;
+  /** Normalized email of the signed-in account, used only for neutral status display. */
+  eml?: string;
 }
 
 export function encodeAdminSessionCookie(value: string, maxAge: number): string {
@@ -35,7 +39,20 @@ function decodeClaims(value: string): AdminSessionClaims | null {
     ) {
       return null;
     }
-    return { kind: 'admin', ver: parsed.ver, exp: parsed.exp };
+    if (parsed.uid !== undefined && (typeof parsed.uid !== 'string' || parsed.uid.length < 1 || parsed.uid.length > 64)) {
+      return null;
+    }
+    if (parsed.eml !== undefined && (typeof parsed.eml !== 'string' || parsed.eml.length > 254)) {
+      return null;
+    }
+    const claims: AdminSessionClaims = { kind: 'admin', ver: parsed.ver, exp: parsed.exp };
+    if (parsed.uid !== undefined) {
+      claims.uid = parsed.uid;
+    }
+    if (parsed.eml !== undefined) {
+      claims.eml = parsed.eml;
+    }
+    return claims;
   } catch {
     return null;
   }

@@ -1,6 +1,22 @@
+export type LoginRole = 'admin' | 'organizer';
+
 export interface AdminSessionState {
   available: boolean;
+  /** Internal capability flag: the signed-in account may manage test tournaments. */
   isSuperAdmin: boolean;
+  signedIn: boolean;
+  role: LoginRole | null;
+  email: string | null;
+  displayName: string | null;
+}
+
+export interface LoginResponse {
+  ok: boolean;
+  status: number;
+  isSuperAdmin: boolean;
+  role: LoginRole | null;
+  email: string | null;
+  displayName: string | null;
 }
 
 async function parseJson(response: Response): Promise<Record<string, unknown> | null> {
@@ -15,6 +31,23 @@ async function parseJson(response: Response): Promise<Record<string, unknown> | 
   }
 }
 
+function asText(value: unknown): string | null {
+  return typeof value === 'string' && value.trim().length > 0 ? value.trim().slice(0, 254) : null;
+}
+
+function asRole(value: unknown): LoginRole | null {
+  return value === 'admin' || value === 'organizer' ? value : null;
+}
+
+const SIGNED_OUT: AdminSessionState = {
+  available: false,
+  isSuperAdmin: false,
+  signedIn: false,
+  role: null,
+  email: null,
+  displayName: null,
+};
+
 export async function fetchAdminSession(): Promise<AdminSessionState> {
   try {
     const response = await fetch('/api/admin/session', {
@@ -23,26 +56,72 @@ export async function fetchAdminSession(): Promise<AdminSessionState> {
       headers: { Accept: 'application/json' },
     });
     if (response.status === 404 || response.status === 405) {
-      return { available: false, isSuperAdmin: false };
+      return SIGNED_OUT;
     }
     const body = await parseJson(response);
-    return { available: response.ok, isSuperAdmin: body?.isSuperAdmin === true };
+    const isSuperAdmin = body?.isSuperAdmin === true;
+    const signedIn = body?.signedIn === true || isSuperAdmin;
+    return {
+      available: response.ok,
+      isSuperAdmin,
+      signedIn,
+      role: asRole(body?.role) ?? (isSuperAdmin ? 'admin' : signedIn ? 'organizer' : null),
+      email: asText(body?.email),
+      displayName: asText(body?.displayName),
+    };
   } catch {
-    return { available: false, isSuperAdmin: false };
+    return SIGNED_OUT;
   }
 }
 
-export async function loginAdmin(secret: string): Promise<{ ok: boolean; status: number }> {
+export interface OrganizerSessionIdentity {
+  signedIn: boolean;
+  displayName: string | null;
+}
+
+/** Reads the organizer invite session so the header can show who is signed in. */
+export async function fetchOrganizerIdentity(): Promise<OrganizerSessionIdentity> {
+  try {
+    const response = await fetch('/api/auth/session', {
+      method: 'GET',
+      credentials: 'same-origin',
+      headers: { Accept: 'application/json' },
+    });
+    if (!response.ok) {
+      return { signedIn: false, displayName: null };
+    }
+    const body = await parseJson(response);
+    const organizer = body?.organizer;
+    if (typeof organizer !== 'object' || organizer === null) {
+      return { signedIn: false, displayName: null };
+    }
+    const name = asText((organizer as { name?: unknown }).name) ?? asText(body?.displayName);
+    return { signedIn: true, displayName: name };
+  } catch {
+    return { signedIn: false, displayName: null };
+  }
+}
+
+export async function loginAdmin(email: string, password: string): Promise<LoginResponse> {
   try {
     const response = await fetch('/api/admin/session', {
       method: 'POST',
       credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ secret }),
+      body: JSON.stringify({ email, password }),
     });
-    return { ok: response.ok, status: response.status };
+    const body = response.ok ? await parseJson(response) : null;
+    const isSuperAdmin = body?.isSuperAdmin === true;
+    return {
+      ok: response.ok,
+      status: response.status,
+      isSuperAdmin,
+      role: asRole(body?.role) ?? (isSuperAdmin ? 'admin' : response.ok ? 'organizer' : null),
+      email: asText(body?.email),
+      displayName: asText(body?.displayName),
+    };
   } catch {
-    return { ok: false, status: 0 };
+    return { ok: false, status: 0, isSuperAdmin: false, role: null, email: null, displayName: null };
   }
 }
 
@@ -54,6 +133,6 @@ export async function logoutAdmin(): Promise<void> {
       headers: { Accept: 'application/json' },
     });
   } catch {
-    // Static hosting has no admin endpoint.
+    // Static hosting has no login endpoint.
   }
 }

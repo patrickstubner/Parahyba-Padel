@@ -51,7 +51,7 @@ export function AppMenu({
   return (
     <nav className="pp-menu" aria-label={copy.menuLabel}>
       <div className="pp-menu-kicker">
-        {spectator ? copy.menuLabel : `${copy.menuLabel} · ${isSuperAdmin ? copy.menuSuperAdmin : copy.menuOrganizer}`}
+        {spectator ? copy.menuLabel : `${copy.menuLabel} · ${isSuperAdmin ? copy.menuSignedIn : copy.menuOrganizer}`}
       </div>
       {current ? (
         <button type="button" className="pp-current-card" data-menu-current="1" onClick={onOpenCurrent}>

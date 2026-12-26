@@ -15,11 +15,12 @@ import type { DatabaseSync } from 'node:sqlite';
 
 const SIGNING = 'test-session-signing-key-32bytes!!';
 const ADMIN_SECRET = 'super-admin-secret-value-32bytes!';
+const ADMIN_EMAIL = 'admin@example.com';
 const LIVE_SECRET = 'live-sync-internal-secret-32bytes!!';
 const ORIGIN = 'https://example.test';
 
 function envFor(d1: Env['DB'], extra: Partial<Env> = {}): Env {
-  return { DB: d1, SESSION_SIGNING_KEY: SIGNING, SUPER_ADMIN_SECRET: ADMIN_SECRET, SESSION_TTL_SECONDS: '86400', ...extra };
+  return { DB: d1, SESSION_SIGNING_KEY: SIGNING, SUPER_ADMIN_SECRET: ADMIN_SECRET, ADMIN_EMAIL: ADMIN_EMAIL, SESSION_TTL_SECONDS: '86400', ...extra };
 }
 
 function jsonRequest(path: string, body: unknown, cookie?: string, method = 'POST'): Request {
@@ -145,7 +146,7 @@ describe('is_test isolation', () => {
     const { d1, sqlite } = createMemoryD1();
     const env = envFor(d1);
     const login = await adminLogin({
-      request: jsonRequest('/api/admin/session', { secret: ADMIN_SECRET }),
+      request: jsonRequest('/api/admin/session', { email: ADMIN_EMAIL, password: ADMIN_SECRET }),
       env,
     });
     const cookie = cookieFrom(login, 'pp_admin_session');

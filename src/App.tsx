@@ -33,7 +33,7 @@ import { InviteActivation } from './ui/InviteActivation.tsx';
 import { CoOrganizerSection, InvitePanel, InviteSheet } from './ui/InvitePanel.tsx';
 import { useOrganizerInvites } from './state/useOrganizerInvites.ts';
 import { invitePath } from './lib/inviteToken.ts';
-import { fetchAdminSession, loginAdmin, logoutAdmin } from './lib/adminApi.ts';
+import { fetchAdminSession, fetchOrganizerIdentity, loginAdmin, logoutAdmin } from './lib/adminApi.ts';
 import { createRemoteTournament, deleteRemoteTournament, fetchRemoteTournaments } from './lib/tournamentApi.ts';
 import {
   deleteLocalTournament,
@@ -99,6 +99,9 @@ export function App() {
   const [remoteTournament, setRemoteTournament] = useState<StoredTournament | null>(null);
   const [appPage, setAppPage] = useState<AppPage | null>(null);
   const [isSuperAdmin, setIsSuperAdmin] = useState(false);
+  const [loginSignedIn, setLoginSignedIn] = useState(false);
+  const [loginUser, setLoginUser] = useState<string | null>(null);
+  const [organizerUser, setOrganizerUser] = useState<string | null>(null);
   const [adminApiAvailable, setAdminApiAvailable] = useState(false);
   const [adminOpen, setAdminOpen] = useState(() => parseAppRoute(typeof window === 'undefined' ? '/' : window.location.pathname).kind === 'admin');
   const [testMode, setTestMode] = useState(false);
@@ -174,6 +177,11 @@ export function App() {
     void fetchAdminSession().then((state) => {
       setAdminApiAvailable(state.available);
       setIsSuperAdmin(state.isSuperAdmin);
+      setLoginSignedIn(state.signedIn);
+      setLoginUser(state.signedIn ? (state.displayName ?? state.email) : null);
+    });
+    void fetchOrganizerIdentity().then((identity) => {
+      setOrganizerUser(identity.signedIn ? identity.displayName : null);
     });
   }, [publicReadOnly, inviteRoute]);
 
@@ -438,6 +446,9 @@ export function App() {
   async function handleAdminLogout() {
     await logoutAdmin();
     setIsSuperAdmin(false);
+    setLoginSignedIn(false);
+    setLoginUser(null);
+    setOrganizerUser(null);
     setTestMode(false);
     setRemoteOverview([]);
     if (session.tournament?.isTest) {
@@ -481,6 +492,7 @@ export function App() {
             info={headerInfo}
             menuOpen={menuOpen}
             tv={tvOpen}
+            signedInUser={publicReadOnly || inviteRoute ? null : (loginUser ?? organizerUser ?? invites.loggedInAs) || null}
             onLocale={(locale: Locale) => update({ locale })}
             onToggleMenu={() => setMenuOpen((open) => !open)}
             onSoon={() => showToast(copy.langSoonToast)}
@@ -563,9 +575,9 @@ export function App() {
 
           {invites.accessInfoOpen && publicReadOnly ? <AccessInfo copy={copy} onClose={() => invites.setAccessInfoOpen(false)} /> : null}
 
-          {isSuperAdmin && !publicReadOnly && !inviteRoute ? (
+          {loginSignedIn && !publicReadOnly && !inviteRoute ? (
             <div className="pp-admin-session" data-admin-session="1">
-              <span>{copy.adminLoggedIn}</span>
+              <span>{loginUser ? `${copy.adminLoggedIn}: ${loginUser}` : copy.adminLoggedIn}</span>
               <button
                 type="button"
                 className="pp-pill"
@@ -612,7 +624,7 @@ export function App() {
             </section>
           ) : null}
 
-          {!publicReadOnly && !inviteRoute && !appPage && session.view === 'setup' && !(adminRoute && !isSuperAdmin) ? (
+          {!publicReadOnly && !inviteRoute && !appPage && session.view === 'setup' && !(adminRoute && !loginSignedIn) ? (
             <SetupScreen
               copy={copy}
               locale={session.locale}
@@ -687,7 +699,7 @@ export function App() {
             />
           ) : null}
 
-          {!tvOpen && !inviteRoute && !appPage && (session.view === 'live' || spectator) && activeTournament && !(adminRoute && !isSuperAdmin) ? (
+          {!tvOpen && !inviteRoute && !appPage && (session.view === 'live' || spectator) && activeTournament && !(adminRoute && !loginSignedIn) ? (
             <LiveScreen
               copy={copy}
               locale={session.locale}
@@ -736,14 +748,16 @@ export function App() {
             </section>
           ) : null}
 
-          {!publicReadOnly && !inviteRoute && !appPage && (adminRoute && !isSuperAdmin) ? (
+          {!publicReadOnly && !inviteRoute && !appPage && (adminRoute && !loginSignedIn) ? (
             <AdminLogin
               copy={copy}
               unavailable={!adminApiAvailable}
-              onSubmit={async (secret) => {
-                const result = await loginAdmin(secret);
+              onSubmit={async (email, password) => {
+                const result = await loginAdmin(email, password);
                 if (result.ok) {
-                  setIsSuperAdmin(true);
+                  setIsSuperAdmin(result.isSuperAdmin);
+                  setLoginSignedIn(true);
+                  setLoginUser(result.displayName ?? result.email ?? email);
                   setAdminApiAvailable(true);
                   setAdminOpen(false);
                   update({ view: 'overview' });
@@ -767,7 +781,7 @@ export function App() {
             />
           ) : null}
 
-          {!publicReadOnly && !inviteRoute && !appPage && session.view === 'overview' && !(adminRoute && !isSuperAdmin) ? (
+          {!publicReadOnly && !inviteRoute && !appPage && session.view === 'overview' && !(adminRoute && !loginSignedIn) ? (
             <TournamentOverview
               copy={copy}
               tournaments={overviewTournaments}

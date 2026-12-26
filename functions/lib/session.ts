@@ -9,6 +9,10 @@ export interface SessionClaims {
   tid: string;
   ver: number;
   exp: number;
+  /** `account` marks an email + password organizer login backed by `user_accounts` (oid = account id, tid = ''). */
+  src?: 'account';
+  /** Normalized email of the signed-in account, used only for neutral status display. */
+  eml?: string;
 }
 
 export function sessionTtlSeconds(env: Env): number {
@@ -66,7 +70,20 @@ function decodeClaims(value: string): SessionClaims | null {
     ) {
       return null;
     }
-    return { oid: parsed.oid, tid: parsed.tid, ver: parsed.ver, exp: parsed.exp };
+    if (parsed.src !== undefined && parsed.src !== 'account') {
+      return null;
+    }
+    if (parsed.eml !== undefined && (typeof parsed.eml !== 'string' || parsed.eml.length > 254)) {
+      return null;
+    }
+    const claims: SessionClaims = { oid: parsed.oid, tid: parsed.tid, ver: parsed.ver, exp: parsed.exp };
+    if (parsed.src === 'account') {
+      claims.src = 'account';
+    }
+    if (parsed.eml !== undefined) {
+      claims.eml = parsed.eml;
+    }
+    return claims;
   } catch {
     return null;
   }

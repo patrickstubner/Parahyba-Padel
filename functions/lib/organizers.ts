@@ -21,7 +21,8 @@ import {
   sessionTtlSeconds,
 } from './session.ts';
 import { signingSecret } from './crypto.ts';
-import { isSuperAdminSession } from './adminAuth.ts';
+import { readAccountOrganizerSession, readAdminSessionInfo } from './adminAuth.ts';
+import type { UserAccountRow } from './adminAuth.ts';
 import { isNonEmptyString, isValidId, isValidSlug } from './validation.ts';
 import type { D1Database, Env, PagesContext } from '../types.ts';
 
@@ -187,11 +188,37 @@ async function findByTokenHash(db: D1Database, tokenHash: string): Promise<{ row
   return null;
 }
 
+export interface OrganizerSessionContext {
+  organizer: OrganizerRow;
+  tournament: TournamentAuthRow;
+  /** Set when the session comes from an email + password organizer account instead of an invite. */
+  accountEmail?: string;
+}
+
+function accountOrganizerRow(account: UserAccountRow): OrganizerRow {
+  return {
+    id: account.id,
+    tournament_id: '',
+    role: 'owner',
+    name: account.display_name,
+    note: '',
+    token_hash: null,
+    token_expires_at: null,
+    status: 'active',
+    session_expires_at: null,
+    redeemed_at: null,
+    session_version: account.session_version,
+    invite_kind: 'link',
+    qr_token_hash: null,
+    qr_expires_at: null,
+  };
+}
+
 export async function requireOrganizerSession(
   env: Env,
   request: Request,
   now = new Date(),
-): Promise<{ organizer: OrganizerRow; tournament: TournamentAuthRow } | Response> {
+): Promise<OrganizerSessionContext | Response> {
   const keys = secrets(env);
   if (!keys || !env.DB) {
     return keys ? unavailable() : unauthorized();
@@ -199,6 +226,17 @@ export async function requireOrganizerSession(
   const claims = await readSessionClaims(keys.signing, request.headers.get('Cookie'), nowSeconds(now));
   if (!claims) {
     return unauthorized();
+  }
+  if (claims.src === 'account') {
+    const accountSession = await readAccountOrganizerSession(env, request, now);
+    if (!accountSession) {
+      return unauthorized();
+    }
+    return {
+      organizer: accountOrganizerRow(accountSession.account),
+      tournament: { id: '', slug: '', title: '', is_test: 0 },
+      accountEmail: accountSession.email,
+    };
   }
   const organizer = await organizerById(env.DB, claims.oid);
   const tournament = organizer ? await clubTournamentById(env.DB, organizer.tournament_id) : null;
@@ -637,17 +675,41 @@ export async function handleInviteRedeem(context: PagesContext, now = new Date()
 }
 
 export async function handleSession(context: PagesContext, now = new Date()): Promise<Response> {
-  const isSuperAdmin = await isSuperAdminSession(context.env, context.request, now);
+  const admin = await readAdminSessionInfo(context.env, context.request, now);
+  const isSuperAdmin = admin.isAdmin;
   const session = await requireOrganizerSession(context.env, context.request, now);
   if (session instanceof Response) {
     if (isSuperAdmin) {
-      return jsonResponse({ ok: true, isSuperAdmin: true });
+      return jsonResponse({
+        ok: true,
+        isSuperAdmin: true,
+        signedIn: true,
+        role: 'admin',
+        email: admin.email,
+        displayName: admin.email,
+      });
     }
     return session;
+  }
+  if (session.accountEmail) {
+    return jsonResponse({
+      ok: true,
+      isSuperAdmin,
+      signedIn: true,
+      role: 'organizer',
+      email: session.accountEmail,
+      displayName: session.organizer.name,
+      organizer: toPublic(session.organizer, nowIso(now)),
+      tournament: null,
+    });
   }
   return jsonResponse({
     ok: true,
     isSuperAdmin,
+    signedIn: true,
+    role: 'organizer',
+    email: null,
+    displayName: session.organizer.name,
     organizer: toPublic(session.organizer, nowIso(now)),
     tournament: { slug: session.tournament.slug, title: session.tournament.title },
   });
@@ -660,13 +722,21 @@ export async function handleLogout(context: PagesContext, now = new Date()): Pro
   }
   const session = await requireOrganizerSession(context.env, context.request, now);
   if (!(session instanceof Response) && context.env.DB) {
-    await executeChanges(
-      context.env.DB,
-      `UPDATE tournament_organizers
-       SET session_version = session_version + 1, session_expires_at = NULL
-       WHERE id = ? AND session_version = ?`,
-      [session.organizer.id, session.organizer.session_version],
-    );
+    if (session.accountEmail) {
+      await executeChanges(
+        context.env.DB,
+        'UPDATE user_accounts SET session_version = session_version + 1 WHERE id = ? AND session_version = ?',
+        [session.organizer.id, session.organizer.session_version],
+      );
+    } else {
+      await executeChanges(
+        context.env.DB,
+        `UPDATE tournament_organizers
+         SET session_version = session_version + 1, session_expires_at = NULL
+         WHERE id = ? AND session_version = ?`,
+        [session.organizer.id, session.organizer.session_version],
+      );
+    }
   }
   return jsonResponse({ ok: true }, 200, { 'Set-Cookie': clearSessionCookie() });
 }
