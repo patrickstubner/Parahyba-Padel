@@ -2181,3 +2181,48 @@ form .pp-label[for='login-email'] {
 .pp-sys-photos-link {
   margin-top: 8px;
 }
+
+/* Form action rows (login, password reset, user management) need a clear gap below the preceding field. */
+.pp-overview-actions.pp-form-actions {
+  margin-top: 14px;
+}
+
+.pp-form-actions + .pp-hint,
+.pp-hint + .pp-form-actions {
+  margin-top: 12px;
+}
+
+/* Invite organizer sheet: name and note inputs share a row when both fit, otherwise stack full width. */
+.pp-invite-fields {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.pp-invite-fields > input {
+  box-sizing: border-box;
+  flex: 1 1 160px;
+}
+
+.pp-invite-fields > .pp-btn {
+  flex: 0 0 auto;
+}
+
+@media (max-width: 430px) {
+  .pp-invite-fields {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .pp-invite-fields > input {
+    flex: 0 0 auto;
+    width: 100%;
+  }
+
+  .pp-invite-fields > .pp-btn {
+    align-self: flex-start;
+    margin-top: 2px;
+  }
+}

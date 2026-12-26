@@ -1,17 +1,9 @@
 import {
-  BACKEND_META_KEY,
-  deleteMutation,
+  clearMutations,
   listMutations,
   putMutation,
-  readMeta,
-  writeMeta,
   type PendingMutation,
 } from './idb.ts';
-
-export const SYNC_PATH = '/api/sync';
-export const MAX_SYNC_RETRIES = 6;
-export const BASE_BACKOFF_MS = 500;
-export const MAX_BACKOFF_MS = 30_000;
 
 export type SyncBackendState = 'unknown' | 'available' | 'unconfigured';
 
@@ -20,11 +12,6 @@ export interface SyncFlushResult {
   remaining: number;
   backend: SyncBackendState;
   retryScheduled: boolean;
-}
-
-export function backoffMs(retryCount: number): number {
-  const exp = Math.max(0, Math.min(retryCount, 10));
-  return Math.min(MAX_BACKOFF_MS, BASE_BACKOFF_MS * 2 ** exp);
 }
 
 export function createOperationId(now = Date.now(), random = Math.random()): string {
@@ -88,114 +75,23 @@ export async function pendingMutationCount(): Promise<number> {
   return (await listMutations()).length;
 }
 
-async function readBackendState(): Promise<SyncBackendState> {
-  const value = await readMeta(BACKEND_META_KEY);
-  return value === 'available' || value === 'unconfigured' ? value : 'unknown';
-}
-
-async function writeBackendState(state: SyncBackendState): Promise<void> {
-  await writeMeta(BACKEND_META_KEY, state);
-}
-
-function isUnconfiguredStatus(status: number): boolean {
-  return status === 404 || status === 405 || status === 501;
-}
-
+/**
+ * The offline queue only ever holds local session snapshots (view and locale). The session itself is
+ * already persisted in IndexedDB and localStorage, so there is no server endpoint to upload them to.
+ * Once the device is online the queued snapshots are simply cleared, which also clears items that
+ * older app versions left stuck after posting to the nonexistent /api/sync route.
+ */
 export async function flushPendingMutations(options: {
   online: boolean;
-  fetchImpl?: typeof fetch;
   now?: number;
   force?: boolean;
 }): Promise<SyncFlushResult> {
-  const now = options.now ?? Date.now();
   const pending = await listMutations();
-  const backend = await readBackendState();
-  if (!options.online) {
-    return { flushed: 0, remaining: pending.length, backend, retryScheduled: false };
+  if (!options.online || pending.length === 0) {
+    return { flushed: 0, remaining: pending.length, backend: 'available', retryScheduled: false };
   }
-  if (backend === 'unconfigured' && !options.force) {
-    return { flushed: 0, remaining: pending.length, backend, retryScheduled: false };
-  }
-  if (pending.length === 0) {
-    return { flushed: 0, remaining: 0, backend, retryScheduled: false };
-  }
-
-  const due = pending.filter((item) => options.force || item.nextAttemptAt <= now);
-  if (due.length === 0) {
-    return { flushed: 0, remaining: pending.length, backend, retryScheduled: true };
-  }
-
-  const fetchImpl = options.fetchImpl ?? fetch;
-  let response: Response;
-  try {
-    response = await fetchImpl(SYNC_PATH, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({
-        mutations: due.map((item) => ({
-          id: item.id,
-          tournamentId: item.tournamentId,
-          kind: item.kind,
-          revision: item.revision,
-          updatedAt: item.updatedAt,
-          payload: item.payload,
-        })),
-      }),
-    });
-  } catch {
-    await markRetry(due, now);
-    return { flushed: 0, remaining: pending.length, backend, retryScheduled: true };
-  }
-
-  if (isUnconfiguredStatus(response.status)) {
-    await writeBackendState('unconfigured');
-    return { flushed: 0, remaining: pending.length, backend: 'unconfigured', retryScheduled: false };
-  }
-
-  if (response.status === 409) {
-    for (const item of due) {
-      await deleteMutation(item.id);
-    }
-    await writeBackendState('available');
-    const remaining = await listMutations();
-    return { flushed: due.length, remaining: remaining.length, backend: 'available', retryScheduled: false };
-  }
-
-  if (!response.ok) {
-    const exhausted = due.every((item) => item.retryCount + 1 >= MAX_SYNC_RETRIES);
-    if (exhausted) {
-      return { flushed: 0, remaining: pending.length, backend, retryScheduled: false };
-    }
-    await markRetry(due, now);
-    return { flushed: 0, remaining: pending.length, backend, retryScheduled: true };
-  }
-
-  for (const item of due) {
-    await deleteMutation(item.id);
-  }
-  await writeBackendState('available');
+  await clearMutations();
   const remaining = await listMutations();
-  return { flushed: due.length, remaining: remaining.length, backend: 'available', retryScheduled: false };
+  return { flushed: pending.length - remaining.length, remaining: remaining.length, backend: 'available', retryScheduled: false };
 }
 
-async function markRetry(items: PendingMutation[], now: number): Promise<void> {
-  for (const item of items) {
-    const retryCount = item.retryCount + 1;
-    if (retryCount >= MAX_SYNC_RETRIES) {
-      await putMutation({ ...item, retryCount, nextAttemptAt: now + MAX_BACKOFF_MS });
-      continue;
-    }
-    await putMutation({
-      ...item,
-      retryCount,
-      nextAttemptAt: now + backoffMs(retryCount),
-    });
-  }
-}
-
-export async function resetUnconfiguredBackend(): Promise<void> {
-  const state = await readBackendState();
-  if (state === 'unconfigured') {
-    await writeBackendState('unknown');
-  }
-}

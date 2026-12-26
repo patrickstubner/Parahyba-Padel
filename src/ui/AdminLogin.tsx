@@ -129,7 +129,7 @@ export function AdminLogin({ copy, unavailable, onSubmit, onCancel, initialEmail
             {error}
           </p>
         ) : null}
-        <div className="pp-overview-actions">
+        <div className="pp-overview-actions pp-form-actions">
           <button type="submit" className="pp-btn" disabled={!canSubmit}>
             {copy.adminLogin}
           </button>

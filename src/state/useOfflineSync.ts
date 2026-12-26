@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { migrateLocalStorageSession, persistOrganizerSession } from './organizerStore.ts';
-import { flushPendingMutations, pendingMutationCount, resetUnconfiguredBackend } from './syncQueue.ts';
+import { flushPendingMutations, pendingMutationCount } from './syncQueue.ts';
 import type { AppSession } from './storage.ts';
 
 interface UseOfflineSyncOptions {
@@ -102,8 +102,7 @@ export function useOfflineSync({ enabled, session, online, fallback, onHydrate }
     if (!enabled) {
       return;
     }
-    void resetUnconfiguredBackend()
-      .then(() => persistOrganizerSession(sessionRef.current, { enqueue: true }))
+    void persistOrganizerSession(sessionRef.current, { enqueue: true })
       .then(() => flushPendingMutations({ online: true, force: true }))
       .then((result) => setPendingCount(result.remaining));
   }

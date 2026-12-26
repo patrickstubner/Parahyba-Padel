@@ -1,15 +1,13 @@
-import { afterEach, beforeEach, describe, expect, it } from '@rstest/core';
+import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { emptyDraft } from '../../src/state/templates.ts';
-import { resetIdbRuntimeForTests } from '../../src/state/idb.ts';
+import { BACKEND_META_KEY, resetIdbRuntimeForTests, writeMeta } from '../../src/state/idb.ts';
 import { migrateLocalStorageSession, persistOrganizerSession } from '../../src/state/organizerStore.ts';
 import {
-  backoffMs,
   coalesceMutation,
   enqueueSessionMutation,
   flushPendingMutations,
   organizerWins,
   pendingMutationCount,
-  SYNC_PATH,
 } from '../../src/state/syncQueue.ts';
 import { SESSION_KEY, type AppSession } from '../../src/state/storage.ts';
 import { setStorageWritesEnabled } from '../../src/state/storageGate.ts';
@@ -89,58 +87,31 @@ describe('IndexedDB persistence and offline sync queue', () => {
     expect(coalesced.id).toBe(first.id);
   });
 
-  it('replays queued items on reconnect and clears them after a successful sync', async () => {
+  it('clears queued local session snapshots once online without calling /api/sync', async () => {
     await enqueueSessionMutation({ tournamentId: 't1', revision: 4, payload: { ok: true }, now: 10 });
-    const calls: string[] = [];
-    const result = await flushPendingMutations({
-      online: true,
-      now: 20,
-      fetchImpl: async (input) => {
-        calls.push(String(input));
-        return new Response(JSON.stringify({ ok: true }), { status: 200 });
-      },
-    });
-    expect(calls).toEqual([SYNC_PATH]);
-    expect(result.flushed).toBe(1);
+    await enqueueSessionMutation({ tournamentId: 'draft', revision: 1, payload: { view: 'setup' }, now: 11 });
+    const fetchSpy = rs.spyOn(globalThis, 'fetch');
+    const result = await flushPendingMutations({ online: true, now: 20 });
+    expect(fetchSpy).not.toHaveBeenCalled();
+    fetchSpy.mockRestore();
+    expect(result.flushed).toBe(2);
     expect(result.remaining).toBe(0);
+    expect(await pendingMutationCount()).toBe(0);
   });
 
-  it('backs off after transient failures and stops retrying unconfigured endpoints', async () => {
+  it('keeps queued items while offline and clears stuck items from older versions when back online', async () => {
     await enqueueSessionMutation({ tournamentId: 't1', revision: 1, payload: {}, now: 1 });
-    const failed = await flushPendingMutations({
-      online: true,
-      now: 1,
-      fetchImpl: async () => new Response('nope', { status: 503 }),
-    });
-    expect(failed.remaining).toBe(1);
-    expect(failed.retryScheduled).toBe(true);
-    expect(backoffMs(1)).toBeGreaterThan(backoffMs(0));
+    await enqueueSessionMutation({ tournamentId: 'draft', revision: 1, payload: {}, now: 2 });
+    const offline = await flushPendingMutations({ online: false, now: 3 });
+    expect(offline.flushed).toBe(0);
+    expect(offline.remaining).toBe(2);
 
-    resetIdbRuntimeForTests();
-    uninstallFakeIndexedDb();
-    installFakeIndexedDb();
-    await enqueueSessionMutation({ tournamentId: 't1', revision: 1, payload: {}, now: 1 });
-    let hits = 0;
-    const missing = await flushPendingMutations({
-      online: true,
-      now: 1,
-      fetchImpl: async () => {
-        hits += 1;
-        return new Response('missing', { status: 404 });
-      },
-    });
-    expect(missing.backend).toBe('unconfigured');
-    expect(missing.retryScheduled).toBe(false);
-    const again = await flushPendingMutations({
-      online: true,
-      now: 50_000,
-      fetchImpl: async () => {
-        hits += 1;
-        return new Response('missing', { status: 404 });
-      },
-    });
-    expect(again.backend).toBe('unconfigured');
-    expect(hits).toBe(1);
+    // Simulate items left behind by the old queue that posted to the missing /api/sync route.
+    await writeMeta(BACKEND_META_KEY, 'unconfigured');
+    const online = await flushPendingMutations({ online: true, now: 4 });
+    expect(online.remaining).toBe(0);
+    expect(online.retryScheduled).toBe(false);
+    expect(await pendingMutationCount()).toBe(0);
   });
 
   it('keeps local organizer state on revision conflicts', () => {

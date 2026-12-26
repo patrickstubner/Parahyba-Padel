@@ -35,4 +35,6 @@ export interface PagesContext {
   request: Request;
   env: Env;
   params?: Record<string, string>;
+  /** Present on Cloudflare Pages; lets handlers finish best-effort work after the response is sent. */
+  waitUntil?: (promise: Promise<unknown>) => void;
 }
