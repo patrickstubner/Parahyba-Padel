@@ -12,6 +12,8 @@ interface PlayerBoardProps {
   maxReachedMessage: string;
   onChange: (draft: SetupDraft) => void;
   onToast: (message: string) => void;
+  /** Marks the player name input as invalid after a blocked start attempt. */
+  nameInputInvalid?: boolean;
 }
 
 interface DragState {
@@ -31,7 +33,7 @@ interface DropSpot {
   twoCol: boolean;
 }
 
-export function PlayerBoard({ copy, draft, maxReached, remainingSlots, maxReachedMessage, onChange, onToast }: PlayerBoardProps) {
+export function PlayerBoard({ copy, draft, maxReached, remainingSlots, maxReachedMessage, onChange, onToast, nameInputInvalid }: PlayerBoardProps) {
   const [name, setName] = useState('');
   const [scanOpen, setScanOpen] = useState(false);
   const [moveFor, setMoveFor] = useState<string | null>(null);
@@ -293,15 +295,17 @@ export function PlayerBoard({ copy, draft, maxReached, remainingSlots, maxReache
   const draggedName = draft.players.find((player) => player.id === dragPlayer)?.name ?? '';
 
   return (
-    <div data-player-board="1" style={{ position: 'relative' }}>
+    <div data-player-board="1" tabIndex={-1} style={{ position: 'relative', outline: 'none' }}>
       <div className="pp-inline" style={{ marginBottom: 12 }}>
         <input
-          className="pp-input"
           style={{ flex: 1 }}
           value={name}
           disabled={maxReached}
           placeholder={copy.playerName}
           aria-label={copy.playerName}
+          data-player-name-input="1"
+          aria-invalid={nameInputInvalid === true ? true : undefined}
+          className={nameInputInvalid === true ? 'pp-input is-invalid' : 'pp-input'}
           maxLength={80}
           onChange={(event) => setName(event.target.value)}
           onKeyDown={(event) => {

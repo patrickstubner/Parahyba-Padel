@@ -706,7 +706,7 @@ export function App() {
             </div>
           ) : null}
 
-          {pendingStart && !publicReadOnly && !appPage ? (
+          {pendingStart && !publicReadOnly && !appPage && (resetActive || publicReadOnly || inviteRoute || appPage || session.view !== 'setup' || (adminRoute && !loginSignedIn)) ? (
             <section className="pp-card" data-overwrite-confirm="1">
               <p>{copy.overwriteWarning}</p>
               <div className="pp-inline">
@@ -714,9 +714,8 @@ export function App() {
                   type="button"
                   className="pp-btn"
                   onClick={() => {
-                    const draft = pendingStart;
                     setPendingStart(null);
-                    prepareFromDraft(draft, false, true);
+                    prepareFromDraft(session.draft, false, true);
                   }}
                 >
                   {copy.confirmOverwrite}
@@ -799,6 +798,13 @@ export function App() {
                 prepareFromDraft(session.draft, true);
               }}
               onMergeClose={() => setMergeOpen(false)}
+              overwriteOpen={pendingStart !== null}
+              onOverwriteConfirm={() => {
+                setPendingStart(null);
+                // Use the current draft so edits made while the confirmation was open are respected.
+                prepareFromDraft(session.draft, false, true);
+              }}
+              onOverwriteCancel={() => setPendingStart(null)}
               showPrivateTestOption={canCreatePrivateTest}
               privateTest={privateTestChoice || (isSuperAdmin && testMode)}
               onPrivateTest={(value) => {
