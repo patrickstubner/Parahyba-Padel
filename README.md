@@ -42,7 +42,7 @@ pnpm run dev
 - `functions/` — Cloudflare Pages Functions (`/api/health`, `/api/status`, `/ws/t/:slug` live-sync proxy, and shared server helpers)
 - `workers/live-sync/` — Companion Free Tier Worker with the `TournamentRoom` Durable Object
 - `migrations/` — Numbered D1 SQLite migrations (expand-and-contract)
-- `docs/` — Staging, rollback, and migration procedure
+- `docs/` — Current English concept (`docs/CONCEPT.md`), plus staging, rollback, and migration procedures
 - `public/` — Static assets, PWA manifest, Service Worker, app icons, `_headers`, and `_redirects`
 - `prototype/` — Archived clickable Canvas prototype (`v0.9.12`), concept snapshot, screenshots, and icon variants (read-only reference, excluded from build/lint/typecheck)
 - `ARCHITECTURE.md` — Technical architecture, roles, D1 schema, offline sync, and design tokens
