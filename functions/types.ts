@@ -23,6 +23,10 @@ export interface Env {
   TOKEN_HASH_KEY?: string;
   SESSION_TTL_SECONDS?: string;
   SUPER_ADMIN_SECRET?: string;
+  /** Normalized email of the env-configured primary admin login. */
+  ADMIN_EMAIL?: string;
+  /** Password of the env-configured primary admin login (falls back to SUPER_ADMIN_SECRET). */
+  ADMIN_PASSWORD?: string;
   LIVE_SYNC?: LiveSyncBinding;
   LIVE_SYNC_INTERNAL_SECRET?: string;
 }

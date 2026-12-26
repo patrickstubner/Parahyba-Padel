@@ -484,14 +484,18 @@ export interface CopyBundle {
   adminNavDetail: string;
   adminTitle: string;
   adminLead: string;
-  adminSecretLabel: string;
+  loginEmailLabel: string;
+  loginPasswordLabel: string;
+  loginShowPassword: string;
+  loginHidePassword: string;
+  headerSignedIn: string;
   adminLogin: string;
   adminLogout: string;
   adminLoginFailed: string;
   adminLoginLimited: string;
   adminUnavailable: string;
   adminLoggedIn: string;
-  menuSuperAdmin: string;
+  menuSignedIn: string;
   tournamentsNavAdminDetail: string;
 }
 
@@ -842,7 +846,7 @@ export const COPY: Record<Locale, CopyBundle> = {
     versionsOpen: 'Abrir histórico de versões',
     versionsOpenAriaSuffix: ', abrir histórico de versões',
     sysPageTitle: 'ESTADO DO SISTEMA / LIMITES',
-    sysPageLead: 'Vale para o app inteiro, todos os torneios, não apenas um torneio. Somente para organizador e Super-Admin.',
+    sysPageLead: 'Vale para o app inteiro, todos os torneios, não apenas um torneio. Somente para organizadores conectados.',
     sysBack: 'Voltar ao torneio',
     sysLocalBadge: 'Dados locais',
     sysStand: 'Atual: ',
@@ -963,7 +967,7 @@ export const COPY: Record<Locale, CopyBundle> = {
     overviewDeleted: 'Torneio excluído.',
     overviewDeleteFailed: 'Não foi possível excluir o torneio no servidor.',
     overviewOpened: 'Torneio aberto.',
-    overviewOpenedTest: 'Torneio de teste aberto (somente Super-Admin).',
+    overviewOpenedTest: 'Torneio de teste aberto.',
     overviewPlayers: 'jogadores',
     overviewGroups: 'grupos',
     overviewFilterAll: 'Todos',
@@ -978,20 +982,24 @@ export const COPY: Record<Locale, CopyBundle> = {
     statusArchived: 'Arquivado',
     testBadge: 'TESTE',
     testBannerTitle: 'TORNEIO DE TESTE',
-    testBannerDetail: ' · visível somente para o Super-Admin',
+    testBannerDetail: ' · visível somente para você',
     testBannerBack: 'Voltar à visão geral',
-    adminNav: 'Super-Admin',
-    adminNavDetail: 'Login para operação e torneios de teste',
-    adminTitle: 'Acesso Super-Admin',
-    adminLead: 'Entre com a senha secreta do Super-Admin. Os torneios de teste ficam invisíveis para o clube.',
-    adminSecretLabel: 'Senha secreta',
+    adminNav: 'Entrar',
+    adminNavDetail: 'Entrar com e-mail e senha',
+    adminTitle: 'Entrar',
+    adminLead: 'Entre com seu e-mail e sua senha.',
+    loginEmailLabel: 'E-mail',
+    loginPasswordLabel: 'Senha',
+    loginShowPassword: 'Mostrar senha',
+    loginHidePassword: 'Ocultar senha',
+    headerSignedIn: 'Conectado como',
     adminLogin: 'Entrar',
-    adminLogout: 'Sair do Super-Admin',
-    adminLoginFailed: 'Não foi possível entrar. Confira a senha e tente de novo.',
+    adminLogout: 'Sair',
+    adminLoginFailed: 'Não foi possível entrar. Confira o e-mail e a senha e tente de novo.',
     adminLoginLimited: 'Muitas tentativas. Aguarde e tente de novo.',
-    adminUnavailable: 'O login Super-Admin precisa das Functions e do banco D1.',
-    adminLoggedIn: 'Super-Admin conectado',
-    menuSuperAdmin: 'SUPER-ADMIN',
+    adminUnavailable: 'O login precisa das Functions e do banco D1.',
+    adminLoggedIn: 'Conectado',
+    menuSignedIn: 'CONECTADO',
     tournamentsNavAdminDetail: 'Todos os torneios do clube e de teste',
   },
   de: {
@@ -1339,7 +1347,7 @@ export const COPY: Record<Locale, CopyBundle> = {
     versionsOpen: 'Versionshistorie öffnen',
     versionsOpenAriaSuffix: ', Versionshistorie öffnen',
     sysPageTitle: 'SYSTEMSTATUS / LIMITS',
-    sysPageLead: 'Gilt für die ganze App über alle Turniere, nicht nur für ein einzelnes Turnier. Nur für Organisator und Super-Admin.',
+    sysPageLead: 'Gilt für die ganze App über alle Turniere, nicht nur für ein einzelnes Turnier. Nur für angemeldete Organisatoren.',
     sysBack: 'Zurück zum Turnier',
     sysLocalBadge: 'Lokale Daten',
     sysStand: 'Stand: ',
@@ -1461,7 +1469,7 @@ export const COPY: Record<Locale, CopyBundle> = {
     overviewDeleted: 'Turnier gelöscht.',
     overviewDeleteFailed: 'Das Turnier konnte auf dem Server nicht gelöscht werden.',
     overviewOpened: 'Turnier geöffnet.',
-    overviewOpenedTest: 'Test-Turnier geöffnet (nur Super-Admin).',
+    overviewOpenedTest: 'Test-Turnier geöffnet.',
     overviewPlayers: 'Spieler',
     overviewGroups: 'Gruppen',
     overviewFilterAll: 'Alle',
@@ -1476,20 +1484,24 @@ export const COPY: Record<Locale, CopyBundle> = {
     statusArchived: 'Archiviert',
     testBadge: 'TEST',
     testBannerTitle: 'TEST-TURNIER',
-    testBannerDetail: ' · nur für den Super-Admin sichtbar',
+    testBannerDetail: ' · nur für dich sichtbar',
     testBannerBack: 'Zur Übersicht',
-    adminNav: 'Super-Admin',
-    adminNavDetail: 'Anmeldung für Betrieb und Test-Turniere',
-    adminTitle: 'Super-Admin-Zugang',
-    adminLead: 'Melde dich mit dem Super-Admin-Geheimnis an. Test-Turniere bleiben für den Club unsichtbar.',
-    adminSecretLabel: 'Geheimnis',
+    adminNav: 'Anmelden',
+    adminNavDetail: 'Mit E-Mail und Passwort anmelden',
+    adminTitle: 'Anmelden',
+    adminLead: 'Melde dich mit deiner E-Mail-Adresse und deinem Passwort an.',
+    loginEmailLabel: 'E-Mail',
+    loginPasswordLabel: 'Passwort',
+    loginShowPassword: 'Passwort anzeigen',
+    loginHidePassword: 'Passwort verbergen',
+    headerSignedIn: 'Angemeldet als',
     adminLogin: 'Anmelden',
-    adminLogout: 'Super-Admin abmelden',
-    adminLoginFailed: 'Anmeldung nicht möglich. Bitte das Geheimnis prüfen und erneut versuchen.',
+    adminLogout: 'Abmelden',
+    adminLoginFailed: 'Anmeldung nicht möglich. Bitte E-Mail und Passwort prüfen und erneut versuchen.',
     adminLoginLimited: 'Zu viele Versuche. Bitte warten und erneut versuchen.',
-    adminUnavailable: 'Die Super-Admin-Anmeldung braucht Functions und die D1-Datenbank.',
-    adminLoggedIn: 'Super-Admin angemeldet',
-    menuSuperAdmin: 'SUPER-ADMIN',
+    adminUnavailable: 'Die Anmeldung braucht Functions und die D1-Datenbank.',
+    adminLoggedIn: 'Angemeldet',
+    menuSignedIn: 'ANGEMELDET',
     tournamentsNavAdminDetail: 'Alle Club-Turniere und Test-Turniere',
   },
 };

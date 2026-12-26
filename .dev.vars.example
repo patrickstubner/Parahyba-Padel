@@ -6,6 +6,8 @@
 # SESSION_SIGNING_KEY=
 # TOKEN_HASH_KEY=
 # SESSION_TTL_SECONDS=86400
-# SUPER_ADMIN_SECRET=
+# SUPER_ADMIN_SECRET= (fallback password for the environment admin login, at least 12 characters)
+# ADMIN_EMAIL= (email for the environment admin login, for example admin@example.com)
+# ADMIN_PASSWORD= (optional; overrides SUPER_ADMIN_SECRET, at least 12 characters)
 # LIVE_SYNC_INTERNAL_SECRET must be at least 32 bytes. Internal publish fails closed when it is missing or too short.
 # LIVE_SYNC_INTERNAL_SECRET=

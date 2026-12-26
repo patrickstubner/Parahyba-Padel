@@ -71,8 +71,8 @@ describe('tournament overview', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Abrir menu' }));
     fireEvent.click(document.querySelector('[data-menu-admin="1"]') as HTMLElement);
-    expect(screen.getByText(COPY['pt-BR'].adminTitle)).toBeInTheDocument();
-    expect(document.querySelector('[data-app-header="1"]')?.textContent ?? '').not.toContain(COPY['pt-BR'].adminSecretLabel);
+    expect(document.querySelector('[data-admin-login="1"]')).not.toBeNull();
+    expect(document.querySelector('[data-app-header="1"]')?.textContent ?? '').not.toContain(COPY['pt-BR'].loginPasswordLabel);
   });
 
   it('keeps a remote tournament and shows an error when server delete fails', async () => {

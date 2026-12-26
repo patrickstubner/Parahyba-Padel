@@ -1,4 +1,4 @@
-import { isStrongSecret, signPayload, verifySignature } from './crypto.ts';
+import { base64UrlToBytes, bytesToBase64Url, isStrongSecret, signPayload, verifySignature } from './crypto.ts';
 import type { Env } from '../types.ts';
 
 export const SESSION_COOKIE = 'pp_org_session';
@@ -9,6 +9,10 @@ export interface SessionClaims {
   tid: string;
   ver: number;
   exp: number;
+  /** `account` marks an email + password organizer login backed by `user_accounts` (oid = account id, tid = ''). */
+  src?: 'account';
+  /** Normalized email of the signed-in account, used only for neutral status display. */
+  eml?: string;
 }
 
 export function sessionTtlSeconds(env: Env): number {
@@ -48,14 +52,18 @@ export function readCookie(header: string | null, name: string): string | null {
   return null;
 }
 
+/** Encode claims as UTF-8 so non-Latin-1 emails or names never break btoa. */
 function encodeClaims(claims: SessionClaims): string {
-  return btoa(JSON.stringify(claims)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+  return bytesToBase64Url(new TextEncoder().encode(JSON.stringify(claims)));
 }
 
 function decodeClaims(value: string): SessionClaims | null {
   try {
-    const padded = value.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (value.length % 4)) % 4);
-    const parsed = JSON.parse(atob(padded)) as Partial<SessionClaims>;
+    const bytes = base64UrlToBytes(value);
+    if (!bytes) {
+      return null;
+    }
+    const parsed = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)) as Partial<SessionClaims>;
     if (
       typeof parsed.oid !== 'string' ||
       typeof parsed.tid !== 'string' ||
@@ -66,7 +74,20 @@ function decodeClaims(value: string): SessionClaims | null {
     ) {
       return null;
     }
-    return { oid: parsed.oid, tid: parsed.tid, ver: parsed.ver, exp: parsed.exp };
+    if (parsed.src !== undefined && parsed.src !== 'account') {
+      return null;
+    }
+    if (parsed.eml !== undefined && (typeof parsed.eml !== 'string' || parsed.eml.length > 254)) {
+      return null;
+    }
+    const claims: SessionClaims = { oid: parsed.oid, tid: parsed.tid, ver: parsed.ver, exp: parsed.exp };
+    if (parsed.src === 'account') {
+      claims.src = 'account';
+    }
+    if (parsed.eml !== undefined) {
+      claims.eml = parsed.eml;
+    }
+    return claims;
   } catch {
     return null;
   }

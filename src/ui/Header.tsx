@@ -9,12 +9,25 @@ interface HeaderProps {
   info: string | null;
   menuOpen: boolean;
   tv?: boolean;
+  /** Display name or email of the signed-in user, or null when nobody is signed in. */
+  signedInUser?: string | null;
   onLocale: (locale: Locale) => void;
   onToggleMenu: () => void;
   onSoon: () => void;
 }
 
-export function Header({ copy, locale, title, info, menuOpen, tv = false, onLocale, onToggleMenu, onSoon }: HeaderProps) {
+export function Header({
+  copy,
+  locale,
+  title,
+  info,
+  menuOpen,
+  tv = false,
+  signedInUser = null,
+  onLocale,
+  onToggleMenu,
+  onSoon,
+}: HeaderProps) {
   const [langOpen, setLangOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement | null>(null);
 
@@ -54,6 +67,17 @@ export function Header({ copy, locale, title, info, menuOpen, tv = false, onLoca
         {info ? (
           <div className="pp-header-info" data-header-info="1">
             {info}
+          </div>
+        ) : null}
+        {signedInUser && !tv ? (
+          <div
+            className="pp-header-user"
+            data-header-user="1"
+            title={`${copy.headerSignedIn} ${signedInUser}`}
+            aria-label={`${copy.headerSignedIn} ${signedInUser}`}
+          >
+            <span aria-hidden="true">👤</span>
+            <span className="pp-header-user-name">{signedInUser}</span>
           </div>
         ) : null}
       </div>

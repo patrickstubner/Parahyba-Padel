@@ -1595,3 +1595,68 @@ input[type='number'] {
     padding: 18px 22px 28px;
   }
 }
+
+.pp-header-user {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  min-width: 0;
+  margin-top: 3px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(216, 240, 40, 0.35);
+  background: rgba(216, 240, 40, 0.08);
+  color: #d6e2fb;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.pp-header-user-name {
+  min-width: 0;
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pp-login-password-label {
+  display: block;
+  margin-top: 10px;
+}
+
+.pp-password-field {
+  position: relative;
+}
+
+.pp-password-input {
+  padding-right: 44px;
+}
+
+.pp-password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #c9d8f5;
+  cursor: pointer;
+}
+
+.pp-password-toggle:focus-visible {
+  outline: 2px solid #d8f028;
+  outline-offset: 1px;
+}
+
+form .pp-label[for='login-email'] {
+  display: block;
+}
