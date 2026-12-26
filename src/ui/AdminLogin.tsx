@@ -8,6 +8,8 @@ interface AdminLoginProps {
   unavailable: boolean;
   onSubmit: (email: string, password: string) => Promise<LoginResult>;
   onCancel: () => void;
+  /** Prefill the email field, e.g. after a successful password reset. */
+  initialEmail?: string;
 }
 
 function EyeIcon({ off }: { off: boolean }) {
@@ -42,8 +44,8 @@ function EyeIcon({ off }: { off: boolean }) {
 }
 
 /** Neutral email + password login card. */
-export function AdminLogin({ copy, unavailable, onSubmit, onCancel }: AdminLoginProps) {
-  const [email, setEmail] = useState('');
+export function AdminLogin({ copy, unavailable, onSubmit, onCancel, initialEmail = '' }: AdminLoginProps) {
+  const [email, setEmail] = useState(initialEmail);
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');

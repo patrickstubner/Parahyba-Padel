@@ -497,6 +497,53 @@ export interface CopyBundle {
   adminLoggedIn: string;
   menuSignedIn: string;
   tournamentsNavAdminDetail: string;
+  usersNav: string;
+  usersNavDetail: string;
+  usersTitle: string;
+  usersLead: string;
+  usersAddHeading: string;
+  usersEmailLabel: string;
+  usersNameLabel: string;
+  usersRoleLabel: string;
+  usersRoleOrganizer: string;
+  usersRoleAdmin: string;
+  usersCreate: string;
+  usersListHeading: string;
+  usersEmpty: string;
+  usersStatusActive: string;
+  usersStatusDisabled: string;
+  usersStatusPending: string;
+  usersResetLink: string;
+  usersDisable: string;
+  usersEnable: string;
+  usersYou: string;
+  usersSetupLinkTitle: string;
+  usersResetLinkTitle: string;
+  usersLinkExpiry: string;
+  usersLinkClose: string;
+  usersEmailExists: string;
+  usersInvalidInput: string;
+  usersCannotDisableSelf: string;
+  usersAccountDisabled: string;
+  usersActionFailed: string;
+  usersLoadFailed: string;
+  usersShareBody: string;
+  usersMailSubject: string;
+  usersBack: string;
+  resetTitle: string;
+  resetSetupTitle: string;
+  resetLead: string;
+  resetAccountLabel: string;
+  resetNewPassword: string;
+  resetConfirmPassword: string;
+  resetSubmit: string;
+  resetTooShort: string;
+  resetMismatch: string;
+  resetInvalid: string;
+  resetLimited: string;
+  resetFailed: string;
+  resetSuccess: string;
+  resetToLogin: string;
 }
 
 export { APP_VERSION } from './version.ts';
@@ -1001,6 +1048,53 @@ export const COPY: Record<Locale, CopyBundle> = {
     adminLoggedIn: 'Conectado',
     menuSignedIn: 'CONECTADO',
     tournamentsNavAdminDetail: 'Todos os torneios do clube e de teste',
+    usersNav: 'Usuários',
+    usersNavDetail: 'Criar contas e redefinir senhas',
+    usersTitle: 'Usuários',
+    usersLead: 'Crie contas com e-mail e senha e gere links únicos para definir ou redefinir a senha.',
+    usersAddHeading: 'Novo usuário',
+    usersEmailLabel: 'E-mail',
+    usersNameLabel: 'Nome',
+    usersRoleLabel: 'Função',
+    usersRoleOrganizer: 'Organizador',
+    usersRoleAdmin: 'Admin',
+    usersCreate: 'Criar usuário',
+    usersListHeading: 'Contas',
+    usersEmpty: 'Ainda não há contas.',
+    usersStatusActive: 'Ativo',
+    usersStatusDisabled: 'Desativado',
+    usersStatusPending: 'Link pendente',
+    usersResetLink: 'Criar link de redefinição',
+    usersDisable: 'Desativar',
+    usersEnable: 'Reativar',
+    usersYou: 'Você',
+    usersSetupLinkTitle: 'Link de acesso para ',
+    usersResetLinkTitle: 'Link de redefinição para ',
+    usersLinkExpiry: 'Válido por 60 minutos e utilizável uma única vez. Envie o link diretamente à pessoa.',
+    usersLinkClose: 'Fechar link',
+    usersEmailExists: 'Já existe uma conta com este e-mail.',
+    usersInvalidInput: 'Confira o e-mail, o nome e a função.',
+    usersCannotDisableSelf: 'Você não pode desativar a sua própria conta.',
+    usersAccountDisabled: 'Esta conta está desativada. Reative-a primeiro.',
+    usersActionFailed: 'A ação não foi concluída. Tente de novo.',
+    usersLoadFailed: 'Não foi possível carregar as contas.',
+    usersShareBody: 'Olá {name}, aqui está o seu link pessoal do Parahyba Padel para definir a sua senha (válido por 60 minutos, uso único): {link}',
+    usersMailSubject: 'Seu acesso ao Parahyba Padel: ',
+    usersBack: 'Voltar',
+    resetTitle: 'Definir nova senha',
+    resetSetupTitle: 'Definir sua senha',
+    resetLead: 'Escolha uma senha com pelo menos 12 caracteres.',
+    resetAccountLabel: 'Conta',
+    resetNewPassword: 'Nova senha',
+    resetConfirmPassword: 'Confirmar senha',
+    resetSubmit: 'Salvar senha',
+    resetTooShort: 'A senha precisa ter pelo menos 12 caracteres.',
+    resetMismatch: 'As senhas não coincidem.',
+    resetInvalid: 'Este link é inválido, expirou ou já foi usado. Peça um novo link.',
+    resetLimited: 'Muitas tentativas. Aguarde e tente de novo.',
+    resetFailed: 'Não foi possível salvar a senha. Tente de novo.',
+    resetSuccess: 'Sua senha foi salva. Agora você pode entrar.',
+    resetToLogin: 'Ir para o login',
   },
   de: {
     languageLabel: 'Sprache',
@@ -1503,6 +1597,53 @@ export const COPY: Record<Locale, CopyBundle> = {
     adminLoggedIn: 'Angemeldet',
     menuSignedIn: 'ANGEMELDET',
     tournamentsNavAdminDetail: 'Alle Club-Turniere und Test-Turniere',
+    usersNav: 'Benutzer',
+    usersNavDetail: 'Konten anlegen und Passwörter zurücksetzen',
+    usersTitle: 'Benutzer',
+    usersLead: 'Lege Konten mit E-Mail und Passwort an und erstelle Einmal-Links zum Setzen oder Zurücksetzen des Passworts.',
+    usersAddHeading: 'Neuer Benutzer',
+    usersEmailLabel: 'E-Mail',
+    usersNameLabel: 'Name',
+    usersRoleLabel: 'Rolle',
+    usersRoleOrganizer: 'Organisator',
+    usersRoleAdmin: 'Admin',
+    usersCreate: 'Benutzer anlegen',
+    usersListHeading: 'Konten',
+    usersEmpty: 'Noch keine Konten vorhanden.',
+    usersStatusActive: 'Aktiv',
+    usersStatusDisabled: 'Gesperrt',
+    usersStatusPending: 'Link offen',
+    usersResetLink: 'Reset-Link erstellen',
+    usersDisable: 'Sperren',
+    usersEnable: 'Aktivieren',
+    usersYou: 'Du',
+    usersSetupLinkTitle: 'Zugangs-Link für ',
+    usersResetLinkTitle: 'Reset-Link für ',
+    usersLinkExpiry: '60 Minuten gültig und nur einmal verwendbar. Schicke den Link direkt an die Person.',
+    usersLinkClose: 'Link schliessen',
+    usersEmailExists: 'Es gibt bereits ein Konto mit dieser E-Mail-Adresse.',
+    usersInvalidInput: 'Bitte E-Mail, Name und Rolle prüfen.',
+    usersCannotDisableSelf: 'Du kannst dein eigenes Konto nicht sperren.',
+    usersAccountDisabled: 'Dieses Konto ist gesperrt. Bitte zuerst aktivieren.',
+    usersActionFailed: 'Die Aktion wurde nicht abgeschlossen. Bitte erneut versuchen.',
+    usersLoadFailed: 'Die Konten konnten nicht geladen werden.',
+    usersShareBody: 'Hallo {name}, hier ist dein persönlicher Link für Parahyba Padel, um dein Passwort festzulegen (60 Minuten gültig, einmal verwendbar): {link}',
+    usersMailSubject: 'Dein Zugang zu Parahyba Padel: ',
+    usersBack: 'Zurück',
+    resetTitle: 'Neues Passwort festlegen',
+    resetSetupTitle: 'Passwort festlegen',
+    resetLead: 'Wähle ein Passwort mit mindestens 12 Zeichen.',
+    resetAccountLabel: 'Konto',
+    resetNewPassword: 'Neues Passwort',
+    resetConfirmPassword: 'Passwort bestätigen',
+    resetSubmit: 'Passwort speichern',
+    resetTooShort: 'Das Passwort muss mindestens 12 Zeichen lang sein.',
+    resetMismatch: 'Die Passwörter stimmen nicht überein.',
+    resetInvalid: 'Dieser Link ist ungültig, abgelaufen oder wurde bereits verwendet. Bitte einen neuen Link anfordern.',
+    resetLimited: 'Zu viele Versuche. Bitte warten und erneut versuchen.',
+    resetFailed: 'Das Passwort konnte nicht gespeichert werden. Bitte erneut versuchen.',
+    resetSuccess: 'Dein Passwort wurde gespeichert. Du kannst dich jetzt anmelden.',
+    resetToLogin: 'Zur Anmeldung',
   },
 };
 

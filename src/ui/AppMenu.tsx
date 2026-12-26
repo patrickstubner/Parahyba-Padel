@@ -3,7 +3,7 @@ import type { MenuCurrentResult } from '../state/menuCurrent.ts';
 import type { AppView } from '../state/storage.ts';
 import { TvIcon } from './TvIcon.tsx';
 
-export type AppPage = 'system' | 'versions';
+export type AppPage = 'system' | 'versions' | 'users';
 
 interface AppMenuProps {
   copy: CopyBundle;
@@ -21,6 +21,7 @@ interface AppMenuProps {
   onInvite?: () => void;
   onOrganizerAccess?: () => void;
   onAdmin?: () => void;
+  onUsers?: () => void;
 }
 
 function formatMenuDate(iso: string): string {
@@ -44,6 +45,7 @@ export function AppMenu({
   onInvite,
   onOrganizerAccess,
   onAdmin,
+  onUsers,
 }: AppMenuProps) {
   const badge =
     current?.kind === 'running' ? copy.currentRunning : current?.kind === 'open' ? copy.currentOpen : copy.currentRecent;
@@ -118,6 +120,18 @@ export function AppMenu({
           </button>
         </>
       )}
+      {!spectator && isSuperAdmin ? (
+        <button
+          type="button"
+          className={appPage === 'users' ? 'pp-menu-item is-active' : 'pp-menu-item'}
+          data-menu-users="1"
+          aria-current={appPage === 'users' ? 'page' : undefined}
+          onClick={onUsers}
+        >
+          <strong>{'👥 ' + copy.usersNav}</strong>
+          <span>{copy.usersNavDetail}</span>
+        </button>
+      ) : null}
       {spectator ? null : (
         <button type="button" className="pp-menu-item" data-menu-admin="1" onClick={onAdmin}>
           <strong>{copy.adminNav}</strong>
