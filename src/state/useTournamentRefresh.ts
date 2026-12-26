@@ -17,6 +17,8 @@ interface UseTournamentRefreshOptions {
   localTournament: StoredTournament | null;
   fallbackSession: AppSession;
   publicReadOnly?: boolean;
+  /** Secret view key for a private test tournament spectator/TV link. */
+  testKey?: string | null;
   onRemoteTournament: (tournament: StoredTournament) => void;
   onLocalSession: (session: AppSession) => void;
 }
@@ -26,6 +28,7 @@ export function useTournamentRefresh({
   slug,
   fallbackSession,
   publicReadOnly = false,
+  testKey = null,
   onRemoteTournament,
   onLocalSession,
 }: UseTournamentRefreshOptions): { liveSyncStatus: LiveSyncStatus } {
@@ -84,7 +87,7 @@ export function useTournamentRefresh({
       }
       inFlightRef.current = true;
       try {
-        const result = await fetchTournamentSnapshot(slug, etagRef.current);
+        const result = await fetchTournamentSnapshot(slug, etagRef.current, fetch, testKey);
         if (cancelled) {
           return;
         }
@@ -171,7 +174,7 @@ export function useTournamentRefresh({
       if (cancelled) {
         return;
       }
-      const url = typeof window === 'undefined' ? null : liveSyncSocketUrl(slug);
+      const url = typeof window === 'undefined' ? null : liveSyncSocketUrl(slug, window.location, testKey);
       if (!url || typeof WebSocket === 'undefined') {
         startPolling();
         return;
@@ -253,7 +256,7 @@ export function useTournamentRefresh({
       closeSocket();
       window.removeEventListener('storage', onStorage);
     };
-  }, [enabled, publicReadOnly, slug]);
+  }, [enabled, publicReadOnly, slug, testKey]);
 
   return { liveSyncStatus: enabled && slug ? liveSyncStatus : 'idle' };
 }

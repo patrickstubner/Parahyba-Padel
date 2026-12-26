@@ -26,7 +26,10 @@ function asRemote(value: unknown): OverviewTournament | null {
     status: row.status,
     playerCount: row.playerCount,
     groupCount: row.groupCount,
-    isTest: row.isTest === true,
+    isTest: row.isTest === true || row.isPrivateTest === true,
+    isPrivateTest: row.isPrivateTest === true,
+    createdByEmail: null,
+    privateViewKey: typeof row.privateViewKey === 'string' ? row.privateViewKey : null,
     local: false,
   };
   return isOverviewTournament(mapped) ? mapped : null;
@@ -59,7 +62,8 @@ export async function createRemoteTournament(input: {
   eventDate: string;
   format: 'americano' | 'mexicano';
   isTest: boolean;
-}): Promise<boolean> {
+  isPrivateTest?: boolean;
+}): Promise<{ ok: boolean; privateViewKey: string | null }> {
   try {
     const response = await fetch('/api/tournaments', {
       method: 'POST',
@@ -67,9 +71,16 @@ export async function createRemoteTournament(input: {
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify(input),
     });
-    return response.ok || response.status === 409;
+    const body = response.ok ? await parseJson(response) : null;
+    const tournament = body?.tournament;
+    const key =
+      typeof tournament === 'object' && tournament !== null ? (tournament as { privateViewKey?: unknown }).privateViewKey : null;
+    return {
+      ok: response.ok || response.status === 409,
+      privateViewKey: typeof key === 'string' && /^[A-Za-z0-9_-]{43}$/.test(key) ? key : null,
+    };
   } catch {
-    return false;
+    return { ok: false, privateViewKey: null };
   }
 }
 

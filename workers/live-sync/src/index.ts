@@ -1,12 +1,33 @@
-import { authorizeInternalPublish, liveSyncSecret } from './auth.ts';
+import { authorizeInternalPublish, liveSyncSecret, signInternalPublish, timingSafeEqualText } from './auth.ts';
 import { badRequest, jsonResponse, notFound, unauthorized, unavailable, upgradeRequired } from './http.ts';
 import { MAX_PUBLISH_BYTES, parsePublishPayload } from './protocol.ts';
 import { parseLiveSyncPath } from './slug.ts';
-import { loadPublishedTournament } from './tournamentLookup.ts';
+import { isPrivateTestSlug, loadPrivateTestTournament, loadPublishedTournament } from './tournamentLookup.ts';
 import { TournamentRoom } from './tournamentRoom.ts';
 import type { LiveSyncEnv } from './types.ts';
 
 export { TournamentRoom };
+
+export const PRIVATE_TEST_SIGNATURE_HEADER = 'X-Private-Test-Signature';
+
+/**
+ * The private test access marker is honored only when it carries a valid HMAC over the slug made with
+ * LIVE_SYNC_INTERNAL_SECRET, which only Pages Functions knows. A bare `X-Private-Test-Access: 1` header
+ * from any caller is ignored, so the Worker never trusts an external request for private test access.
+ * Fails closed when the secret is missing or shorter than 32 bytes.
+ */
+async function hasSignedPrivateTestAccess(request: Request, env: LiveSyncEnv, slug: string): Promise<boolean> {
+  if (request.headers.get('X-Private-Test-Access') !== '1') {
+    return false;
+  }
+  const secret = liveSyncSecret(env);
+  const signature = request.headers.get(PRIVATE_TEST_SIGNATURE_HEADER);
+  if (!secret || !signature || !/^[0-9a-f]{64}$/i.test(signature)) {
+    return false;
+  }
+  const expected = await signInternalPublish(secret, 'GET', `/ws/t/${slug}`, `private-test-access\n${slug}`);
+  return timingSafeEqualText(signature.toLowerCase(), expected);
+}
 
 async function readPublishBody(request: Request): Promise<string | null> {
   const lengthHeader = request.headers.get('Content-Length');
@@ -32,7 +53,10 @@ async function handleSpectatorSocket(request: Request, env: LiveSyncEnv, slug: s
     return unavailable();
   }
   try {
-    const published = await loadPublishedTournament(env.DB, slug);
+    const published =
+      (await hasSignedPrivateTestAccess(request, env, slug)) && (await isPrivateTestSlug(env.DB, slug))
+        ? await loadPrivateTestTournament(env.DB, slug)
+        : await loadPublishedTournament(env.DB, slug);
     if (!published) {
       return notFound();
     }
@@ -78,7 +102,7 @@ async function handlePublish(request: Request, env: LiveSyncEnv, slug: string): 
       return unavailable();
     }
     try {
-      const published = await loadPublishedTournament(env.DB, slug);
+      const published = (await loadPublishedTournament(env.DB, slug)) ?? (await loadPrivateTestTournament(env.DB, slug));
       if (!published) {
         return notFound();
       }
