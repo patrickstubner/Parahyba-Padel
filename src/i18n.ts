@@ -297,6 +297,10 @@ export interface CopyBundle {
   matchMoved: string;
   matchWaits: string;
   scoreSwapped: string;
+  lateScoreTitle: string;
+  lateScoreBody: string;
+  lateScoreCancel: string;
+  lateScoreConfirm: string;
   tournamentStarted: string;
   tournamentFinished: string;
   tournamentReopened: string;
@@ -852,6 +856,10 @@ export const COPY: Record<Locale, CopyBundle> = {
     matchMoved: 'Partida movida para ',
     matchWaits: 'Partida aguarda ',
     scoreSwapped: 'Placar invertido.',
+    lateScoreTitle: 'Alterar resultado após o dia do torneio?',
+    lateScoreBody: 'O dia do torneio já passou. Tem certeza que deseja alterar este resultado?',
+    lateScoreCancel: 'Cancelar',
+    lateScoreConfirm: 'Sim, alterar',
     tournamentStarted: 'Torneio iniciado. A rodada 1 está em andamento.',
     tournamentFinished: 'Torneio encerrado. Os resultados estão bloqueados.',
     tournamentReopened: 'Torneio reaberto.',
@@ -1403,6 +1411,10 @@ export const COPY: Record<Locale, CopyBundle> = {
     matchMoved: 'Spiel auf ',
     matchWaits: 'Spiel wartet auf ',
     scoreSwapped: 'Resultat getauscht.',
+    lateScoreTitle: 'Resultat nach dem Turniertag ändern?',
+    lateScoreBody: 'Der Turniertag ist bereits vorbei. Möchtest du dieses Resultat wirklich ändern?',
+    lateScoreCancel: 'Abbrechen',
+    lateScoreConfirm: 'Ja, ändern',
     tournamentStarted: 'Turnier gestartet. Runde 1 läuft.',
     tournamentFinished: 'Turnier abgeschlossen. Resultate sind gesperrt.',
     tournamentReopened: 'Turnier wieder geöffnet.',

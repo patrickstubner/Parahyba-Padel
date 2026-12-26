@@ -785,8 +785,17 @@ body,
   font-variant-numeric: tabular-nums;
   padding: 0;
   cursor: pointer;
-  touch-action: none;
+  /* Allow vertical scrolling that starts on a score field; touch opens the picker only after a still hold. */
+  touch-action: pan-y;
   user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.pp-si.is-holding {
+  background: #0d2a6b;
+  border-color: #f78812;
+  box-shadow: 0 0 0 2px rgba(247, 136, 18, 0.45);
 }
 
 .pp-swap {
@@ -1659,6 +1668,47 @@ input[type='number'] {
 
 form .pp-label[for='login-email'] {
   display: block;
+}
+
+.pp-late-score-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(2, 8, 28, 0.72);
+}
+
+.pp-late-score-dialog {
+  width: 100%;
+  max-width: 360px;
+  padding: 16px;
+  border-radius: 14px;
+  background: #051338;
+  border: 2px solid #f78812;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+  color: #ffffff;
+}
+
+.pp-late-score-dialog h2 {
+  margin: 0 0 8px;
+  font-size: 16px;
+  font-weight: 900;
+  color: #ff9b1a;
+}
+
+.pp-late-score-dialog p {
+  margin: 0 0 14px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.pp-late-score-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
 }
 
 .pp-overview-item.is-private-test {
