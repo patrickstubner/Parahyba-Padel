@@ -1842,3 +1842,30 @@ form .pp-label[for='login-email'] {
 [data-user-management] .pp-overview-row {
   flex-wrap: wrap;
 }
+
+.pp-overwrite-confirm {
+  margin: 12px 0 8px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1.5px solid #ff9b1a;
+  background: rgba(247, 136, 18, 0.14);
+  color: #ffd08a;
+  font-weight: 800;
+  font-size: 14px;
+  outline: none;
+  scroll-margin: 16px;
+}
+
+.pp-overwrite-confirm p {
+  margin: 0 0 10px;
+}
+
+.pp-overwrite-confirm .pp-inline {
+  flex-wrap: wrap;
+}
+
+[data-merge-anchor="1"],
+[data-start-block="1"] {
+  outline: none;
+  scroll-margin: 16px;
+}

@@ -82,12 +82,15 @@ describe('scoring target input and mode defaults', () => {
     fireEvent.change(targetInput(), { target: { value: '' } });
     expect(screen.getByText(pt.targetRequired)).toBeInTheDocument();
     expect(targetInput()).toHaveAttribute('aria-invalid', 'true');
-    expect(prepareButton().disabled).toBe(true);
+    // The button stays clickable so mobile users can tap it and be guided to the missing field.
+    expect(prepareButton().disabled).toBe(false);
     fireEvent.click(prepareButton());
     expect(screen.queryByText('PRIMEIROS JOGOS · RODADA 1')).toBeNull();
+    expect(document.querySelector('[data-setup-summary="1"]')).not.toBeNull();
     fireEvent.change(targetInput(), { target: { value: '0' } });
     expect(targetInput().value).toBe('0');
-    expect(prepareButton().disabled).toBe(true);
+    fireEvent.click(prepareButton());
+    expect(screen.queryByText('PRIMEIROS JOGOS · RODADA 1')).toBeNull();
     fireEvent.change(targetInput(), { target: { value: '5' } });
     expect(document.querySelector('[data-target-required="1"]')).toBeNull();
     expect(prepareButton().disabled).toBe(false);

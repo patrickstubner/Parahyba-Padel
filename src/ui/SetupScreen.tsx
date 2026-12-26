@@ -3,6 +3,7 @@ import type { CopyBundle, Locale } from '../i18n.ts';
 import { teamAmericanoMeta } from '../engine/americano.ts';
 import { MAX_COURTS, MAX_TARGET, MIN_TARGET } from '../engine/types.ts';
 import { validateLivestreamUrl } from '../lib/livestream.ts';
+import { revealSetupElement } from '../lib/setupScroll.ts';
 import {
   activeGroups,
   addGroupToDraft,
@@ -48,6 +49,17 @@ interface SetupScreenProps {
   onMergeWithout: () => void;
   onMergeClose: () => void;
   coOrganizersSlot?: ReactNode;
+  /** An active tournament exists: show the replace/keep confirmation next to the prepare button. */
+  overwriteOpen?: boolean;
+  onOverwriteConfirm?: () => void;
+  onOverwriteCancel?: () => void;
+}
+
+type SetupIssueField = 'target' | 'livestream' | 'players';
+
+interface SetupIssue {
+  field: SetupIssueField;
+  message: string;
 }
 
 function parseLimit(value: string): number | null {
@@ -78,6 +90,13 @@ export function SetupScreen(props: SetupScreenProps) {
   }, [draft.targetValue, draft.scoreUnit, selectedTemplate]);
   const targetDraftValue = parseTargetDraft(targetText);
   const targetInvalid = targetDraftValue === null;
+  const rootRef = useRef<HTMLDivElement>(null);
+  const overwriteRef = useRef<HTMLElement>(null);
+  const mergeRef = useRef<HTMLDivElement>(null);
+  const startBlockRef = useRef<HTMLDivElement>(null);
+  // Becomes true after a blocked prepare/confirm click, so field hints appear only once the user tried to start.
+  const [attempted, setAttempted] = useState(false);
+  const overwriteOpen = props.overwriteOpen === true;
   function changeTargetText(raw: string) {
     const digits = raw.replace(/\D/g, '').slice(0, 2);
     setTargetText(digits);
@@ -118,8 +137,90 @@ export function SetupScreen(props: SetupScreenProps) {
   const mixedB = draft.players.filter((player) => player.mixedPool === 'B').length;
   const prioRelevant = groups.length >= 2 && draft.courts.length > 1;
 
+  const livestreamBadIndex = draft.courts.findIndex((court) => court.livestreamUrl.trim().length > 0 && !validateLivestreamUrl(court.livestreamUrl).ok);
+  const smallGroupsBlock =
+    groups.length >= 2 && groups.some((group) => draft.players.filter((player) => player.groupId === group.id).length < 4);
+  const teamAmericano = draft.format === 'americano' && draft.americanoVariant === 'team';
+  const teamOdd = teamAmericano && !smallGroupsBlock && (groups.length === 0
+    ? draft.players.length >= 4 && draft.players.length % 2 === 1
+    : groups.some((group) => {
+        const count = draft.players.filter((player) => player.groupId === group.id).length;
+        return count >= 4 && count % 2 === 1;
+      }));
+
+  // Required conditions in document order; the first one is scrolled into view and focused.
+  function collectIssues(): SetupIssue[] {
+    const issues: SetupIssue[] = [];
+    if (targetInvalid) {
+      issues.push({ field: 'target', message: copy.targetRequired });
+    }
+    if (livestreamBadIndex >= 0) {
+      issues.push({ field: 'livestream', message: copy.livestreamInvalid });
+    }
+    if (super8Bad) {
+      issues.push({ field: 'players', message: copy.super8NeedEight });
+    } else if (draft.players.length < 4) {
+      issues.push({ field: 'players', message: copy.startNeedFour + draft.players.length + '.' });
+    } else if (teamOdd) {
+      issues.push({ field: 'players', message: copy.evenTeams });
+    }
+    return issues;
+  }
+  const issues = collectIssues();
+  const firstIssue = attempted ? issues[0] : undefined;
+  const playersIssue = attempted ? issues.find((issue) => issue.field === 'players') : undefined;
+
+  function fieldElement(field: SetupIssueField): HTMLElement | null {
+    const root = rootRef.current;
+    if (!root) {
+      return null;
+    }
+    if (field === 'target') {
+      return root.querySelector<HTMLElement>('[data-target-input="1"]');
+    }
+    if (field === 'livestream') {
+      return root.querySelector<HTMLElement>('[data-livestream-input][aria-invalid="true"]');
+    }
+    const input = root.querySelector<HTMLInputElement>('[data-player-board="1"] input[data-player-name-input="1"]');
+    if (input && !input.disabled) {
+      return input;
+    }
+    return root.querySelector<HTMLElement>('[data-player-board="1"]');
+  }
+
+  /** Returns true when the draft can start; otherwise marks, scrolls to and focuses the first invalid field. */
+  function validateBeforeStart(): boolean {
+    const current = collectIssues();
+    const first = current[0];
+    if (!first) {
+      setAttempted(false);
+      return true;
+    }
+    setAttempted(true);
+    revealSetupElement(fieldElement(first.field), { focus: true });
+    return false;
+  }
+
+  useEffect(() => {
+    if (overwriteOpen) {
+      revealSetupElement(overwriteRef.current, { focus: true });
+    }
+  }, [overwriteOpen]);
+
+  useEffect(() => {
+    if (mergeOpen) {
+      revealSetupElement(mergeRef.current, { focus: true });
+    }
+  }, [mergeOpen]);
+
+  useEffect(() => {
+    if (startBlock) {
+      revealSetupElement(startBlockRef.current, { focus: true });
+    }
+  }, [startBlock]);
+
   return (
-    <div>
+    <div ref={rootRef}>
       <section className="pp-card">
         <div className="pp-section-title">{copy.setupTitle}</div>
         <TemplateBar
@@ -365,6 +466,8 @@ export function SetupScreen(props: SetupScreenProps) {
                     <input
                       className={invalid ? 'pp-input is-invalid' : 'pp-input'}
                       value={court.livestreamUrl}
+                      data-livestream-input="1"
+                      aria-invalid={invalid}
                       placeholder={copy.livestreamPlaceholder}
                       aria-label={copy.livestreamPlaceholder + ' ' + court.number}
                       onChange={(event) =>
@@ -483,6 +586,7 @@ export function SetupScreen(props: SetupScreenProps) {
         </div>
         <PlayerBoard
           copy={copy}
+          nameInputInvalid={playersIssue !== undefined}
           draft={draft}
           maxReached={maxReached}
           remainingSlots={
@@ -496,12 +600,18 @@ export function SetupScreen(props: SetupScreenProps) {
           onChange={props.onChange}
           onToast={props.onToast}
         />
+        {playersIssue ? (
+          <div className="pp-alert" data-players-required="1" role="alert">
+            {playersIssue.message}
+          </div>
+        ) : null}
         {startBlock ? (
-          <div className="pp-alert" data-start-block="1" role="alert">
+          <div className="pp-alert" data-start-block="1" role="alert" tabIndex={-1} ref={startBlockRef}>
             {startBlock}
           </div>
         ) : null}
         {mergeOpen ? (
+          <div ref={mergeRef} tabIndex={-1} data-merge-anchor="1">
           <MergeDialog
             copy={copy}
             draft={draft}
@@ -510,10 +620,19 @@ export function SetupScreen(props: SetupScreenProps) {
             onToggle={props.onMergeToggle}
             onToggleAll={props.onMergeAll}
             onName={props.onMergeName}
-            onConfirm={props.onMergeConfirm}
-            onWithout={props.onMergeWithout}
+            onConfirm={() => {
+              if (validateBeforeStart()) {
+                props.onMergeConfirm();
+              }
+            }}
+            onWithout={() => {
+              if (validateBeforeStart()) {
+                props.onMergeWithout();
+              }
+            }}
             onClose={props.onMergeClose}
           />
+          </div>
         ) : null}
         {super8Bad ? (
           <div className="pp-alert" data-super8-warn="1">
@@ -531,7 +650,43 @@ export function SetupScreen(props: SetupScreenProps) {
             <span>{copy.privateTestOption}</span>
           </label>
         ) : null}
-        <button type="button" className="pp-btn pp-btn-wide" data-prepare-btn="1" disabled={super8Bad || targetInvalid} onClick={props.onPrepare}>
+        {overwriteOpen ? (
+          <section className="pp-overwrite-confirm" data-overwrite-confirm="1" role="alertdialog" aria-label={copy.overwriteWarning} tabIndex={-1} ref={overwriteRef}>
+            <p>{copy.overwriteWarning}</p>
+            <div className="pp-inline">
+              <button
+                type="button"
+                className="pp-btn"
+                data-overwrite-confirm-btn="1"
+                onClick={() => {
+                  if (validateBeforeStart()) {
+                    props.onOverwriteConfirm?.();
+                  }
+                }}
+              >
+                {copy.confirmOverwrite}
+              </button>
+              <button type="button" className="pp-pill" data-overwrite-cancel-btn="1" onClick={() => props.onOverwriteCancel?.()}>
+                {copy.cancelOverwrite}
+              </button>
+            </div>
+          </section>
+        ) : null}
+        {firstIssue ? (
+          <div className="pp-alert" data-setup-summary="1" role="alert">
+            {copy.setupFixHint + firstIssue.message}
+          </div>
+        ) : null}
+        <button
+          type="button"
+          className="pp-btn pp-btn-wide"
+          data-prepare-btn="1"
+          onClick={() => {
+            if (validateBeforeStart()) {
+              props.onPrepare();
+            }
+          }}
+        >
           {copy.prepareTournament}
         </button>
       </section>

@@ -224,6 +224,7 @@ export interface CopyBundle {
   needPlayers: string;
   errorGeneric: string;
   overwriteWarning: string;
+  setupFixHint: string;
   confirmOverwrite: string;
   cancelOverwrite: string;
   lateJoinBlocked: string;
@@ -784,6 +785,7 @@ export const COPY: Record<Locale, CopyBundle> = {
     needPlayers: 'São necessários pelo menos 4 jogadores.',
     errorGeneric: 'Não foi possível concluir esta ação.',
     overwriteWarning: 'Já existe um torneio ativo. Confirme para substituí-lo.',
+    setupFixHint: 'Ainda falta uma informação: ',
     confirmOverwrite: 'Substituir torneio',
     cancelOverwrite: 'Manter torneio atual',
     lateJoinBlocked: 'Inscrições tardias bloqueadas no Super 8: ',
@@ -1340,6 +1342,7 @@ export const COPY: Record<Locale, CopyBundle> = {
     needPlayers: 'Mindestens 4 Spieler erforderlich.',
     errorGeneric: 'Diese Aktion konnte nicht ausgeführt werden.',
     overwriteWarning: 'Es gibt bereits ein aktives Turnier. Bestätige, um es zu ersetzen.',
+    setupFixHint: 'Es fehlt noch eine Eingabe: ',
     confirmOverwrite: 'Turnier ersetzen',
     cancelOverwrite: 'Aktuelles Turnier behalten',
     lateJoinBlocked: 'Nachzügler sind bei Super 8 gesperrt: ',
