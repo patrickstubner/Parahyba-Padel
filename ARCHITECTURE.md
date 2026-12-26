@@ -93,3 +93,17 @@ The binding visual source is `prototype/proto-v0.9.12.tsx`. Current tokens:
 - **Highlight Lime:** `#D8F028`
 - **Text:** `#FFFFFF` (primary), `#C9D8F5` (secondary)
 - **Cards:** `rgba(5, 19, 56, 0.86)`, `1.5px solid #F78812`, radius 16, shadow `0 8px 24px rgba(0,0,0,0.28)`
+
+## 9. Launch Decisions (Issue #10)
+
+The owner confirmed these four launch decisions on 2026-12-26. They are locked for the public launch.
+
+1. **Organizer device session TTL (#3):** A redeemed organizer device stays signed in for **24 hours** (`SESSION_TTL_SECONDS=86400`, already configured in production on Cloudflare Pages). This replaces the earlier proposal of expiry 7 days after the tournament ends. The 24-hour invite-link TTL and the 15-minute live QR TTL are unchanged.
+2. **Super-Admin login method (#4):** Super-Admin signs in with the **Cloudflare secret passphrase** `SUPER_ADMIN_SECRET` via `POST /api/admin/session`, as implemented in PR #27: constant-time HMAC comparison, per-IP rate limits, a signed `HttpOnly` admin cookie, and server-side `session_version` revocation. A dedicated one-time admin setup link is not used. `SUPER_ADMIN_SECRET` stays intentionally unset in Cloudflare, so Super-Admin login remains fail-closed until the owner sets a personal passphrase.
+3. **LGPD (Brazil) privacy defaults (#7, #11):** Public spectator and Club TV views (`/t/<slug>`, `/tv/<slug>`) show **full player names as entered by the organizer**. Photo GPS metadata stays hidden by default (`show_gps_public = 0`). Phase 2 (#11) shows a brief photo consent notice before upload. Draft notice (English specification):
+   > Uploaded tournament photos may be visible to players and spectators through the public tournament link. GPS location metadata is stripped or hidden unless it is explicitly enabled.
+
+   Reference wording for the Phase 2 UI:
+   - German (`de`): "Hochgeladene Turnierfotos können für Spieler und Zuschauer über den öffentlichen Turnierlink sichtbar sein. GPS-Standortdaten werden entfernt oder ausgeblendet, sofern sie nicht ausdrücklich freigegeben werden."
+   - Brazilian Portuguese (`pt-BR`): "As fotos do torneio enviadas podem ficar visíveis para jogadores e espectadores pelo link público do torneio. Os metadados de localização GPS são removidos ou ocultados, a menos que sejam ativados explicitamente."
+4. **Final PWA app icon:** Keep the **Full** icon set currently active in `public/icons/` (`icon-192.png`, `icon-512.png`, `maskable-512.png`, and `apple-touch-icon-180.png`), matching `prototype/icon-variants/icon-512-full.png`. The emblem variants remain archived under `prototype/icon-variants/` and are not used in production.
