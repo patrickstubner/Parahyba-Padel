@@ -110,7 +110,7 @@ export function PasswordResetView({ copy, token, onDone }: PasswordResetViewProp
         <p className="pp-hint pp-admin-error" role="alert">
           {error || copy.resetInvalid}
         </p>
-        <div className="pp-overview-actions">
+        <div className="pp-overview-actions pp-form-actions">
           <button type="button" className="pp-btn" onClick={() => onDone(null)}>
             {copy.resetToLogin}
           </button>
@@ -126,7 +126,7 @@ export function PasswordResetView({ copy, token, onDone }: PasswordResetViewProp
         <p className="pp-hint" role="status">
           {copy.resetSuccess}
         </p>
-        <div className="pp-overview-actions">
+        <div className="pp-overview-actions pp-form-actions">
           <button type="button" className="pp-btn" onClick={() => onDone(email)}>
             {copy.resetToLogin}
           </button>
@@ -171,7 +171,7 @@ export function PasswordResetView({ copy, token, onDone }: PasswordResetViewProp
             {error}
           </p>
         ) : null}
-        <div className="pp-overview-actions">
+        <div className="pp-overview-actions pp-form-actions">
           <button type="submit" className="pp-btn" disabled={busy || password.length === 0 || confirm.length === 0}>
             {copy.resetSubmit}
           </button>

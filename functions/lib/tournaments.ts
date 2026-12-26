@@ -21,6 +21,7 @@ import {
   unavailable,
 } from './http.ts';
 import { signLiveSyncPublish } from './liveSyncAuth.ts';
+import { scheduleLiveSyncPublish } from './liveSyncPublish.ts';
 import { requireOrganizerSession, type OrganizerRow } from './organizers.ts';
 import { sessionTtlSeconds } from './session.ts';
 import { isNonEmptyString, isValidId, isValidSlug } from './validation.ts';
@@ -323,6 +324,7 @@ export async function handleCreateTournament(context: PagesContext, now = new Da
   if (created.is_private_test === 1 && created.private_view_key) {
     item.privateViewKey = created.private_view_key;
   }
+  await scheduleLiveSyncPublish(context, created.slug);
   return jsonResponse({ ok: true, tournament: item }, 201);
 }
 

@@ -350,7 +350,10 @@ describe('private test tournaments: live-sync WebSocket', () => {
       binding: {
         fetch: async (input: RequestInfo | URL) => {
           const req = input as Request;
-          seen.push(req);
+          // Only WebSocket upgrades are recorded; tournament creation also publishes to the Worker.
+          if (new URL(req.url).pathname.startsWith('/ws/')) {
+            seen.push(req);
+          }
           return handleLiveSyncRequest(req, { DB: db, LIVE_SYNC_INTERNAL_SECRET: LIVE_SYNC_SECRET } as never);
         },
       },

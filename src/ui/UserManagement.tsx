@@ -287,7 +287,7 @@ export function UserManagement({ copy, currentEmail, onBack, onToast }: UserMana
             {formError}
           </p>
         ) : null}
-        <div className="pp-overview-actions">
+        <div className="pp-overview-actions pp-form-actions">
           <button type="submit" className="pp-btn" disabled={busy}>
             {copy.usersCreate}
           </button>
@@ -332,7 +332,7 @@ export function UserManagement({ copy, currentEmail, onBack, onToast }: UserMana
                 </span>
                 {user.hasPendingReset && !disabled ? <span className="pp-badge">{copy.usersStatusPending}</span> : null}
               </div>
-              <div className="pp-overview-actions">
+              <div className="pp-overview-actions pp-form-actions">
                 <button
                   type="button"
                   className="pp-pill"

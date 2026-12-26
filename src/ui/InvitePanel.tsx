@@ -62,8 +62,9 @@ export function InvitePanel({
   onCopy,
 }: InvitePanelProps) {
   const inputStyle: CSSProperties = {
-    flex: 1,
-    minWidth: 160,
+    boxSizing: 'border-box',
+    minWidth: 0,
+    maxWidth: '100%',
     padding: '10px 12px',
     borderRadius: 10,
     border: '1.5px solid rgba(247, 136, 18, 0.6)',
@@ -111,7 +112,7 @@ export function InvitePanel({
       ) : null}
       <div style={{ fontSize: 12, color: '#C9D8F5', lineHeight: 1.45, marginBottom: 10 }}>{copy.inviteHowTo}</div>
       {canManage ? (
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
+        <div className="pp-invite-fields">
           <input
             type="text"
             value={inviteName}

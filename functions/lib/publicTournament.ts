@@ -97,7 +97,7 @@ function ifNoneMatchHits(header: string | null, version: number): boolean {
     .some((part) => part === expected || part === `W/${expected}` || part === String(version));
 }
 
-async function loadPublicTournament(
+export async function loadPublicTournament(
   db: D1Database,
   slug: string,
   privateAccess = false,
