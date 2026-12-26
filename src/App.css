@@ -1669,3 +1669,44 @@ input[type='number'] {
 form .pp-label[for='login-email'] {
   display: block;
 }
+
+.pp-late-score-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(2, 8, 28, 0.72);
+}
+
+.pp-late-score-dialog {
+  width: 100%;
+  max-width: 360px;
+  padding: 16px;
+  border-radius: 14px;
+  background: #051338;
+  border: 2px solid #f78812;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+  color: #ffffff;
+}
+
+.pp-late-score-dialog h2 {
+  margin: 0 0 8px;
+  font-size: 16px;
+  font-weight: 900;
+  color: #ff9b1a;
+}
+
+.pp-late-score-dialog p {
+  margin: 0 0 14px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.pp-late-score-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}

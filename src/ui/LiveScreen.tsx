@@ -23,6 +23,8 @@ import { applyMexicanoAlgo, type MexicanoAlgo } from '../state/templates.ts';
 import { AlgoChips, AlgoInfo, AmInfo, algoName, amName } from './InfoDialogs.tsx';
 import { placePicker, ScorePicker, type ScorePickerState } from './ScorePicker.tsx';
 import { ScoreTriggerButton } from './ScoreTriggerButton.tsx';
+import { LateScoreConfirmDialog } from './LateScoreConfirmDialog.tsx';
+import { isAfterTournamentDate } from '../lib/tournamentDate.ts';
 import { StandingsTable } from './StandingsTable.tsx';
 import { TvIcon } from './TvIcon.tsx';
 import { ViewerFilter, ViewerFilterEmpty } from './ViewerFilter.tsx';
@@ -181,6 +183,22 @@ export function LiveScreen({
     unit +
     (state.config.scoreMode === 'target' ? copy.toWin : '');
 
+  const [lateScoreChange, setLateScoreChange] = useState<{ matchId: string; draft: ScoreDraft; toast?: string } | null>(null);
+
+  /** Ask for confirmation before changing a score after the tournament day. */
+  function requestScores(match: Match, draft: ScoreDraft, toast?: string) {
+    const current = draftFor(match, pendingScores);
+    const unchanged = current.scoreA === draft.scoreA && current.scoreB === draft.scoreB;
+    if (!unchanged && isAfterTournamentDate(tournament.eventDate)) {
+      setLateScoreChange({ matchId: match.id, draft, toast });
+      return;
+    }
+    commitScores(match, draft);
+    if (toast) {
+      onToast(toast);
+    }
+  }
+
   function commitScores(match: Match, draft: ScoreDraft) {
     const nextPending = { ...pendingScores, [match.id]: draft };
     if (draft.scoreA !== null && draft.scoreB !== null) {
@@ -193,11 +211,6 @@ export function LiveScreen({
       }
     }
     onPending(nextPending);
-  }
-
-  function applyValue(match: Match, team: 'A' | 'B', value: number) {
-    const draft = draftFor(match, pendingScores);
-    commitScores(match, applyDraftValue(draft, team, value, state.config.scoreMode, state.config.targetValue));
   }
 
   function advance(groupId: string | null, random = false) {
@@ -336,7 +349,7 @@ export function LiveScreen({
           <div className="pp-scorerow">
             <span style={{ display: 'flex' }}>
               <span className="pp-step">
-                <button type="button" className="pp-sb" aria-label={copy.lessFor + 'A'} onClick={() => commitScores(match, applyDraftDelta(draft, 'A', -1, state.config.scoreMode, state.config.targetValue))}>
+                <button type="button" className="pp-sb" aria-label={copy.lessFor + 'A'} onClick={() => requestScores(match, applyDraftDelta(draft, 'A', -1, state.config.scoreMode, state.config.targetValue))}>
                   −
                 </button>
                 <ScoreTriggerButton
@@ -351,7 +364,7 @@ export function LiveScreen({
                     })
                   }
                 />
-                <button type="button" className="pp-sb" aria-label={copy.moreFor + 'A'} onClick={() => commitScores(match, applyDraftDelta(draft, 'A', 1, state.config.scoreMode, state.config.targetValue))}>
+                <button type="button" className="pp-sb" aria-label={copy.moreFor + 'A'} onClick={() => requestScores(match, applyDraftDelta(draft, 'A', 1, state.config.scoreMode, state.config.targetValue))}>
                   +
                 </button>
               </span>
@@ -361,8 +374,7 @@ export function LiveScreen({
               className="pp-swap"
               aria-label={copy.swapScore}
               onClick={() => {
-                commitScores(match, { scoreA: draft.scoreB, scoreB: draft.scoreA });
-                onToast(copy.scoreSwapped);
+                requestScores(match, { scoreA: draft.scoreB, scoreB: draft.scoreA }, copy.scoreSwapped);
               }}
             >
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth={2.2} aria-hidden="true">
@@ -374,7 +386,7 @@ export function LiveScreen({
             </button>
             <span style={{ display: 'flex', justifyContent: 'flex-end' }}>
               <span className="pp-step">
-                <button type="button" className="pp-sb" aria-label={copy.lessFor + 'B'} onClick={() => commitScores(match, applyDraftDelta(draft, 'B', -1, state.config.scoreMode, state.config.targetValue))}>
+                <button type="button" className="pp-sb" aria-label={copy.lessFor + 'B'} onClick={() => requestScores(match, applyDraftDelta(draft, 'B', -1, state.config.scoreMode, state.config.targetValue))}>
                   −
                 </button>
                 <ScoreTriggerButton
@@ -389,7 +401,7 @@ export function LiveScreen({
                     })
                   }
                 />
-                <button type="button" className="pp-sb" aria-label={copy.moreFor + 'B'} onClick={() => commitScores(match, applyDraftDelta(draft, 'B', 1, state.config.scoreMode, state.config.targetValue))}>
+                <button type="button" className="pp-sb" aria-label={copy.moreFor + 'B'} onClick={() => requestScores(match, applyDraftDelta(draft, 'B', 1, state.config.scoreMode, state.config.targetValue))}>
                   +
                 </button>
               </span>
@@ -928,6 +940,24 @@ export function LiveScreen({
 
       {!readOnly && !spectator ? coOrganizersSlot ?? null : null}
 
+      {lateScoreChange && !readOnly ? (
+        <LateScoreConfirmDialog
+          copy={copy}
+          onCancel={() => setLateScoreChange(null)}
+          onConfirm={() => {
+            const pending = lateScoreChange;
+            setLateScoreChange(null);
+            const match = state.matches.find((item) => item.id === pending.matchId);
+            if (match) {
+              commitScores(match, pending.draft);
+              if (pending.toast) {
+                onToast(pending.toast);
+              }
+            }
+          }}
+        />
+      ) : null}
+
       {picker && !readOnly ? (
         <ScorePicker
           copy={copy}
@@ -936,7 +966,11 @@ export function LiveScreen({
           onCommit={(value) => {
             const match = state.matches.find((item) => item.id === picker.matchId);
             if (match) {
-              applyValue(match, picker.team, value);
+              const draft = draftFor(match, pendingScores);
+              requestScores(
+                match,
+                applyDraftValue(draft, picker.team, value, state.config.scoreMode, state.config.targetValue),
+              );
             }
             setPicker(null);
           }}
