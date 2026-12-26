@@ -33,8 +33,15 @@ function addPlayers(names: string[]) {
   }
 }
 
+// These tests exercise score entry with the previous default scoring (Games, total 6).
+function applyTotalSixScoring() {
+  fireEvent.click(screen.getByRole('button', { name: COPY['pt-BR'].totalMode }));
+  fireEvent.change(screen.getByLabelText(COPY['pt-BR'].targetValue), { target: { value: '6' } });
+}
+
 function startLiveTournament() {
   render(<App />);
+  applyTotalSixScoring();
   addPlayers(['Lucas M.', 'Rafael S.', 'Camila R.', 'Bruno T.', 'Mariana L.', 'Diego P.', 'Fernanda C.', 'Thiago A.']);
   fireEvent.click(screen.getByRole('button', { name: 'Preparar torneio (rodada 1)' }));
   fireEvent.click(screen.getByRole('button', { name: /Iniciar torneio/ }));

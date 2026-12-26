@@ -1,6 +1,6 @@
 import { createTournament, generateAllGroupRounds, generateRound } from '../engine/index.ts';
 import type { Result } from '../engine/errors.ts';
-import type { TournamentInput, TournamentState } from '../engine/types.ts';
+import type { ScoreMode, ScoreUnit, TournamentInput, TournamentState } from '../engine/types.ts';
 import { MAX_COURTS, MAX_TARGET, MIN_TARGET } from '../engine/types.ts';
 import { livestreamHref } from '../lib/livestream.ts';
 import { nextGroupId, nextPlayerId } from './ids.ts';
@@ -16,6 +16,24 @@ export function clampTarget(value: number): number {
     return 6;
   }
   return Math.max(MIN_TARGET, Math.min(MAX_TARGET, value));
+}
+
+/**
+ * Starting scoring defaults when the counting unit is chosen:
+ * Games -> first to 3 games (win target), Points -> total of 21 points.
+ * The sub-mode and the value stay freely editable afterwards.
+ */
+export function scoringDefaultsForUnit(unit: ScoreUnit): { scoreMode: ScoreMode; targetValue: number } {
+  return unit === 'points' ? { scoreMode: 'total', targetValue: 21 } : { scoreMode: 'target', targetValue: 3 };
+}
+
+/** Parse the scoring target draft text; null when empty or outside MIN_TARGET..MAX_TARGET. */
+export function parseTargetDraft(text: string): number | null {
+  if (!/^\d{1,2}$/.test(text)) {
+    return null;
+  }
+  const value = Number.parseInt(text, 10);
+  return value >= MIN_TARGET && value <= MAX_TARGET ? value : null;
 }
 
 export function activeGroups(draft: SetupDraft) {
