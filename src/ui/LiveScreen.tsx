@@ -5,8 +5,10 @@ import {
   applyScore,
   computeStandings,
   computeTeamStandings,
+  canRecalculateCurrentRound,
   finishTournament,
   generateRound,
+  recalculateCurrentRound,
   moveMatchCourt,
   reopenTournament,
   setCourtClosed,
@@ -231,7 +233,12 @@ export function LiveScreen({
     unit +
     (state.config.scoreMode === 'target' ? copy.toWin : '');
 
-  const [lateScoreChange, setLateScoreChange] = useState<{ matchId: string; draft: ScoreDraft; toast?: string } | null>(null);
+  const [lateScoreChange, setLateScoreChange] = useState<{ matchId: string; draft: ScoreDraft; toast?: string; pastEdit?: boolean } | null>(null);
+  /** Past-round match currently open in the inline editor (organizer only). */
+  const [pastEdit, setPastEdit] = useState<{ matchId: string; draft: ScoreDraft } | null>(null);
+  /** Shown after a past-round correction when the current round of that group is still 0 : 0. */
+  const [recalcPrompt, setRecalcPrompt] = useState<{ matchId: string; groupId: string | null } | null>(null);
+  const pastEditable = !readOnly && !spectator && phase === 'live';
 
   /** Ask for confirmation before changing a score after the tournament day. */
   function requestScores(match: Match, draft: ScoreDraft, toast?: string) {
@@ -261,7 +268,194 @@ export function LiveScreen({
     onPending(nextPending);
   }
 
+  function openPastEdit(match: Match) {
+    setRecalcPrompt(null);
+    setPastEdit({ matchId: match.id, draft: { scoreA: match.scoreA ?? 0, scoreB: match.scoreB ?? 0 } });
+  }
+
+  function updatePastDraft(draft: ScoreDraft) {
+    if (pastEdit) {
+      setPastEdit({ matchId: pastEdit.matchId, draft });
+    }
+  }
+
+  /** Applies a corrected past-round score and offers to regenerate the unstarted current round. */
+  function commitPastScore(match: Match, draft: ScoreDraft) {
+    if (draft.scoreA === null || draft.scoreB === null) {
+      return;
+    }
+    const applied = applyScore(state, match.id, draft.scoreA, draft.scoreB);
+    if (!applied.ok) {
+      onToast(copy.pastScoreInvalid);
+      return;
+    }
+    const cleaned = { ...pendingScores };
+    delete cleaned[match.id];
+    onTournament({ ...tournament, engine: applied.value }, cleaned);
+    setPastEdit(null);
+    onToast(copy.pastScoreSaved);
+    const groupId = grouped ? match.groupId : null;
+    if (phase === 'live' && canRecalculateCurrentRound(applied.value, groupId)) {
+      setRecalcPrompt({ matchId: match.id, groupId });
+    } else {
+      setRecalcPrompt(null);
+    }
+  }
+
+  function savePastEdit(match: Match) {
+    if (!pastEdit || pastEdit.matchId !== match.id) {
+      return;
+    }
+    const draft = pastEdit.draft;
+    if (draft.scoreA === null || draft.scoreB === null) {
+      onToast(copy.pastScoreInvalid);
+      return;
+    }
+    const checked = applyScore(state, match.id, draft.scoreA, draft.scoreB);
+    if (!checked.ok) {
+      onToast(copy.pastScoreInvalid);
+      return;
+    }
+    const unchanged = (match.scoreA ?? 0) === draft.scoreA && (match.scoreB ?? 0) === draft.scoreB;
+    if (unchanged) {
+      setPastEdit(null);
+      return;
+    }
+    if (isAfterTournamentDate(tournament.eventDate)) {
+      setLateScoreChange({ matchId: match.id, draft, pastEdit: true });
+      return;
+    }
+    commitPastScore(match, draft);
+  }
+
+  function recalculateNextRound(groupId: string | null) {
+    const round = currentRound(state, groupId);
+    const random = groupId
+      ? (tournament.groupRandomRounds[groupId] ?? []).includes(round)
+      : tournament.randomRounds.includes(round);
+    const previous = currentMatches(state, groupId);
+    const recalculated = recalculateCurrentRound(state, groupId, { random });
+    setRecalcPrompt(null);
+    if (!recalculated.ok) {
+      onToast(copy.errorGeneric);
+      return;
+    }
+    const removedIds = new Set(previous.map((match) => match.id));
+    const cleaned = Object.fromEntries(Object.entries(pendingScores).filter(([id]) => !removedIds.has(id)));
+    startLeaving(groupId, previous);
+    onTournament(
+      {
+        ...tournament,
+        engine: recalculated.value.state,
+        queuedMatchIds: tournament.queuedMatchIds.filter((id) => !removedIds.has(id)),
+      },
+      cleaned,
+    );
+    onToast(copy.roundRecalculated);
+  }
+
+  function renderPastEditor(match: Match) {
+    if (!pastEdit || pastEdit.matchId !== match.id) {
+      return null;
+    }
+    const draft = pastEdit.draft;
+    const scoreA = draft.scoreA ?? 0;
+    const scoreB = draft.scoreB ?? 0;
+    const openPicker = (team: 'A' | 'B', value: number) => (rect: DOMRect, touchHold?: boolean) =>
+      setPicker({
+        matchId: match.id,
+        team,
+        value,
+        ...placePicker(rect.left + rect.width / 2, rect.top + rect.height / 2, state.config.targetValue),
+        openedByTouchHold: touchHold === true,
+      });
+    return (
+      <div className="pp-past-editor" data-past-editor={match.id}>
+        <div className="pp-scorerow">
+          <span style={{ display: 'flex' }}>
+            <span className="pp-step">
+              <button type="button" className="pp-sb" aria-label={copy.lessFor + 'A'} onClick={() => updatePastDraft(applyDraftDelta(draft, 'A', -1, state.config.scoreMode, state.config.targetValue))}>
+                −
+              </button>
+              <ScoreTriggerButton label={copy.scoreTeam + 'A'} value={scoreA} onOpen={openPicker('A', scoreA)} />
+              <button type="button" className="pp-sb" aria-label={copy.moreFor + 'A'} onClick={() => updatePastDraft(applyDraftDelta(draft, 'A', 1, state.config.scoreMode, state.config.targetValue))}>
+                +
+              </button>
+            </span>
+          </span>
+          <button
+            type="button"
+            className="pp-swap"
+            aria-label={copy.swapScore}
+            onClick={() => updatePastDraft({ scoreA: draft.scoreB, scoreB: draft.scoreA })}
+          >
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth={2.2} aria-hidden="true">
+              <path d="M4 7h15" />
+              <path d="M15.5 3.5 19 7l-3.5 3.5" />
+              <path d="M20 17H5" />
+              <path d="M8.5 13.5 5 17l3.5 3.5" />
+            </svg>
+          </button>
+          <span style={{ display: 'flex', justifyContent: 'flex-end' }}>
+            <span className="pp-step">
+              <button type="button" className="pp-sb" aria-label={copy.lessFor + 'B'} onClick={() => updatePastDraft(applyDraftDelta(draft, 'B', -1, state.config.scoreMode, state.config.targetValue))}>
+                −
+              </button>
+              <ScoreTriggerButton label={copy.scoreTeam + 'B'} value={scoreB} onOpen={openPicker('B', scoreB)} />
+              <button type="button" className="pp-sb" aria-label={copy.moreFor + 'B'} onClick={() => updatePastDraft(applyDraftDelta(draft, 'B', 1, state.config.scoreMode, state.config.targetValue))}>
+                +
+              </button>
+            </span>
+          </span>
+        </div>
+        <div className="pp-past-actions">
+          <button type="button" className="pp-pill" data-past-cancel={match.id} onClick={() => setPastEdit(null)}>
+            {copy.cancelPastEdit}
+          </button>
+          <button type="button" className="pp-btn pp-past-save" data-past-save={match.id} onClick={() => savePastEdit(match)}>
+            {copy.savePastScore}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  function renderRecalcPrompt(match: Match) {
+    if (!recalcPrompt || recalcPrompt.matchId !== match.id || !pastEditable) {
+      return null;
+    }
+    if (!canRecalculateCurrentRound(state, recalcPrompt.groupId)) {
+      return null;
+    }
+    const groupId = recalcPrompt.groupId;
+    return (
+      <div className="pp-recalc-prompt" role="status" data-recalc-prompt={match.id}>
+        <div className="pp-recalc-title">{copy.recalcPromptTitle}</div>
+        <div className="pp-recalc-body">{copy.recalcPromptBody}</div>
+        <div className="pp-past-actions">
+          <button
+            type="button"
+            className="pp-pill"
+            data-recalc-keep="1"
+            onClick={() => {
+              setRecalcPrompt(null);
+              onToast(copy.roundKept);
+            }}
+          >
+            {copy.keepCurrentRound}
+          </button>
+          <button type="button" className="pp-btn pp-past-save" data-recalc-yes="1" onClick={() => recalculateNextRound(groupId)}>
+            {copy.recalcNextRound}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   function advance(groupId: string | null, random = false) {
+    if (recalcPrompt && recalcPrompt.groupId === (grouped ? groupId : null)) {
+      setRecalcPrompt(null);
+    }
     const leavingMatches = currentMatches(state, groupId);
     const generated = generateRound(state, grouped ? { groupId, random } : { random });
     if (!generated.ok) {
@@ -298,6 +492,9 @@ export function LiveScreen({
         continue;
       }
       if (!grouped && match.roundNumber >= currentRound(state, null)) {
+        continue;
+      }
+      if (grouped && match.roundNumber >= currentRound(state, match.groupId)) {
         continue;
       }
       const list = byRound.get(match.roundNumber) ?? [];
@@ -950,13 +1147,33 @@ export function LiveScreen({
                     {copy.roundLabel} {round}
                   </div>
                   {list.map((match) => (
-                    <div key={match.id} style={{ display: 'flex', justifyContent: 'space-between', background: '#0A1F56', borderRadius: 8, padding: '7px 10px', marginTop: 5, fontSize: 13 }}>
-                      <span>
-                        {renderName(match.teamA[0])} & {renderName(match.teamA[1])} vs. {renderName(match.teamB[0])} & {renderName(match.teamB[1])}
-                      </span>
-                      <strong style={{ color: '#FF9B1A' }}>
-                        {match.scoreA ?? 0} : {match.scoreB ?? 0}
-                      </strong>
+                    <div key={match.id} className="pp-past-match" data-past-match={match.id}>
+                      <div className="pp-past-row">
+                        <span className="pp-past-names">
+                          {renderName(match.teamA[0])} & {renderName(match.teamA[1])} vs. {renderName(match.teamB[0])} & {renderName(match.teamB[1])}
+                        </span>
+                        <strong className="pp-past-score">
+                          {match.scoreA ?? 0} : {match.scoreB ?? 0}
+                        </strong>
+                        {pastEditable ? (
+                          <button
+                            type="button"
+                            className="pp-past-edit"
+                            data-past-edit={match.id}
+                            aria-label={copy.editPastScore}
+                            title={copy.editPastScore}
+                            aria-expanded={pastEdit?.matchId === match.id}
+                            onClick={() => (pastEdit?.matchId === match.id ? setPastEdit(null) : openPastEdit(match))}
+                          >
+                            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                              <path d="M12 20h9" />
+                              <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                            </svg>
+                          </button>
+                        ) : null}
+                      </div>
+                      {pastEditable ? renderPastEditor(match) : null}
+                      {renderRecalcPrompt(match)}
                     </div>
                   ))}
                 </div>
@@ -1016,7 +1233,9 @@ export function LiveScreen({
             const pending = lateScoreChange;
             setLateScoreChange(null);
             const match = state.matches.find((item) => item.id === pending.matchId);
-            if (match) {
+            if (match && pending.pastEdit) {
+              commitPastScore(match, pending.draft);
+            } else if (match) {
               commitScores(match, pending.draft);
               if (pending.toast) {
                 onToast(pending.toast);
@@ -1033,7 +1252,12 @@ export function LiveScreen({
           targetValue={state.config.targetValue}
           onCommit={(value) => {
             const match = state.matches.find((item) => item.id === picker.matchId);
-            if (match) {
+            if (match && pastEdit && pastEdit.matchId === match.id) {
+              setPastEdit({
+                matchId: match.id,
+                draft: applyDraftValue(pastEdit.draft, picker.team, value, state.config.scoreMode, state.config.targetValue),
+              });
+            } else if (match) {
               const draft = draftFor(match, pendingScores);
               requestScores(
                 match,

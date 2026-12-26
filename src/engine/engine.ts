@@ -299,6 +299,87 @@ export function applyScore(
   });
 }
 
+function belongsToGroup(match: Match, groupId: string | null): boolean {
+  return groupId === null ? match.groupId === null : match.groupId === groupId;
+}
+
+/** A match counts as unstarted while both scores are missing or 0 (0 : 0). */
+function isUnstartedMatch(match: Match): boolean {
+  return (match.scoreA ?? 0) === 0 && (match.scoreB ?? 0) === 0;
+}
+
+function resolveRoundGroup(state: TournamentState, groupId: string | null): { ok: true; groupId: string | null } | { ok: false } {
+  if (state.groups.length === 0) {
+    return groupId === null ? { ok: true, groupId: null } : { ok: false };
+  }
+  if (groupId === null || !state.groups.some((group) => group.id === groupId)) {
+    return { ok: false };
+  }
+  return { ok: true, groupId };
+}
+
+function currentRoundMatches(state: TournamentState, groupId: string | null): Match[] {
+  const round = currentRoundOf(state, groupId);
+  return state.matches.filter((match) => match.roundNumber === round && belongsToGroup(match, groupId));
+}
+
+/**
+ * True when the current round of `groupId` (or of the open tournament when `groupId === null`)
+ * has at least one match and every match in it is still unstarted (0 : 0 / unscored),
+ * so it can be regenerated from the updated standings after a past-round correction.
+ */
+export function canRecalculateCurrentRound(state: TournamentState, groupId: string | null): boolean {
+  if (state.status === 'completed') {
+    return false;
+  }
+  const resolved = resolveRoundGroup(state, groupId);
+  if (!resolved.ok) {
+    return false;
+  }
+  const matches = currentRoundMatches(state, resolved.groupId);
+  return matches.length > 0 && matches.every(isUnstartedMatch);
+}
+
+/**
+ * Removes the unstarted current round of `groupId` and generates it again with `generateRound`,
+ * so Mexicano pairings follow the updated standings while Americano schedules, random rounds,
+ * court priorities, and court availability keep their normal rules.
+ * Refuses when any match of the current round already has a score.
+ */
+export function recalculateCurrentRound(
+  state: TournamentState,
+  groupId: string | null,
+  options: GenerateRoundOptions = {},
+): Result<{ state: TournamentState; round: GeneratedRound }> {
+  const resolved = resolveRoundGroup(state, groupId);
+  if (!resolved.ok) {
+    return err('INVALID_GROUP', 'grouped tournaments recalculate rounds per group');
+  }
+  if (state.status === 'completed') {
+    return err('INVALID_STATE', 'cannot recalculate a round of a completed tournament');
+  }
+  const target = resolved.groupId;
+  const round = currentRoundOf(state, target);
+  const matches = currentRoundMatches(state, target);
+  if (matches.length === 0) {
+    return err('INVALID_STATE', 'there is no current round to recalculate');
+  }
+  if (!matches.every(isUnstartedMatch)) {
+    return err('INVALID_STATE', 'the current round already has a score and cannot be recalculated');
+  }
+
+  const removedIds = new Set(matches.map((match) => match.id));
+  const rewound: TournamentState = {
+    ...state,
+    matches: state.matches.filter((match) => !removedIds.has(match.id)),
+    groupRounds: {
+      ...state.groupRounds,
+      [target ?? OPEN_GROUP_KEY]: round - 1,
+    },
+  };
+  return generateRound(rewound, state.groups.length > 0 ? { ...options, groupId: target } : { ...options, groupId: undefined });
+}
+
 export function addLateJoiner(
   state: TournamentState,
   player: { id: string; name: string; groupId?: string | null },
