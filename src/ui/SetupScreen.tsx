@@ -15,7 +15,7 @@ import {
   scoringDefaultsForUnit,
   setCourtCount,
 } from '../state/draftOps.ts';
-import { applyMexicanoAlgo, applyTemplate, type SetupDraft, type TournamentTemplate } from '../state/templates.ts';
+import { applyMexicanoAlgo, applyTemplate, templateDisplayName, type SetupDraft, type TournamentTemplate } from '../state/templates.ts';
 import { AlgoChips, AlgoInfo, AmChips, AmInfo } from './InfoDialogs.tsx';
 import { MergeDialog } from './MergeDialog.tsx';
 import { PlayerBoard } from './PlayerBoard.tsx';
@@ -130,7 +130,7 @@ export function SetupScreen(props: SetupScreenProps) {
     ' ' +
     unit +
     (draft.scoreMode === 'target' ? copy.toWin : '');
-  const schedule = `${formatDate(draft.eventDate)} · ${draft.startTime}h${draft.endTime ? (locale === 'de' ? ' bis ' : ' até ') + draft.endTime + 'h' : ''}`;
+  const schedule = `${formatDate(draft.eventDate)} · ${draft.startTime}h${draft.endTime ? copy.scheduleUntil + draft.endTime + 'h' : ''}`;
   const parsedMax = Number.parseInt(draft.maxRounds, 10);
   const teamMeta = teamAmericanoMeta(draft.players.length, Math.max(1, draft.courts.length), Number.isFinite(parsedMax) && parsedMax > 0 ? parsedMax : null);
   const mixedA = draft.players.filter((player) => player.mixedPool === 'A').length;
@@ -236,7 +236,7 @@ export function SetupScreen(props: SetupScreenProps) {
             }
             props.onChange(applyTemplate(template, locale, draft));
             props.onSelectTemplate(id);
-            props.onToast(copy.templateLoaded + (locale === 'de' ? template.nameDe : template.namePt) + copy.playersUnchanged);
+            props.onToast(copy.templateLoaded + templateDisplayName(template, locale) + copy.playersUnchanged);
           }}
           onSave={props.onSaveTemplate}
           onDelete={props.onDeleteTemplate}
@@ -281,7 +281,7 @@ export function SetupScreen(props: SetupScreenProps) {
             <div data-algo-setup="1" style={{ marginTop: 12 }}>
               <div className="pp-label">{copy.mexicanoFormats}</div>
               <AlgoChips copy={copy} value={draft.mexicanoAlgo} onChange={(algo) => props.onChange(applyMexicanoAlgo(draft, algo))} onInfo={() => setAlgoInfo((open) => !open)} />
-              {algoInfo ? <AlgoInfo copy={copy} locale={locale} current={draft.mexicanoAlgo} onClose={() => setAlgoInfo(false)} /> : null}
+              {algoInfo ? <AlgoInfo copy={copy} current={draft.mexicanoAlgo} onClose={() => setAlgoInfo(false)} /> : null}
             </div>
           ) : (
             <div data-am-setup="1" style={{ marginTop: 12 }}>
@@ -303,7 +303,7 @@ export function SetupScreen(props: SetupScreenProps) {
                   {teamMeta.teams >= 2 ? (
                     <div data-am-schedule-status="1" className="pp-hint" style={{ color: teamMeta.isPartial ? '#FF9B1A' : '#D8F028', fontWeight: 800 }}>
                       {teamMeta.isPartial
-                        ? `${copy.partialPlan}${teamMeta.plannedRounds}${locale === 'de' ? ' von ' : ' de '}${teamMeta.fullRounds}`
+                        ? `${copy.partialPlan}${teamMeta.plannedRounds}${copy.ofWord}${teamMeta.fullRounds}`
                         : `${copy.fullRound}${teamMeta.fullRounds}`}
                     </div>
                   ) : null}
@@ -339,7 +339,7 @@ export function SetupScreen(props: SetupScreenProps) {
                   {mixedA >= 2 && mixedB >= 2 && mixedA !== mixedB ? <div className="pp-alert">{copy.mixedUneven}</div> : null}
                 </div>
               ) : null}
-              {amInfo ? <AmInfo copy={copy} locale={locale} current={draft.americanoVariant} onClose={() => setAmInfo(false)} /> : null}
+              {amInfo ? <AmInfo copy={copy} current={draft.americanoVariant} onClose={() => setAmInfo(false)} /> : null}
             </div>
           )}
         </div>
@@ -385,8 +385,8 @@ export function SetupScreen(props: SetupScreenProps) {
           ) : null}
           <div data-setup-score-note="1" className="pp-hint" style={{ marginTop: 10 }}>
             {draft.scoreMode === 'total'
-              ? `${copy.scoreNoteTotal}${draft.targetValue} ${unit}${locale === 'de' ? '. Im Turniertag ergänzt sich das Gegnerteam automatisch.' : '. No dia do torneio, a dupla adversária é completada automaticamente.'}`
-              : `${copy.scoreNoteTarget}${draft.targetValue} ${unit}${locale === 'de' ? ' erreicht. Beide Teams werden unabhängig eingegeben.' : '. As duas duplas são lançadas separadamente.'}`}
+              ? `${copy.scoreNoteTotal}${draft.targetValue} ${unit}${copy.scoreNoteTotalSuffix}`
+              : `${copy.scoreNoteTarget}${draft.targetValue} ${unit}${copy.scoreNoteTargetSuffix}`}
           </div>
         </div>
 
@@ -439,7 +439,7 @@ export function SetupScreen(props: SetupScreenProps) {
               −
             </button>
             <span style={{ fontWeight: 900, minWidth: 70, textAlign: 'center' }}>
-              {draft.courts.length} {draft.courts.length === 1 ? (locale === 'de' ? 'Platz' : 'quadra') : locale === 'de' ? 'Plätze' : 'quadras'}
+              {draft.courts.length} {draft.courts.length === 1 ? copy.courtSingularLower : copy.courtPluralLower}
             </span>
             <button type="button" className="pp-icon-btn" disabled={draft.courts.length >= MAX_COURTS} onClick={() => props.onChange(setCourtCount(draft, draft.courts.length + 1))}>
               +

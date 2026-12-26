@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { CopyBundle, Locale } from '../i18n.ts';
-import type { TournamentTemplate } from '../state/templates.ts';
+import { templateDisplayName, type TournamentTemplate } from '../state/templates.ts';
 
 interface TemplateBarProps {
   copy: CopyBundle;
@@ -17,7 +17,7 @@ export function TemplateBar({ copy, locale, templates, selectedId, onSelect, onS
   const [deleteAsk, setDeleteAsk] = useState(false);
   const [name, setName] = useState('');
   const selected = templates.find((item) => item.id === selectedId);
-  const nameExists = name.trim() !== '' && templates.some((item) => (locale === 'de' ? item.nameDe : item.namePt).toLowerCase() === name.trim().toLowerCase());
+  const nameExists = name.trim() !== '' && templates.some((item) => templateDisplayName(item, locale).toLowerCase() === name.trim().toLowerCase());
 
   return (
     <div className="pp-template-bar" data-template-bar="1">
@@ -32,7 +32,7 @@ export function TemplateBar({ copy, locale, templates, selectedId, onSelect, onS
           <option value="">{copy.templateChoose}</option>
           {templates.map((template) => (
             <option key={template.id} value={template.id}>
-              {locale === 'de' ? template.nameDe : template.namePt}
+              {templateDisplayName(template, locale)}
             </option>
           ))}
         </select>
@@ -44,7 +44,7 @@ export function TemplateBar({ copy, locale, templates, selectedId, onSelect, onS
           onClick={() => {
             setSaveOpen((open) => !open);
             setDeleteAsk(false);
-            setName(selected ? (locale === 'de' ? selected.nameDe : selected.namePt) : '');
+            setName(selected ? templateDisplayName(selected, locale) : '');
           }}
         >
           {'💾 ' + copy.templateSave}
@@ -100,8 +100,8 @@ export function TemplateBar({ copy, locale, templates, selectedId, onSelect, onS
         <div data-template-delete-box="1" className="pp-inline" style={{ marginTop: 8, fontSize: 12 }}>
           <span>
             {copy.templateDeleteAsk}
-            {locale === 'de' ? selected.nameDe : selected.namePt}
-            {locale === 'de' ? '» löschen?' : '»?'}
+            {templateDisplayName(selected, locale)}
+            {copy.templateDeleteAskEnd}
           </span>
           <button
             type="button"

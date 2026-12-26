@@ -1,5 +1,5 @@
 import type { Locale } from '../i18n.ts';
-import { isSupportedLocale } from '../i18n.ts';
+import { matchLocale } from '../i18n.ts';
 import { areStorageWritesEnabled } from './storageGate.ts';
 import type { TournamentState } from '../engine/types.ts';
 import type { ScoreDraft } from './scoreDraft.ts';
@@ -247,7 +247,8 @@ export function parseSession(raw: unknown, fallback: AppSession): AppSession {
   if (!isSetupDraft(migrated)) {
     return fallback;
   }
-  const locale = typeof raw.locale === 'string' && isSupportedLocale(raw.locale) ? raw.locale : fallback.locale;
+  // A saved supported language (exact or normalized) wins; otherwise keep the fallback (browser language or English).
+  const locale = matchLocale(raw.locale) ?? fallback.locale;
   const view = isView(raw.view) ? raw.view : raw.view === 'standings' ? 'live' : fallback.view;
   const draft: SetupDraft = {
     ...migrated,

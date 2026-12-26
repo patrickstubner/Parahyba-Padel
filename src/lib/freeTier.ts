@@ -1,4 +1,4 @@
-import type { Locale } from '../i18n.ts';
+import { COPY, languageOption, type Locale } from '../i18n.ts';
 
 export const FREE_TIER_LIMITS = {
   d1Bytes: 500 * 1024 * 1024,
@@ -60,7 +60,7 @@ export function browserTimeZone(): string {
 
 export function formatLocalResetClock(nextUtc: Date, locale: Locale, timeZone = browserTimeZone()): string {
   try {
-    return new Intl.DateTimeFormat(locale === 'de' ? 'de-CH' : 'pt-BR', {
+    return new Intl.DateTimeFormat(languageOption(locale).intlLocale, {
       hour: '2-digit',
       minute: '2-digit',
       hourCycle: 'h23',
@@ -82,10 +82,11 @@ export function getLocalDailyResetLabel(locale: Locale, now = new Date(), timeZo
   const nextUtc = nextUtcMidnight(now);
   const time = formatLocalResetClock(nextUtc, locale, timeZone);
   const { hours, minutes } = remainingUntilReset(now, nextUtc);
-  if (locale === 'pt-BR') {
-    return `Diário às ${time} (hora local ${timeZone}, em ${hours} h ${minutes} min)`;
-  }
-  return `Täglich um ${time} Uhr (Ortszeit ${timeZone}, in ${hours} Std. ${minutes} Min.)`;
+  return COPY[locale].dailyResetLabel
+    .replace('{time}', time)
+    .replace('{zone}', timeZone)
+    .replace('{hours}', String(hours))
+    .replace('{minutes}', String(minutes));
 }
 
 export function safeHttpsActionUrl(value: string): string | null {
@@ -107,7 +108,7 @@ export function safeHttpsActionUrl(value: string): string | null {
 }
 
 export function formatBytes(bytes: number, locale: Locale): string {
-  const decimal = locale === 'de' || locale === 'pt-BR' ? ',' : '.';
+  const decimal = locale === 'en' ? '.' : ',';
   if (bytes >= 1024 * 1024) {
     return `${(bytes / (1024 * 1024)).toFixed(1).replace('.', decimal)} MB`;
   }
@@ -118,5 +119,5 @@ export function formatBytes(bytes: number, locale: Locale): string {
 }
 
 export function formatCount(value: number, locale: Locale): string {
-  return value.toLocaleString(locale === 'de' ? 'de-CH' : 'pt-BR');
+  return value.toLocaleString(languageOption(locale).intlLocale);
 }

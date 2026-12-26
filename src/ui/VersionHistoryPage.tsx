@@ -1,6 +1,6 @@
 import type { CopyBundle, Locale } from '../i18n.ts';
 import { APP_VERSION } from '../version.ts';
-import { VERSION_HISTORY } from '../lib/versionHistory.ts';
+import { VERSION_HISTORY, changelogText } from '../lib/versionHistory.ts';
 
 interface VersionHistoryPageProps {
   copy: CopyBundle;
@@ -25,7 +25,7 @@ export function VersionHistoryPage({ copy, locale, onBack }: VersionHistoryPageP
         <div className="pp-changelog-grid">
           {VERSION_HISTORY.map((entry) => {
             const isFeat = entry.kind === 'feature';
-            const items = locale === 'de' ? entry.itemsDe : entry.itemsPt;
+            const { title, items } = changelogText(entry, locale);
             return (
               <article
                 key={entry.id}
@@ -43,7 +43,7 @@ export function VersionHistoryPage({ copy, locale, onBack }: VersionHistoryPageP
                   <span className="pp-changelog-date">{entry.date}</span>
                 </div>
                 <div className={isFeat ? 'pp-changelog-title is-feature' : 'pp-changelog-title is-tech'}>
-                  {locale === 'de' ? entry.titleDe : entry.titlePt}
+                  {title}
                 </div>
                 {isFeat ? (
                   <div className="pp-changelog-items">

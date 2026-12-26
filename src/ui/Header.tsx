@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { CopyBundle, Locale } from '../i18n.ts';
+import { LANGUAGE_OPTIONS, languageOption, type CopyBundle, type Locale } from '../i18n.ts';
 import { ParahybaLogo } from './Logo.tsx';
 
 interface HeaderProps {
@@ -15,7 +15,6 @@ interface HeaderProps {
   testBadge?: string | null;
   onLocale: (locale: Locale) => void;
   onToggleMenu: () => void;
-  onSoon: () => void;
 }
 
 export function Header({
@@ -29,7 +28,6 @@ export function Header({
   testBadge = null,
   onLocale,
   onToggleMenu,
-  onSoon,
 }: HeaderProps) {
   const [langOpen, setLangOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement | null>(null);
@@ -47,13 +45,6 @@ export function Header({
     window.addEventListener('pointerdown', onDown);
     return () => window.removeEventListener('pointerdown', onDown);
   }, [langOpen]);
-
-  const options: Array<{ code: string; flag: string; label: string; soon: boolean; locale?: Locale }> = [
-    { code: 'de', flag: '🇩🇪', label: 'DE · Deutsch', soon: false, locale: 'de' },
-    { code: 'pt', flag: '🇧🇷', label: 'PT · Português', soon: false, locale: 'pt-BR' },
-    { code: 'en', flag: '🇬🇧', label: locale === 'de' ? 'EN · English (bald)' : 'EN · English (em breve)', soon: true },
-    { code: 'es', flag: '🇪🇸', label: locale === 'de' ? 'ES · Español (bald)' : 'ES · Español (em breve)', soon: true },
-  ];
 
   return (
     <header className="pp-header" data-app-header="1">
@@ -101,42 +92,42 @@ export function Header({
             onClick={() => setLangOpen((open) => !open)}
           >
             <span aria-hidden="true" style={{ fontSize: 15 }}>
-              {locale === 'pt-BR' ? '🇧🇷' : '🇩🇪'}
+              {languageOption(locale).flag}
             </span>
-            {locale === 'pt-BR' ? 'PT' : 'DE'}
+            {languageOption(locale).short}
             <span aria-hidden="true" style={{ fontSize: 10 }}>
               ▾
             </span>
           </button>
           {langOpen ? (
             <div className="pp-lang-menu" data-lang-menu="1" role="listbox">
-              {options.map((option) => {
-                const active = !option.soon && option.locale === locale;
+              {LANGUAGE_OPTIONS.map((option) => {
+                const active = option.locale === locale;
                 return (
                   <button
-                    key={option.code}
+                    key={option.locale}
                     type="button"
                     role="option"
-                    data-lang-option={option.code}
+                    lang={option.locale}
+                    data-lang-option={option.locale === 'pt-BR' ? 'pt' : option.locale}
                     aria-selected={active}
-                    aria-disabled={option.soon}
-                    className={option.soon ? 'pp-lang-option is-soon' : active ? 'pp-lang-option is-active' : 'pp-lang-option'}
+                    className={active ? 'pp-lang-option is-active' : 'pp-lang-option'}
                     onClick={() => {
-                      if (option.soon) {
-                        onSoon();
-                        return;
-                      }
-                      if (option.locale) {
-                        onLocale(option.locale);
-                      }
+                      onLocale(option.locale);
                       setLangOpen(false);
                     }}
                   >
                     <span aria-hidden="true" style={{ fontSize: 16 }}>
                       {option.flag}
                     </span>
-                    <span style={{ flex: 1 }}>{option.label}</span>
-                    {active ? <span style={{ color: '#D8F028' }}>✓</span> : null}
+                    <span style={{ flex: 1 }}>
+                      {option.short} · {option.nativeName}
+                    </span>
+                    {active ? (
+                      <span aria-hidden="true" style={{ color: '#D8F028' }}>
+                        ✓
+                      </span>
+                    ) : null}
                   </button>
                 );
               })}

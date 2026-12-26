@@ -1,3 +1,4 @@
+import type { Locale } from '../i18n.ts';
 export type ChangelogKind = 'feature' | 'tech';
 
 export interface ChangelogEntry {
@@ -9,6 +10,9 @@ export interface ChangelogEntry {
   titlePt: string;
   itemsDe: string[];
   itemsPt: string[];
+  /** English text, also used for every language other than de and pt-BR. */
+  titleEn: string;
+  itemsEn: string[];
 }
 
 /** Shipped product milestones for the real app, newest first. */
@@ -28,6 +32,11 @@ export const VERSION_HISTORY: ChangelogEntry[] = [
       'As visões de espectador e TV atualizam por WebSocket assim que o organizador salva placares.',
       'Se a conexão ao vivo cair ou o Worker ainda não estiver publicado, a consulta ETag econômica continua. O temporizador de 15 segundos sai da tela.',
     ],
+    titleEn: "Live sync for spectators and club TV",
+    itemsEn: [
+      "Spectator and TV views update via WebSocket as soon as the organizer saves scores.",
+      "If the live connection drops or the Worker is not deployed yet, the economical ETag polling stays active. The 15-second countdown display is gone.",
+    ],
   },
   {
     id: 'organizer-invites',
@@ -45,6 +54,12 @@ export const VERSION_HISTORY: ChangelogEntry[] = [
       'Links únicos pessoais (24 h) e códigos QR ao vivo (15 min) para o organizador principal e co-organizadores, sem e-mail obrigatório.',
       'O token fica só depois de «#». Abrir mostra primeiro «Entrar como organizador?»; só «Ativar acesso» usa o link uma vez e grava um cookie HttpOnly assinado.',
       'Compartilhar por WhatsApp, e-mail ou cópia. Os códigos QR são gerados localmente. Revogar e «Novo link» valem para acessos abertos e ativos.',
+    ],
+    titleEn: "Invite organizers via one-time link and QR code",
+    itemsEn: [
+      "Personal one-time links (24 h) and live QR codes (15 min) for the main organizer and co-organizers, without a required email.",
+      "The token is only placed after «#». Opening first shows «Sign in as organizer?»; only «Activate access» redeems the link once and sets a signed HttpOnly cookie.",
+      "Share via WhatsApp, email or copy. QR codes are generated locally. Revoke and «New link» apply to open and active access.",
     ],
   },
   {
@@ -64,6 +79,12 @@ export const VERSION_HISTORY: ChangelogEntry[] = [
       'Cada alerta tem links https diretos para as páginas oficiais de limites. Sem Functions, o app mostra o armazenamento local do navegador e os limites de referência, sem mensagem de erro.',
       'A versão no fim do menu abre o histórico de versões, distinguindo novidades de atualizações técnicas.',
     ],
+    titleEn: "System status / Limits & version history",
+    itemsEn: [
+      "Dedicated «System status / Limits» page with free limits for Cloudflare D1, Workers and Cloudinary, traffic-light early warning and reset time in the local browser time including time zone.",
+      "Every warning has direct https links to the official limit pages. Without Functions, the app shows local browser storage values and the reference limits without an error message.",
+      "The version display at the bottom of the menu opens the version history, distinguishing new features from technical updates.",
+    ],
   },
   {
     id: 'spectator-tv',
@@ -79,6 +100,11 @@ export const VERSION_HISTORY: ChangelogEntry[] = [
     itemsPt: [
       'Rota pública somente leitura /t/<slug> com classificação ao vivo, tabela de rodadas e filtro de jogadores sem diferenciar maiúsculas, minúsculas ou acentos.',
       'Modo TV 16:9 do clube junto ao torneio atual, sem filtro, com conexão ao vivo e fallback ETag.',
+    ],
+    titleEn: "Spectator view & club TV mode",
+    itemsEn: [
+      "Public read-only route /t/<slug> with live standings, round schedule and player filter ignoring case and accents.",
+      "16:9 club TV mode next to the current tournament, unfiltered, with live connection and ETag fallback.",
     ],
   },
   {
@@ -96,6 +122,11 @@ export const VERSION_HISTORY: ChangelogEntry[] = [
       'Interface mobile-first do organizador com cabeçalho compacto, idioma pt-BR/de, modelos, cartões de jogadores, lançamento de placar e classificação ao vivo.',
       'A interface segue o protótipo validado v0.9.12 em layout, cores e uso.',
     ],
+    titleEn: "Tournament setup & live match day",
+    itemsEn: [
+      "Mobile-first organizer interface with compact header, language selection, templates, player cards, score entry and live standings.",
+      "The interface follows the validated prototype v0.9.12 for layout, colors and operation.",
+    ],
   },
   {
     id: 'engine',
@@ -109,6 +140,10 @@ export const VERSION_HISTORY: ChangelogEntry[] = [
     ],
     itemsPt: [
       'Motor TypeScript puro para Americano (padrão em duplas, individual, misto) e Mexicano com seis opções de pareamento, placar flexível, inscrição tardia e compensação de pausa.',
+    ],
+    titleEn: "Americano & Mexicano engine",
+    itemsEn: [
+      "Pure TypeScript engine for Americano (team default, individual, mixed) and Mexicano with six pairing options, flexible scoring, late entries and break compensation.",
     ],
   },
   {
@@ -124,5 +159,20 @@ export const VERSION_HISTORY: ChangelogEntry[] = [
     itemsPt: [
       'Repositório público com Rsbuild, React 19, TypeScript, base Cloudflare Pages/D1, /api/health e cabeçalhos de segurança.',
     ],
+    titleEn: "Repository foundation & security headers",
+    itemsEn: [
+      "Public repository with Rsbuild, React 19, TypeScript, Cloudflare Pages/D1 foundation, /api/health and security headers.",
+    ],
   },
 ];
+
+/** Title and items of a changelog entry in the active language. */
+export function changelogText(entry: ChangelogEntry, locale: Locale): { title: string; items: string[] } {
+  if (locale === 'de') {
+    return { title: entry.titleDe, items: entry.itemsDe };
+  }
+  if (locale === 'pt-BR') {
+    return { title: entry.titlePt, items: entry.itemsPt };
+  }
+  return { title: entry.titleEn, items: entry.itemsEn };
+}

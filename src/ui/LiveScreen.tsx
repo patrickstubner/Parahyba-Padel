@@ -109,7 +109,6 @@ function smallestGroupId(state: TournamentState): string {
 
 export function LiveScreen({
   copy,
-  locale,
   tournament,
   pendingScores,
   readOnly = false,
@@ -878,7 +877,7 @@ export function LiveScreen({
 
             {scoresEditable ? (
               <div className="pp-hint" style={{ marginTop: 8, textAlign: 'center', fontSize: 11 }}>
-                {state.config.scoreMode === 'total' ? `${copy.scoreHintTotal}${state.config.targetValue}${locale === 'de' ? ' ergänzt.' : '.'}` : `${copy.scoreHintTarget}${state.config.targetValue}.`}
+                {state.config.scoreMode === 'total' ? `${copy.scoreHintTotal}${state.config.targetValue}${copy.scoreHintTotalSuffix}` : `${copy.scoreHintTarget}${state.config.targetValue}.`}
                 {' ⇄ ' + copy.swapSides}
               </div>
             ) : null}
@@ -1091,7 +1090,7 @@ export function LiveScreen({
             }}
             onInfo={() => setAlgoInfo((open) => !open)}
           />
-          {algoInfo ? <AlgoInfo copy={copy} locale={locale} current="classic" onClose={() => setAlgoInfo(false)} /> : null}
+          {algoInfo ? <AlgoInfo copy={copy} current="classic" onClose={() => setAlgoInfo(false)} /> : null}
         </div>
       ) : null}
 
@@ -1105,7 +1104,7 @@ export function LiveScreen({
               i
             </button>
           </div>
-          {amInfo ? <AmInfo copy={copy} locale={locale} current={state.config.americanoVariant} onClose={() => setAmInfo(false)} /> : null}
+          {amInfo ? <AmInfo copy={copy} current={state.config.americanoVariant} onClose={() => setAmInfo(false)} /> : null}
         </div>
       ) : null}
 

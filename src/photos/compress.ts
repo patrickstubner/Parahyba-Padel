@@ -1,3 +1,4 @@
+import type { Locale } from '../i18n.ts';
 import { readPhotoExif, type PhotoExif } from './exif.ts';
 
 export const ACCEPTED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
@@ -139,7 +140,7 @@ export async function preparePhotoForUpload(file: File): Promise<PreparedPhoto> 
   }
 }
 
-export function formatPhotoSize(bytes: number, locale: 'de' | 'pt-BR'): string {
+export function formatPhotoSize(bytes: number, locale: Locale): string {
   void locale;
   if (bytes >= 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(1).replace('.', ',') + ' MB';
   return Math.max(1, Math.round(bytes / 1024)) + ' KB';
