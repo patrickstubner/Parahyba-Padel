@@ -10,6 +10,7 @@ interface LateScoreConfirmDialogProps {
 /** Accessible confirmation shown before changing a score after the tournament day. */
 export function LateScoreConfirmDialog({ copy, onConfirm, onCancel }: LateScoreConfirmDialogProps) {
   const cancelRef = useRef<HTMLButtonElement>(null);
+  const confirmRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
@@ -18,7 +19,19 @@ export function LateScoreConfirmDialog({ copy, onConfirm, onCancel }: LateScoreC
       if (event.key === 'Escape') {
         event.preventDefault();
         onCancel();
+        return;
       }
+      if (event.key !== 'Tab') return;
+      // Keep keyboard focus inside the modal dialog: cycle between the two buttons.
+      const focusable = [cancelRef.current, confirmRef.current].filter(
+        (button): button is HTMLButtonElement => button !== null && !button.disabled,
+      );
+      if (focusable.length === 0) return;
+      event.preventDefault();
+      const current = focusable.indexOf(document.activeElement as HTMLButtonElement);
+      const step = event.shiftKey ? -1 : 1;
+      const next = current === -1 ? (event.shiftKey ? focusable.length - 1 : 0) : (current + step + focusable.length) % focusable.length;
+      focusable[next]?.focus();
     };
     window.addEventListener('keydown', onKey);
     return () => {
@@ -43,7 +56,7 @@ export function LateScoreConfirmDialog({ copy, onConfirm, onCancel }: LateScoreC
           <button ref={cancelRef} type="button" className="pp-pill" data-late-score-cancel="1" onClick={onCancel}>
             {copy.lateScoreCancel}
           </button>
-          <button type="button" className="pp-btn" data-late-score-yes="1" onClick={onConfirm}>
+          <button ref={confirmRef} type="button" className="pp-btn" data-late-score-yes="1" onClick={onConfirm}>
             {copy.lateScoreConfirm}
           </button>
         </div>

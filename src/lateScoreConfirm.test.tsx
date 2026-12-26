@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { App } from './App.tsx';
+import { LateScoreConfirmDialog } from './ui/LateScoreConfirmDialog.tsx';
 import { COPY } from './i18n.ts';
 import { isAfterTournamentDate, localIsoDate } from './lib/tournamentDate.ts';
 
@@ -116,5 +117,38 @@ describe('score change confirmation after the tournament day', () => {
     expect(scoreA()).toBe('0');
     fireEvent.click(screen.getByRole('button', { name: 'Sim, alterar' }));
     expect(scoreA()).toBe('4');
+  });
+});
+
+describe('late score confirmation dialog focus trap', () => {
+  it('keeps Tab and Shift+Tab focus on the two dialog buttons', () => {
+    const outside = document.createElement('button');
+    outside.textContent = 'Outside';
+    document.body.appendChild(outside);
+    const { unmount } = render(
+      <LateScoreConfirmDialog copy={COPY['pt-BR']} onConfirm={() => undefined} onCancel={() => undefined} />,
+    );
+    const cancel = screen.getByRole('button', { name: 'Cancelar' });
+    const confirm = screen.getByRole('button', { name: 'Sim, alterar' });
+    expect(cancel).toHaveFocus();
+
+    fireEvent.keyDown(cancel, { key: 'Tab' });
+    expect(confirm).toHaveFocus();
+
+    fireEvent.keyDown(confirm, { key: 'Tab' });
+    expect(cancel).toHaveFocus();
+
+    fireEvent.keyDown(cancel, { key: 'Tab', shiftKey: true });
+    expect(confirm).toHaveFocus();
+
+    fireEvent.keyDown(confirm, { key: 'Tab', shiftKey: true });
+    expect(cancel).toHaveFocus();
+
+    outside.focus();
+    fireEvent.keyDown(outside, { key: 'Tab' });
+    expect(cancel).toHaveFocus();
+
+    unmount();
+    outside.remove();
   });
 });
