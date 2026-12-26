@@ -193,4 +193,71 @@ describe('neutral login UI', () => {
     const post = mock.mock.calls.find((call) => (call[1] as RequestInit | undefined)?.method === 'POST');
     expect(post).toBeTruthy();
   });
+
+  it('reloads the remote overview when a D1 organizer account signs in from the overview', async () => {
+    let signedIn = false;
+    stubFetch((url, init) => {
+      if (url.includes('/api/admin/session') && init?.method === 'POST') {
+        signedIn = true;
+        return json({
+          ok: true,
+          isSuperAdmin: false,
+          signedIn: true,
+          role: 'organizer',
+          email: 'organizer@example.com',
+          displayName: 'Org Person',
+        });
+      }
+      if (url.includes('/api/admin/session')) {
+        return json(
+          signedIn
+            ? { ok: true, isSuperAdmin: false, signedIn: true, role: 'organizer', email: 'organizer@example.com', displayName: 'Org Person' }
+            : { ok: true, isSuperAdmin: false, signedIn: false, role: null, email: null, displayName: null },
+        );
+      }
+      if (url.includes('/api/tournaments') && (!init?.method || init.method === 'GET')) {
+        return json({
+          ok: true,
+          tournaments: signedIn
+            ? [
+                {
+                  id: 'remote-org-1',
+                  slug: 'remote-org-1',
+                  title: 'Organizer Remote Open',
+                  eventDate: '2026-12-25',
+                  format: 'americano',
+                  status: 'draft',
+                  playerCount: 4,
+                  groupCount: 0,
+                  isTest: false,
+                },
+              ]
+            : [],
+        });
+      }
+      return null;
+    });
+
+    render(<App />);
+    await screen.findByRole('button', { name: 'Abrir menu' });
+
+    // Go to the overview first, so signing in does not change session.view.
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir menu' }));
+    fireEvent.click(screen.getByRole('button', { name: /Torneios/ }));
+    await screen.findByText(COPY['pt-BR'].overviewTitle);
+    expect(screen.queryByText('Organizer Remote Open')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir menu' }));
+    fireEvent.click(document.querySelector('[data-menu-admin="1"]') as HTMLElement);
+    fireEvent.change(screen.getByLabelText(COPY['pt-BR'].loginEmailLabel), { target: { value: 'organizer@example.com' } });
+    fireEvent.change(screen.getByLabelText(COPY['pt-BR'].loginPasswordLabel), { target: { value: 'organizer-account-pass' } });
+    fireEvent.click(screen.getByRole('button', { name: COPY['pt-BR'].adminLogin }));
+
+    await waitFor(() => {
+      expect(document.querySelector('[data-header-user="1"]')?.textContent ?? '').toContain('Org Person');
+    });
+    await waitFor(() => {
+      expect(screen.getAllByText('Organizer Remote Open').length).toBeGreaterThan(0);
+    });
+  });
 });

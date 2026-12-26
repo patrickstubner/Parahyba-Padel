@@ -1,4 +1,4 @@
-import { isStrongSecret, signPayload, verifySignature } from './crypto.ts';
+import { base64UrlToBytes, bytesToBase64Url, isStrongSecret, signPayload, verifySignature } from './crypto.ts';
 import { readCookie } from './session.ts';
 
 export const ADMIN_SESSION_COOKIE = 'pp_admin_session';
@@ -22,14 +22,18 @@ export function clearAdminSessionCookie(): string {
   return `${ADMIN_SESSION_COOKIE}=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0`;
 }
 
+/** Encode claims as UTF-8 so non-Latin-1 emails or names never break btoa. */
 function encodeClaims(claims: AdminSessionClaims): string {
-  return btoa(JSON.stringify(claims)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+  return bytesToBase64Url(new TextEncoder().encode(JSON.stringify(claims)));
 }
 
 function decodeClaims(value: string): AdminSessionClaims | null {
   try {
-    const padded = value.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (value.length % 4)) % 4);
-    const parsed = JSON.parse(atob(padded)) as Partial<AdminSessionClaims>;
+    const bytes = base64UrlToBytes(value);
+    if (!bytes) {
+      return null;
+    }
+    const parsed = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)) as Partial<AdminSessionClaims>;
     if (
       parsed.kind !== 'admin' ||
       typeof parsed.ver !== 'number' ||

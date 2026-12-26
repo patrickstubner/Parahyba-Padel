@@ -4,7 +4,13 @@ import { onRequestPost as loginPost } from '../../functions/api/auth/login.ts';
 import { onRequestGet as sessionGet } from '../../functions/api/auth/session.ts';
 import { onRequestPost as organizerLogout } from '../../functions/api/auth/logout.ts';
 import { onRequestGet as listGet } from '../../functions/api/tournaments/index.ts';
-import { ADMIN_SESSION_COOKIE } from '../../functions/lib/adminSession.ts';
+import { ADMIN_SESSION_COOKIE, createAdminSessionValue, readAdminSessionClaims } from '../../functions/lib/adminSession.ts';
+import { createSessionValue, readSessionClaims } from '../../functions/lib/session.ts';
+import { onRequestGet as organizersListGet, onRequestPost as organizersCreatePost } from '../../functions/api/organizers/index.ts';
+import { onRequestPost as ensurePost } from '../../functions/api/organizers/ensure.ts';
+import { onRequestPost as revokePost } from '../../functions/api/organizers/[id]/revoke.ts';
+import { onRequestPost as replacePost } from '../../functions/api/organizers/[id]/replace.ts';
+import { onRequestPost as qrPost } from '../../functions/api/organizers/[id]/qr.ts';
 import { SESSION_COOKIE } from '../../functions/lib/session.ts';
 import { hashPassword, verifyPassword, PBKDF2_ITERATIONS } from '../../functions/lib/password.ts';
 import { createMemoryD1 } from './helpers/sqlite-d1.ts';
@@ -401,5 +407,244 @@ describe('neutral email + password login', () => {
       last = await onRequestPost({ request, env });
     }
     expect(last.status).toBe(429);
+  });
+
+  it('revokes an env admin session server-side through POST /api/auth/logout and clears both cookies', async () => {
+    const { d1 } = createMemoryD1();
+    const env = envFor(d1);
+    const login = await loginPost({
+      request: jsonRequest('/api/auth/login', { email: ADMIN_EMAIL, password: ADMIN_PASSWORD }),
+      env,
+    });
+    expect(login.status).toBe(200);
+    const cookie = cookieFrom(login, ADMIN_SESSION_COOKIE);
+    expect(cookie).not.toBe('');
+
+    const logout = await organizerLogout({
+      request: new Request(ORIGIN + '/api/auth/logout', { method: 'POST', headers: { Origin: ORIGIN, Cookie: cookie } }),
+      env,
+    });
+    expect(logout.status).toBe(200);
+    expect(await logout.json()).toEqual({ ok: true });
+    const cleared = setCookies(logout);
+    expect(cleared.some((value) => value.startsWith(ADMIN_SESSION_COOKIE + '=') && value.includes('Max-Age=0'))).toBe(true);
+    expect(cleared.some((value) => value.startsWith(SESSION_COOKIE + '=') && value.includes('Max-Age=0'))).toBe(true);
+
+    const replayAdmin = await onRequestGet({
+      request: new Request(ORIGIN + '/api/admin/session', { headers: { Cookie: cookie } }),
+      env,
+    });
+    expect(await replayAdmin.json()).toMatchObject({ isSuperAdmin: false, signedIn: false });
+    const replaySession = await sessionGet({
+      request: new Request(ORIGIN + '/api/auth/session', { headers: { Cookie: cookie } }),
+      env,
+    });
+    expect(replaySession.status).toBe(401);
+    const replayList = await listGet({ request: new Request(ORIGIN + '/api/tournaments', { headers: { Cookie: cookie } }), env });
+    expect(replayList.status).toBe(401);
+  });
+
+  it('revokes a D1 admin session server-side through POST /api/auth/logout', async () => {
+    const { d1, sqlite } = createMemoryD1();
+    await insertAccount(sqlite, {
+      id: 'usr-admin-logout',
+      email: 'logout-admin@example.com',
+      displayName: 'Logout Admin',
+      role: 'admin',
+      password: 'account-admin-password',
+    });
+    const env = envFor(d1);
+    const login = await loginPost({
+      request: jsonRequest('/api/auth/login', { email: 'logout-admin@example.com', password: 'account-admin-password' }),
+      env,
+    });
+    expect(login.status).toBe(200);
+    const cookie = cookieFrom(login, ADMIN_SESSION_COOKIE);
+    const before = sqlite.prepare('SELECT session_version FROM user_accounts WHERE id = ?').get('usr-admin-logout') as {
+      session_version: number;
+    };
+
+    const logout = await organizerLogout({
+      request: new Request(ORIGIN + '/api/auth/logout', { method: 'POST', headers: { Origin: ORIGIN, Cookie: cookie } }),
+      env,
+    });
+    expect(logout.status).toBe(200);
+    const cleared = setCookies(logout);
+    expect(cleared.some((value) => value.startsWith(ADMIN_SESSION_COOKIE + '=') && value.includes('Max-Age=0'))).toBe(true);
+    expect(cleared.some((value) => value.startsWith(SESSION_COOKIE + '=') && value.includes('Max-Age=0'))).toBe(true);
+    const after = sqlite.prepare('SELECT session_version FROM user_accounts WHERE id = ?').get('usr-admin-logout') as {
+      session_version: number;
+    };
+    expect(after.session_version).toBe(before.session_version + 1);
+
+    const replayAdmin = await onRequestGet({
+      request: new Request(ORIGIN + '/api/admin/session', { headers: { Cookie: cookie } }),
+      env,
+    });
+    expect(await replayAdmin.json()).toMatchObject({ isSuperAdmin: false, signedIn: false });
+    const replaySession = await sessionGet({
+      request: new Request(ORIGIN + '/api/auth/session', { headers: { Cookie: cookie } }),
+      env,
+    });
+    expect(replaySession.status).toBe(401);
+  });
+
+  it('reports the D1 admin display name on GET /api/auth/session like GET /api/admin/session', async () => {
+    const { d1, sqlite } = createMemoryD1();
+    await insertAccount(sqlite, {
+      id: 'usr-admin-named',
+      email: 'named-admin@example.com',
+      displayName: 'Named Admin',
+      role: 'admin',
+      password: 'account-admin-password',
+    });
+    const env = envFor(d1);
+    const login = await loginPost({
+      request: jsonRequest('/api/auth/login', { email: 'named-admin@example.com', password: 'account-admin-password' }),
+      env,
+    });
+    const cookie = cookieFrom(login, ADMIN_SESSION_COOKIE);
+    const folded = await sessionGet({
+      request: new Request(ORIGIN + '/api/auth/session', { headers: { Cookie: cookie } }),
+      env,
+    });
+    expect(folded.status).toBe(200);
+    expect(await folded.json()).toEqual({
+      ok: true,
+      isSuperAdmin: true,
+      signedIn: true,
+      role: 'admin',
+      email: 'named-admin@example.com',
+      displayName: 'Named Admin',
+    });
+  });
+
+  it('rejects a D1 organizer account on tournament-scoped organizer management with 403', async () => {
+    const { d1, sqlite } = createMemoryD1();
+    await insertAccount(sqlite, {
+      id: 'usr-org-scope',
+      email: 'scope-organizer@example.com',
+      displayName: 'Scope Organizer',
+      role: 'organizer',
+      password: 'organizer-account-pass',
+    });
+    const env = envFor(d1);
+    const login = await loginPost({
+      request: jsonRequest('/api/auth/login', { email: 'scope-organizer@example.com', password: 'organizer-account-pass' }),
+      env,
+    });
+    expect(login.status).toBe(200);
+    const cookie = cookieFrom(login, SESSION_COOKIE);
+    expect(cookie).not.toBe('');
+
+    const list = await organizersListGet({
+      request: new Request(ORIGIN + '/api/organizers', { headers: { Cookie: cookie } }),
+      env,
+    });
+    expect(list.status).toBe(403);
+    expect(await list.json()).toEqual({ error: 'forbidden' });
+
+    const create = await organizersCreatePost({
+      request: jsonRequest('/api/organizers', { name: 'New Co Organizer' }, cookie),
+      env,
+    });
+    expect(create.status).toBe(403);
+    expect(await create.json()).toEqual({ error: 'forbidden' });
+
+    for (const handler of [revokePost, replacePost, qrPost]) {
+      const response = await handler({
+        request: jsonRequest('/api/organizers/org-target/revoke', {}, cookie),
+        env,
+        params: { id: 'org-target' },
+      });
+      expect(response.status).toBe(403);
+      expect(await response.json()).toEqual({ error: 'forbidden' });
+    }
+
+    const ensure = await ensurePost({
+      request: jsonRequest('/api/organizers/ensure', { slug: 'club-open', title: 'Club Open', ownerName: 'Ana Owner' }, cookie),
+      env,
+    });
+    expect(ensure.status).toBe(403);
+
+    const rows = sqlite.prepare('SELECT COUNT(*) AS n FROM tournament_organizers').get() as { n: number };
+    expect(rows.n).toBe(0);
+
+    // The account session itself stays valid for the overview and tournament APIs.
+    const tournaments = await listGet({ request: new Request(ORIGIN + '/api/tournaments', { headers: { Cookie: cookie } }), env });
+    expect(tournaments.status).toBe(200);
+  });
+
+  it('round-trips Unicode emails and display names in admin and organizer session cookies', async () => {
+    const { d1, sqlite } = createMemoryD1();
+    await insertAccount(sqlite, {
+      id: 'usr-unicode-admin',
+      email: 'jo\u00e3o@example.com',
+      displayName: 'Jana\u00edna',
+      role: 'admin',
+      password: 'unicode-admin-password',
+    });
+    await insertAccount(sqlite, {
+      id: 'usr-unicode-org',
+      email: 'concei\u00e7\u00e3o@example.com',
+      displayName: 'Concei\u00e7\u00e3o',
+      role: 'organizer',
+      password: 'unicode-organizer-pass',
+    });
+    const env = envFor(d1);
+
+    const adminLogin = await loginPost({
+      request: jsonRequest('/api/auth/login', { email: 'Jo\u00e3o@example.com', password: 'unicode-admin-password' }),
+      env,
+    });
+    expect(adminLogin.status).toBe(200);
+    const adminCookie = cookieFrom(adminLogin, ADMIN_SESSION_COOKIE);
+    expect(adminCookie).not.toBe('');
+    const adminClaims = await readAdminSessionClaims(SIGNING, adminCookie, 0);
+    expect(adminClaims?.eml).toBe('jo\u00e3o@example.com');
+    const adminState = await onRequestGet({
+      request: new Request(ORIGIN + '/api/admin/session', { headers: { Cookie: adminCookie } }),
+      env,
+    });
+    expect(await adminState.json()).toMatchObject({ isSuperAdmin: true, email: 'jo\u00e3o@example.com', displayName: 'Jana\u00edna' });
+    const adminFolded = await sessionGet({
+      request: new Request(ORIGIN + '/api/auth/session', { headers: { Cookie: adminCookie } }),
+      env,
+    });
+    expect(await adminFolded.json()).toMatchObject({ isSuperAdmin: true, displayName: 'Jana\u00edna' });
+
+    const orgLogin = await loginPost({
+      request: jsonRequest('/api/auth/login', { email: 'concei\u00e7\u00e3o@example.com', password: 'unicode-organizer-pass' }),
+      env,
+    });
+    expect(orgLogin.status).toBe(200);
+    const orgCookie = cookieFrom(orgLogin, SESSION_COOKIE);
+    expect(orgCookie).not.toBe('');
+    const orgClaims = await readSessionClaims(SIGNING, orgCookie, 0);
+    expect(orgClaims?.eml).toBe('concei\u00e7\u00e3o@example.com');
+    const orgState = await sessionGet({
+      request: new Request(ORIGIN + '/api/auth/session', { headers: { Cookie: orgCookie } }),
+      env,
+    });
+    expect(orgState.status).toBe(200);
+    expect(await orgState.json()).toMatchObject({ role: 'organizer', email: 'concei\u00e7\u00e3o@example.com', displayName: 'Concei\u00e7\u00e3o' });
+
+    // Direct unit round-trip with Unicode in the claims payload.
+    const value = await createAdminSessionValue(SIGNING, {
+      kind: 'admin',
+      ver: 1,
+      exp: 4_000_000_000,
+      eml: 'jo\u00e3o@example.com',
+    });
+    expect((await readAdminSessionClaims(SIGNING, ADMIN_SESSION_COOKIE + '=' + value, 0))?.eml).toBe('jo\u00e3o@example.com');
+    const orgValue = await createSessionValue(SIGNING, {
+      oid: 'usr-unicode-org',
+      tid: '',
+      ver: 1,
+      exp: 4_000_000_000,
+      src: 'account',
+      eml: 'concei\u00e7\u00e3o@example.com',
+    });
+    expect((await readSessionClaims(SIGNING, SESSION_COOKIE + '=' + orgValue, 0))?.eml).toBe('concei\u00e7\u00e3o@example.com');
   });
 });

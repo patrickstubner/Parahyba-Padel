@@ -403,15 +403,16 @@ export async function handleAdminLogin(context: PagesContext, now = new Date()):
   return unauthorized();
 }
 
-export async function handleAdminLogout(context: PagesContext, now = new Date()): Promise<Response> {
-  const originError = requireSameOrigin(context.request);
-  if (originError) {
-    return originError;
-  }
-  const signing = signingSecret(context.env);
-  const db = context.env.DB;
+/**
+ * Revoke every signed-in session carried by the request (env admin, D1 admin, D1 organizer
+ * account, and invite-based organizer) server-side and return headers that clear both cookies.
+ * Shared by DELETE /api/admin/session and POST /api/auth/logout.
+ */
+export async function revokeAllSessions(env: Env, request: Request, now = new Date()): Promise<Headers> {
+  const signing = signingSecret(env);
+  const db = env.DB;
   if (signing && db) {
-    const cookie = context.request.headers.get('Cookie');
+    const cookie = request.headers.get('Cookie');
     try {
       const claims = await readAdminSessionClaims(signing, cookie, nowSeconds(now));
       if (claims && (await adminClaimsAreCurrent(db, claims, now))) {
@@ -442,7 +443,7 @@ export async function handleAdminLogout(context: PagesContext, now = new Date())
           [orgClaims.oid, orgClaims.ver],
         );
       }
-      const organizer = await readAccountOrganizerSession(context.env, context.request, now);
+      const organizer = await readAccountOrganizerSession(env, request, now);
       if (organizer) {
         await executeChanges(
           db,
@@ -457,6 +458,15 @@ export async function handleAdminLogout(context: PagesContext, now = new Date())
   const headers = new Headers();
   headers.append('Set-Cookie', clearAdminSessionCookie());
   headers.append('Set-Cookie', clearSessionCookie());
+  return headers;
+}
+
+export async function handleAdminLogout(context: PagesContext, now = new Date()): Promise<Response> {
+  const originError = requireSameOrigin(context.request);
+  if (originError) {
+    return originError;
+  }
+  const headers = await revokeAllSessions(context.env, context.request, now);
   return jsonResponse({ ok: true, isSuperAdmin: false, signedIn: false, role: null, email: null, displayName: null },
     200,
     headers,);

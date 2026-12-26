@@ -208,7 +208,7 @@ export function App() {
         setRemoteOverview(rows);
       }
     });
-  }, [publicReadOnly, inviteRoute, online, isSuperAdmin, session.view]);
+  }, [publicReadOnly, inviteRoute, online, isSuperAdmin, loginSignedIn, session.view]);
 
   const refresh = useTournamentRefresh({
     enabled: Boolean(publicSlug) || (tvOpen && Boolean(activeTournament?.slug)),
