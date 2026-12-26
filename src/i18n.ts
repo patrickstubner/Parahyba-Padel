@@ -56,6 +56,7 @@ export interface CopyBundle {
   totalMode: string;
   targetMode: string;
   targetValue: string;
+  targetRequired: string;
   scoreNoteTotal: string;
   scoreNoteTarget: string;
   groupsLabel: string;
@@ -612,6 +613,7 @@ export const COPY: Record<Locale, CopyBundle> = {
     totalMode: 'Total',
     targetMode: 'Até X para vencer',
     targetValue: 'Valor alvo',
+    targetRequired: 'Campo obrigatório: informe um valor alvo entre 1 e 99.',
     scoreNoteTotal: 'As duas duplas jogam juntas exatamente ',
     scoreNoteTarget: 'Vence quem chegar primeiro a ',
     groupsLabel: 'Grupos (opcional)',
@@ -1166,6 +1168,7 @@ export const COPY: Record<Locale, CopyBundle> = {
     totalMode: 'Gesamtanzahl',
     targetMode: 'Gewinnzahl (bis X)',
     targetValue: 'Zielwert',
+    targetRequired: 'Pflichtfeld: Bitte einen Zielwert zwischen 1 und 99 eingeben.',
     scoreNoteTotal: 'Beide Teams spielen zusammen genau ',
     scoreNoteTarget: 'Es spielt, wer zuerst ',
     groupsLabel: 'Gruppen (optional)',

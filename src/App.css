@@ -729,9 +729,8 @@ body,
   padding: 3px 10px;
   border-radius: 999px;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  min-width: 0;
+  flex-shrink: 0;
+  max-width: 100%;
 }
 
 .pp-teams {
@@ -1734,4 +1733,112 @@ form .pp-label[for='login-email'] {
 .pp-header-test-badge {
   margin-left: 8px;
   vertical-align: middle;
+}
+
+/* Narrow phones (<= 430px): keep form fields and match controls inside their cards. */
+.pp-input,
+.pp-select,
+.pp-template-select {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.pp-input[type='date'],
+.pp-input[type='time'],
+.pp-input[type='datetime-local'] {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.pp-input[type='date']::-webkit-date-and-time-value,
+.pp-input[type='time']::-webkit-date-and-time-value {
+  text-align: left;
+  margin: 0;
+}
+
+.pp-setup-grid > *,
+.pp-datetime > *,
+.pp-court-grid > *,
+.pp-group-row > .pp-input,
+.pp-mgrid > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+@media (max-width: 430px) {
+  .pp-datetime {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 374px) {
+  .pp-mgrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Group sections are grid items whose automatic minimum size is their min-content. */
+  .pp-matches div,
+  .pp-matches article,
+  .pp-mgrid > * {
+    min-width: 0;
+  }
+
+  .pp-match {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+
+  .pp-match .pp-sb {
+    width: 28px;
+    min-width: 28px;
+  }
+
+  .pp-match .pp-si {
+    width: 36px;
+  }
+
+  .pp-match .pp-swap {
+    width: 28px;
+    min-width: 28px;
+  }
+
+  .pp-match .pp-scorerow {
+    gap: 4px;
+  }
+
+  .pp-match .pp-step {
+    gap: 2px;
+  }
+}
+
+/* Narrow phones: keep the orange court label fully readable instead of truncating it. */
+@media (max-width: 374px) {
+  .pp-court {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .pp-court-pill {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+}
+
+/* User management: form fields and action buttons stay inside the card on narrow phones. */
+[data-user-management] .pp-input,
+[data-user-management] select,
+[data-user-management] .pp-btn,
+[data-user-management] .pp-pill,
+[data-user-management] .pp-overview-actions > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+[data-user-management] .pp-overview-actions,
+[data-user-management] .pp-overview-row {
+  flex-wrap: wrap;
 }

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { CopyBundle, Locale } from '../i18n.ts';
 import { teamAmericanoMeta } from '../engine/americano.ts';
 import { MAX_COURTS, MAX_TARGET, MIN_TARGET } from '../engine/types.ts';
@@ -7,9 +7,11 @@ import {
   activeGroups,
   addGroupToDraft,
   assignDefaultGroups,
-  clampTarget,
+
+  parseTargetDraft,
   removeDraftGroup,
   renameDraftGroup,
+  scoringDefaultsForUnit,
   setCourtCount,
 } from '../state/draftOps.ts';
 import { applyMexicanoAlgo, applyTemplate, type SetupDraft, type TournamentTemplate } from '../state/templates.ts';
@@ -64,6 +66,36 @@ export function SetupScreen(props: SetupScreenProps) {
   const [prioOpen, setPrioOpen] = useState(false);
   const [algoInfo, setAlgoInfo] = useState(false);
   const [amInfo, setAmInfo] = useState(false);
+  // Local text draft so the scoring target can be cleared completely while editing.
+  const [targetText, setTargetText] = useState(() => String(draft.targetValue));
+  const lastTarget = useRef({ value: draft.targetValue, unit: draft.scoreUnit, template: selectedTemplate });
+  useEffect(() => {
+    const previous = lastTarget.current;
+    if (previous.value !== draft.targetValue || previous.unit !== draft.scoreUnit || previous.template !== selectedTemplate) {
+      lastTarget.current = { value: draft.targetValue, unit: draft.scoreUnit, template: selectedTemplate };
+      setTargetText(String(draft.targetValue));
+    }
+  }, [draft.targetValue, draft.scoreUnit, selectedTemplate]);
+  const targetDraftValue = parseTargetDraft(targetText);
+  const targetInvalid = targetDraftValue === null;
+  function changeTargetText(raw: string) {
+    const digits = raw.replace(/\D/g, '').slice(0, 2);
+    setTargetText(digits);
+    const parsed = parseTargetDraft(digits);
+    if (parsed !== null) {
+      lastTarget.current = { ...lastTarget.current, value: parsed };
+      props.onChange({ ...draft, targetValue: parsed });
+    }
+  }
+  function switchScoreUnit(unit: SetupDraft['scoreUnit']) {
+    if (draft.scoreUnit === unit) {
+      return;
+    }
+    const defaults = scoringDefaultsForUnit(unit);
+    lastTarget.current = { value: defaults.targetValue, unit, template: selectedTemplate };
+    setTargetText(String(defaults.targetValue));
+    props.onChange({ ...draft, scoreUnit: unit, ...defaults });
+  }
   const groups = activeGroups(draft);
   const minLimit = parseLimit(draft.minPlayers);
   const maxLimit = parseLimit(draft.maxPlayers);
@@ -214,10 +246,10 @@ export function SetupScreen(props: SetupScreenProps) {
         <div style={{ marginBottom: 20 }}>
           <div className="pp-label">{copy.scoreUnitLabel}</div>
           <div className="pp-pills" style={{ marginBottom: 8 }}>
-            <button type="button" className={draft.scoreUnit === 'games' ? 'pp-pill is-active' : 'pp-pill'} onClick={() => props.onChange({ ...draft, scoreUnit: 'games' })}>
+            <button type="button" className={draft.scoreUnit === 'games' ? 'pp-pill is-active' : 'pp-pill'} onClick={() => switchScoreUnit('games')}>
               {copy.gamesDefault}
             </button>
-            <button type="button" className={draft.scoreUnit === 'points' ? 'pp-pill is-active' : 'pp-pill'} onClick={() => props.onChange({ ...draft, scoreUnit: 'points' })}>
+            <button type="button" className={draft.scoreUnit === 'points' ? 'pp-pill is-active' : 'pp-pill'} onClick={() => switchScoreUnit('points')}>
               {copy.points}
             </button>
           </div>
@@ -229,17 +261,27 @@ export function SetupScreen(props: SetupScreenProps) {
               {copy.targetMode}
             </button>
             <input
-              className="pp-input"
               style={{ width: 84 }}
               type="number"
               min={MIN_TARGET}
               max={MAX_TARGET}
-              value={draft.targetValue}
+              required
+              value={targetText}
               aria-label={copy.targetValue}
-              onChange={(event) => props.onChange({ ...draft, targetValue: clampTarget(Number(event.target.value)) })}
+              aria-required="true"
+              aria-invalid={targetInvalid}
+              aria-describedby={targetInvalid ? 'pp-target-required' : undefined}
+              className={targetInvalid ? 'pp-input is-invalid' : 'pp-input'}
+              data-target-input="1"
+              onChange={(event) => changeTargetText(event.target.value)}
             />
             <span style={{ fontSize: 13, fontWeight: 800, color: '#D8F028' }}>{targetLabel}</span>
           </div>
+          {targetInvalid ? (
+            <div id="pp-target-required" className="pp-alert" data-target-required="1" role="alert" style={{ marginTop: 8 }}>
+              {copy.targetRequired}
+            </div>
+          ) : null}
           <div data-setup-score-note="1" className="pp-hint" style={{ marginTop: 10 }}>
             {draft.scoreMode === 'total'
               ? `${copy.scoreNoteTotal}${draft.targetValue} ${unit}${locale === 'de' ? '. Im Turniertag ergänzt sich das Gegnerteam automatisch.' : '. No dia do torneio, a dupla adversária é completada automaticamente.'}`
@@ -417,7 +459,7 @@ export function SetupScreen(props: SetupScreenProps) {
           </div>
           {groups.length > 0 ? <div className="pp-hint">{groups.map((group) => group.name).join(', ')}</div> : null}
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(130px, 1fr))', gap: 8, maxWidth: 420, marginBottom: 12 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8, maxWidth: 420, marginBottom: 12 }}>
           <div>
             <div className="pp-label">{copy.minPlayers}</div>
             <input className="pp-input" inputMode="numeric" value={draft.minPlayers} readOnly={super8On} aria-label={copy.minPlayers} placeholder="4" onChange={(event) => props.onChange({ ...draft, minPlayers: event.target.value.replace(/\D/g, '').slice(0, 2) })} />
@@ -489,7 +531,7 @@ export function SetupScreen(props: SetupScreenProps) {
             <span>{copy.privateTestOption}</span>
           </label>
         ) : null}
-        <button type="button" className="pp-btn pp-btn-wide" data-prepare-btn="1" disabled={super8Bad} onClick={props.onPrepare}>
+        <button type="button" className="pp-btn pp-btn-wide" data-prepare-btn="1" disabled={super8Bad || targetInvalid} onClick={props.onPrepare}>
           {copy.prepareTournament}
         </button>
       </section>

@@ -15,6 +15,12 @@ function addPlayers(names: string[]) {
   }
 }
 
+// These tests exercise score entry with the previous default scoring (Games, total 6).
+function applyTotalSixScoring() {
+  fireEvent.click(screen.getByRole('button', { name: COPY['pt-BR'].totalMode }));
+  fireEvent.change(screen.getByLabelText(COPY['pt-BR'].targetValue), { target: { value: '6' } });
+}
+
 describe('Parahyba Padel prototype UI parity', () => {
   beforeEach(() => {
     window.localStorage.clear();
@@ -80,6 +86,7 @@ describe('Parahyba Padel prototype UI parity', () => {
   it('prepares a tournament, enters scores with the picker and steppers, then shows standings', () => {
     renderApp();
     addPlayers(['Lucas M.', 'Rafael S.', 'Camila R.', 'Bruno T.', 'Mariana L.', 'Diego P.', 'Fernanda C.', 'Thiago A.']);
+    applyTotalSixScoring();
     fireEvent.click(screen.getByRole('button', { name: 'Preparar torneio (rodada 1)' }));
     expect(screen.getByText('PRIMEIROS JOGOS · RODADA 1')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Iniciar torneio/ }));
