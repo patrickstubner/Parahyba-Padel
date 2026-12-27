@@ -629,7 +629,6 @@ export const ht: CopyBundle = {
   roleAdministrator: "Administratè",
   roleOrganizer: "Òganizatè",
   roleCoOrganizer: "Ko-òganizatè",
-  menuSignOutDetail: "Fèmen sesyon an sou aparèy sa a",
   finalsToggleLabel: "Wonn final yo",
   finalsModeLabel: "Fòma wonn final yo",
   finalsModeFinalOnly: "Final sèlman (1ye kont 2yèm)",

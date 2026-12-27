@@ -16,7 +16,7 @@ export function VersionHistoryPage({ copy, locale, onBack }: VersionHistoryPageP
           {`← ${copy.versionsBack}`}
         </button>
       </div>
-      <section className="pp-card" data-changelog-page="1" role="dialog" aria-label={copy.versionsTitle}>
+      <section className="pp-card" data-changelog-page="1" aria-label={copy.versionsTitle}>
         <div className="pp-section-title">{copy.versionsPageTitle}</div>
         <p className="pp-sys-lead">
           {copy.versionsCurrentPrefix}

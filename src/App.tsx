@@ -34,7 +34,7 @@ import { VersionHistoryPage } from './ui/VersionHistoryPage.tsx';
 import { OnlineStatus } from './ui/OnlineStatus.tsx';
 import { AccessInfo } from './ui/AccessInfo.tsx';
 import { InviteActivation } from './ui/InviteActivation.tsx';
-import { CoOrganizerSection, InvitePanel, InviteSheet } from './ui/InvitePanel.tsx';
+import { CoOrganizerSection, InvitePanel } from './ui/InvitePanel.tsx';
 import { useOrganizerInvites } from './state/useOrganizerInvites.ts';
 import { invitePath } from './lib/inviteToken.ts';
 import { fetchAdminSession, fetchOrganizerIdentity, loginAdmin, logoutAdmin, type LoginRole } from './lib/adminApi.ts';
@@ -106,6 +106,8 @@ export function App() {
   const [viewerFilter, setViewerFilter] = useState('');
   const [remoteTournament, setRemoteTournament] = useState<StoredTournament | null>(null);
   const [appPage, setAppPage] = useState<AppPage | null>(null);
+  // Photo management opened from the system status page returns there; opened from the menu it returns to the main view.
+  const [photosFromSystem, setPhotosFromSystem] = useState(false);
   const [isSuperAdmin, setIsSuperAdmin] = useState(false);
   const [loginSignedIn, setLoginSignedIn] = useState(false);
   const [loginRole, setLoginRole] = useState<LoginRole | null>(null);
@@ -209,7 +211,13 @@ export function App() {
   useEffect(() => {
     const syncRoute = () => {
       setRemoteTournament(null);
-      setRoute(parseAppRoute(window.location.pathname));
+      const next = parseAppRoute(window.location.pathname);
+      setRoute(next);
+      // Browser Back/Forward away from /admin closes the dedicated sign-in page.
+      if (next.kind !== 'admin') {
+        setAdminOpen(false);
+        setAppPage((page) => (page === 'admin' ? null : page));
+      }
     };
     window.addEventListener('popstate', syncRoute);
     return () => window.removeEventListener('popstate', syncRoute);
@@ -377,21 +385,47 @@ export function App() {
 
   function openTv() {
     setAppPage(null);
+    setPhotosFromSystem(false);
+    leaveAdminRoute();
     update({ view: 'tv' });
     setMenuOpen(false);
   }
 
   function openCurrentTournament() {
     setAppPage(null);
+    setPhotosFromSystem(false);
+    leaveAdminRoute();
     update({ view: publicReadOnly || session.tournament || activeTournament ? 'live' : 'setup' });
     setMenuOpen(false);
   }
 
+  function leaveAdminRoute() {
+    setAdminOpen(false);
+    if (typeof window !== 'undefined' && window.location.pathname === '/admin') {
+      window.history.replaceState({}, '', '/');
+      setRoute({ kind: 'app' });
+    }
+  }
+
   function openAppPage(page: AppPage) {
-    if (page === 'system' && publicReadOnly) {
+    if (publicReadOnly && page !== 'versions' && page !== 'access') {
       return;
     }
+    if (page === 'access' && !publicReadOnly) {
+      return;
+    }
+    if (page === 'users' && !isSuperAdmin) {
+      return;
+    }
+    leaveAdminRoute();
+    setPhotosFromSystem(false);
     setAppPage(page);
+    setMenuOpen(false);
+  }
+
+  function closeAppPage() {
+    setAppPage(null);
+    setPhotosFromSystem(false);
     setMenuOpen(false);
   }
 
@@ -578,6 +612,12 @@ export function App() {
       ? copy.photoManageNav
     : appPage === 'versions'
       ? copy.versionsTitle
+      : appPage === 'invite'
+        ? copy.inviteOrganizer
+        : appPage === 'access'
+          ? copy.organizerAccess
+          : (appPage === 'admin' || adminRoute) && !loginSignedIn
+            ? copy.adminTitle
       : tvOpen || session.view === 'live' || publicReadOnly
         ? activeTournament?.title || session.draft.title
         : session.view === 'overview'
@@ -622,7 +662,7 @@ export function App() {
           {menuOpen ? (
             <AppMenu
               copy={copy}
-              view={session.view}
+              view={publicTv ? 'tv' : session.view}
               current={current}
               currentOpensSetup={!activeTournament}
               spectator={publicReadOnly}
@@ -645,30 +685,21 @@ export function App() {
                   return;
                 }
                 setAppPage(null);
-                setAdminOpen(false);
+                setPhotosFromSystem(false);
+                leaveAdminRoute();
                 update({ view });
                 setMenuOpen(false);
               }}
               onOpenCurrent={openCurrentTournament}
               onOpenTv={openTv}
               onOpenPage={openAppPage}
-              onInvite={() => {
-                setMenuOpen(false);
-                invites.setInviteSheetOpen(true);
-              }}
-              onOrganizerAccess={() => {
-                setMenuOpen(false);
-                invites.setAccessInfoOpen(true);
-              }}
-              onUsers={() => {
-                setMenuOpen(false);
-                if (isSuperAdmin) {
-                  setAdminOpen(false);
-                  setAppPage('users');
-                }
-              }}
+              adminPageOpen={adminRoute && !loginSignedIn}
+              onInvite={() => openAppPage('invite')}
+              onOrganizerAccess={() => openAppPage('access')}
+              onUsers={() => openAppPage('users')}
               onAdmin={() => {
                 setMenuOpen(false);
+                setAppPage('admin');
                 setAdminOpen(true);
                 if (typeof window !== 'undefined' && window.location.pathname !== '/admin') {
                   window.history.pushState({}, '', '/admin');
@@ -688,7 +719,6 @@ export function App() {
 
           {toast ? <div className="pp-toast">{toast}</div> : null}
 
-          {invites.accessInfoOpen && publicReadOnly ? <AccessInfo copy={copy} onClose={() => invites.setAccessInfoOpen(false)} /> : null}
 
           {isSuperAdmin && session.tournament?.isTest && session.view !== 'overview' && !publicReadOnly && !appPage ? (
             <div className="pp-test-banner" data-test-banner="1">
@@ -875,7 +905,7 @@ export function App() {
             </section>
           ) : null}
 
-          {!resetActive && !publicReadOnly && !inviteRoute && !appPage && (adminRoute && !loginSignedIn) ? (
+          {!resetActive && !publicReadOnly && !inviteRoute && (!appPage || appPage === 'admin') && (adminRoute && !loginSignedIn) ? (
             <AdminLogin
               copy={copy}
               unavailable={!adminApiAvailable}
@@ -890,6 +920,7 @@ export function App() {
                   setLoginEmail(result.email ?? email);
                   setLoginPrefillEmail('');
                   setAdminApiAvailable(true);
+                  setAppPage(null);
                   setAdminOpen(false);
                   update({ view: 'overview' });
                   if (typeof window !== 'undefined') {
@@ -903,6 +934,7 @@ export function App() {
                 return 'failed';
               }}
               onCancel={() => {
+                setAppPage(null);
                 setAdminOpen(false);
                 if (typeof window !== 'undefined') {
                   window.history.replaceState({}, '', '/');
@@ -965,7 +997,7 @@ export function App() {
             <UserManagement
               copy={copy}
               currentEmail={loginEmail}
-              onBack={() => setAppPage(null)}
+              onBack={closeAppPage}
               onToast={showToast}
             />
           ) : null}
@@ -974,23 +1006,54 @@ export function App() {
             <SystemStatusPage
               copy={copy}
               locale={session.locale}
-              onBack={() => setAppPage(null)}
-              onManagePhotos={() => setAppPage('photos')}
+              onBack={closeAppPage}
+              onManagePhotos={() => {
+                setPhotosFromSystem(true);
+                setAppPage('photos');
+              }}
             />
           ) : null}
 
           {appPage === 'photos' && !publicReadOnly ? (
-            <PhotoManagePage copy={copy} locale={session.locale} onBack={() => setAppPage('system')} />
+            <PhotoManagePage
+              copy={copy}
+              locale={session.locale}
+              onBack={() => {
+                if (photosFromSystem) {
+                  setPhotosFromSystem(false);
+                  setAppPage('system');
+                  return;
+                }
+                closeAppPage();
+              }}
+            />
           ) : null}
 
           {appPage === 'versions' ? (
-            <VersionHistoryPage copy={copy} locale={session.locale} onBack={() => setAppPage(null)} />
+            <VersionHistoryPage copy={copy} locale={session.locale} onBack={closeAppPage} />
           ) : null}
 
-          {invites.inviteSheetOpen && !publicReadOnly && !inviteRoute ? (
-            <InviteSheet copy={copy} title={session.tournament?.title || session.draft.title || 'Parahyba Open'} onClose={() => invites.setInviteSheetOpen(false)}>
+          {appPage === 'invite' && !resetActive && !publicReadOnly && !inviteRoute ? (
+            <div data-app-page="invite" className="pp-app-page">
+              <div className="pp-app-back">
+                <button type="button" className="pp-pill" data-app-back="1" onClick={closeAppPage}>
+                  {'← ' + copy.sysBack}
+                </button>
+              </div>
+              <div className="pp-menu-page-title">{'🔗 ' + copy.inviteOrganizer + ' · ' + (session.tournament?.title || session.draft.title || 'Parahyba Open')}</div>
               {invitePanel}
-            </InviteSheet>
+            </div>
+          ) : null}
+
+          {appPage === 'access' && !resetActive && publicReadOnly ? (
+            <div data-app-page="access" className="pp-app-page">
+              <div className="pp-app-back">
+                <button type="button" className="pp-pill" data-app-back="1" onClick={closeAppPage}>
+                  {'← ' + copy.sysBack}
+                </button>
+              </div>
+              <AccessInfo copy={copy} />
+            </div>
           ) : null}
 
           {inviteRoute ? (
