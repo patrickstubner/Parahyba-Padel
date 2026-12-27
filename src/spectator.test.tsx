@@ -106,7 +106,7 @@ describe('spectator view and Club TV mode', () => {
     fireEvent.click(document.querySelector('[data-tournament-tv="1"]') as HTMLElement);
 
     expect(document.querySelector('[data-tv-mode="1"]')).not.toBeNull();
-    expect(screen.getByText(/MODO TV/)).toBeInTheDocument();
+    expect(document.querySelector('[data-tv-mode="1"]')).not.toBeNull();
     expect(screen.queryByLabelText(COPY['pt-BR'].filterPlayer)).not.toBeInTheDocument();
     const tv = document.querySelector('[data-tv-mode="1"]') as HTMLElement;
     expect(within(tv).getByText('Camila R.')).toBeInTheDocument();
@@ -179,7 +179,7 @@ describe('spectator view and Club TV mode', () => {
     expect(screen.getByText('Club Open')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: COPY['pt-BR'].openMenu }));
     fireEvent.click(document.querySelector('[data-menu-tv="1"]') as HTMLElement);
-    expect(screen.getByText(/MODO TV/)).toBeInTheDocument();
+    expect(document.querySelector('[data-tv-mode="1"]')).not.toBeNull();
     expect(screen.queryByText(/Atualização automática em/)).not.toBeInTheDocument();
     expect(screen.queryByText(/ETag/)).not.toBeInTheDocument();
     expect(document.querySelector('[data-live-sync]')).not.toBeNull();
@@ -424,7 +424,7 @@ describe('spectator view and Club TV mode', () => {
     expect(screen.queryByText(/Auto-Refresh in/)).not.toBeInTheDocument();
     expect(await screen.findByText(COPY['pt-BR'].liveSyncPolling)).toBeInTheDocument();
     fireEvent.click(document.querySelector('[data-tournament-tv="1"]') as HTMLElement);
-    expect(screen.getByText(/MODO TV/)).toBeInTheDocument();
+    expect(document.querySelector('[data-tv-mode="1"]')).not.toBeNull();
     expect(screen.getByText(COPY['pt-BR'].liveSyncPolling)).toBeInTheDocument();
     expect(screen.queryByText(/Atualização automática/)).not.toBeInTheDocument();
   });

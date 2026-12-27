@@ -112,7 +112,7 @@ describe('menu items as dedicated pages', () => {
   });
 
   it('resolves exactly one active menu target for every view and menu page', () => {
-    const pages = ['system', 'versions', 'users', 'photos', 'invite', 'access', 'admin'] as const;
+    const pages = ['system', 'versions', 'users', 'photos', 'invite', 'admin'] as const;
     for (const view of ['setup', 'overview', 'live', 'tv'] as const) {
       for (const page of pages) {
         expect(activeMenuTarget(view, page, false)).toBe(page);
@@ -271,7 +271,7 @@ describe('menu items as dedicated pages', () => {
     await waitFor(() => expect(setupVisible()).toBe(true));
   });
 
-  it('shows organizer access as a dedicated spectator page', async () => {
+  it('shows the spectator sign-in as a dedicated page that returns to the shared tournament', async () => {
     const view = render(<App />);
     addPlayers(['Lucas M.', 'Rafael S.', 'Camila R.', 'Bruno T.']);
     fireEvent.click(screen.getByRole('button', { name: pt.prepareTournament }));
@@ -286,8 +286,9 @@ describe('menu items as dedicated pages', () => {
     await waitFor(() => expect(document.querySelector('[data-live-matches="1"]')).not.toBeNull());
     expectSingleActive('[data-menu-current="1"]');
     clickMenu('[data-menu-access="1"]');
-    await waitFor(() => expect(document.querySelector('[data-app-page="access"]')).not.toBeNull());
-    expect(screen.getByText(pt.organizerAccessBody)).toBeInTheDocument();
+    await waitFor(() => expect(document.querySelector('[data-spectator-signin="1"]')).not.toBeNull());
+    expect(document.querySelector('[data-admin-login="1"]')).not.toBeNull();
+    expect(window.location.pathname).toBe('/t/' + slug);
     expect(document.querySelector('[data-live-matches="1"]')).toBeNull();
     expectSingleActive('[data-menu-access="1"]');
     back();

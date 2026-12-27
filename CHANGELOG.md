@@ -5,11 +5,27 @@ All notable changes to Parahyba Padel are documented in this file.
 ## [Unreleased]
 
 ### Changed
+- Spectator menu sign-in: on shared tournament links (/t/<slug>) and public TV links, the menu entry "Organizer access (one-time link or QR code)" is replaced by "Sign in" (sign in with email and password). It opens the email + password login page as a dedicated menu page on the shared URL, with exactly one active menu entry; back and cancel return to the shared tournament. After a successful sign-in the app opens the normal organizer view with the recognized administrator or organizer session. One-time invite links (/t/<slug>/einladen) keep working unchanged. The unused organizer access help page and its translation keys were removed.
 - "Install app" in the hamburger menu is now functional instead of showing a "Coming soon" notice. When the browser provides an install prompt (Chrome and Edge on desktop and Android), the entry opens the browser's install dialog directly. Otherwise it opens a dedicated "Install app" page with a "Back to tournament" button and short instructions: on iPhone and iPad "Share" and then "Add to Home Screen", in other browsers the browser menu option "Install app" or "Add to Home screen". The instructions are available in all 11 languages.
 - The "Install app" menu entry is hidden completely when the app already runs as an installed app (standalone display mode, iOS home-screen mode, or after installation), and an open install page closes in that case.
+- TV mode header: the separate "TV mode" status row below the app header is removed to save vertical space. The live-sync indicator (for example "Live") now sits in the app header actions, next to the language selector, while TV mode is open; on narrow screens (520 px and below) only its colored status dot is shown, and the status text stays available to screen readers.
+- TV mode group filter: with more than one group, the group filter ("All groups" plus each group, in group setup order) moved out of the "Current standings" card to directly below the app header, because it filters the whole TV page (standings, live matches and "Up next"). With up to three groups on a wide screen it is shown as horizontal pills. With more than three groups, or on screens up to 700 px wide, it is shown as a direct "All groups" button plus a single-group dropdown, so one click always returns to all groups. Knockout stage badges stay visible next to the filter; tournaments with at most one group keep the stage and random-round badges where needed.
+
+### Added
+- Login hint: a subtle note below the email + password login form explains that additional organizers can also join with a one-time link or QR code shared by an organizer, translated into all 11 languages.
 
 ### Fixed
 - "How we play here" explains the active tournament variant: the expandable card in the live view (organizer and spectator) previously described only classic ranked Mexicano or rotating-partner Americano. It now shows the format and the active variant in its heading (for example `Mexicano · Swiss mix`) and explains that variant's pairing rules with the same texts as the variant info dialogs: Mexicano ranked (Classic), balanced (Swiss mix), rematch avoidance (Partner rotation), court priority (Rei da Quadra), Super 8 and random, the hidden Elo rating when Elo pairing is enabled, and Americano Team, Individual and Mixed / 2 pools. The dynamic scoring, winner, group and schedule lines are unchanged.
+
+## [0.6.2] — 2026-12-27
+
+### Fixed
+- Stale live-sync group order on spectator links: the live-sync Durable Object replays its cached snapshot to every new spectator socket, and that cache is only rewritten by a publish. After the group setup-order fix, a room cached before that fix (for example `t1798320806766` at version 12) still replayed the old alphabetical group order with the same version, and the browser let this equal-version WebSocket update overwrite the fresh `GET /api/t/:slug` result. The Pages WebSocket proxy (`/ws/t/:slug`) now re-publishes the current D1 snapshot to the room before forwarding the upgrade, so the replayed snapshot matches the HTTP response (best-effort; a failed refresh never blocks the socket). In the browser, a WebSocket snapshot whose version equals the version already applied no longer replaces it, while newer WebSocket versions still apply and an HTTP snapshot of the same version can still correct a stale socket snapshot that arrived first. The companion Worker `parahyba-padel-live-sync` is unchanged and does not need a redeploy.
+
+### Added
+- Manual group reordering: the group list in setup and the organizer section "Players and groups" on the live screen show move-up and move-down buttons for each group (disabled at the first and last position, with accessible labels naming the group). The new order is stored in the setup draft or the tournament state, published with the tournament snapshot, and used by live standings, group filters, past rounds, TV mode and spectators.
+
+### Fixed
 
 ## [0.6.1] — 2026-12-27
 

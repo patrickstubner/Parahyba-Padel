@@ -14,6 +14,7 @@ import {
 
   parseTargetDraft,
   removeDraftGroup,
+  reorderGroup,
   renameDraftGroup,
   scoringDefaultsForUnit,
   setCourtCount,
@@ -537,6 +538,28 @@ export function SetupScreen(props: SetupScreenProps) {
                   }
                 />
                 <input className="pp-input" value={group.name} aria-label={copy.groupName + group.name} maxLength={80} onChange={(event) => props.onChange(renameDraftGroup(draft, group.id, event.target.value))} />
+                <span className="pp-group-order">
+                  <button
+                    type="button"
+                    className="pp-icon-btn pp-group-order-btn"
+                    data-group-move-up={group.id}
+                    disabled={draft.groups.indexOf(group) === 0}
+                    aria-label={copy.moveGroupUp.replace('{name}', group.name)}
+                    onClick={() => props.onChange(reorderGroup(draft, group.id, -1))}
+                  >
+                    ↑
+                  </button>
+                  <button
+                    type="button"
+                    className="pp-icon-btn pp-group-order-btn"
+                    data-group-move-down={group.id}
+                    disabled={draft.groups.indexOf(group) === draft.groups.length - 1}
+                    aria-label={copy.moveGroupDown.replace('{name}', group.name)}
+                    onClick={() => props.onChange(reorderGroup(draft, group.id, 1))}
+                  >
+                    ↓
+                  </button>
+                </span>
                 <button type="button" className="pp-icon-btn" style={{ width: 34, height: 34 }} aria-label={copy.removeGroup + group.name} onClick={() => props.onChange(removeDraftGroup(draft, group.id))}>
                   ×
                 </button>

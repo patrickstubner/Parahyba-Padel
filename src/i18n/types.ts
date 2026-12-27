@@ -142,6 +142,8 @@ export interface CopyBundle {
   finalTables: string;
   perGroup: string;
   allGroups: string;
+  tvGroupFilterLabel: string;
+  tvChooseGroup: string;
   allFilter: string;
   player: string;
   team: string;
@@ -463,9 +465,6 @@ export interface CopyBundle {
   inviteDeadUsed: string;
   inviteDeadRevoked: string;
   inviteAskNew: string;
-  organizerAccess: string;
-  organizerAccessDetail: string;
-  organizerAccessBody: string;
   logout: string;
   loggedOut: string;
   sysActionPhotos: string;
@@ -508,6 +507,8 @@ export interface CopyBundle {
   adminNavDetail: string;
   adminTitle: string;
   adminLead: string;
+  /** Subtle note under the email + password login form about one-time links and QR codes. */
+  loginInviteHint: string;
   loginEmailLabel: string;
   loginPasswordLabel: string;
   loginShowPassword: string;
@@ -891,4 +892,7 @@ export interface CopyBundle {
   rulesRandomHow1: string;
   rulesRandomHow2: string;
   rulesEloHidden: string;
+  moveGroupUp: string;
+  moveGroupDown: string;
 }
+

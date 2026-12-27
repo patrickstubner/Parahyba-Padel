@@ -19,6 +19,102 @@ export interface ChangelogEntry {
 /** Shipped product milestones for the real app, newest first. */
 export const VERSION_HISTORY: ChangelogEntry[] = [
   {
+    "id": "group-reorder-live-sync",
+    "version": "0.6.2",
+    "date": "27.12.2026",
+    "kind": "feature",
+    "text": {
+      "pt-BR": {
+        "title": "Reordenar grupos e ordem correta no link para espectadores",
+        "items": [
+          "Na lista de grupos da configuração e na seção \"Jogadores e grupos\" da tela ao vivo, cada grupo tem agora botões para mover para cima e para baixo.",
+          "A nova ordem dos grupos vale para as classificações ao vivo, os filtros de grupo, as rodadas anteriores, o modo TV e os espectadores.",
+          "Corrigido: o link para espectadores podia voltar a mostrar os grupos em ordem alfabética, porque a sincronização ao vivo reenviava um estado antigo salvo. Agora os espectadores veem sempre a mesma ordem de grupos que a página do torneio."
+        ]
+      },
+      "de": {
+        "title": "Gruppen umsortieren und richtige Reihenfolge im Zuschauerlink",
+        "items": [
+          "In der Gruppenliste im Setup und im Bereich «Spieler und Gruppen» auf dem Live-Bildschirm hat jede Gruppe jetzt Schaltflächen zum Verschieben nach oben und nach unten.",
+          "Die neue Gruppenreihenfolge gilt für die Live-Tabellen, die Gruppenfilter, die bisherigen Runden, den TV-Modus und die Zuschauer.",
+          "Behoben: Der Zuschauerlink konnte die Gruppen wieder alphabetisch anzeigen, weil die Live-Synchronisierung einen alten gespeicherten Stand erneut gesendet hat. Zuschauer sehen jetzt immer dieselbe Gruppenreihenfolge wie die Turnierseite."
+        ]
+      },
+      "en": {
+        "title": "Reorder groups and correct order on the spectator link",
+        "items": [
+          "In the setup group list and in the \"Players and groups\" section on the live screen, every group now has buttons to move it up or down.",
+          "The new group order applies to the live standings, the group filters, past rounds, TV mode and spectators.",
+          "Fixed: the spectator link could show the groups in alphabetical order again, because live sync resent an old saved state. Spectators now always see the same group order as the tournament page."
+        ]
+      },
+      "es": {
+        "title": "Reordenar grupos y orden correcto en el enlace para espectadores",
+        "items": [
+          "En la lista de grupos de la configuración y en la sección \"Jugadores y grupos\" de la pantalla en vivo, cada grupo tiene ahora botones para subirlo o bajarlo.",
+          "El nuevo orden de los grupos se aplica a las clasificaciones en vivo, los filtros de grupo, las rondas anteriores, el modo TV y los espectadores.",
+          "Corregido: el enlace para espectadores podía volver a mostrar los grupos en orden alfabético porque la sincronización en vivo reenviaba un estado antiguo guardado. Ahora los espectadores ven siempre el mismo orden de grupos que la página del torneo."
+        ]
+      },
+      "fr": {
+        "title": "Réorganiser les groupes et ordre correct sur le lien spectateur",
+        "items": [
+          "Dans la liste des groupes de la configuration et dans la section « Joueurs et groupes » de l'écran en direct, chaque groupe dispose désormais de boutons pour le monter ou le descendre.",
+          "Le nouvel ordre des groupes s'applique aux classements en direct, aux filtres de groupe, aux manches précédentes, au mode TV et aux spectateurs.",
+          "Corrigé : le lien spectateur pouvait de nouveau afficher les groupes par ordre alphabétique, car la synchronisation en direct renvoyait un ancien état enregistré. Les spectateurs voient désormais toujours le même ordre de groupes que la page du tournoi."
+        ]
+      },
+      "it": {
+        "title": "Riordinare i gruppi e ordine corretto nel link per gli spettatori",
+        "items": [
+          "Nell'elenco dei gruppi della configurazione e nella sezione \"Giocatori e gruppi\" della schermata live, ogni gruppo ha ora pulsanti per spostarlo in alto o in basso.",
+          "Il nuovo ordine dei gruppi vale per le classifiche live, i filtri dei gruppi, i turni precedenti, la modalità TV e gli spettatori.",
+          "Corretto: il link per gli spettatori poteva mostrare di nuovo i gruppi in ordine alfabetico, perché la sincronizzazione live reinviava uno stato salvato precedente. Ora gli spettatori vedono sempre lo stesso ordine dei gruppi della pagina del torneo."
+        ]
+      },
+      "nl": {
+        "title": "Groepen herschikken en juiste volgorde op de toeschouwerslink",
+        "items": [
+          "In de groepslijst bij de configuratie en in de sectie \"Spelers en groepen\" op het live-scherm heeft elke groep nu knoppen om hem omhoog of omlaag te verplaatsen.",
+          "De nieuwe groepsvolgorde geldt voor de live standen, de groepsfilters, eerdere rondes, de tv-modus en toeschouwers.",
+          "Opgelost: de toeschouwerslink kon de groepen weer alfabetisch tonen, omdat de live synchronisatie een oude opgeslagen stand opnieuw verstuurde. Toeschouwers zien nu altijd dezelfde groepsvolgorde als de toernooipagina."
+        ]
+      },
+      "pl": {
+        "title": "Zmiana kolejności grup i prawidłowa kolejność w linku dla widzów",
+        "items": [
+          "Na liście grup w konfiguracji oraz w sekcji \"Gracze i grupy\" na ekranie na żywo każda grupa ma teraz przyciski do przesuwania w górę lub w dół.",
+          "Nowa kolejność grup obowiązuje w tabelach na żywo, filtrach grup, poprzednich rundach, trybie TV i u widzów.",
+          "Naprawiono: link dla widzów mógł ponownie pokazywać grupy w kolejności alfabetycznej, ponieważ synchronizacja na żywo ponownie wysyłała stary zapisany stan. Widzowie widzą teraz zawsze tę samą kolejność grup co strona turnieju."
+        ]
+      },
+      "ru": {
+        "title": "Изменение порядка групп и правильный порядок по ссылке для зрителей",
+        "items": [
+          "В списке групп при настройке и в разделе «Игроки и группы» на экране турнира у каждой группы теперь есть кнопки для перемещения вверх или вниз.",
+          "Новый порядок групп действует в таблицах, фильтрах групп, прошлых раундах, режиме ТВ и у зрителей.",
+          "Исправлено: ссылка для зрителей могла снова показывать группы по алфавиту, потому что синхронизация повторно отправляла старое сохранённое состояние. Теперь зрители всегда видят тот же порядок групп, что и страница турнира."
+        ]
+      },
+      "sv": {
+        "title": "Ändra gruppernas ordning och rätt ordning på åskådarlänken",
+        "items": [
+          "I grupplistan i inställningarna och i avsnittet \"Spelare och grupper\" på liveskärmen har varje grupp nu knappar för att flytta den uppåt eller nedåt.",
+          "Den nya gruppordningen gäller för liveställningen, gruppfiltren, tidigare ronder, TV-läget och åskådarna.",
+          "Åtgärdat: åskådarlänken kunde åter visa grupperna i alfabetisk ordning, eftersom livesynkroniseringen skickade ett gammalt sparat tillstånd igen. Åskådare ser nu alltid samma gruppordning som turneringssidan."
+        ]
+      },
+      "ht": {
+        "title": "Chanje lòd gwoup yo ak bon lòd sou lyen espektatè yo",
+        "items": [
+          "Nan lis gwoup yo nan konfigirasyon an ak nan seksyon \"Jwè ak gwoup\" sou ekran an dirèk la, chak gwoup gen kounye a bouton pou monte l oswa desann li.",
+          "Nouvo lòd gwoup yo aplike pou klasman an dirèk yo, filtè gwoup yo, wonn anvan yo, mòd TV a ak espektatè yo.",
+          "Korije: lyen espektatè yo te ka montre gwoup yo ankò selon lòd alfabetik, paske senkronizasyon an dirèk la te revoye yon ansyen eta ki te sove. Kounye a espektatè yo toujou wè menm lòd gwoup ak paj tounwa a."
+        ]
+      }
+    }
+  },
+  {
     "id": "court-group-setup-order",
     "version": "0.6.1",
     "date": "27.12.2026",

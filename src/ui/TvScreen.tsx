@@ -6,14 +6,11 @@ import type { Match, StandingRow, TournamentState } from '../engine/types.ts';
 import { OPEN_GROUP_KEY } from '../engine/types.ts';
 import { livestreamHref } from '../lib/livestream.ts';
 import type { StoredTournament } from '../state/storage.ts';
-import type { LiveSyncStatus } from '../lib/liveSync.ts';
-import { LiveSyncIndicator } from './LiveSyncIndicator.tsx';
 import { sortMatchesByCourtSetup } from '../lib/displayOrder.ts';
 
 interface TvScreenProps {
   copy: CopyBundle;
   tournament: StoredTournament;
-  liveSyncStatus: LiveSyncStatus;
 }
 
 function playerName(state: TournamentState, playerId: string): string {
@@ -31,7 +28,7 @@ function rowsFor(state: TournamentState, groupId?: string | null): StandingRow[]
   return computeStandings(state, groupId);
 }
 
-export function TvScreen({ copy, tournament, liveSyncStatus }: TvScreenProps) {
+export function TvScreen({ copy, tournament }: TvScreenProps) {
   const state = tournament.engine;
   const grouped = state.groups.length > 0;
   const multiGroup = state.groups.length > 1;
@@ -125,41 +122,88 @@ export function TvScreen({ copy, tournament, liveSyncStatus }: TvScreenProps) {
 
   return (
     <div data-tv-mode="1">
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: 10,
-          background: 'rgba(5, 19, 56, 0.92)',
-          border: '1.5px solid #D8F028',
-          borderRadius: 14,
-          padding: '10px 16px',
-          marginBottom: 14,
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <span style={{ width: 10, height: 10, borderRadius: 999, background: '#D8F028', display: 'inline-block' }} />
-          <strong style={{ fontSize: 15, letterSpacing: '0.04em' }}>
-            {copy.tvHeading}
-            {multiGroup ? '' : ` · ${copy.roundLabel} ${round || 1}`}
-            {activeStage ? (
-              <span className="pp-stage-pill" data-tv-stage-badge="1" style={{ marginLeft: 10 }}>
-                {'🏆 ' + knockoutStageLabel(copy, activeStage)}
-              </span>
-            ) : null}
-            {tournament.randomRounds.includes(round) ? (
-              <span className="pp-badge" style={{ marginLeft: 8 }}>
-                {'🎲 ' + copy.randomBadge}
-              </span>
-            ) : null}
-          </strong>
+      {multiGroup ? (
+        <div
+          className={state.groups.length > 3 ? 'pp-tv-group-filter is-compact' : 'pp-tv-group-filter'}
+          data-tv-group-filter="1"
+          role="group"
+          aria-label={copy.tvGroupFilterLabel}
+        >
+          <div className="pp-tv-group-pills" data-tv-group-pills="1">
+            <button
+              type="button"
+              className={groupFilter === 'all' ? 'pp-pill is-active' : 'pp-pill'}
+              aria-pressed={groupFilter === 'all'}
+              onClick={() => setGroupFilter('all')}
+            >
+              {copy.allGroups}
+            </button>
+            {state.groups.map((group) => (
+              <button
+                key={group.id}
+                type="button"
+                className={groupFilter === group.id ? 'pp-pill is-active' : 'pp-pill'}
+                aria-pressed={groupFilter === group.id}
+                onClick={() => setGroupFilter(group.id)}
+              >
+                {group.name}
+              </button>
+            ))}
+          </div>
+          <div className="pp-tv-group-compact" data-tv-group-compact="1">
+            <button
+              type="button"
+              className={groupFilter === 'all' ? 'pp-pill is-active' : 'pp-pill'}
+              data-tv-group-all="1"
+              aria-pressed={groupFilter === 'all'}
+              onClick={() => setGroupFilter('all')}
+            >
+              {copy.allGroups}
+            </button>
+            <select
+              className={groupFilter === 'all' ? 'pp-select pp-tv-group-select' : 'pp-select pp-tv-group-select is-active'}
+              data-tv-group-select="1"
+              aria-label={copy.tvGroupFilterLabel}
+              value={groupFilter === 'all' ? '' : groupFilter}
+              onChange={(event) => {
+                const value = event.target.value;
+                if (value === '') {
+                  setGroupFilter('all');
+                  return;
+                }
+                if (state.groups.some((group) => group.id === value)) {
+                  setGroupFilter(value);
+                }
+              }}
+            >
+              <option value="">{copy.tvChooseGroup}</option>
+              {state.groups.map((group) => (
+                <option key={group.id} value={group.id}>
+                  {group.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          {activeStage ? (
+            <span className="pp-stage-pill" data-tv-stage-badge="1">
+              {'🏆 ' + knockoutStageLabel(copy, activeStage)}
+            </span>
+          ) : null}
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <LiveSyncIndicator copy={copy} status={liveSyncStatus} />
+      ) : activeStage || tournament.randomRounds.includes(round) ? (
+        <div className="pp-tv-badges" data-tv-badges="1">
+          {activeStage ? (
+            <span className="pp-stage-pill" data-tv-stage-badge="1">
+              {'🏆 ' + knockoutStageLabel(copy, activeStage)}
+            </span>
+          ) : null}
+          {tournament.randomRounds.includes(round) ? (
+            <span className="pp-badge" data-tv-random-badge="1">
+              {'🎲 ' + copy.randomBadge}
+            </span>
+          ) : null}
         </div>
-      </div>
+      ) : null}
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(360px, 100%), 1fr))', gap: 16, alignItems: 'start' }}>
         <div className="pp-card" style={{ marginBottom: 0 }}>
@@ -167,24 +211,6 @@ export function TvScreen({ copy, tournament, liveSyncStatus }: TvScreenProps) {
             {copy.tvStandings}
             {groupLabel ? ` · ${groupLabel.toUpperCase()}` : ''}
           </div>
-          {grouped ? (
-            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 10 }}>
-              <button type="button" className={groupFilter === 'all' ? 'pp-pill is-active' : 'pp-pill'} onClick={() => setGroupFilter('all')} style={{ padding: '5px 11px', fontSize: 12 }}>
-                {copy.allGroups}
-              </button>
-              {state.groups.map((group) => (
-                <button
-                  key={group.id}
-                  type="button"
-                  className={groupFilter === group.id ? 'pp-pill is-active' : 'pp-pill'}
-                  onClick={() => setGroupFilter(group.id)}
-                  style={{ padding: '5px 11px', fontSize: 12 }}
-                >
-                  {group.name}
-                </button>
-              ))}
-            </div>
-          ) : null}
           {standingsGroups.map((group) => {
             const rows = group ? rowsFor(state, group.id) : standings;
             return (
