@@ -629,7 +629,6 @@ export const ptBR: CopyBundle = {
   roleAdministrator: "Administrador",
   roleOrganizer: "Organizador",
   roleCoOrganizer: "Co-organizador",
-  menuSignOutDetail: "Encerrar a sessão neste dispositivo",
   finalsToggleLabel: "Rodadas finais",
   finalsModeLabel: "Formato das rodadas finais",
   finalsModeFinalOnly: "Apenas Final (1º vs 2º)",

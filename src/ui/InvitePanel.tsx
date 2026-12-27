@@ -317,49 +317,6 @@ function InviteShareCard({
   );
 }
 
-export function InviteSheet({
-  copy,
-  title,
-  onClose,
-  children,
-}: {
-  copy: CopyBundle;
-  title: string;
-  onClose: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      data-invite-sheet="1"
-      aria-label={copy.inviteOrganizer}
-      onClick={onClose}
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 1200,
-        background: 'rgba(2, 8, 28, 0.78)',
-        display: 'flex',
-        alignItems: 'flex-start',
-        justifyContent: 'center',
-        padding: '16px 10px',
-        overflowY: 'auto',
-      }}
-    >
-      <div onClick={(event) => event.stopPropagation()} style={{ width: '100%', maxWidth: 720 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-          <div style={{ fontSize: 15, fontWeight: 900, color: '#D8F028' }}>{`🔗 ${copy.inviteOrganizer} · ${title}`}</div>
-          <button type="button" onClick={onClose} aria-label={copy.inviteClose} className="pp-pill" style={{ padding: '3px 10px' }}>
-            ✕
-          </button>
-        </div>
-        {children}
-      </div>
-    </div>
-  );
-}
-
 export function CoOrganizerSection({
   copy,
   count,

@@ -629,7 +629,6 @@ export const nl: CopyBundle = {
   roleAdministrator: "Beheerder",
   roleOrganizer: "Organisator",
   roleCoOrganizer: "Mede-organisator",
-  menuSignOutDetail: "Sessie op dit apparaat beëindigen",
   finalsToggleLabel: "Finalerondes",
   finalsModeLabel: "Vorm van de finalerondes",
   finalsModeFinalOnly: "Alleen Finale (1e vs 2e)",

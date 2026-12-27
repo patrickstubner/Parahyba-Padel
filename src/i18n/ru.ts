@@ -629,7 +629,6 @@ export const ru: CopyBundle = {
   roleAdministrator: "Администратор",
   roleOrganizer: "Организатор",
   roleCoOrganizer: "Соорганизатор",
-  menuSignOutDetail: "Завершить сеанс на этом устройстве",
   finalsToggleLabel: "Финальные раунды",
   finalsModeLabel: "Формат финальных раундов",
   finalsModeFinalOnly: "Только финал (1-е vs 2-е)",

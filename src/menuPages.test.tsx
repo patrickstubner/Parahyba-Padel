@@ -301,4 +301,24 @@ describe('menu items as dedicated pages', () => {
     expect(screen.getByText(pt.versionsPageTitle)).toBeInTheDocument();
     expect(APP_VERSION.length).toBeGreaterThan(0);
   });
+
+  it('closes the sign-in page when browser Back leaves /admin', async () => {
+    render(<App />);
+    clickMenu('[data-menu-admin="1"]');
+    await waitFor(() => expect(document.querySelector('[data-admin-login="1"]')).not.toBeNull());
+    expect(window.location.pathname).toBe('/admin');
+    window.history.replaceState({}, '', '/');
+    fireEvent(window, new PopStateEvent('popstate'));
+    await waitFor(() => expect(document.querySelector('[data-admin-login="1"]')).toBeNull());
+    expect(setupVisible()).toBe(true);
+    expectSingleActive('[data-menu-setup="1"]');
+  });
+
+  it('renders the version history as a page, not as a dialog', async () => {
+    render(<App />);
+    clickMenu('[data-menu-version-link="1"]');
+    await waitFor(() => expect(document.querySelector('[data-changelog-page="1"]')).not.toBeNull());
+    expect((document.querySelector('[data-changelog-page="1"]') as HTMLElement).getAttribute('role')).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
 });

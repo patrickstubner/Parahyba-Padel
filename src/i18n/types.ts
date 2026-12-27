@@ -628,7 +628,6 @@ export interface CopyBundle {
   roleAdministrator: string;
   roleOrganizer: string;
   roleCoOrganizer: string;
-  menuSignOutDetail: string;
   finalsToggleLabel: string;
   finalsModeLabel: string;
   finalsModeFinalOnly: string;

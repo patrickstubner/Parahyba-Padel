@@ -629,7 +629,6 @@ export const sv: CopyBundle = {
   roleAdministrator: "Administratör",
   roleOrganizer: "Organisatör",
   roleCoOrganizer: "Medorganisatör",
-  menuSignOutDetail: "Avsluta sessionen på den här enheten",
   finalsToggleLabel: "Slutspel",
   finalsModeLabel: "Slutspelsformat",
   finalsModeFinalOnly: "Endast Final (1:a mot 2:a)",

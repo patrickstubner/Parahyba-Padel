@@ -629,7 +629,6 @@ export const it: CopyBundle = {
   roleAdministrator: "Amministratore",
   roleOrganizer: "Organizzatore",
   roleCoOrganizer: "Co-organizzatore",
-  menuSignOutDetail: "Chiudi la sessione su questo dispositivo",
   finalsToggleLabel: "Fasi finali",
   finalsModeLabel: "Formato delle fasi finali",
   finalsModeFinalOnly: "Solo Finale (1° vs 2°)",

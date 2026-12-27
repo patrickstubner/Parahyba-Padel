@@ -211,7 +211,13 @@ export function App() {
   useEffect(() => {
     const syncRoute = () => {
       setRemoteTournament(null);
-      setRoute(parseAppRoute(window.location.pathname));
+      const next = parseAppRoute(window.location.pathname);
+      setRoute(next);
+      // Browser Back/Forward away from /admin closes the dedicated sign-in page.
+      if (next.kind !== 'admin') {
+        setAdminOpen(false);
+        setAppPage((page) => (page === 'admin' ? null : page));
+      }
     };
     window.addEventListener('popstate', syncRoute);
     return () => window.removeEventListener('popstate', syncRoute);

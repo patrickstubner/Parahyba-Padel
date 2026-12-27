@@ -42,8 +42,6 @@ export function useOrganizerInvites({ copy, slug, title, inviteRoute, enabled, o
   const [inviteName, setInviteName] = useState('');
   const [inviteNote, setInviteNote] = useState('');
   const [inviteCardId, setInviteCardId] = useState('');
-  const [inviteSheetOpen, setInviteSheetOpen] = useState(false);
-  const [accessInfoOpen, setAccessInfoOpen] = useState(false);
   const [loggedInAs, setLoggedInAs] = useState('');
   const [sessionRole, setSessionRole] = useState<OrganizerRole | null>(null);
   const [inviteToken, setInviteToken] = useState<string | null>(() => (inviteRoute ? takeInviteTokenFromLocation() : null));
@@ -331,8 +329,6 @@ export function useOrganizerInvites({ copy, slug, title, inviteRoute, enabled, o
     inviteName,
     inviteNote,
     inviteCardId,
-    inviteSheetOpen,
-    accessInfoOpen,
     loggedInAs,
     sessionRole,
     activation,
@@ -341,8 +337,6 @@ export function useOrganizerInvites({ copy, slug, title, inviteRoute, enabled, o
     coCount,
     setInviteName,
     setInviteNote,
-    setInviteSheetOpen,
-    setAccessInfoOpen,
     setActivation,
     handleCreate,
     handleRevoke,

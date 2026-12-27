@@ -210,6 +210,8 @@ body,
 }
 
 .pp-menu {
+  min-width: 0;
+  max-width: 100%;
   background: #071947;
   border: 1.5px solid #f78812;
   border-radius: 14px;
@@ -221,6 +223,8 @@ body,
 
 .pp-menu-item .pp-menu-signout-account {
   display: flex;
+  max-width: 100%;
+  overflow: hidden;
   align-items: center;
   flex-wrap: wrap;
   gap: 4px 6px;
@@ -272,6 +276,9 @@ body,
 
 .pp-menu-item,
 .pp-current-card {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
   text-align: left;
   background: rgba(10, 31, 86, 0.8);
   border: 1px solid rgba(247, 136, 18, 0.35);
