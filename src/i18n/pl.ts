@@ -879,4 +879,6 @@ export const pl: CopyBundle = {
   rulesMexRandom: "Organizator może od czasu do czasu wstawić pojedyncze rundy losowe, aby urozmaicić pary. Takie rundy są oznaczone jako «Random», a potem gra toczy się znów według tabeli.",
   rulesMexWinner: "Na koniec wygrywa ten, kto ma łącznie najwięcej {unit}. Przy remisie liczy się różnica punktów, a potem zwycięstwa.",
   rulesGroupsOnly: "Gra toczy się tylko w obrębie danej grupy, a każda grupa ma własną tabelę.",
+  moveGroupUp: "Przenieś grupę {name} w górę",
+  moveGroupDown: "Przenieś grupę {name} w dół",
 };

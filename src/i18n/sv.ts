@@ -879,4 +879,6 @@ export const sv: CopyBundle = {
   rulesMexRandom: "Arrangören kan då och då lägga in enstaka slumprundor för att luckra upp lottningen. Sådana rundor är markerade med «Random», därefter fortsätter det efter tabellen igen.",
   rulesMexWinner: "I slutet vinner den som totalt har flest {unit}. Vid lika räknas poängskillnaden och därefter vinsterna.",
   rulesGroupsOnly: "Man spelar bara inom respektive grupp, och varje grupp har sin egen tabell.",
+  moveGroupUp: "Flytta upp gruppen {name}",
+  moveGroupDown: "Flytta ner gruppen {name}",
 };

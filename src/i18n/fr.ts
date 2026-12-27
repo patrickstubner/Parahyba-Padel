@@ -879,4 +879,6 @@ export const fr: CopyBundle = {
   rulesMexRandom: "L’organisateur peut intercaler de temps en temps des tours aléatoires pour varier les appariements. Ces tours sont marqués « Random », puis on continue à nouveau selon le classement.",
   rulesMexWinner: "À la fin, celui qui a le plus de {unit} au total gagne. En cas d’égalité, la différence de points compte, puis les victoires.",
   rulesGroupsOnly: "On ne joue qu’au sein de chaque groupe, et chaque groupe a son propre classement.",
+  moveGroupUp: "Monter le groupe {name}",
+  moveGroupDown: "Descendre le groupe {name}",
 };

@@ -879,4 +879,6 @@ export const ht: CopyBundle = {
   rulesMexRandom: "Òganizatè a ka mete detanzantan kèk wonn o aza pou chanje pè yo. Wonn sa yo make ak «Random», apre sa yo kontinye ankò selon klasman an.",
   rulesMexWinner: "Nan fen a, moun ki gen plis {unit} an total genyen. Si gen egalite, diferans pwen konte, apre sa viktwa yo.",
   rulesGroupsOnly: "Yo jwe sèlman andedan chak gwoup, epi chak gwoup gen pwòp klasman li.",
+  moveGroupUp: "Monte gwoup {name}",
+  moveGroupDown: "Desann gwoup {name}",
 };

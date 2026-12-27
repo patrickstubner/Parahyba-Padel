@@ -879,4 +879,6 @@ export const en: CopyBundle = {
   rulesMexRandom: "The organizer can occasionally insert individual random rounds to loosen up the pairings. Such rounds are marked \"Random\"; afterwards play continues by standings again.",
   rulesMexWinner: "At the end, whoever has the most {unit} in total wins. In case of a tie, the point difference counts and then the wins.",
   rulesGroupsOnly: "Play takes place only within each group, and each group has its own standings.",
+  moveGroupUp: "Move group {name} up",
+  moveGroupDown: "Move group {name} down",
 };

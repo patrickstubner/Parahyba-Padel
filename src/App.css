@@ -2849,3 +2849,33 @@ form .pp-label[for='login-email'] {
   max-width: 100%;
   -webkit-overflow-scrolling: touch;
 }
+
+.pp-group-order {
+  display: inline-flex;
+  flex: 0 0 auto;
+  gap: 4px;
+}
+
+.pp-group-order-btn {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+}
+
+.pp-group-order-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.pp-roster-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.pp-roster-group-head > .pp-roster-group-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

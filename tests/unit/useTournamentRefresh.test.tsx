@@ -92,6 +92,30 @@ function Probe({ slug }: { slug: string }) {
   );
 }
 
+
+function GroupProbe({ slug }: { slug: string }) {
+  const [title, setTitle] = useState('');
+  const [groups, setGroups] = useState('');
+  useTournamentRefresh({
+    enabled: true,
+    slug,
+    localTournament: null,
+    fallbackSession: fallbackSession(),
+    publicReadOnly: true,
+    onRemoteTournament: (tournament) => {
+      setTitle(tournament.title);
+      setGroups(tournament.engine.groups.map((group) => group.name).join(','));
+    },
+    onLocalSession: () => undefined,
+  });
+  return (
+    <div>
+      <span>{title}</span>
+      <span data-testid="groups">{groups}</span>
+    </div>
+  );
+}
+
 describe('useTournamentRefresh live-sync guards', () => {
   beforeEach(() => {
     ControllableSocket.instances = [];
@@ -247,5 +271,106 @@ describe('useTournamentRefresh live-sync guards', () => {
     });
     expect(screen.getByText('reconnecting')).toBeInTheDocument();
     expect(screen.queryByText('polling')).not.toBeInTheDocument();
+  });
+
+  it('does not let an equal-version WebSocket replay overwrite the fresh HTTP group order', async () => {
+    const fresh = {
+      ...payload('club-open', 12, 'Fresh HTTP'),
+      groups: [
+        { id: 'g1', name: 'Iniciante' },
+        { id: 'g2', name: 'Intermediário' },
+        { id: 'g3', name: 'Avançado' },
+      ],
+    };
+    const stale = {
+      ...payload('club-open', 12, 'Stale Socket'),
+      groups: [
+        { id: 'g3', name: 'Avançado' },
+        { id: 'g1', name: 'Iniciante' },
+        { id: 'g2', name: 'Intermediário' },
+      ],
+    };
+    rs.stubGlobal(
+      'fetch',
+      rs.fn(async () => new Response(JSON.stringify(fresh), { status: 200, headers: { ETag: '"12"', 'Content-Type': 'application/json' } })),
+    );
+    render(<GroupProbe slug="club-open" />);
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(screen.getByTestId('groups').textContent).toBe('Iniciante,Intermediário,Avançado');
+    await act(async () => {
+      ControllableSocket.instances[0]?.open();
+      ControllableSocket.instances[0]?.push({
+        type: 'update',
+        slug: 'club-open',
+        version: 12,
+        updatedAt: '2026-12-25T12:00:00Z',
+        snapshot: stale,
+      });
+    });
+    expect(screen.getByTestId('groups').textContent).toBe('Iniciante,Intermediário,Avançado');
+    expect(screen.queryByText('Stale Socket')).not.toBeInTheDocument();
+
+    await act(async () => {
+      ControllableSocket.instances[0]?.push({
+        type: 'update',
+        slug: 'club-open',
+        version: 13,
+        updatedAt: '2026-12-25T12:05:00Z',
+        snapshot: { ...stale, version: 13, title: 'Newer Socket' },
+      });
+    });
+    expect(screen.getByText('Newer Socket')).toBeInTheDocument();
+    expect(screen.getByTestId('groups').textContent).toBe('Avançado,Iniciante,Intermediário');
+  });
+
+  it('lets the fresh HTTP snapshot correct an equal-version stale WebSocket snapshot that arrived first', async () => {
+    let releaseHttp: ((value: Response) => void) | undefined;
+    rs.stubGlobal(
+      'fetch',
+      rs.fn(
+        () =>
+          new Promise<Response>((resolve) => {
+            releaseHttp = resolve;
+          }),
+      ),
+    );
+    render(<GroupProbe slug="club-open" />);
+    await act(async () => {
+      ControllableSocket.instances[0]?.open();
+      ControllableSocket.instances[0]?.push({
+        type: 'update',
+        slug: 'club-open',
+        version: 12,
+        updatedAt: '2026-12-25T12:00:00Z',
+        snapshot: {
+          ...payload('club-open', 12, 'Stale Socket'),
+          groups: [
+            { id: 'g3', name: 'Avançado' },
+            { id: 'g1', name: 'Iniciante' },
+          ],
+        },
+      });
+    });
+    expect(screen.getByTestId('groups').textContent).toBe('Avançado,Iniciante');
+    await act(async () => {
+      releaseHttp?.(
+        new Response(
+          JSON.stringify({
+            ...payload('club-open', 12, 'Fresh HTTP'),
+            groups: [
+              { id: 'g1', name: 'Iniciante' },
+              { id: 'g3', name: 'Avançado' },
+            ],
+          }),
+          { status: 200, headers: { ETag: '"12"', 'Content-Type': 'application/json' } },
+        ),
+      );
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(screen.getByTestId('groups').textContent).toBe('Iniciante,Avançado');
   });
 });
