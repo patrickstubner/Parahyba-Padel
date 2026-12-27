@@ -608,6 +608,17 @@ The visual appearance takes over the two Parahyba Padel flyers directly: deep na
 - The move panel offers "Also void their previous matches in the old group", checked by default when the player or team already has scored matches in the old group. This supports the typical workflow in one step: void the game, move the players to the right group, and let the schedule and standings recalculate. Voiding and moving also remain available separately.
 - Group standings only count matches played in that group, so results from a player's old group never leak into the new group's standings, even when the old matches are not voided.
 
+## Editing players in "Players and groups"
+
+- Each row in the organizer's "Players and groups" section shows the full player name (or the fixed pair label in Team Americano) on the left and a single compact **Edit** button on the right. The name uses the remaining width and wraps only between words, so names are no longer squeezed into mid-word breaks by several inline buttons on narrow phones.
+- Clicking **Edit** expands an inline edit panel for that player; only one player's edit panel is open at a time. The button then reads **Close** and carries `aria-expanded`.
+- The edit panel contains:
+  - **Edit name:** an input pre-filled with the current name and a **Save** button. Saving trims the name, rejects empty names and names longer than 80 characters, and rejects a case-insensitive duplicate of another player; a case-only change of the same player (for example `carol c` to `Carol C`) is allowed. Inline errors are shown next to the input.
+  - **Not arrived** (active players), **Move group** (only with at least two groups) and **Substitute**. Move group and Substitute open their existing inline sub-forms inside the edit panel.
+- Players in the "Not yet arrived" subsection also have a single **Edit** button; their panel offers **Edit name** and **Arrived**. The live Mexicano catch-up preview stays visible directly on the disabled player row before Edit is opened and before the player is re-enabled.
+- After a successful rename, move, substitution or availability change, the edit panel closes and a confirmation toast is shown.
+- Renaming is implemented by the pure engine function `renamePlayer(state, playerIdOrName, newName)`. Player names are stored only on player records, and matches, standings, mixed pools and substitution lineage reference players by id, so renaming updates the player record (and every alias record of the same real person created by substitutions) while scores, standings values, stats and match history stay unchanged. The new name appears everywhere the player is shown, including standings, Team Americano pair labels, schedules, the spectator view and live sync.
+
 ## Substituting an injured or withdrawn player during a live tournament
 
 - During a live (not completed) tournament, the organizer's "Players and groups" section lists the active players, or the fixed pairs in Team Americano. It is available for tournaments without groups and with one group as well; "Move group" still requires at least two groups. Each entry has a "Substitute" action. Spectators and the TV view never show these controls.

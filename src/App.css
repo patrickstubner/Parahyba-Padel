@@ -2446,10 +2446,13 @@ form .pp-label[for='login-email'] {
 }
 
 .pp-roster-name {
+  flex: 1 1 auto;
   font-weight: 700;
   font-size: 13px;
   min-width: 0;
-  overflow-wrap: anywhere;
+  /* Break only between words; long single words may break as a last resort. */
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 
 .pp-move-panel {
@@ -2500,7 +2503,63 @@ form .pp-label[for='login-email'] {
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 6px;
-  flex: 0 1 auto;
+  flex: 0 0 auto;
+}
+
+.pp-edit-btn {
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+
+.pp-edit-btn.is-open {
+  border-color: #D8F028;
+  color: #D8F028;
+}
+
+.pp-edit-panel {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  min-width: 0;
+}
+
+.pp-rename-section {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.pp-rename-field {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.pp-rename-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.pp-rename-row .pp-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+}
+
+.pp-rename-save {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.pp-edit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
 }
 
 .pp-sub-note {
@@ -2562,12 +2621,12 @@ form .pp-label[for='login-email'] {
 
 @media (max-width: 390px) {
   .pp-roster-line {
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
   }
 
   .pp-roster-actions {
-    width: 100%;
-    justify-content: flex-start;
+    flex: 0 0 auto;
+    justify-content: flex-end;
   }
 }
 

@@ -73,6 +73,7 @@ describe('injury substitution organizer flow', () => {
     const key = entry.getAttribute('data-roster-entry')!;
     const before = savedEngine();
     const injured = before.players.find((p) => p.id === key)!;
+    fireEvent.click(entry.querySelector('[data-edit-player-btn]')!);
     fireEvent.click(entry.querySelector('[data-sub-btn]')!);
     const confirm = document.querySelector('[data-sub-confirm="' + key + '"]') as HTMLButtonElement;
     expect(confirm.disabled).toBe(true);
@@ -97,6 +98,7 @@ describe('injury substitution organizer flow', () => {
     const entry = document.querySelector('[data-roster-entry]') as HTMLElement;
     const key = entry.getAttribute('data-roster-entry')!;
     const before = JSON.stringify(savedEngine().players);
+    fireEvent.click(entry.querySelector('[data-edit-player-btn]')!);
     fireEvent.click(entry.querySelector('[data-sub-btn]')!);
     expect(document.querySelector('[data-sub-panel="' + key + '"]')).not.toBeNull();
     fireEvent.click(document.querySelector('[data-sub-cancel="' + key + '"]')!);
@@ -118,6 +120,7 @@ describe('injury substitution organizer flow', () => {
     const entries = [...document.querySelectorAll('[data-roster-entry]')] as HTMLElement[];
     const entry = entries[entries.length - 1]!;
     const key = entry.getAttribute('data-roster-entry')!;
+    fireEvent.click(entry.querySelector('[data-edit-player-btn]')!);
     fireEvent.click(entry.querySelector('[data-sub-btn]')!);
     fireEvent.click(document.querySelector('[data-sub-panel="' + key + '"] [data-sub-source="eliminated"]')!);
     const select = document.querySelector('[data-sub-candidate="' + key + '"]') as HTMLSelectElement;
@@ -141,6 +144,7 @@ describe('injury substitution organizer flow', () => {
     expect(engine.groups.length).toBeGreaterThanOrEqual(2);
     const entry = document.querySelector('[data-roster-entry]') as HTMLElement;
     const key = entry.getAttribute('data-roster-entry')!;
+    fireEvent.click(entry.querySelector('[data-edit-player-btn]')!);
     expect(entry.querySelector('[data-move-group-btn]')).not.toBeNull();
     fireEvent.click(entry.querySelector('[data-sub-btn]')!);
     fireEvent.click(document.querySelector('[data-sub-panel="' + key + '"] [data-sub-source="other_team"]')!);
