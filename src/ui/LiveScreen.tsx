@@ -46,6 +46,7 @@ import { ScoreTriggerButton } from './ScoreTriggerButton.tsx';
 import { LateScoreConfirmDialog } from './LateScoreConfirmDialog.tsx';
 import { isAfterTournamentDate } from '../lib/tournamentDate.ts';
 import { StandingsTable } from './StandingsTable.tsx';
+import { sortGroupBlocksByCourtSetup, sortMatchesByCourtSetup } from '../lib/displayOrder.ts';
 import { TvIcon } from './TvIcon.tsx';
 import { ViewerFilter, ViewerFilterEmpty } from './ViewerFilter.tsx';
 import type { ReactNode } from 'react';
@@ -1429,7 +1430,7 @@ export function LiveScreen({
                 <div style={{ color: '#D8F028', fontWeight: 800, fontSize: 12 }}>
                   {copy.roundLabel} {round}
                 </div>
-                {list.map((match) => (
+                {sortMatchesByCourtSetup(list, state.courts).map((match) => (
                   <div key={match.id} className={match.voided === true ? 'pp-past-match is-voided' : 'pp-past-match'} data-past-match={match.id} data-voided={match.voided === true ? '1' : undefined}>
                     <div className="pp-past-row">
                       <span className="pp-past-names">
@@ -1970,8 +1971,12 @@ export function LiveScreen({
 
             {grouped ? (
               <div style={{ display: 'grid', gap: 12 }}>
-                {state.groups.map((group) => {
-                  const matches = currentMatches(state, group.id).filter(matchVisible);
+                {sortGroupBlocksByCourtSetup(
+                  state.groups,
+                  (group) => currentMatches(state, group.id),
+                  state.courts,
+                ).map((group) => {
+                  const matches = sortMatchesByCourtSetup(currentMatches(state, group.id).filter(matchVisible), state.courts);
                   const groupLeaving = leavingByGroup[group.id];
                   const groupOutgoing = groupLeaving?.matches ?? null;
                   const done = matches.filter((match) => match.status === 'done').length;
@@ -1997,7 +2002,7 @@ export function LiveScreen({
                       <div className="pp-round-stage">
                         {groupLeaving && groupOutgoing ? (
                           <div key={`out-${groupLeaving.token}`} className="pp-round-out" style={{ position: 'absolute', left: 0, right: 0, top: 0, pointerEvents: 'none' }}>
-                            {groupOutgoing.map((match) => renderMatch(match))}
+                            {sortMatchesByCourtSetup(groupOutgoing, state.courts).map((match) => renderMatch(match))}
                           </div>
                         ) : null}
                         <div key={groupLeaving ? `in-${groupLeaving.token}` : 'current'} className={groupOutgoing ? 'pp-round-in' : undefined}>
@@ -2041,7 +2046,7 @@ export function LiveScreen({
                 <div className="pp-round-stage" data-round-stage="1">
                   {openLeaving && openOutgoing ? (
                     <div key={`out-${openLeaving.token}`} className="pp-round-out" data-round-out="1" style={{ position: 'absolute', left: 0, right: 0, top: 0, pointerEvents: 'none' }}>
-                      <div className="pp-mgrid">{openOutgoing.map((match) => renderMatch(match))}</div>
+                      <div className="pp-mgrid">{sortMatchesByCourtSetup(openOutgoing, state.courts).map((match) => renderMatch(match))}</div>
                     </div>
                   ) : null}
                   <div key={openLeaving ? `in-${openLeaving.token}` : 'current'} className={openOutgoing ? 'pp-round-in' : undefined} data-round-in={openOutgoing ? '1' : undefined}>
@@ -2049,7 +2054,7 @@ export function LiveScreen({
                       {filterOn && currentMatches(state, null).filter(matchVisible).length === 0 ? (
                         <ViewerFilterEmpty copy={copy} section="current" query={viewerFilter} />
                       ) : (
-                        currentMatches(state, null).filter(matchVisible).map((match) => renderMatch(match))
+                        sortMatchesByCourtSetup(currentMatches(state, null).filter(matchVisible), state.courts).map((match) => renderMatch(match))
                       )}
                     </div>
                   </div>

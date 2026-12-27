@@ -19,6 +19,124 @@ export interface ChangelogEntry {
 /** Shipped product milestones for the real app, newest first. */
 export const VERSION_HISTORY: ChangelogEntry[] = [
   {
+    "id": "court-group-setup-order",
+    "version": "0.6.1",
+    "date": "27.12.2026",
+    "kind": "feature",
+    "text": {
+      "pt-BR": {
+        "title": "Quadras e grupos na ordem de cadastro",
+        "items": [
+          "Em \"Partidas atuais\" e no modo TV, as partidas e os blocos de rodada dos grupos agora aparecem na ordem das quadras cadastradas (Quadra 1, Quadra 2, Quadra 3 ...).",
+          "Os grupos aparecem sempre na ordem em que foram cadastrados, também no link para espectadores, onde antes eram mostrados em ordem alfabética.",
+          "Nas rodadas anteriores, as partidas de cada rodada também seguem a ordem das quadras.",
+          "No modo TV com vários grupos, \"Todos os grupos\" mostra agora uma tabela de classificação separada para cada grupo, na ordem de cadastro, em vez de uma tabela única misturada.",
+          "No modo TV com vários grupos, o cabeçalho e \"A seguir\" não mostram mais um único número de rodada. Cada jogo em andamento e cada jogo em \"A seguir\" mostra a quadra, o grupo e a rodada atual ou a próxima rodada daquele grupo, na ordem das quadras."
+        ]
+      },
+      "de": {
+        "title": "Plätze und Gruppen in Erfassungsreihenfolge",
+        "items": [
+          "Unter «Aktuelle Spiele» und im TV-Modus erscheinen die Spiele und die Rundenblöcke der Gruppen jetzt in der Reihenfolge der erfassten Plätze (Quadra 1, Quadra 2, Quadra 3 ...).",
+          "Die Gruppen erscheinen immer in der Reihenfolge, in der sie erfasst wurden, auch im Zuschauerlink, wo sie bisher alphabetisch angezeigt wurden.",
+          "In den bisherigen Runden folgen die Spiele jeder Runde ebenfalls der Platzreihenfolge.",
+          "Im TV-Modus zeigt «Alle Gruppen» bei mehreren Gruppen jetzt für jede Gruppe eine eigene Tabelle in Erfassungsreihenfolge, statt alle Spieler in einer gemeinsamen Tabelle zu mischen.",
+          "Im TV-Modus mit mehreren Gruppen zeigen die Kopfzeile und «Als Nächstes» keine einzelne Rundennummer mehr. Jedes laufende Spiel und jedes Spiel unter «Als Nächstes» zeigt Platz, Gruppe und die aktuelle bzw. nächste Runde dieser Gruppe, in der Reihenfolge der Plätze."
+        ]
+      },
+      "en": {
+        "title": "Courts and groups in setup order",
+        "items": [
+          "In \"Current matches\" and in TV mode, matches and group round blocks now appear in the order the courts were entered (Quadra 1, Quadra 2, Quadra 3 ...).",
+          "Groups always appear in the order they were entered, including on the spectator link, where they were previously shown alphabetically.",
+          "In past rounds, the matches of each round also follow the court order.",
+          "In TV mode with several groups, \"All groups\" now shows a separate standings table for each group in setup order instead of one mixed table.",
+          "In TV mode with several groups, the header and \"Up next\" no longer show a single round number. Every match in progress and every \"Up next\" match shows its court, its group and that group's current or next round, in court order."
+        ]
+      },
+      "es": {
+        "title": "Pistas y grupos en el orden de registro",
+        "items": [
+          "En \"Partidos actuales\" y en el modo TV, los partidos y los bloques de ronda de los grupos aparecen ahora en el orden de las pistas registradas (Quadra 1, Quadra 2, Quadra 3 ...).",
+          "Los grupos aparecen siempre en el orden en que se registraron, también en el enlace para espectadores, donde antes se mostraban en orden alfabético.",
+          "En las rondas anteriores, los partidos de cada ronda también siguen el orden de las pistas.",
+          "En el modo TV con varios grupos, \"Todos los grupos\" muestra ahora una tabla de clasificación separada para cada grupo, en el orden de registro, en lugar de una sola tabla mezclada.",
+          "En el modo TV con varios grupos, el encabezado y \"A continuación\" ya no muestran un único número de ronda. Cada partido en curso y cada partido de \"A continuación\" muestra la pista, el grupo y la ronda actual o la siguiente de ese grupo, en el orden de las pistas."
+        ]
+      },
+      "fr": {
+        "title": "Terrains et groupes dans l'ordre de saisie",
+        "items": [
+          "Dans « Matchs en cours » et en mode TV, les matchs et les blocs de manche des groupes apparaissent désormais dans l'ordre des terrains saisis (Quadra 1, Quadra 2, Quadra 3 ...).",
+          "Les groupes apparaissent toujours dans l'ordre où ils ont été saisis, y compris sur le lien spectateur, où ils étaient auparavant affichés par ordre alphabétique.",
+          "Dans les manches précédentes, les matchs de chaque manche suivent aussi l'ordre des terrains.",
+          "En mode TV avec plusieurs groupes, « Tous les groupes » affiche désormais un classement distinct pour chaque groupe, dans l'ordre de saisie, au lieu d'un seul tableau mélangé.",
+          "En mode TV avec plusieurs groupes, l'en-tête et « À suivre » n'affichent plus un numéro de tour unique. Chaque match en cours et chaque match « À suivre » indique le terrain, le groupe et le tour actuel ou suivant de ce groupe, dans l'ordre des terrains."
+        ]
+      },
+      "it": {
+        "title": "Campi e gruppi nell'ordine di inserimento",
+        "items": [
+          "In \"Partite attuali\" e nella modalità TV, le partite e i blocchi di turno dei gruppi ora appaiono nell'ordine dei campi inseriti (Quadra 1, Quadra 2, Quadra 3 ...).",
+          "I gruppi appaiono sempre nell'ordine in cui sono stati inseriti, anche nel link per gli spettatori, dove prima erano mostrati in ordine alfabetico.",
+          "Nei turni precedenti, anche le partite di ogni turno seguono l'ordine dei campi.",
+          "Nella modalità TV con più gruppi, \"Tutti i gruppi\" mostra ora una classifica separata per ogni gruppo, nell'ordine di inserimento, invece di un'unica tabella mista.",
+          "Nella modalità TV con più gruppi, l'intestazione e \"A seguire\" non mostrano più un unico numero di turno. Ogni partita in corso e ogni partita \"A seguire\" mostra il campo, il gruppo e il turno attuale o successivo di quel gruppo, nell'ordine dei campi."
+        ]
+      },
+      "nl": {
+        "title": "Banen en groepen in invoervolgorde",
+        "items": [
+          "Bij \"Huidige wedstrijden\" en in de tv-modus verschijnen wedstrijden en rondeblokken van groepen nu in de volgorde waarin de banen zijn ingevoerd (Quadra 1, Quadra 2, Quadra 3 ...).",
+          "Groepen verschijnen altijd in de volgorde waarin ze zijn ingevoerd, ook op de toeschouwerslink, waar ze eerder alfabetisch werden getoond.",
+          "In eerdere rondes volgen de wedstrijden van elke ronde ook de baanvolgorde.",
+          "In de tv-modus met meerdere groepen toont \"Alle groepen\" nu voor elke groep een aparte stand in invoervolgorde, in plaats van één gemengde tabel.",
+          "In de tv-modus met meerdere groepen tonen de kop en \"Hierna\" geen enkel rondenummer meer. Elke lopende wedstrijd en elke wedstrijd onder \"Hierna\" toont de baan, de groep en de huidige of volgende ronde van die groep, in baanvolgorde."
+        ]
+      },
+      "pl": {
+        "title": "Korty i grupy w kolejności wprowadzania",
+        "items": [
+          "W sekcji \"Bieżące mecze\" i w trybie TV mecze oraz bloki rund grup pojawiają się teraz w kolejności wprowadzonych kortów (Quadra 1, Quadra 2, Quadra 3 ...).",
+          "Grupy zawsze pojawiają się w kolejności, w jakiej zostały wprowadzone, także w linku dla widzów, gdzie wcześniej były wyświetlane alfabetycznie.",
+          "W poprzednich rundach mecze każdej rundy również są ułożone według kolejności kortów.",
+          "W trybie TV z kilkoma grupami opcja \"Wszystkie grupy\" pokazuje teraz osobną tabelę dla każdej grupy w kolejności wprowadzania, zamiast jednej wspólnej tabeli.",
+          "W trybie TV z kilkoma grupami nagłówek i sekcja \"Następnie\" nie pokazują już jednego numeru rundy. Każdy trwający mecz i każdy mecz w sekcji \"Następnie\" pokazuje kort, grupę oraz bieżącą lub następną rundę tej grupy, w kolejności kortów."
+        ]
+      },
+      "ru": {
+        "title": "Корты и группы в порядке ввода",
+        "items": [
+          "В разделе «Текущие матчи» и в режиме ТВ матчи и блоки раундов групп теперь отображаются в порядке введённых кортов (Quadra 1, Quadra 2, Quadra 3 ...).",
+          "Группы всегда отображаются в порядке, в котором они были введены, в том числе по ссылке для зрителей, где раньше они показывались по алфавиту.",
+          "В прошлых раундах матчи каждого раунда также идут в порядке кортов.",
+          "В режиме ТВ с несколькими группами пункт «Все группы» теперь показывает отдельную таблицу для каждой группы в порядке ввода, а не одну общую таблицу.",
+          "В режиме ТВ с несколькими группами заголовок и раздел «Далее» больше не показывают один общий номер раунда. Каждый текущий матч и каждый матч в разделе «Далее» показывает корт, группу и текущий или следующий раунд этой группы, в порядке кортов."
+        ]
+      },
+      "sv": {
+        "title": "Banor och grupper i inmatningsordning",
+        "items": [
+          "Under \"Aktuella matcher\" och i TV-läget visas matcher och gruppernas rondblock nu i den ordning som banorna matades in (Quadra 1, Quadra 2, Quadra 3 ...).",
+          "Grupper visas alltid i den ordning de matades in, även på åskådarlänken, där de tidigare visades i alfabetisk ordning.",
+          "I tidigare ronder följer matcherna i varje rond också banordningen.",
+          "I TV-läget med flera grupper visar \"Alla grupper\" nu en separat tabell för varje grupp i inmatningsordning, i stället för en gemensam blandad tabell.",
+          "I TV-läget med flera grupper visar rubriken och \"Härnäst\" inte längre ett enda rondnummer. Varje pågående match och varje match under \"Härnäst\" visar banan, gruppen och den gruppens aktuella eller nästa rond, i banordning."
+        ]
+      },
+      "ht": {
+        "title": "Teren ak gwoup nan lòd yo te antre yo",
+        "items": [
+          "Nan \"Match aktyèl\" ak nan mòd TV, match yo ak blòk wonn gwoup yo parèt kounye a nan lòd teren yo te antre yo (Quadra 1, Quadra 2, Quadra 3 ...).",
+          "Gwoup yo toujou parèt nan lòd yo te antre yo, menm sou lyen pou espektatè yo, kote yo te parèt anvan selon lòd alfabetik.",
+          "Nan wonn anvan yo, match chak wonn swiv lòd teren yo tou.",
+          "Nan mòd TV ak plizyè gwoup, \"Tout gwoup\" montre kounye a yon tablo klasman apa pou chak gwoup, nan lòd yo te antre yo, olye yon sèl tablo melanje.",
+          "Nan mòd TV ak plizyè gwoup, tèt paj la ak \"Apre sa\" pa montre yon sèl nimewo wonn ankò. Chak match kap dewoule ak chak match nan \"Apre sa\" montre teren an, gwoup la ak wonn aktyèl oswa pwochen wonn gwoup sa a, nan lòd teren yo."
+        ]
+      }
+    }
+  },
+  {
     id: "svg-language-flags",
     version: "0.6.0",
     date: "27.12.2026",
