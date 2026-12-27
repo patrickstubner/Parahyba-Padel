@@ -93,6 +93,12 @@ export interface Match {
   stage?: KnockoutStage;
   /** For placement matches (e.g. 5th/6th), the higher rank contested (e.g. 5). */
   placementRank?: number;
+  /**
+   * True when the organizer annulled the match. A voided match keeps its recorded
+   * score but is excluded from standings, compensation and pairing history.
+   * Missing or false means the match counts normally (backward compatible).
+   */
+  voided?: boolean;
 }
 
 export interface CourtPlan {

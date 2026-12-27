@@ -226,9 +226,14 @@ export function TvScreen({ copy, tournament, liveSyncStatus }: TvScreenProps) {
               const stream = livestreamHref(tournament.livestreams[String(match.courtNumber)]);
               const court = state.courts.find((item) => item.number === match.courtNumber);
               return (
-                <div key={match.id} className="pp-match" style={{ padding: '14px 16px' }}>
+                <div key={match.id} className={match.voided === true ? 'pp-match is-voided' : 'pp-match'} data-tv-voided={match.voided === true ? '1' : undefined} style={{ padding: '14px 16px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 6, fontSize: 12, fontWeight: 900, color: '#FF9B1A', marginBottom: 6 }}>
                     <span>{(court?.name ?? `${copy.courtWord} ${match.courtNumber}`).toUpperCase()}</span>
+                    {match.voided === true ? (
+                      <span className="pp-voided-badge" data-voided-badge={match.id}>
+                        {copy.voidedBadge}
+                      </span>
+                    ) : null}
                     {match.stage ? (
                       <span className="pp-stage-pill" data-tv-match-stage={match.stage}>
                         {knockoutStageLabel(copy, match.stage, match.placementRank)}
@@ -254,6 +259,7 @@ export function TvScreen({ copy, tournament, liveSyncStatus }: TvScreenProps) {
                         fontWeight: 900,
                         color: '#D8F028',
                         fontVariantNumeric: 'tabular-nums',
+                        ...(match.voided === true ? { textDecoration: 'line-through', opacity: 0.55 } : {}),
                       }}
                     >
                       {match.scoreA ?? 0} : {match.scoreB ?? 0}

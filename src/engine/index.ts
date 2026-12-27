@@ -1,7 +1,9 @@
-export { createTournament, generateRound, generateAllGroupRounds, applyScore, addLateJoiner, switchAmericanoVariant, switchMexicanoOption, setCourtClosed, finishTournament, reopenTournament, canRecalculateCurrentRound, recalculateCurrentRound, moveMatchCourt, computeStandings, computeTeamStandings, mergeGroups, renameGroup } from './engine.ts';
+export { createTournament, generateRound, generateAllGroupRounds, applyScore, addLateJoiner, switchAmericanoVariant, switchMexicanoOption, setCourtClosed, finishTournament, reopenTournament, canRecalculateCurrentRound, recalculateCurrentRound, moveMatchCourt, voidMatch, restoreMatch, setMatchVoided, rebuildUnplayedFinalRound, computeStandings, computeTeamStandings, mergeGroups, renameGroup } from './engine.ts';
 export { computeGroupStandings, computeGroupTeamStandings } from './standings.ts';
 export { validateTournamentInput, eligiblePlayers, openCourts } from './validation.ts';
-export { validateScorePair, validateTargetValue, isPlayedMatch, drawsPossible } from './scoring.ts';
+export { validateScorePair, validateTargetValue, isPlayedMatch, isVoidedMatch, isSettledMatch, drawsPossible } from './scoring.ts';
+export { movePlayerToGroup } from './moveGroup.ts';
+export type { MovePlayerOptions, MovePlayerResult } from './moveGroup.ts';
 export { createRng, shuffle } from './rng.ts';
 export { byeCompensationPoints, isMexicanoAlgoInput, normalizeMexicanoOption, pairingModeFor } from './options.ts';
 export { teamAmericanoMeta, planTeamAmericano, planIndividualAmericano, planMixedAmericano } from './americano.ts';

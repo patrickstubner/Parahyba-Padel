@@ -2,7 +2,23 @@ import { err, ok, type Result } from './errors.ts';
 import type { Match, ScoreMode } from './types.ts';
 import { MAX_TARGET, MIN_TARGET } from './types.ts';
 
+/** True when the organizer annulled the match. */
+export function isVoidedMatch(match: Match): boolean {
+  return match.voided === true;
+}
+
+/**
+ * True when a match of the current round no longer needs a result before advancing:
+ * it has a recorded result, or it was annulled.
+ */
+export function isSettledMatch(match: Match): boolean {
+  return isVoidedMatch(match) || match.status === 'done' || isPlayedMatch(match);
+}
+
 export function isPlayedMatch(match: Match): boolean {
+  if (match.voided === true) {
+    return false;
+  }
   if (match.scoreA === null || match.scoreB === null) {
     return false;
   }

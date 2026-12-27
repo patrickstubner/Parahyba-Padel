@@ -12,7 +12,10 @@ import {
   generateRound,
   recalculateCurrentRound,
   moveMatchCourt,
+  movePlayerToGroup,
   reopenTournament,
+  restoreMatch,
+  voidMatch,
   setCourtClosed,
   switchMexicanoOption,
   upcomingAmericanoSchedule,
@@ -133,6 +136,39 @@ function withRoundCompletion(
       [key]: { ...existingGroup, [roundNumber]: completedAtMs },
     },
   };
+}
+
+/**
+ * Drops round completion timestamps for rounds that no longer exist (for example an unplayed
+ * final round rolled back after a knockout match was voided) or whose matches are not all settled.
+ */
+function pruneRoundCompletion(base: StoredTournament): StoredTournament {
+  if (!base.roundCompletedAt) {
+    return base;
+  }
+  const engine = base.engine;
+  let changed = false;
+  const next: Record<string, Record<number, number>> = {};
+  for (const [key, rounds] of Object.entries(base.roundCompletedAt)) {
+    const kept: Record<number, number> = {};
+    for (const [roundKey, ts] of Object.entries(rounds)) {
+      const roundNumber = Number(roundKey);
+      const current = engine.groupRounds[key] ?? 0;
+      const roundMatches = engine.matches.filter(
+        (item) => (item.groupId ?? OPEN_GROUP_KEY) === key && item.roundNumber === roundNumber,
+      );
+      const settled =
+        roundMatches.length > 0 &&
+        roundMatches.every((item) => item.voided === true || item.status === 'done');
+      if (roundNumber <= current && settled) {
+        kept[roundNumber] = ts;
+      } else {
+        changed = true;
+      }
+    }
+    next[key] = kept;
+  }
+  return changed ? { ...base, roundCompletedAt: next } : base;
 }
 
 export function LiveScreen({
@@ -266,6 +302,216 @@ export function LiveScreen({
   /** Shown after a past-round correction when the current round of that group is still 0 : 0. */
   const [recalcPrompt, setRecalcPrompt] = useState<{ matchId: string; groupId: string | null } | null>(null);
   const pastEditable = !readOnly && !spectator && phase === 'live';
+  /** Organizer-only void/restore and group-move controls. */
+  const organizerControls = pastEditable;
+  const [voidConfirmFor, setVoidConfirmFor] = useState<string | null>(null);
+  const [rosterOpen, setRosterOpen] = useState(false);
+  const [moveFor, setMoveFor] = useState<string | null>(null);
+  const [moveTarget, setMoveTarget] = useState('');
+  const [voidOldMatches, setVoidOldMatches] = useState(true);
+
+  function toggleVoid(match: Match) {
+    const voided = match.voided === true;
+    const result = voided ? restoreMatch(state, match.id) : voidMatch(state, match.id);
+    setVoidConfirmFor(null);
+    if (!result.ok) {
+      onToast(knockoutErrorText(result.error.code) ?? copy.errorGeneric);
+      return;
+    }
+    const keptIds = new Set(result.value.matches.map((item) => item.id));
+    const cleaned = Object.fromEntries(
+      Object.entries(pendingScores).filter(([id]) => id !== match.id && keptIds.has(id)),
+    );
+    onTournament(pruneRoundCompletion({ ...tournament, engine: result.value }), cleaned);
+    if (pastEdit?.matchId === match.id) {
+      setPastEdit(null);
+    }
+    onToast(voided ? copy.matchRestoredToast : copy.matchVoidedToast);
+  }
+
+  function renderVoidControl(match: Match) {
+    if (!organizerControls) {
+      return null;
+    }
+    if (match.voided === true) {
+      return (
+        <div className="pp-void-actions">
+          <button type="button" className="pp-pill pp-void-btn" data-restore-match={match.id} onClick={() => toggleVoid(match)}>
+            {copy.restoreMatchAction}
+          </button>
+        </div>
+      );
+    }
+    if (voidConfirmFor === match.id) {
+      return (
+        <div className="pp-void-actions pp-void-confirm" role="status" data-void-confirm={match.id}>
+          <span className="pp-hint pp-void-question">{copy.confirmVoidMatch}</span>
+          <button type="button" className="pp-pill" data-void-cancel={match.id} onClick={() => setVoidConfirmFor(null)}>
+            {copy.cancelVoidMatch}
+          </button>
+          <button type="button" className="pp-pill pp-void-btn" data-void-confirm-yes={match.id} onClick={() => toggleVoid(match)}>
+            {copy.voidMatchAction}
+          </button>
+        </div>
+      );
+    }
+    return (
+      <div className="pp-void-actions">
+        <button type="button" className="pp-pill pp-void-btn" data-void-match={match.id} onClick={() => setVoidConfirmFor(match.id)}>
+          {copy.voidMatchAction}
+        </button>
+      </div>
+    );
+  }
+
+  function voidedBadge(match: Match) {
+    if (match.voided !== true) {
+      return null;
+    }
+    return (
+      <span className="pp-voided-badge" data-voided-badge={match.id}>
+        {copy.voidedBadge}
+      </span>
+    );
+  }
+
+  const teamMode = state.config.format === 'americano' && state.config.americanoVariant === 'team';
+
+  function rosterEntries(groupId: string): Array<{ key: string; ids: string[]; label: string }> {
+    const members = state.players.filter((player) => player.active && player.groupId === groupId);
+    if (teamMode) {
+      const entries: Array<{ key: string; ids: string[]; label: string }> = [];
+      for (let i = 0; i + 1 < members.length; i += 2) {
+        const a = members[i]!;
+        const b = members[i + 1]!;
+        entries.push({ key: a.id, ids: [a.id, b.id], label: a.name + ' / ' + b.name });
+      }
+      return entries;
+    }
+    return members.map((player) => ({ key: player.id, ids: [player.id], label: player.name }));
+  }
+
+  function hasScoredSourceMatch(ids: string[], groupId: string): boolean {
+    const set = new Set(ids);
+    return state.matches.some(
+      (match) =>
+        match.groupId === groupId &&
+        match.stage === undefined &&
+        match.voided !== true &&
+        !((match.scoreA ?? 0) === 0 && (match.scoreB ?? 0) === 0) &&
+        [...match.teamA, ...match.teamB].some((id) => set.has(id)),
+    );
+  }
+
+  function openMove(key: string, ids: string[], groupId: string) {
+    if (moveFor === key) {
+      setMoveFor(null);
+      return;
+    }
+    const other = state.groups.find((group) => group.id !== groupId);
+    setMoveTarget(other?.id ?? '');
+    setVoidOldMatches(hasScoredSourceMatch(ids, groupId));
+    setMoveFor(key);
+  }
+
+  function confirmMove(playerId: string, memberIds: string[]) {
+    const moved = movePlayerToGroup(state, playerId, moveTarget, { voidSourceMatches: voidOldMatches });
+    if (!moved.ok) {
+      const code = moved.error.code;
+      onToast(
+        code === 'GROUP_MOVE_TOO_FEW_PLAYERS'
+          ? copy.groupMoveTooFewPlayers
+          : code === 'GROUP_MOVE_FINALS_STARTED'
+            ? copy.groupMoveFinalsStarted
+            : copy.groupMoveFailed,
+      );
+      return;
+    }
+    const keptIds = new Set(moved.value.state.matches.map((match) => match.id));
+    const removed = new Set(state.matches.filter((match) => !keptIds.has(match.id)).map((match) => match.id));
+    const cleaned = Object.fromEntries(Object.entries(pendingScores).filter(([id]) => !removed.has(id)));
+    onTournament({ ...tournament, engine: moved.value.state }, cleaned);
+    const groupName = state.groups.find((group) => group.id === moveTarget)?.name ?? moveTarget;
+    const names = memberIds.map((id) => playerName(state, id)).join(' / ');
+    onToast(copy.playerMovedToast.replace('{name}', names).replace('{group}', groupName));
+    setMoveFor(null);
+  }
+
+  function renderRoster() {
+    if (!organizerControls || state.groups.length < 2) {
+      return null;
+    }
+    return (
+      <section className="pp-card pp-roster" data-roster="1">
+        <button type="button" className="pp-section-toggle" data-roster-toggle="1" aria-expanded={rosterOpen} onClick={() => setRosterOpen((open) => !open)}>
+          <span style={{ color: '#FF9B1A' }}>{copy.rosterGroupsTitle}</span>
+          <span style={{ color: '#D8F028' }}>{rosterOpen ? '▲' : '▼'}</span>
+        </button>
+        {rosterOpen
+          ? state.groups.map((group) => (
+              <div key={group.id} className="pp-roster-group" data-roster-group={group.id}>
+                <div className="pp-roster-group-name">{group.name}</div>
+                {rosterEntries(group.id).map((entry) => (
+                  <div key={entry.key} className="pp-roster-row" data-roster-entry={entry.key}>
+                    <div className="pp-roster-line">
+                      <span className="pp-roster-name">{entry.label}</span>
+                      <button
+                        type="button"
+                        className="pp-pill"
+                        data-move-group-btn={entry.key}
+                        aria-expanded={moveFor === entry.key}
+                        onClick={() => openMove(entry.key, entry.ids, group.id)}
+                      >
+                        {'⇄ ' + copy.moveGroupAction}
+                      </button>
+                    </div>
+                    {moveFor === entry.key ? (
+                      <div className="pp-move-panel" data-move-panel={entry.key}>
+                        <label className="pp-move-target">
+                          <span className="pp-hint">{copy.moveGroupTarget}</span>
+                          <select
+                            className="pp-select"
+                            data-move-target={entry.key}
+                            value={moveTarget}
+                            aria-label={copy.moveGroupTarget}
+                            onChange={(event) => setMoveTarget(event.target.value)}
+                          >
+                            {state.groups
+                              .filter((item) => item.id !== group.id)
+                              .map((item) => (
+                                <option key={item.id} value={item.id}>
+                                  {item.name}
+                                </option>
+                              ))}
+                          </select>
+                        </label>
+                        <label className="pp-move-void">
+                          <input
+                            type="checkbox"
+                            data-move-void-old={entry.key}
+                            checked={voidOldMatches}
+                            onChange={(event) => setVoidOldMatches(event.target.checked)}
+                          />
+                          <span>{copy.voidOldGroupMatches}</span>
+                        </label>
+                        <div className="pp-past-actions">
+                          <button type="button" className="pp-pill" data-move-cancel={entry.key} onClick={() => setMoveFor(null)}>
+                            {copy.cancelMoveGroup}
+                          </button>
+                          <button type="button" className="pp-btn pp-past-save" data-move-confirm={entry.key} onClick={() => confirmMove(entry.ids[0]!, entry.ids)}>
+                            {copy.confirmMoveGroup}
+                          </button>
+                        </div>
+                      </div>
+                    ) : null}
+                  </div>
+                ))}
+              </div>
+            ))
+          : null}
+      </section>
+    );
+  }
 
   /** Ask for confirmation before changing a score after the tournament day. */
   function requestScores(match: Match, draft: ScoreDraft, toast?: string) {
@@ -632,9 +878,10 @@ export function LiveScreen({
     const scoreA = draft.scoreA ?? 0;
     const scoreB = draft.scoreB ?? 0;
     return (
-      <article key={match.id} className="pp-match" data-match={match.id}>
+      <article key={match.id} className={match.voided === true ? 'pp-match is-voided' : 'pp-match'} data-match={match.id} data-voided={match.voided === true ? '1' : undefined}>
         <div className="pp-court" data-court-header={match.id}>
           <span className="pp-court-pill">{(court?.name ?? `Quadra ${match.courtNumber}`).toUpperCase()}</span>
+          {voidedBadge(match)}
           {match.stage ? (
             <span className="pp-stage-pill" data-match-stage={match.stage}>
               {knockoutStageLabel(copy, match.stage, match.placementRank)}
@@ -694,10 +941,10 @@ export function LiveScreen({
             <div style={{ fontWeight: 800, fontSize: 14 }}>{renderName(match.teamA[0])}</div>
             <div style={{ fontWeight: 800, fontSize: 14, color: '#C9D8F5' }}>{renderName(match.teamA[1])}</div>
           </div>
-          {scoresEditable ? (
+          {scoresEditable && match.voided !== true ? (
             <span style={{ color: '#FF9B1A', fontWeight: 900, fontSize: 13 }}>{copy.vs}</span>
           ) : (
-            <span>
+            <span className={match.voided === true ? 'pp-voided-score' : undefined}>
               {phase === 'upcoming' ? '·' : scoreA} : {phase === 'upcoming' ? '·' : scoreB}
             </span>
           )}
@@ -706,7 +953,7 @@ export function LiveScreen({
             <div style={{ fontWeight: 800, fontSize: 14, color: '#C9D8F5' }}>{renderName(match.teamB[1])}</div>
           </div>
         </div>
-        {scoresEditable ? (
+        {scoresEditable && match.voided !== true ? (
           <div className="pp-scorerow">
             <span style={{ display: 'flex' }}>
               <span className="pp-step">
@@ -759,6 +1006,8 @@ export function LiveScreen({
             </span>
           </div>
         ) : null}
+        {scoresEditable && match.voided === true ? <div className="pp-hint pp-void-hint">{copy.matchVoidedEditHint}</div> : null}
+        {renderVoidControl(match)}
       </article>
     );
   }
@@ -1383,7 +1632,7 @@ export function LiveScreen({
                     {copy.roundLabel} {round}
                   </div>
                   {list.map((match) => (
-                    <div key={match.id} className="pp-past-match" data-past-match={match.id}>
+                    <div key={match.id} className={match.voided === true ? 'pp-past-match is-voided' : 'pp-past-match'} data-past-match={match.id} data-voided={match.voided === true ? '1' : undefined}>
                       <div className="pp-past-row">
                         <span className="pp-past-names">
                           {match.stage ? (
@@ -1393,10 +1642,11 @@ export function LiveScreen({
                           ) : null}
                           {renderName(match.teamA[0])} & {renderName(match.teamA[1])} vs. {renderName(match.teamB[0])} & {renderName(match.teamB[1])}
                         </span>
-                        <strong className="pp-past-score">
+                        {voidedBadge(match)}
+                        <strong className={match.voided === true ? 'pp-past-score pp-voided-score' : 'pp-past-score'}>
                           {match.scoreA ?? 0} : {match.scoreB ?? 0}
                         </strong>
-                        {pastEditable ? (
+                        {pastEditable && match.voided !== true ? (
                           <button
                             type="button"
                             className="pp-past-edit"
@@ -1413,7 +1663,8 @@ export function LiveScreen({
                           </button>
                         ) : null}
                       </div>
-                      {pastEditable ? renderPastEditor(match) : null}
+                      {pastEditable && match.voided !== true ? renderPastEditor(match) : null}
+                      {renderVoidControl(match)}
                       {renderRecalcPrompt(match)}
                     </div>
                   ))}
@@ -1461,6 +1712,8 @@ export function LiveScreen({
         </button>
         {modeOpen ? <div className="pp-hint">{targetLabel}</div> : null}
       </section>
+
+      {renderRoster()}
 
       {photosSlot ?? null}
 
