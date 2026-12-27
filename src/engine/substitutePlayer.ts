@@ -36,44 +36,86 @@ export interface SubstitutionCandidate {
 }
 
 /**
- * Substitute records get ids of the form `sub-<n>--<personId>--<replacedId>`:
- * - `personId` identifies the real person (the chosen existing player, or the record itself for a walk-in),
- * - `replacedId` is the player record this substitute replaced.
- * Encoding the lineage in the id keeps team continuity and person identity available even when a
- * spectator client receives only the persisted player columns (id, name, group, active, joined round).
+ * Substitute records get ids of the form `sub-<n>--<personToken>--<replacedToken>`:
+ * - `<n>` is a globally increasing substitution number,
+ * - `personToken` identifies the real person: the root record id of the chosen existing player
+ *   (a record id that is not itself a substitute id), or `w<n>` for a brand-new walk-in,
+ * - `replacedToken` is the record this substitute replaced: its id when it is a root record,
+ *   or `s<m>` (the substitution number) when the replaced record is itself a substitute.
+ * Tokens never embed a compound substitute id, so ids stay short across arbitrarily long
+ * substitution chains. Encoding the lineage in the id keeps team continuity and person identity
+ * available even when a spectator client receives only the persisted player columns.
  */
-const SUBSTITUTE_ID = /^sub-(\d+)--([A-Za-z0-9_-]+?)--([A-Za-z0-9_-]+)$/;
+const SUBSTITUTE_ID = /^sub-(\d+)--([A-Za-z0-9_-]+)--(.+)$/;
+const SUBSTITUTE_REF = /^s(\d+)$/;
 
 interface SubstituteIdParts {
-  personId: string;
-  replacedId: string;
+  seq: number;
+  personToken: string;
+  replacedToken: string;
 }
 
 function parseSubstituteId(id: string): SubstituteIdParts | null {
   const match = SUBSTITUTE_ID.exec(id);
-  if (!match || !match[2] || !match[3]) {
+  if (!match || !match[1] || !match[2] || !match[3]) {
     return null;
   }
-  return { personId: match[2], replacedId: match[3] };
+  return { seq: Number(match[1]), personToken: match[2], replacedToken: match[3] };
 }
 
-function nextSubstituteId(state: TournamentState, personId: string | null, replacedId: string): string {
-  const used = new Set(state.players.map((player) => player.id));
-  let index = 1;
-  for (;;) {
-    const person = personId ?? 'sub-' + index;
-    const candidate = 'sub-' + index + '--' + person + '--' + replacedId;
-    if (!used.has(candidate) && candidate.length <= 64 && SUBSTITUTE_ID.test(candidate)) {
-      return candidate;
+function nextSubstitutionNumber(state: TournamentState): number {
+  let max = 0;
+  for (const player of state.players) {
+    const parts = parseSubstituteId(player.id);
+    if (parts && parts.seq > max) {
+      max = parts.seq;
     }
-    index += 1;
   }
+  return max + 1;
+}
+
+/** Short token that identifies a player record inside a substitute id. */
+function tokenOf(recordId: string): string {
+  const parts = parseSubstituteId(recordId);
+  return parts ? 's' + parts.seq : recordId;
+}
+
+/** Resolves a token from a substitute id back to the player record id it refers to. */
+function recordOfToken(state: TournamentState, token: string): string {
+  const ref = SUBSTITUTE_REF.exec(token);
+  if (!ref || !ref[1]) {
+    return token;
+  }
+  const seq = Number(ref[1]);
+  const found = state.players.find((player) => parseSubstituteId(player.id)?.seq === seq);
+  return found ? found.id : token;
+}
+
+/**
+ * Builds the id of a new substitute record. Returns null when the resulting id would not be a
+ * valid engine id (for example longer than 64 characters because of unusually long root ids).
+ */
+function nextSubstituteId(state: TournamentState, personToken: string | null, replacedId: string): string | null {
+  const seq = nextSubstitutionNumber(state);
+  const person = personToken ?? 'w' + seq;
+  const candidate = 'sub-' + seq + '--' + person + '--' + tokenOf(replacedId);
+  const used = state.players.some((player) => player.id === candidate);
+  if (used || candidate.length > 64 || !SUBSTITUTE_ID.test(candidate)) {
+    return null;
+  }
+  return candidate;
 }
 
 /** Real person behind a player record (follows alias records created for substitutions). */
 export function personOf(playerId: string): string {
   const parts = parseSubstituteId(playerId);
-  return parts ? parts.personId : playerId;
+  return parts ? parts.personToken : playerId;
+}
+
+/** Id of the player record that a substitute replaced, or null when the record is not a substitute. */
+export function replacedRecordOf(state: TournamentState, playerId: string): string | null {
+  const parts = parseSubstituteId(playerId);
+  return parts ? recordOfToken(state, parts.replacedToken) : null;
 }
 
 /** Map from replaced player record id to the record that replaced it. */
@@ -82,7 +124,7 @@ function replacementMap(state: TournamentState): Map<string, string> {
   for (const player of state.players) {
     const parts = parseSubstituteId(player.id);
     if (parts) {
-      map.set(parts.replacedId, player.id);
+      map.set(recordOfToken(state, parts.replacedToken), player.id);
     }
   }
   return map;
@@ -314,7 +356,23 @@ export function substitutePlayer(
     }
   }
 
+  if (chosen && !isTeamMode(state)) {
+    const duplicate = state.players.some(
+      (player) =>
+        player.active &&
+        player.id !== injured.id &&
+        player.groupId === injured.groupId &&
+        personOf(player.id) === substitutePerson,
+    );
+    if (duplicate) {
+      return err('SUBSTITUTION_CONFLICT', 'the substitute is already an active player in this group');
+    }
+  }
+
   const substituteId = nextSubstituteId(state, personId, injured.id);
+  if (substituteId === null) {
+    return err('SUBSTITUTION_INVALID', 'could not create a valid id for the substitute');
+  }
   const round = currentRoundOf(state, injured.groupId);
   const substitute: Player = {
     id: substituteId,

@@ -22,6 +22,8 @@ import type {
 } from './types.ts';
 import { MIN_PLAYERS, OPEN_GROUP_KEY, SUPER8_PLAYER_COUNT } from './types.ts';
 import { eligiblePlayers, openCourts, validateTournamentInput } from './validation.ts';
+import { avoidDuplicatePersons, avoidDuplicatePersonsInKnockout } from './duplicatePerson.ts';
+import { hasSubstitutions } from './substitutePlayer.ts';
 
 export function createTournament(input: TournamentInput): Result<TournamentState> {
   return validateTournamentInput(input);
@@ -178,7 +180,7 @@ export function generateRound(state: TournamentState, options: GenerateRoundOpti
     return err('INVALID_COURT', 'no court is available for this group round');
   }
 
-  const planned = generatingFinals
+  let planned = generatingFinals
     ? (() => {
         const ko = planNextFinalsRound(state, groupId);
         if (ko.kind === 'pending_scores') {
@@ -205,6 +207,15 @@ export function generateRound(state: TournamentState, options: GenerateRoundOpti
       });
   if ('error' in planned && planned.error) {
     return planned.error;
+  }
+  if (hasSubstitutions(state)) {
+    const teamMode = state.config.format === 'americano' && planned.americanoVariant === 'team';
+    planned = {
+      ...planned,
+      plans: generatingFinals
+        ? avoidDuplicatePersonsInKnockout(planned.plans)
+        : avoidDuplicatePersons(planned.plans, pool, teamMode),
+    };
   }
   if (planned.plans.length === 0) {
     return err('INVALID_STATE', 'could not build pairings for this round');

@@ -4,6 +4,7 @@ import { finalsStatus } from './finals.ts';
 import { err, ok, type Result } from './errors.ts';
 import { isPlayedMatch, isVoidedMatch } from './scoring.ts';
 import { fixedTeamsOf } from './standings.ts';
+import { personOf } from './substitutePlayer.ts';
 import type { Match, Player, TournamentState } from './types.ts';
 import { MIN_PLAYERS } from './types.ts';
 
@@ -210,6 +211,15 @@ export function movePlayerToGroup(
       .filter((item): item is Player => item !== undefined);
   }
   const movedIds = new Set(moved.map((item) => item.id));
+
+  // The same real person must never be active twice in one group (substitution aliases).
+  const movedPersons = new Set(moved.map((item) => personOf(item.id)));
+  const targetHasSamePerson = state.players.some(
+    (item) => item.active && item.groupId === targetGroupId && !movedIds.has(item.id) && movedPersons.has(personOf(item.id)),
+  );
+  if (targetHasSamePerson) {
+    return err('GROUP_MOVE_INVALID', 'the target group already has this person as an active player');
+  }
 
   if (hasScoredKnockout(state, sourceGroupId) || hasScoredKnockout(state, targetGroupId)) {
     return err('GROUP_MOVE_FINALS_STARTED', 'players cannot move between groups once final-round matches have results');

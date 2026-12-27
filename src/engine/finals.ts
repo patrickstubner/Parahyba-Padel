@@ -12,7 +12,8 @@ import type {
   TournamentState,
 } from './types.ts';
 import { AMERICANO_FINALS_MODES, OPEN_GROUP_KEY } from './types.ts';
-import { resolveSubstitutedPair } from './substitutePlayer.ts';
+import { hasSubstitutions, resolveSubstitutedPair } from './substitutePlayer.ts';
+import { avoidDuplicatePersons } from './duplicatePerson.ts';
 import { eligiblePlayers, openCourts } from './validation.ts';
 
 export interface FinalsStatus {
@@ -518,6 +519,9 @@ export function upcomingAmericanoSchedule(state: TournamentState, playerId: stri
       plans = planMixedAmericano(roundNumber, pool, maxCourts, state.mixedPools);
     } else {
       plans = planTeamAmericano(roundNumber, pool, maxCourts);
+    }
+    if (hasSubstitutions(state)) {
+      plans = avoidDuplicatePersons(plans, pool, state.config.americanoVariant === 'team');
     }
     const assigned = assignRankedCourts(plans, orderedCourtNumbers.slice(0, plans.length));
     const found = assigned.find(

@@ -15,6 +15,7 @@ import {
   movePlayerToGroup,
   substitutePlayer,
   substitutionCandidates,
+  replacedRecordOf,
   reopenTournament,
   restoreMatch,
   voidMatch,
@@ -458,11 +459,11 @@ export function LiveScreen({
 
   /** Name of the player record that this substitute replaced, if the record is a substitute. */
   function replacedNameOf(playerId: string): string | null {
-    const parts = /^sub-\d+--[A-Za-z0-9_-]+?--(.+)$/.exec(playerId);
-    if (!parts || !parts[1]) {
+    const replacedId = replacedRecordOf(state, playerId);
+    if (replacedId === null) {
       return null;
     }
-    const replaced = state.players.find((player) => player.id === parts[1]);
+    const replaced = state.players.find((player) => player.id === replacedId);
     return replaced ? replaced.name : null;
   }
 
