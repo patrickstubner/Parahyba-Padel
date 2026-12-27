@@ -20,7 +20,9 @@ export type EngineErrorCode =
   | 'MATCH_VOIDED'
   | 'GROUP_MOVE_INVALID'
   | 'GROUP_MOVE_TOO_FEW_PLAYERS'
-  | 'GROUP_MOVE_FINALS_STARTED';
+  | 'GROUP_MOVE_FINALS_STARTED'
+  | 'SUBSTITUTION_INVALID'
+  | 'SUBSTITUTION_CONFLICT';
 
 export interface EngineError {
   code: EngineErrorCode;

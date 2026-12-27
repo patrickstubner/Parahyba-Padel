@@ -22,6 +22,9 @@ import type {
 } from './types.ts';
 import { MIN_PLAYERS, OPEN_GROUP_KEY, SUPER8_PLAYER_COUNT } from './types.ts';
 import { eligiblePlayers, openCourts, validateTournamentInput } from './validation.ts';
+import { avoidDuplicatePersons, avoidDuplicatePersonsInKnockout, plansHaveDuplicatePerson, replaceConflictingKnockoutSeeds } from './duplicatePerson.ts';
+import { hasSubstitutions } from './substitutePlayer.ts';
+import { seededPairsForFinals } from './finals.ts';
 
 export function createTournament(input: TournamentInput): Result<TournamentState> {
   return validateTournamentInput(input);
@@ -178,7 +181,7 @@ export function generateRound(state: TournamentState, options: GenerateRoundOpti
     return err('INVALID_COURT', 'no court is available for this group round');
   }
 
-  const planned = generatingFinals
+  let planned = generatingFinals
     ? (() => {
         const ko = planNextFinalsRound(state, groupId);
         if (ko.kind === 'pending_scores') {
@@ -205,6 +208,25 @@ export function generateRound(state: TournamentState, options: GenerateRoundOpti
       });
   if ('error' in planned && planned.error) {
     return planned.error;
+  }
+  if (hasSubstitutions(state)) {
+    const teamMode = state.config.format === 'americano' && planned.americanoVariant === 'team';
+    planned = {
+      ...planned,
+      plans: generatingFinals
+        ? avoidDuplicatePersonsInKnockout(planned.plans)
+        : avoidDuplicatePersons(planned.plans, pool, teamMode),
+    };
+  }
+  if (generatingFinals && plansHaveDuplicatePerson(planned.plans)) {
+    const currentIsKnockout = state.matches.some(
+      (match) => match.stage !== undefined && match.roundNumber === currentRoundOf(state, groupId) && (groupId === null ? match.groupId === null : match.groupId === groupId),
+    );
+    const repaired = currentIsKnockout ? null : replaceConflictingKnockoutSeeds(planned.plans, seededPairsForFinals(state, groupId));
+    if (!repaired) {
+      return err('SUBSTITUTION_CONFLICT', 'this final round would put the same person on both sides and no alternative pairing exists');
+    }
+    planned = { ...planned, plans: repaired };
   }
   if (planned.plans.length === 0) {
     return err('INVALID_STATE', 'could not build pairings for this round');

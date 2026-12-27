@@ -691,4 +691,23 @@ export interface CopyBundle {
   groupMoveTooFewPlayers: string;
   groupMoveFinalsStarted: string;
   groupMoveFailed: string;
+  substituteAction: string;
+  substituteInjured: string;
+  substituteSource: string;
+  substituteWalkIn: string;
+  substituteEliminated: string;
+  substituteOtherTeam: string;
+  substituteNameLabel: string;
+  substitutePool: string;
+  substitutePick: string;
+  substituteNone: string;
+  substituteOverlapWarning: string;
+  confirmSubstitute: string;
+  cancelSubstitute: string;
+  substitutedToast: string;
+  substitutionConflict: string;
+  substitutionInvalid: string;
+  substitutionInvalidName: string;
+  substitutionFailed: string;
+  substitutedFor: string;
 }

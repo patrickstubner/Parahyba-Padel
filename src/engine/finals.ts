@@ -12,6 +12,8 @@ import type {
   TournamentState,
 } from './types.ts';
 import { AMERICANO_FINALS_MODES, OPEN_GROUP_KEY } from './types.ts';
+import { hasSubstitutions, resolveSubstitutedPair } from './substitutePlayer.ts';
+import { avoidDuplicatePersons } from './duplicatePerson.ts';
 import { eligiblePlayers, openCourts } from './validation.ts';
 
 export interface FinalsStatus {
@@ -170,7 +172,7 @@ export function americanoGroupRounds(state: TournamentState, groupId: string | n
  * - Team Americano: fixed teams ordered by group-phase team standings (#1, #2, ...).
  * - Individual / Mixed Americano: ranked players paired sequentially (#1&#2 = Seed 1, #3&#4 = Seed 2, ...).
  */
-function seededPairsForFinals(state: TournamentState, groupId: string | null): Array<[string, string]> {
+export function seededPairsForFinals(state: TournamentState, groupId: string | null): Array<[string, string]> {
   if (state.config.americanoVariant === 'team') {
     return computeGroupTeamStandings(state, groupId).map((row) => row.playerIds);
   }
@@ -367,8 +369,14 @@ export function planNextFinalsRound(state: TournamentState, groupId: string | nu
     return { kind: 'pending_scores' };
   }
 
-  const winners = stageMatches.map(winnerOf).filter((team): team is [string, string] => team !== null);
-  const losers = stageMatches.map(loserOf).filter((team): team is [string, string] => team !== null);
+  const winners = stageMatches
+    .map(winnerOf)
+    .filter((team): team is [string, string] => team !== null)
+    .map((team) => resolveSubstitutedPair(state, team));
+  const losers = stageMatches
+    .map(loserOf)
+    .filter((team): team is [string, string] => team !== null)
+    .map((team) => resolveSubstitutedPair(state, team));
 
   if (currentStage === 'semifinal') {
     const plans: CourtPlan[] = [];
@@ -511,6 +519,9 @@ export function upcomingAmericanoSchedule(state: TournamentState, playerId: stri
       plans = planMixedAmericano(roundNumber, pool, maxCourts, state.mixedPools);
     } else {
       plans = planTeamAmericano(roundNumber, pool, maxCourts);
+    }
+    if (hasSubstitutions(state)) {
+      plans = avoidDuplicatePersons(plans, pool, state.config.americanoVariant === 'team');
     }
     const assigned = assignRankedCourts(plans, orderedCourtNumbers.slice(0, plans.length));
     const found = assigned.find(
