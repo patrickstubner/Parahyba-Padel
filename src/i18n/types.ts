@@ -976,4 +976,7 @@ export interface CopyBundle {
   gripoErrInvalidXlsx: string;
   gripoErrUnsupported: string;
   gripoErrNoPlayers: string;
+  gripoPlayersOnly: string;
+  gripoIncludeGroup: string;
+  gripoIncludePlayer: string;
 }

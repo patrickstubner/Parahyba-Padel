@@ -976,4 +976,7 @@ export const ru: CopyBundle = {
   gripoErrInvalidXlsx: "Не удалось прочитать файл .xlsx. Проверьте файл или экспортируйте его в .csv.",
   gripoErrUnsupported: "Неподдерживаемый формат. Используйте .csv, .tsv, .txt или .xlsx.",
   gripoErrNoPlayers: "Имена игроков не найдены.",
+  gripoPlayersOnly: "Только игроки (без групп)",
+  gripoIncludeGroup: "Включить группу {name}",
+  gripoIncludePlayer: "Включить игрока {name}",
 };

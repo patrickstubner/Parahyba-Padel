@@ -19,6 +19,102 @@ export interface ChangelogEntry {
 /** Shipped product milestones for the real app, newest first. */
 export const VERSION_HISTORY: ChangelogEntry[] = [
   {
+    "id": "gripo-ocr-checkboxes",
+    "version": "0.13.4",
+    "date": "27.12.2026",
+    "kind": "feature",
+    "text": {
+      "pt-BR": {
+        "title": "Importação do Gripo e do WhatsApp mais precisa, com caixas de seleção reversíveis",
+        "items": [
+          "A importação por captura de tela, texto colado ou exportação de conversa do WhatsApp agora filtra elementos do chat, como o cabeçalho do grupo, separadores de dia, rótulos de mídia, status e frases. Uma linha só vira grupo quando é realmente um rótulo de grupo ou categoria, como \"Grupo A\" ou \"Iniciante\", e títulos de reservas não viram grupos.",
+          "Na pré-visualização da importação, cada grupo e cada jogador tem uma caixa de seleção no lugar do botão de remover. Ao desmarcar, a linha continua visível e esmaecida, e basta marcar de novo para incluí-la antes de importar.",
+          "Quando grupos são detectados, a opção \"Somente jogadores (ignorar grupos)\" importa todos os jogadores marcados sem criar nem atribuir grupos."
+        ]
+      },
+      "de": {
+        "title": "Genauerer Gripo- und WhatsApp-Import mit umkehrbaren Checkboxen",
+        "items": [
+          "Der Import aus Screenshots, eingefügtem Text oder WhatsApp-Chat-Exporten filtert jetzt Chat-Elemente wie Gruppenkopf, Tagestrenner, Medienbeschriftungen, Status und Sätze heraus. Eine Zeile wird nur dann zur Gruppe, wenn sie wirklich eine Gruppen- oder Kategoriebezeichnung ist, etwa \"Grupo A\" oder \"Iniciante\", und Überschriften für Reservespieler werden keine Gruppen.",
+          "In der Importvorschau hat jede Gruppe und jeder Spieler eine Checkbox statt des Entfernen-Buttons. Wird sie abgewählt, bleibt die Zeile sichtbar und ausgegraut, und ein erneutes Anhaken nimmt sie vor dem Import wieder auf.",
+          "Wenn Gruppen erkannt wurden, importiert die Option \"Nur Spieler (ohne Gruppen)\" alle angehakten Spieler, ohne Gruppen anzulegen oder zuzuweisen."
+        ]
+      },
+      "en": {
+        "title": "More accurate Gripo and WhatsApp import with reversible checkboxes",
+        "items": [
+          "Import from screenshots, pasted text or WhatsApp chat exports now filters out chat elements such as the group header, day separators, media labels, status texts and sentences. A line only becomes a group when it really is a group or category label, such as \"Grupo A\" or \"Iniciante\", and reserve headings no longer become groups.",
+          "In the import preview, every group and every player has a checkbox instead of the remove button. When unchecked, the row stays visible and dimmed, and checking it again includes it before the import.",
+          "When groups were detected, the \"Players only (ignore groups)\" option imports all checked players without creating or assigning groups."
+        ]
+      },
+      "es": {
+        "title": "Importación de Gripo y WhatsApp más precisa, con casillas reversibles",
+        "items": [
+          "La importación desde capturas de pantalla, texto pegado o exportaciones de chat de WhatsApp ahora filtra elementos del chat como el encabezado del grupo, los separadores de día, las etiquetas de medios, los estados y las frases. Una línea solo se convierte en grupo cuando realmente es una etiqueta de grupo o categoría, como \"Grupo A\" o \"Iniciante\", y los títulos de reservas ya no se convierten en grupos.",
+          "En la vista previa de la importación, cada grupo y cada jugador tiene una casilla de selección en lugar del botón de eliminar. Al desmarcarla, la fila sigue visible y atenuada, y basta con volver a marcarla para incluirla antes de importar.",
+          "Cuando se detectan grupos, la opción \"Solo jugadores (ignorar grupos)\" importa todos los jugadores marcados sin crear ni asignar grupos."
+        ]
+      },
+      "fr": {
+        "title": "Import Gripo et WhatsApp plus précis, avec des cases à cocher réversibles",
+        "items": [
+          "L’import depuis des captures d’écran, du texte collé ou des exportations de discussion WhatsApp filtre désormais les éléments de la discussion comme l’en-tête du groupe, les séparateurs de jour, les libellés de médias, les statuts et les phrases. Une ligne ne devient un groupe que si elle est vraiment un libellé de groupe ou de catégorie, comme « Grupo A » ou « Iniciante », et les titres de remplaçants ne deviennent plus des groupes.",
+          "Dans l’aperçu de l’import, chaque groupe et chaque joueur dispose d’une case à cocher à la place du bouton de suppression. Si elle est décochée, la ligne reste visible et grisée, et il suffit de la recocher pour l’inclure avant l’import.",
+          "Lorsque des groupes ont été détectés, l’option « Joueurs uniquement (ignorer les groupes) » importe tous les joueurs cochés sans créer ni attribuer de groupes."
+        ]
+      },
+      "it": {
+        "title": "Importazione da Gripo e WhatsApp più precisa, con caselle reversibili",
+        "items": [
+          "L’importazione da screenshot, testo incollato o esportazioni di chat di WhatsApp ora filtra gli elementi della chat come l’intestazione del gruppo, i separatori dei giorni, le etichette dei media, gli stati e le frasi. Una riga diventa un gruppo solo se è davvero un’etichetta di gruppo o di categoria, come \"Grupo A\" o \"Iniciante\", e le intestazioni delle riserve non diventano più gruppi.",
+          "Nell’anteprima dell’importazione, ogni gruppo e ogni giocatore ha una casella di selezione al posto del pulsante di rimozione. Se viene deselezionata, la riga resta visibile e attenuata, e basta riselezionarla per includerla prima dell’importazione.",
+          "Quando vengono rilevati dei gruppi, l’opzione \"Solo giocatori (ignora gruppi)\" importa tutti i giocatori selezionati senza creare né assegnare gruppi."
+        ]
+      },
+      "nl": {
+        "title": "Nauwkeurigere Gripo- en WhatsApp-import met omkeerbare selectievakjes",
+        "items": [
+          "De import uit screenshots, geplakte tekst of WhatsApp-chatexports filtert nu chatelementen zoals de groepskop, dagscheidingen, medialabels, statussen en zinnen weg. Een regel wordt alleen een groep als het echt een groeps- of categorielabel is, zoals \"Grupo A\" of \"Iniciante\", en koppen voor reserves worden geen groepen meer.",
+          "In het importvoorbeeld heeft elke groep en elke speler een selectievakje in plaats van de verwijderknop. Als het wordt uitgevinkt, blijft de regel zichtbaar en gedimd, en door het opnieuw aan te vinken wordt de regel vóór de import weer opgenomen.",
+          "Als er groepen zijn herkend, importeert de optie \"Alleen spelers (groepen negeren)\" alle aangevinkte spelers zonder groepen aan te maken of toe te wijzen."
+        ]
+      },
+      "pl": {
+        "title": "Dokładniejszy import z Gripo i WhatsAppa z odwracalnymi polami wyboru",
+        "items": [
+          "Import ze zrzutów ekranu, wklejonego tekstu lub eksportów czatu WhatsApp odfiltrowuje teraz elementy czatu, takie jak nagłówek grupy, separatory dni, etykiety multimediów, statusy i zdania. Wiersz staje się grupą tylko wtedy, gdy naprawdę jest etykietą grupy lub kategorii, np. \"Grupo A\" lub \"Iniciante\", a nagłówki rezerwowych nie stają się już grupami.",
+          "W podglądzie importu każda grupa i każdy gracz ma pole wyboru zamiast przycisku usuwania. Po odznaczeniu wiersz pozostaje widoczny i wyszarzony, a ponowne zaznaczenie znów uwzględnia go przed importem.",
+          "Gdy wykryto grupy, opcja \"Tylko gracze (ignoruj grupy)\" importuje wszystkich zaznaczonych graczy bez tworzenia ani przypisywania grup."
+        ]
+      },
+      "ru": {
+        "title": "Более точный импорт из Gripo и WhatsApp с обратимыми флажками",
+        "items": [
+          "Импорт из снимков экрана, вставленного текста или экспорта чата WhatsApp теперь отфильтровывает элементы чата, такие как заголовок группы, разделители дней, подписи медиафайлов, статусы и фразы. Строка становится группой только тогда, когда она действительно является названием группы или категории, например \"Grupo A\" или \"Iniciante\", а заголовки запасных игроков больше не становятся группами.",
+          "В предварительном просмотре импорта у каждой группы и каждого игрока есть флажок вместо кнопки удаления. Если флажок снят, строка остаётся видимой и приглушённой, а повторная установка флажка снова включает её перед импортом.",
+          "Если были обнаружены группы, опция \"Только игроки (игнорировать группы)\" импортирует всех отмеченных игроков без создания и назначения групп."
+        ]
+      },
+      "sv": {
+        "title": "Mer exakt import från Gripo och WhatsApp med reversibla kryssrutor",
+        "items": [
+          "Import från skärmbilder, inklistrad text eller WhatsApp-chattexporter filtrerar nu bort chattelement som grupprubriken, dagsavgränsare, medieetiketter, statusar och meningar. En rad blir bara en grupp när den verkligen är en grupp- eller kategorietikett, till exempel \"Grupo A\" eller \"Iniciante\", och rubriker för reserver blir inte längre grupper.",
+          "I importförhandsvisningen har varje grupp och varje spelare en kryssruta i stället för borttagningsknappen. Om den avmarkeras förblir raden synlig och nedtonad, och genom att markera den igen tas den med före importen.",
+          "När grupper har hittats importerar alternativet \"Endast spelare (ignorera grupper)\" alla markerade spelare utan att skapa eller tilldela grupper."
+        ]
+      },
+      "ht": {
+        "title": "Enpòtasyon Gripo ak WhatsApp pi presi, ak kaz pou koche ki ka chanje",
+        "items": [
+          "Enpòtasyon apati foto ekran, tèks kole oswa ekspòtasyon konvèsasyon WhatsApp kounye a retire eleman konvèsasyon yo tankou tèt gwoup la, separasyon jou yo, etikèt medya yo, estati yo ak fraz yo. Yon liy vin yon gwoup sèlman lè li vrèman yon non gwoup oswa kategori, tankou \"Grupo A\" oswa \"Iniciante\", epi tit pou jwè rezèv yo pa vin gwoup ankò.",
+          "Nan apèsi enpòtasyon an, chak gwoup ak chak jwè gen yon kaz pou koche nan plas bouton retire a. Si ou dekoche li, liy lan rete vizib epi li vin pi pal, epi si ou koche li ankò li antre ankò anvan enpòtasyon an.",
+          "Lè gwoup yo detekte, opsyon \"Jwè sèlman (inyore gwoup)\" enpòte tout jwè ki koche yo san kreye oswa bay gwoup."
+        ]
+      }
+    }
+  },
+  {
     "id": "photo-smart-target",
     "version": "0.13.3",
     "date": "27.12.2026",

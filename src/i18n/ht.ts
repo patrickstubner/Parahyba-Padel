@@ -976,4 +976,7 @@ export const ht: CopyBundle = {
   gripoErrInvalidXlsx: "Pa ka li fichye .xlsx sa a. Verifye fichye a oswa ekspòte li kòm .csv.",
   gripoErrUnsupported: "Kalite fichye a pa sipòte. Sèvi ak .csv, .tsv, .txt oswa .xlsx.",
   gripoErrNoPlayers: "Pa gen okenn non jwè ki jwenn nan done sa yo.",
+  gripoPlayersOnly: "Jwè sèlman (inyore gwoup)",
+  gripoIncludeGroup: "Mete gwoup {name}",
+  gripoIncludePlayer: "Mete jwè {name}",
 };
