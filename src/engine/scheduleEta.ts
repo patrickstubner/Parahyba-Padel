@@ -25,19 +25,36 @@ export interface AmericanoEtaResult {
   times: Record<number, string>;
 }
 
+export interface RoundPaceInput {
+  config: Pick<TournamentConfig, 'scoreUnit' | 'scoreMode' | 'targetValue'>;
+  groupId: string | null;
+  eventDate?: string;
+  startTime?: string;
+  startedAt?: number | null;
+  roundCompletedAt?: RoundCompletedAtMap;
+}
+
+export interface RoundPaceResult {
+  roundMinutes: number;
+  adapted: boolean;
+  startAnchorMs: number | null;
+  lastCompleted: readonly [number, number] | null;
+}
+
 const MINUTES_PER_GOLDEN_POINT_GAME = 3.25;
 const MINUTES_PER_POINT = 0.65;
 const CHANGEOVER_MINUTES = 2;
 const MIN_ROUND_MINUTES = 5;
 const MAX_ROUND_MINUTES = 90;
 const MS_PER_MINUTE = 60_000;
+const MS_PER_DAY = 24 * 60 * MS_PER_MINUTE;
 
 function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
 }
 
 /**
- * Estimates initial average duration (in minutes) of one Americano round from the scoring format.
+ * Estimates initial average duration (in minutes) of one round from the scoring format.
  * Padel games here use Golden Point (no extended deuces), plus a short court changeover buffer.
  */
 export function estimateInitialRoundMinutes(
@@ -62,7 +79,7 @@ export function estimateInitialRoundMinutes(
 }
 
 /**
- * Parses an event date (YYYY-MM-DD) and start time (HH:MM) into local epoch milliseconds.
+ * Parses an event date (YYYY-MM-DD) and time (HH:MM) into local epoch milliseconds.
  * Returns null if either value is missing or invalid.
  */
 export function parseScheduledStartMs(eventDate: string, startTime: string): number | null {
@@ -91,6 +108,41 @@ export function parseScheduledStartMs(eventDate: string, startTime: string): num
   return date.getTime();
 }
 
+/**
+ * Parses an end time (HH:MM) on the tournament's event date (or the reference date when eventDate is empty).
+ * If endTime is earlier than startTime (midnight rollover), shifts endTime to the following day.
+ */
+export function parseScheduledEndMs(
+  eventDate: string | undefined,
+  endTime: string | undefined,
+  startTime?: string,
+  referenceNowMs?: number,
+): number | null {
+  if (!endTime || !endTime.trim()) {
+    return null;
+  }
+  let effectiveDate = eventDate?.trim() ?? '';
+  if (!effectiveDate && typeof referenceNowMs === 'number' && Number.isFinite(referenceNowMs)) {
+    const ref = new Date(referenceNowMs);
+    const y = ref.getFullYear();
+    const m = String(ref.getMonth() + 1).padStart(2, '0');
+    const d = String(ref.getDate()).padStart(2, '0');
+    effectiveDate = `${y}-${m}-${d}`;
+  }
+  if (!effectiveDate) {
+    return null;
+  }
+  const endMs = parseScheduledStartMs(effectiveDate, endTime);
+  if (endMs === null) {
+    return null;
+  }
+  const startMs = startTime ? parseScheduledStartMs(effectiveDate, startTime) : null;
+  if (startMs !== null && endMs < startMs) {
+    return endMs + MS_PER_DAY;
+  }
+  return endMs;
+}
+
 export function formatEtaTime(epochMs: number): string {
   const date = new Date(epochMs);
   const hours = String(date.getHours()).padStart(2, '0');
@@ -99,31 +151,21 @@ export function formatEtaTime(epochMs: number): string {
 }
 
 /**
- * Computes approximate start times (HH:MM) for upcoming Americano rounds of a group.
- * Automatically adapts to actual tournament pace once rounds finish.
+ * Estimates the current average round duration in minutes, blending the scoring-format baseline
+ * with observed round completion timestamps when available.
  */
-export function computeAmericanoRoundEtas(input: AmericanoEtaInput): AmericanoEtaResult {
-  const initialMinutes = estimateInitialRoundMinutes(input.state.config);
-  if (input.state.config.format !== 'americano' || input.phase === 'finished' || input.roundNumbers.length === 0) {
-    return { roundMinutes: initialMinutes, adapted: false, times: {} };
-  }
-
-  const scheduledStartMs = parseScheduledStartMs(input.eventDate, input.startTime);
-  if (scheduledStartMs === null) {
-    return { roundMinutes: initialMinutes, adapted: false, times: {} };
-  }
-
+export function estimateEffectiveRoundMinutes(input: RoundPaceInput): RoundPaceResult {
+  const initialMinutes = estimateInitialRoundMinutes(input.config);
   const groupKey = input.groupId ?? OPEN_GROUP_KEY;
-  const currentRound = input.state.groupRounds[groupKey] ?? 0;
-  const nowMs = typeof input.nowMs === 'number' && Number.isFinite(input.nowMs) ? input.nowMs : Date.now();
+  const scheduledStartMs =
+    input.eventDate && input.startTime ? parseScheduledStartMs(input.eventDate, input.startTime) : null;
 
-  const startAnchorMs =
-    typeof input.startedAt === 'number' &&
-    Number.isFinite(input.startedAt) &&
-    input.startedAt > 0 &&
-    Math.abs(input.startedAt - scheduledStartMs) < 12 * 60 * MS_PER_MINUTE
-      ? input.startedAt
-      : scheduledStartMs;
+  let startAnchorMs: number | null = scheduledStartMs;
+  if (typeof input.startedAt === 'number' && Number.isFinite(input.startedAt) && input.startedAt > 0) {
+    if (scheduledStartMs === null || Math.abs(input.startedAt - scheduledStartMs) < 12 * 60 * MS_PER_MINUTE) {
+      startAnchorMs = input.startedAt;
+    }
+  }
 
   const rawCompleted = input.roundCompletedAt?.[groupKey] ?? {};
   const completedEntries = Object.entries(rawCompleted)
@@ -131,7 +173,6 @@ export function computeAmericanoRoundEtas(input: AmericanoEtaInput): AmericanoEt
     .filter(([roundNum, ts]) => Number.isInteger(roundNum) && roundNum >= 1 && typeof ts === 'number' && Number.isFinite(ts) && ts > 0)
     .sort((a, b) => a[0] - b[0]);
 
-  // Gather per-round observed durations (clamped against outlier pauses) and blend with initial estimate.
   const samples: number[] = [];
   const minSample = initialMinutes * 0.4;
   const maxSample = initialMinutes * 2.5;
@@ -140,7 +181,7 @@ export function computeAmericanoRoundEtas(input: AmericanoEtaInput): AmericanoEt
     if (!entry) continue;
     const [roundNum, ts] = entry;
     if (i === 0) {
-      if (roundNum === 1 && ts > startAnchorMs) {
+      if (roundNum === 1 && startAnchorMs !== null && ts > startAnchorMs) {
         samples.push(clamp((ts - startAnchorMs) / MS_PER_MINUTE, minSample, maxSample));
       }
       continue;
@@ -164,9 +205,41 @@ export function computeAmericanoRoundEtas(input: AmericanoEtaInput): AmericanoEt
     adapted = true;
   }
 
-  const roundMs = effectiveMinutes * MS_PER_MINUTE;
-  const times: Record<number, string> = {};
   const lastCompleted = completedEntries[completedEntries.length - 1] ?? null;
+  return { roundMinutes: effectiveMinutes, adapted, startAnchorMs, lastCompleted };
+}
+
+/**
+ * Computes approximate start times (HH:MM) for upcoming Americano rounds of a group.
+ * Automatically adapts to actual tournament pace once rounds finish.
+ */
+export function computeAmericanoRoundEtas(input: AmericanoEtaInput): AmericanoEtaResult {
+  const initialMinutes = estimateInitialRoundMinutes(input.state.config);
+  if (input.state.config.format !== 'americano' || input.phase === 'finished' || input.roundNumbers.length === 0) {
+    return { roundMinutes: initialMinutes, adapted: false, times: {} };
+  }
+
+  const scheduledStartMs = parseScheduledStartMs(input.eventDate, input.startTime);
+  if (scheduledStartMs === null) {
+    return { roundMinutes: initialMinutes, adapted: false, times: {} };
+  }
+
+  const groupKey = input.groupId ?? OPEN_GROUP_KEY;
+  const currentRound = input.state.groupRounds[groupKey] ?? 0;
+  const nowMs = typeof input.nowMs === 'number' && Number.isFinite(input.nowMs) ? input.nowMs : Date.now();
+
+  const pace = estimateEffectiveRoundMinutes({
+    config: input.state.config,
+    groupId: input.groupId,
+    eventDate: input.eventDate,
+    startTime: input.startTime,
+    startedAt: input.startedAt,
+    roundCompletedAt: input.roundCompletedAt,
+  });
+  const startAnchorMs = pace.startAnchorMs ?? scheduledStartMs;
+  const roundMs = pace.roundMinutes * MS_PER_MINUTE;
+  const times: Record<number, string> = {};
+  const lastCompleted = pace.lastCompleted;
 
   for (const roundNumber of input.roundNumbers) {
     if (!Number.isInteger(roundNumber) || roundNumber < 1) {
@@ -199,5 +272,5 @@ export function computeAmericanoRoundEtas(input: AmericanoEtaInput): AmericanoEt
     times[roundNumber] = formatEtaTime(etaMs);
   }
 
-  return { roundMinutes: effectiveMinutes, adapted, times };
+  return { roundMinutes: pace.roundMinutes, adapted: pace.adapted, times };
 }

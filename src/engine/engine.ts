@@ -1,4 +1,5 @@
 import { planIndividualAmericano, planMixedAmericano, planTeamAmericano } from './americano.ts';
+import { planSmartAmericanoRound } from './smartAmericano.ts';
 import { americanoGroupRounds, finalsStatus, planNextFinalsRound, resolveGroupFinalsConfig } from './finals.ts';
 import { assignCourtsByPriority, assignRankedCourts, allocateCourts, priorityOrder } from './courts.ts';
 import { err, ok, type Result } from './errors.ts';
@@ -63,6 +64,10 @@ function plansForPool(
   const rng = options.rng ?? createRng(state.config.seed + roundNumber * 1009 + (groupId ? groupId.length : 0));
 
   if (state.config.format === 'americano') {
+    const smart = planSmartAmericanoRound(state, groupId, roundNumber, pool, maxCourts, americanoVariant);
+    if (smart !== null) {
+      return { plans: smart, random: false, mexicanoOption, americanoVariant, useElo };
+    }
     if (americanoVariant === 'individual') {
       return { plans: planIndividualAmericano(roundNumber, pool, maxCourts), random: false, mexicanoOption, americanoVariant, useElo };
     }

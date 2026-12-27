@@ -623,3 +623,15 @@ The visual appearance takes over the two Parahyba Padel flyers directly: deep na
 - The roster shows a subtle "(for <name>)" note next to a substitute, and an inline status confirms the substitution.
 - Rejected with an inline message: a blank walk-in name, substituting a player with themselves, substituting an inactive player, substituting outside a live tournament, replacing a Team Americano player with their own partner, and a substitute who is the same person as someone already in one of the injured player's unplayed matches (which would put the same person twice in a match).
 - Voiding and restoring matches, moving players between groups, editing past scores, upcoming Americano schedules and approximate times continue to work after substitutions.
+
+## Temporarily disabling not-yet-arrived players and live Mexicano catch-up ETA
+
+- During a live (not completed) tournament, the organizer's "Players and groups" section offers a **"Not arrived"** toggle on each active player (or fixed pair in Team Americano), and an **"Arrived"** button in a dedicated "Not yet arrived" subsection for temporarily disabled players. Spectators and the TV view never show these controls.
+- Permanently substituted-out injured players (records replaced by a `sub-*` substitute) are strictly distinguished from temporarily disabled late arrivals and can never be re-enabled through this flow.
+- Already scored and voided matches are never altered or wiped. Only unplayed (`0 : 0`, non-voided) matches of the current round—including an unplayed or partially-scored Round 1—are recalculated so on-site players can play immediately.
+- **Smart Americano recalculation (Team, Individual, Mixed):** when a player or team is temporarily disabled, ready unplayed matches from later rounds are pulled forward so courts stay busy with minimal disruption. When the late player or team arrives and is re-enabled, their deferred matches are prioritized in upcoming unplayed rounds without duplicating or overwriting already-scored matches, while respecting duplicate-person guards.
+- **Continuous live Mexicano catch-up calculation:** for every temporarily disabled Mexicano player, the organizer sees a live catch-up summary directly on the disabled player row **before** clicking "Arrived":
+  - Exact rounds required (via discrete round-by-round simulation assuming Mexicano prioritizes players with the fewest games played) to catch up to `-1` game behind and to equal games (`0` behind) in their group.
+  - Approximate wall-clock times (`~HH:MM`) using the live round-duration pace from `scheduleEta.ts`.
+  - Feasibility vs the tournament's `endTime` (if configured), or a clear warning when catching up is impossible (e.g. `sitOutsPerRound === 0` so nobody sits out and the gap cannot shrink).
+- Guards reject disabling below 4 active players in a group (or below 2 per pool in Mixed Americano, or away from 8 in Super 8), toggling in a completed tournament, toggling after knockout rounds with scores have started in that group, or re-enabling a player whose real person is already active in that group.

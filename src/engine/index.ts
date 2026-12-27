@@ -27,11 +27,25 @@ export {
 export type { FinalsStatus, FinalsPlanResult } from './finals.ts';
 export {
   computeAmericanoRoundEtas,
+  estimateEffectiveRoundMinutes,
   estimateInitialRoundMinutes,
   formatEtaTime,
+  parseScheduledEndMs,
   parseScheduledStartMs,
 } from './scheduleEta.ts';
-export type { AmericanoEtaInput, AmericanoEtaResult, RoundCompletedAtMap } from './scheduleEta.ts';
+export type { AmericanoEtaInput, AmericanoEtaResult, RoundCompletedAtMap, RoundPaceInput, RoundPaceResult } from './scheduleEta.ts';
+export {
+  estimateMexicanoCatchUp,
+  isSubstitutedOut,
+  setPlayerPresence,
+  temporarilyDisabledPlayers,
+} from './lateArrivals.ts';
+export type {
+  MexicanoCatchUpEstimate,
+  MexicanoCatchUpOptions,
+  MexicanoCatchUpStatus,
+  SetPlayerPresenceResult,
+} from './lateArrivals.ts';
 export { planMexicano, planRankedMexicano, planRandomMexicano, planSuper8 } from './mexicano.ts';
 export { allocateCourts, assignCourtsByPriority, assignRankedCourts, priorityOrder } from './courts.ts';
 export { suggestedMergedName } from './groups.ts';

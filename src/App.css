@@ -2570,3 +2570,94 @@ form .pp-label[for='login-email'] {
     justify-content: flex-start;
   }
 }
+
+.pp-absent-section {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(255, 255, 255, 0.18);
+}
+
+.pp-absent-title {
+  font-size: 12px;
+  font-weight: 800;
+  color: #FFD08A;
+  margin-bottom: 6px;
+}
+
+.pp-absent-row {
+  background: rgba(255, 155, 26, 0.06);
+  border-radius: 10px;
+  padding: 6px 8px;
+  margin-bottom: 6px;
+}
+
+.pp-absent-name {
+  opacity: 0.85;
+}
+
+.pp-enable-btn {
+  border-color: #D8F028;
+  color: #D8F028;
+}
+
+.pp-catchup-box {
+  margin-top: 6px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.35;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  overflow-wrap: anywhere;
+}
+
+.pp-catchup-box.is-feasible,
+.pp-catchup-box.is-even {
+  border: 1px solid rgba(216, 240, 40, 0.45);
+  background: rgba(216, 240, 40, 0.09);
+  color: #EEFA9E;
+}
+
+.pp-catchup-box.is-tight {
+  border: 1px solid rgba(255, 155, 26, 0.65);
+  background: rgba(255, 155, 26, 0.13);
+  color: #FFD08A;
+}
+
+.pp-catchup-box.is-unreachable {
+  border: 1px solid rgba(255, 90, 90, 0.65);
+  background: rgba(255, 90, 90, 0.13);
+  color: #FFB3B3;
+}
+
+.pp-catchup-title {
+  font-weight: 800;
+  font-size: 11px;
+  opacity: 0.9;
+}
+
+.pp-catchup-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.pp-catchup-tag {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+
+.pp-catchup-tag.is-ok {
+  background: rgba(216, 240, 40, 0.2);
+  color: #D8F028;
+}
+
+.pp-catchup-tag.is-warn {
+  background: rgba(255, 90, 90, 0.22);
+  color: #FFB3B3;
+}

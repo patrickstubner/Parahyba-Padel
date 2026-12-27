@@ -4,6 +4,9 @@ import {
   addLateJoiner,
   applyScore,
   computeAmericanoRoundEtas,
+  estimateMexicanoCatchUp,
+  setPlayerPresence,
+  temporarilyDisabledPlayers,
   computeStandings,
   computeTeamStandings,
   canRecalculateCurrentRound,
@@ -321,6 +324,24 @@ export function LiveScreen({
   const [subPool, setSubPool] = useState<MixedPool | ''>('');
   const [subCandidate, setSubCandidate] = useState('');
   const [subDone, setSubDone] = useState<{ key: string; substituteId: string; message: string; overlap: boolean } | null>(null);
+  const [catchUpNowMs, setCatchUpNowMs] = useState<number>(() => Date.now());
+  const hasDisabledMexicano =
+    phase === 'live' &&
+    !readOnly &&
+    state.config.format === 'mexicano' &&
+    temporarilyDisabledPlayers(state).length > 0;
+
+  useEffect(() => {
+    if (!hasDisabledMexicano) {
+      return;
+    }
+    const immediate = window.setTimeout(() => setCatchUpNowMs(Date.now()), 0);
+    const timer = window.setInterval(() => setCatchUpNowMs(Date.now()), 30_000);
+    return () => {
+      window.clearTimeout(immediate);
+      window.clearInterval(timer);
+    };
+  }, [hasDisabledMexicano]);
   const [subError, setSubError] = useState<string | null>(null);
 
   function toggleVoid(match: Match) {
@@ -402,6 +423,48 @@ export function LiveScreen({
       return entries;
     }
     return members.map((player) => ({ key: player.id, ids: [player.id], label: player.name }));
+  }
+
+  function absentEntries(groupId: string | null): Array<{ key: string; ids: string[]; label: string }> {
+    const members = temporarilyDisabledPlayers(state, groupId);
+    if (teamMode) {
+      const entries: Array<{ key: string; ids: string[]; label: string }> = [];
+      for (let i = 0; i + 1 < members.length; i += 2) {
+        const a = members[i]!;
+        const b = members[i + 1]!;
+        entries.push({ key: a.id, ids: [a.id, b.id], label: a.name + ' / ' + b.name });
+      }
+      if (members.length % 2 === 1) {
+        const last = members[members.length - 1]!;
+        entries.push({ key: last.id, ids: [last.id], label: last.name });
+      }
+      return entries;
+    }
+    return members.map((player) => ({ key: player.id, ids: [player.id], label: player.name }));
+  }
+
+  function togglePresence(playerId: string, label: string, present: boolean) {
+    const result = setPlayerPresence(state, playerId, present);
+    if (!result.ok) {
+      const code = result.error.code;
+      onToast(
+        code === 'PRESENCE_TOO_FEW_PLAYERS'
+          ? copy.presenceTooFewPlayers
+          : code === 'PRESENCE_FINALS_STARTED'
+            ? copy.presenceFinalsStarted
+            : code === 'SUPER8_REQUIRES_EIGHT'
+              ? copy.super8NeedEight
+              : copy.presenceFailed,
+      );
+      return;
+    }
+    const keptIds = new Set(result.value.state.matches.map((match) => match.id));
+    const removed = new Set(state.matches.filter((match) => !keptIds.has(match.id)).map((match) => match.id));
+    const cleaned = Object.fromEntries(Object.entries(pendingScores).filter(([id]) => !removed.has(id)));
+    onTournament({ ...tournament, engine: result.value.state }, cleaned);
+    setMoveFor(null);
+    setSubFor(null);
+    onToast((present ? copy.playerEnabledToast : copy.playerDisabledToast).replace('{name}', label));
   }
 
   function hasScoredSourceMatch(ids: string[], groupId: string): boolean {
@@ -692,6 +755,14 @@ export function LiveScreen({
             <button
               type="button"
               className="pp-pill"
+              data-disable-player-btn={entry.key}
+              onClick={() => togglePresence(entry.ids[0]!, entry.label, false)}
+            >
+              {'⏸ ' + copy.presenceDisableAction}
+            </button>
+            <button
+              type="button"
+              className="pp-pill"
               data-sub-btn={entry.key}
               aria-expanded={subFor === entry.key}
               onClick={() => openSubstitute(entry.key, entry.ids)}
@@ -750,25 +821,120 @@ export function LiveScreen({
     );
   }
 
+  function renderMexicanoCatchUp(playerId: string) {
+    const est = estimateMexicanoCatchUp(state, playerId, {
+      eventDate: tournament.eventDate,
+      startTime: tournament.startTime,
+      endTime: tournament.endTime,
+      startedAt: tournament.startedAt,
+      roundCompletedAt: tournament.roundCompletedAt,
+      nowMs: catchUpNowMs,
+    });
+    if (!est) {
+      return null;
+    }
+    const statusClass =
+      est.status === 'already_caught_up'
+        ? 'is-even'
+        : est.status === 'feasible'
+          ? 'is-feasible'
+          : est.status === 'tight_or_after_end'
+            ? 'is-tight'
+            : 'is-unreachable';
+    const fitBadge = (fits: boolean | null) =>
+      fits === null ? null : (
+        <span className={fits ? 'pp-catchup-tag is-ok' : 'pp-catchup-tag is-warn'}>
+          {fits ? '✓ ' + copy.catchUpFitsEnd : '⚠ ' + copy.catchUpAfterEnd}
+        </span>
+      );
+    return (
+      <div className={'pp-catchup-box ' + statusClass} data-mexicano-catchup={playerId} data-catchup-status={est.status}>
+        <div className="pp-catchup-title">{copy.catchUpTitle}</div>
+        {est.status === 'already_caught_up' && est.gap === 0 ? (
+          <div className="pp-catchup-line">{copy.catchUpAlreadyEven}</div>
+        ) : est.status === 'unreachable_no_sitouts' ? (
+          <div className="pp-catchup-line">{copy.catchUpNoSitOuts.replace('{gap}', String(est.gap))}</div>
+        ) : (
+          <>
+            <div className="pp-catchup-line">
+              <span>
+                {est.roundsToMinusOne === 0
+                  ? copy.catchUpMinusOneReached
+                  : copy.catchUpToMinusOne
+                      .replace('{rounds}', String(est.roundsToMinusOne ?? 0))
+                      .replace('{time}', est.etaMinusOneTime ?? '--:--')}
+              </span>
+              {est.roundsToMinusOne !== null && est.roundsToMinusOne > 0 ? fitBadge(est.fitsBeforeEndTimeMinusOne) : null}
+            </div>
+            <div className="pp-catchup-line">
+              <span>
+                {est.roundsToEven === null
+                  ? copy.catchUpEvenUnreachable
+                  : est.roundsToEven === 0
+                    ? copy.catchUpAlreadyEven
+                    : copy.catchUpToEven
+                        .replace('{rounds}', String(est.roundsToEven))
+                        .replace('{time}', est.etaEvenTime ?? '--:--')}
+              </span>
+              {est.roundsToEven !== null && est.roundsToEven > 0 ? fitBadge(est.fitsBeforeEndTimeEven) : null}
+            </div>
+          </>
+        )}
+      </div>
+    );
+  }
+
   function renderRoster() {
     if (!organizerControls) {
       return null;
     }
     const sections: Array<{ id: string | null; name: string }> =
       state.groups.length > 0 ? state.groups.map((group) => ({ id: group.id, name: group.name })) : [{ id: null, name: '' }];
+    const totalAbsent = sections.reduce((sum, group) => sum + absentEntries(group.id).length, 0);
     return (
       <section className="pp-card pp-roster" data-roster="1">
         <button type="button" className="pp-section-toggle" data-roster-toggle="1" aria-expanded={rosterOpen} onClick={() => setRosterOpen((open) => !open)}>
-          <span style={{ color: '#FF9B1A' }}>{copy.rosterGroupsTitle}</span>
+          <span style={{ color: '#FF9B1A' }}>
+            {copy.rosterGroupsTitle}
+            {totalAbsent > 0 ? ' · ' + copy.absentSectionTitle.replace('{count}', String(totalAbsent)) : ''}
+          </span>
           <span style={{ color: '#D8F028' }}>{rosterOpen ? '▲' : '▼'}</span>
         </button>
         {rosterOpen
-          ? sections.map((group) => (
-              <div key={group.id ?? 'open'} className="pp-roster-group" data-roster-group={group.id ?? 'open'}>
-                {group.name ? <div className="pp-roster-group-name">{group.name}</div> : null}
-                {rosterEntries(group.id).map((entry) => renderRosterEntry(entry, group.id))}
-              </div>
-            ))
+          ? sections.map((group) => {
+              const absent = absentEntries(group.id);
+              return (
+                <div key={group.id ?? 'open'} className="pp-roster-group" data-roster-group={group.id ?? 'open'}>
+                  {group.name ? <div className="pp-roster-group-name">{group.name}</div> : null}
+                  {rosterEntries(group.id).map((entry) => renderRosterEntry(entry, group.id))}
+                  {absent.length > 0 ? (
+                    <div className="pp-absent-section" data-absent-section={group.id ?? 'open'}>
+                      <div className="pp-absent-title">
+                        {copy.absentSectionTitle.replace('{count}', String(absent.length))}
+                      </div>
+                      {absent.map((entry) => (
+                        <div key={entry.key} className="pp-roster-row pp-absent-row" data-absent-entry={entry.key}>
+                          <div className="pp-roster-line">
+                            <span className="pp-roster-name pp-absent-name">{entry.label}</span>
+                            <span className="pp-roster-actions">
+                              <button
+                                type="button"
+                                className="pp-pill pp-enable-btn"
+                                data-enable-player-btn={entry.key}
+                                onClick={() => togglePresence(entry.ids[0]!, entry.label, true)}
+                              >
+                                {'▶ ' + copy.presenceEnableAction}
+                              </button>
+                            </span>
+                          </div>
+                          {renderMexicanoCatchUp(entry.ids[0]!)}
+                        </div>
+                      ))}
+                    </div>
+                  ) : null}
+                </div>
+              );
+            })
           : null}
       </section>
     );
