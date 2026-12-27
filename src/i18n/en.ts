@@ -143,6 +143,8 @@ export const en: CopyBundle = {
   finalTables: "FINAL STANDINGS",
   perGroup: "PER GROUP",
   allGroups: "All groups",
+  tvGroupFilterLabel: "Filter by group",
+  tvChooseGroup: "Choose group",
   allFilter: "All",
   player: "Player",
   team: "Team",

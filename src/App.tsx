@@ -724,6 +724,7 @@ export function App() {
             }
             menuOpen={menuOpen}
             tv={tvOpen}
+            liveSyncStatus={tvOpen && !appPage && activeTournament ? refresh.liveSyncStatus : 'idle'}
             onLocale={(locale: Locale) => update({ locale })}
             onToggleMenu={() => setMenuOpen((open) => !open)}
           />
@@ -958,7 +959,6 @@ export function App() {
             <TvScreen
               copy={copy}
               tournament={activeTournament}
-              liveSyncStatus={refresh.liveSyncStatus}
             />
           ) : null}
 

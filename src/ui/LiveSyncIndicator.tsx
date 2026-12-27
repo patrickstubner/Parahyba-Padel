@@ -43,8 +43,11 @@ export function LiveSyncIndicator({ copy, status }: LiveSyncIndicatorProps) {
         whiteSpace: 'nowrap',
       }}
     >
-      <span style={{ width: 8, height: 8, borderRadius: 999, background: colorFor(status), display: 'inline-block' }} />
-      {labelFor(copy, status)}
+      <span
+        aria-hidden="true"
+        style={{ width: 8, height: 8, borderRadius: 999, background: colorFor(status), display: 'inline-block', flexShrink: 0 }}
+      />
+      <span className="pp-live-sync-label">{labelFor(copy, status)}</span>
     </span>
   );
 }
