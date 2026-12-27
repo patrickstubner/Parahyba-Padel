@@ -656,3 +656,12 @@ The visual appearance takes over the two Parahyba Padel flyers directly: deep na
 - **Comparison tabs:** one card per variant with coloured badges (green = favourable, orange = unfavourable, neutral otherwise) for partner variety, protection against a bad start, transparency, true skill, large and small skill gaps, and when to use the variant.
 - **How we play here:** the expandable panel in the live view shows the prototype's format-specific rules: partner rotation or standings-based pairing, fairness and bye compensation, random rounds, the scoring rule with the configured target and unit, how the winner is decided, and the group and schedule line.
 - All texts are translated into the 11 supported languages (pt-BR, de, en, es, fr, it, nl, pl, ru, sv, ht); German uses Swiss spelling.
+
+## Past rounds grouped by group
+
+- When a tournament has more than one group, the expanded "Past rounds" section shows the same group filter pills as the standings table ("All" plus one pill per group) and lists the past matches by group: each group gets its own heading, with that group's rounds underneath, newest round first. Per-group Americano knockout and placement rounds stay inside their group and keep their stage label.
+- The group filter in "Past rounds" is independent of the standings filter, starts at "All", and falls back to "All" when the selected group no longer exists or another tournament is loaded.
+- Past matches whose group no longer exists, or that have no group, stay visible under "All" so no result is hidden.
+- With no groups or only one group, "Past rounds" keeps the flat round list without group pills or group headings.
+- The spectator player filter still applies inside each group; groups and rounds without a matching past match are hidden, and the empty-result hint respects the selected group.
+- All past-round actions (score correction with optional next-round recalculation, void and restore, voided styling) remain available inside the grouped view.

@@ -1416,6 +1416,132 @@ export function LiveScreen({
     return [...byRound.entries()].sort((a, b) => b[0] - a[0]);
   }, [grouped, state]);
 
+  const multiGroupPast = state.groups.length > 1;
+  // Filter selection is tied to the tournament id, so switching tournaments falls back to "All".
+  const [pastGroupFilter, setPastGroupFilter] = useState<{ tournamentId: string; groupId: string }>({ tournamentId: '', groupId: 'all' });
+  const selectedPastGroup = pastGroupFilter.tournamentId === tournament.id ? pastGroupFilter.groupId : 'all';
+  const activePastGroupFilter =
+    selectedPastGroup !== 'all' && state.groups.some((group) => group.id === selectedPastGroup) ? selectedPastGroup : 'all';
+
+  function renderPastRound(round: number, list: Match[], keyPrefix = '') {
+    return (
+              <div key={keyPrefix + round} style={{ marginTop: 10 }}>
+                <div style={{ color: '#D8F028', fontWeight: 800, fontSize: 12 }}>
+                  {copy.roundLabel} {round}
+                </div>
+                {list.map((match) => (
+                  <div key={match.id} className={match.voided === true ? 'pp-past-match is-voided' : 'pp-past-match'} data-past-match={match.id} data-voided={match.voided === true ? '1' : undefined}>
+                    <div className="pp-past-row">
+                      <span className="pp-past-names">
+                        {match.stage ? (
+                          <span className="pp-stage-pill" style={{ marginRight: 6 }}>
+                            {knockoutStageLabel(copy, match.stage, match.placementRank)}
+                          </span>
+                        ) : null}
+                        {renderName(match.teamA[0])} & {renderName(match.teamA[1])} vs. {renderName(match.teamB[0])} & {renderName(match.teamB[1])}
+                      </span>
+                      {voidedBadge(match)}
+                      <strong className={match.voided === true ? 'pp-past-score pp-voided-score' : 'pp-past-score'}>
+                        {match.scoreA ?? 0} : {match.scoreB ?? 0}
+                      </strong>
+                      {pastEditable && match.voided !== true ? (
+                        <button
+                          type="button"
+                          className="pp-past-edit"
+                          data-past-edit={match.id}
+                          aria-label={copy.editPastScore}
+                          title={copy.editPastScore}
+                          aria-expanded={pastEdit?.matchId === match.id}
+                          onClick={() => (pastEdit?.matchId === match.id ? setPastEdit(null) : openPastEdit(match))}
+                        >
+                          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <path d="M12 20h9" />
+                            <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                          </svg>
+                        </button>
+                      ) : null}
+                    </div>
+                    {pastEditable && match.voided !== true ? renderPastEditor(match) : null}
+                    {renderVoidControl(match)}
+                    {renderRecalcPrompt(match)}
+                  </div>
+                ))}
+              </div>
+    );
+  }
+
+  function renderPastRoundsList() {
+    const visibleRounds = pastRounds
+      .map(([round, list]) => [round, list.filter(matchVisible)] as [number, Match[]])
+      .filter(([, list]) => list.length > 0);
+    if (!multiGroupPast) {
+      return visibleRounds.map(([round, list]) => renderPastRound(round, list));
+    }
+    const knownGroupIds = new Set(state.groups.map((group) => group.id));
+    const sections: Array<{ key: string; name: string | null; rounds: Array<[number, Match[]]> }> = [];
+    for (const group of state.groups) {
+      if (activePastGroupFilter !== 'all' && activePastGroupFilter !== group.id) {
+        continue;
+      }
+      const rounds = visibleRounds
+        .map(([round, list]) => [round, list.filter((match) => match.groupId === group.id)] as [number, Match[]])
+        .filter(([, list]) => list.length > 0);
+      if (rounds.length > 0) {
+        sections.push({ key: group.id, name: group.name, rounds });
+      }
+    }
+    if (activePastGroupFilter === 'all') {
+      // Keep past matches whose group no longer exists (or has no group) visible under "All".
+      const orphanRounds = visibleRounds
+        .map(([round, list]) => [round, list.filter((match) => match.groupId === null || !knownGroupIds.has(match.groupId))] as [number, Match[]])
+        .filter(([, list]) => list.length > 0);
+      if (orphanRounds.length > 0) {
+        sections.push({ key: '__other__', name: null, rounds: orphanRounds });
+      }
+    }
+    return (
+      <>
+        <div className="pp-pills" data-past-group-pills="1" role="group" aria-label={copy.pastRounds} style={{ marginTop: 10, marginBottom: 2 }}>
+          <button
+            type="button"
+            className={activePastGroupFilter === 'all' ? 'pp-pill is-active' : 'pp-pill'}
+            aria-pressed={activePastGroupFilter === 'all'}
+            data-past-group-pill="all"
+            onClick={() => setPastGroupFilter({ tournamentId: tournament.id, groupId: 'all' })}
+          >
+            {copy.allFilter}
+          </button>
+          {state.groups.map((group) => (
+            <button
+              key={group.id}
+              type="button"
+              className={activePastGroupFilter === group.id ? 'pp-pill is-active' : 'pp-pill'}
+              aria-pressed={activePastGroupFilter === group.id}
+              data-past-group-pill={group.id}
+              onClick={() => setPastGroupFilter({ tournamentId: tournament.id, groupId: group.id })}
+            >
+              {group.name}
+            </button>
+          ))}
+        </div>
+        {sections.map((section) => (
+          <div
+            key={section.key}
+            data-past-group={section.key}
+            style={{ border: '1.5px solid rgba(247, 136, 18, 0.4)', borderRadius: 12, padding: '4px 8px 8px', marginTop: 10 }}
+          >
+            {section.name !== null ? (
+              <div data-past-group-heading={section.key} style={{ fontWeight: 900, color: '#FF9B1A', marginTop: 4, overflowWrap: 'anywhere' }}>
+                {section.name}
+              </div>
+            ) : null}
+            {section.rounds.map(([round, list]) => renderPastRound(round, list, section.key + '-'))}
+          </div>
+        ))}
+      </>
+    );
+  }
+
   const openFinals = useMemo(() => (grouped ? null : finalsStatus(state, null)), [grouped, state]);
 
   const americanoSchedules = useMemo(() => {
@@ -2248,56 +2374,18 @@ export function LiveScreen({
             </span>
             <span style={{ color: '#D8F028' }}>{historyOpen ? '▲' : '▼'}</span>
           </button>
-          {historyOpen || filterOn
-            ? pastRounds
-                .map(([round, list]) => [round, list.filter(matchVisible)] as [number, Match[]])
-                .filter(([, list]) => list.length > 0)
-                .map(([round, list]) => (
-                <div key={round} style={{ marginTop: 10 }}>
-                  <div style={{ color: '#D8F028', fontWeight: 800, fontSize: 12 }}>
-                    {copy.roundLabel} {round}
-                  </div>
-                  {list.map((match) => (
-                    <div key={match.id} className={match.voided === true ? 'pp-past-match is-voided' : 'pp-past-match'} data-past-match={match.id} data-voided={match.voided === true ? '1' : undefined}>
-                      <div className="pp-past-row">
-                        <span className="pp-past-names">
-                          {match.stage ? (
-                            <span className="pp-stage-pill" style={{ marginRight: 6 }}>
-                              {knockoutStageLabel(copy, match.stage, match.placementRank)}
-                            </span>
-                          ) : null}
-                          {renderName(match.teamA[0])} & {renderName(match.teamA[1])} vs. {renderName(match.teamB[0])} & {renderName(match.teamB[1])}
-                        </span>
-                        {voidedBadge(match)}
-                        <strong className={match.voided === true ? 'pp-past-score pp-voided-score' : 'pp-past-score'}>
-                          {match.scoreA ?? 0} : {match.scoreB ?? 0}
-                        </strong>
-                        {pastEditable && match.voided !== true ? (
-                          <button
-                            type="button"
-                            className="pp-past-edit"
-                            data-past-edit={match.id}
-                            aria-label={copy.editPastScore}
-                            title={copy.editPastScore}
-                            aria-expanded={pastEdit?.matchId === match.id}
-                            onClick={() => (pastEdit?.matchId === match.id ? setPastEdit(null) : openPastEdit(match))}
-                          >
-                            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                              <path d="M12 20h9" />
-                              <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
-                            </svg>
-                          </button>
-                        ) : null}
-                      </div>
-                      {pastEditable && match.voided !== true ? renderPastEditor(match) : null}
-                      {renderVoidControl(match)}
-                      {renderRecalcPrompt(match)}
-                    </div>
-                  ))}
-                </div>
-              ))
-            : null}
-          {filterOn && pastRounds.flatMap(([, list]) => list.filter(matchVisible)).length === 0 ? <ViewerFilterEmpty copy={copy} section="past" query={viewerFilter} /> : null}
+          {historyOpen || filterOn ? renderPastRoundsList() : null}
+          {filterOn &&
+          pastRounds
+            .flatMap(([, list]) => list.filter(matchVisible))
+            .filter(
+              (match) =>
+                !multiGroupPast ||
+                activePastGroupFilter === 'all' ||
+                match.groupId === activePastGroupFilter,
+            ).length === 0 ? (
+            <ViewerFilterEmpty copy={copy} section="past" query={viewerFilter} />
+          ) : null}
         </section>
       ) : null}
 
