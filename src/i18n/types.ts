@@ -71,6 +71,13 @@ export interface CopyBundle {
   groupActive: string;
   groupName: string;
   removeGroup: string;
+  groupDeactivateTitle: string;
+  groupDeactivateBodyOne: string;
+  groupDeactivateBodyMany: string;
+  groupDeactivateMoveAll: string;
+  groupDeactivateNoGroup: string;
+  groupDeactivatePlayerTarget: string;
+  groupDeactivateConfirm: string;
   newGroup: string;
   newGroupName: string;
   addGroup: string;

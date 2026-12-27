@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CopyBundle, Locale } from '../i18n.ts';
 import { teamAmericanoMeta } from '../engine/americano.ts';
 import { effectiveFinalsMode, minTeamsForFinalsMode } from '../engine/finals.ts';
@@ -12,8 +12,8 @@ import {
   addGroupToDraft,
   assignDefaultGroups,
 
+  deactivateGroupWithReassignment,
   parseTargetDraft,
-  removeDraftGroup,
   reorderGroup,
   renameDraftGroup,
   scoringDefaultsForUnit,
@@ -25,6 +25,7 @@ import { AlgoChips, AlgoInfo, AmChips, AmInfo } from './InfoDialogs.tsx';
 import { FlyerGeneratorCard } from './FlyerGeneratorCard.tsx';
 import { GroupBadge, GroupColorPicker } from './GroupBadge.tsx';
 import { groupColorOf, resolveGroupColors } from '../lib/groupColors.ts';
+import { GroupDeactivateDialog } from './GroupDeactivateDialog.tsx';
 import { MergeDialog } from './MergeDialog.tsx';
 import { PlayerBoard } from './PlayerBoard.tsx';
 import { TemplateBar } from './TemplateBar.tsx';
@@ -83,6 +84,9 @@ function formatDate(iso: string): string {
 export function SetupScreen(props: SetupScreenProps) {
   const { copy, locale, draft, templates, selectedTemplate, startBlock, mergeOpen } = props;
   const [newGroup, setNewGroup] = useState('');
+  // Group whose deactivation waits for the player reassignment dialog (null when closed).
+  const [deactivatingGroupId, setDeactivatingGroupId] = useState<string | null>(null);
+  const cancelDeactivation = useCallback(() => setDeactivatingGroupId(null), []);
   const [prioOpen, setPrioOpen] = useState(false);
   const [algoInfo, setAlgoInfo] = useState(false);
   const [amInfo, setAmInfo] = useState(false);
@@ -532,15 +536,28 @@ export function SetupScreen(props: SetupScreenProps) {
                 <input
                   type="checkbox"
                   checked={group.active}
+                  data-group-active-toggle={group.id}
                   aria-label={group.name + copy.groupActive}
-                  onChange={() =>
-                    props.onChange(
-                      assignDefaultGroups({
-                        ...draft,
-                        groups: draft.groups.map((item) => (item.id === group.id ? { ...item, active: !item.active } : item)),
-                      }),
-                    )
-                  }
+                  onChange={(event) => {
+                    if (!group.active) {
+                      // Reactivating: keep the existing automatic distribution of unassigned players.
+                      props.onChange(
+                        assignDefaultGroups({
+                          ...draft,
+                          groups: draft.groups.map((item) => (item.id === group.id ? { ...item, active: true } : item)),
+                        }),
+                      );
+                      return;
+                    }
+                    const members = draft.players.filter((player) => player.groupId === group.id).length;
+                    if (members > 0) {
+                      // Keep the group active until the organizer confirms the reassignment.
+                      event.target.checked = true;
+                      setDeactivatingGroupId(group.id);
+                      return;
+                    }
+                    props.onChange(deactivateGroupWithReassignment(draft, group.id, {}));
+                  }}
                 />
                 <input className="pp-input" value={group.name} aria-label={copy.groupName + group.name} maxLength={80} onChange={(event) => props.onChange(renameDraftGroup(draft, group.id, event.target.value))} />
                 <GroupColorPicker
@@ -572,9 +589,6 @@ export function SetupScreen(props: SetupScreenProps) {
                     ↓
                   </button>
                 </span>
-                <button type="button" className="pp-icon-btn" style={{ width: 34, height: 34 }} aria-label={copy.removeGroup + group.name} onClick={() => props.onChange(removeDraftGroup(draft, group.id))}>
-                  ×
-                </button>
               </div>
             ))}
           </div>
@@ -855,6 +869,22 @@ export function SetupScreen(props: SetupScreenProps) {
           {copy.prepareTournament}
         </button>
       </section>
+
+      {deactivatingGroupId !== null && draft.groups.some((group) => group.id === deactivatingGroupId && group.active) ? (
+        <GroupDeactivateDialog
+          copy={copy}
+          groupName={draft.groups.find((group) => group.id === deactivatingGroupId)?.name ?? ''}
+          players={draft.players.filter((player) => player.groupId === deactivatingGroupId).map((player) => ({ id: player.id, name: player.name }))}
+          targets={draft.groups
+            .filter((group) => group.active && group.id !== deactivatingGroupId)
+            .map((group) => ({ id: group.id, name: group.name }))}
+          onCancel={cancelDeactivation}
+          onConfirm={(assignments) => {
+            props.onChange(deactivateGroupWithReassignment(draft, deactivatingGroupId, assignments));
+            setDeactivatingGroupId(null);
+          }}
+        />
+      ) : null}
 
       {props.coOrganizersSlot ?? null}
     </div>

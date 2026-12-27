@@ -200,6 +200,42 @@ export function removeDraftGroup(draft: SetupDraft, groupId: string): SetupDraft
   return assignDefaultGroups(next);
 }
 
+export type GroupReassignment = Readonly<Record<string, string | null | undefined>>;
+
+/**
+ * Deactivates a setup group and moves the players that were in it to the chosen targets.
+ * A target is kept only when it is another group that is still active; null, undefined,
+ * the deactivated group itself, inactive or unknown groups leave the player without a group.
+ * Players of the deactivated group without an entry are left without a group.
+ * Other players are never touched. Does not auto-distribute unassigned players.
+ */
+export function deactivateGroupWithReassignment(
+  draft: SetupDraft,
+  groupId: string,
+  assignments: GroupReassignment,
+): SetupDraft {
+  const group = draft.groups.find((item) => item.id === groupId);
+  if (!group || !group.active) {
+    return draft;
+  }
+  const groups = draft.groups.map((item) => (item.id === groupId ? { ...item, active: false } : item));
+  const allowedTargets = new Set(groups.filter((item) => item.active).map((item) => item.id));
+  const players = draft.players.map((player) => {
+    if (player.groupId !== groupId) {
+      return player;
+    }
+    const target = Object.hasOwn(assignments, player.id) ? assignments[player.id] : null;
+    const valid = typeof target === 'string' && target !== groupId && allowedTargets.has(target);
+    return { ...player, groupId: valid ? target : null };
+  });
+  return {
+    ...draft,
+    groups,
+    grouped: groups.some((item) => item.active) ? draft.grouped : false,
+    players,
+  };
+}
+
 export function setCourtCount(draft: SetupDraft, count: number): SetupDraft {
   const nextCount = Math.max(1, Math.min(MAX_COURTS, count));
   const courts: SetupCourt[] = Array.from({ length: nextCount }, (_, index) => {
