@@ -219,6 +219,52 @@ body,
   gap: 6px;
 }
 
+.pp-menu-account {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 7px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(216, 240, 40, 0.35);
+  background: rgba(216, 240, 40, 0.08);
+  color: #d6e2fb;
+  font-size: 12px;
+}
+
+.pp-menu-account-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.pp-menu-account-label {
+  font-size: 10px;
+  font-weight: 700;
+  color: #c9d8f5;
+}
+
+.pp-menu-account-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #ffffff;
+  font-size: 13px;
+}
+
+.pp-menu-account-role {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(216, 240, 40, 0.16);
+  color: #d8f028;
+  font-size: 11px;
+  font-weight: 800;
+}
+
 .pp-menu-kicker {
   font-size: 11px;
   color: #c9d8f5;
@@ -760,23 +806,9 @@ body,
   flex-shrink: 0;
 }
 
-.pp-sb {
-  width: 30px;
-  min-width: 30px;
-  height: 34px;
-  border-radius: 10px;
-  border: 1.5px solid #f78812;
-  background: #0a1f56;
-  color: #ffffff;
-  font-size: 18px;
-  font-weight: 800;
-  cursor: pointer;
-  padding: 0;
-}
-
 .pp-si {
-  width: 40px;
-  height: 34px;
+  width: 56px;
+  height: 38px;
   box-sizing: border-box;
   text-align: center;
   border-radius: 10px;
@@ -1092,11 +1124,8 @@ input[type='number'] {
   .pp-match > .pp-court {
     margin-bottom: 3px;
   }
-  .pp-match .pp-sb,
   .pp-match .pp-si {
     height: 30px;
-  }
-  .pp-match .pp-si {
     font-size: 18px;
   }
   .pp-match .pp-swap {
@@ -1578,21 +1607,6 @@ input[type='number'] {
   color: #d8f028;
 }
 
-.pp-admin-session {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px;
-  background: rgba(216, 240, 40, 0.1);
-  border: 1px solid rgba(216, 240, 40, 0.5);
-  border-radius: 12px;
-  padding: 7px 12px;
-  margin-bottom: 14px;
-  font-size: 12px;
-  font-weight: 700;
-}
-
 @media (min-width: 768px) {
   .pp-root.is-tv .pp-frame {
     max-width: 1240px;
@@ -1606,31 +1620,6 @@ input[type='number'] {
   .pp-root.is-tv .pp-outer {
     padding: 18px 22px 28px;
   }
-}
-
-.pp-header-user {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  max-width: 100%;
-  min-width: 0;
-  margin-top: 3px;
-  padding: 1px 7px;
-  border-radius: 999px;
-  border: 1px solid rgba(216, 240, 40, 0.35);
-  background: rgba(216, 240, 40, 0.08);
-  color: #d6e2fb;
-  font-size: 10px;
-  font-weight: 700;
-  line-height: 1.5;
-}
-
-.pp-header-user-name {
-  min-width: 0;
-  max-width: 160px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .pp-login-password-label {
@@ -1796,13 +1785,8 @@ form .pp-label[for='login-email'] {
     padding-right: 10px;
   }
 
-  .pp-match .pp-sb {
-    width: 28px;
-    min-width: 28px;
-  }
-
   .pp-match .pp-si {
-    width: 36px;
+    width: 48px;
   }
 
   .pp-match .pp-swap {
@@ -1814,9 +1798,6 @@ form .pp-label[for='login-email'] {
     gap: 4px;
   }
 
-  .pp-match .pp-step {
-    gap: 2px;
-  }
 }
 
 /* Narrow phones: keep the orange court label fully readable instead of truncating it. */

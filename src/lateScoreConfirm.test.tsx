@@ -55,8 +55,12 @@ function scoreA(): string {
   return within(firstMatch()).getByRole('button', { name: 'Placar da dupla A' }).textContent ?? '';
 }
 
+/** Changes team A's score to 1 through the score picker (mouse press opens it immediately). */
 function plusA() {
-  fireEvent.click(within(firstMatch()).getByRole('button', { name: 'Mais para a dupla A' }));
+  const field = within(firstMatch()).getByRole('button', { name: 'Placar da dupla A' });
+  fireEvent.pointerDown(field, { pointerType: 'mouse', pointerId: 1, button: 0, clientX: 40, clientY: 40 });
+  const picker = screen.getByRole('listbox', { name: 'Escolher placar' });
+  fireEvent.click(within(picker).getByRole('option', { name: '1' }));
 }
 
 function confirmDialog(): HTMLElement | null {

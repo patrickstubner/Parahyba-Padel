@@ -19,6 +19,7 @@ pnpm audit --audit-level=high
 ### Language on GitHub
 - Everything checked into GitHub must be in **English**: code, comments, identifiers, docs (`README.md`, `ARCHITECTURE.md`, `STATUS.md`, `AGENTS.md`, `CHANGELOG.md`, `SECURITY.md`), issues, PR titles/bodies, and commit messages.
 - Never use the German sharp-s (Eszett) character in any newly authored file (for German UI strings in `de`, use `ss`).
+- **All 11 app languages together:** Whenever UI copy is added, changed, or removed, update all 11 languages in `src/i18n/` (`pt-BR`, `de`, `en`, `es`, `fr`, `it`, `nl`, `pl`, `ru`, `sv`, `ht`) in the same change, with 100% key and placeholder parity and no empty values; use Swiss `ss` (never `ß`) in `de`, and never write "Super Admin" in any UI string.
 - The archived reference files under `prototype/` preserve the original DE/PT Canvas phase as historical artifacts.
 
 ### Prototype Boundary

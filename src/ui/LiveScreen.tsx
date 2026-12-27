@@ -19,7 +19,7 @@ import { OPEN_GROUP_KEY } from '../engine/types.ts';
 import { foldName, nameMatchesFilter } from '../lib/foldName.ts';
 import { livestreamHref } from '../lib/livestream.ts';
 import { nextPlayerId } from '../state/ids.ts';
-import { applyDraftDelta, applyDraftValue, type ScoreDraft } from '../state/scoreDraft.ts';
+import { applyDraftValue, type ScoreDraft } from '../state/scoreDraft.ts';
 import type { StoredTournament, TournamentPhase } from '../state/storage.ts';
 import { applyMexicanoAlgo, type MexicanoAlgo } from '../state/templates.ts';
 import { AlgoChips, AlgoInfo, AmInfo, algoName, amName } from './InfoDialogs.tsx';
@@ -373,13 +373,7 @@ export function LiveScreen({
         <div className="pp-scorerow">
           <span style={{ display: 'flex' }}>
             <span className="pp-step">
-              <button type="button" className="pp-sb" aria-label={copy.lessFor + 'A'} onClick={() => updatePastDraft(applyDraftDelta(draft, 'A', -1, state.config.scoreMode, state.config.targetValue))}>
-                −
-              </button>
               <ScoreTriggerButton label={copy.scoreTeam + 'A'} value={scoreA} onOpen={openPicker('A', scoreA)} />
-              <button type="button" className="pp-sb" aria-label={copy.moreFor + 'A'} onClick={() => updatePastDraft(applyDraftDelta(draft, 'A', 1, state.config.scoreMode, state.config.targetValue))}>
-                +
-              </button>
             </span>
           </span>
           <button
@@ -397,13 +391,7 @@ export function LiveScreen({
           </button>
           <span style={{ display: 'flex', justifyContent: 'flex-end' }}>
             <span className="pp-step">
-              <button type="button" className="pp-sb" aria-label={copy.lessFor + 'B'} onClick={() => updatePastDraft(applyDraftDelta(draft, 'B', -1, state.config.scoreMode, state.config.targetValue))}>
-                −
-              </button>
               <ScoreTriggerButton label={copy.scoreTeam + 'B'} value={scoreB} onOpen={openPicker('B', scoreB)} />
-              <button type="button" className="pp-sb" aria-label={copy.moreFor + 'B'} onClick={() => updatePastDraft(applyDraftDelta(draft, 'B', 1, state.config.scoreMode, state.config.targetValue))}>
-                +
-              </button>
             </span>
           </span>
         </div>
@@ -592,9 +580,6 @@ export function LiveScreen({
           <div className="pp-scorerow">
             <span style={{ display: 'flex' }}>
               <span className="pp-step">
-                <button type="button" className="pp-sb" aria-label={copy.lessFor + 'A'} onClick={() => requestScores(match, applyDraftDelta(draft, 'A', -1, state.config.scoreMode, state.config.targetValue))}>
-                  −
-                </button>
                 <ScoreTriggerButton
                   label={copy.scoreTeam + 'A'}
                   value={scoreA}
@@ -608,9 +593,6 @@ export function LiveScreen({
                     })
                   }
                 />
-                <button type="button" className="pp-sb" aria-label={copy.moreFor + 'A'} onClick={() => requestScores(match, applyDraftDelta(draft, 'A', 1, state.config.scoreMode, state.config.targetValue))}>
-                  +
-                </button>
               </span>
             </span>
             <button
@@ -630,9 +612,6 @@ export function LiveScreen({
             </button>
             <span style={{ display: 'flex', justifyContent: 'flex-end' }}>
               <span className="pp-step">
-                <button type="button" className="pp-sb" aria-label={copy.lessFor + 'B'} onClick={() => requestScores(match, applyDraftDelta(draft, 'B', -1, state.config.scoreMode, state.config.targetValue))}>
-                  −
-                </button>
                 <ScoreTriggerButton
                   label={copy.scoreTeam + 'B'}
                   value={scoreB}
@@ -646,9 +625,6 @@ export function LiveScreen({
                     })
                   }
                 />
-                <button type="button" className="pp-sb" aria-label={copy.moreFor + 'B'} onClick={() => requestScores(match, applyDraftDelta(draft, 'B', 1, state.config.scoreMode, state.config.targetValue))}>
-                  +
-                </button>
               </span>
             </span>
           </div>

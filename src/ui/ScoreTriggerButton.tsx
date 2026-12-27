@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
 
 /** How long a finger must rest on a score field before score editing opens. */
-export const SCORE_HOLD_MS = 500;
+export const SCORE_HOLD_MS = 250;
 /** Finger movement (in px on either axis) that turns a touch into a scroll and cancels the hold. */
 export const SCORE_SCROLL_SLOP_PX = 8;
 /** Window after the hold pointer is released in which a trailing synthetic click is swallowed. */

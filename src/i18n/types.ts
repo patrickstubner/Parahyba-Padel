@@ -166,8 +166,6 @@ export interface CopyBundle {
   swapSides: string;
   swapScore: string;
   pickScore: string;
-  lessFor: string;
-  moreFor: string;
   scoreTeam: string;
   previewRound: string;
   pastRounds: string;
@@ -459,7 +457,6 @@ export interface CopyBundle {
   organizerAccess: string;
   organizerAccessDetail: string;
   organizerAccessBody: string;
-  loggedInAs: string;
   logout: string;
   loggedOut: string;
   sysActionPhotos: string;
@@ -506,13 +503,11 @@ export interface CopyBundle {
   loginPasswordLabel: string;
   loginShowPassword: string;
   loginHidePassword: string;
-  headerSignedIn: string;
   adminLogin: string;
   adminLogout: string;
   adminLoginFailed: string;
   adminLoginLimited: string;
   adminUnavailable: string;
-  adminLoggedIn: string;
   menuSignedIn: string;
   tournamentsNavAdminDetail: string;
   usersNav: string;
@@ -636,4 +631,9 @@ export interface CopyBundle {
   scoreHintTotalSuffix: string;
   templateDeleteAskEnd: string;
   dailyResetLabel: string;
+  menuAccountSignedIn: string;
+  roleAdministrator: string;
+  roleOrganizer: string;
+  roleCoOrganizer: string;
+  menuSignOutDetail: string;
 }

@@ -83,8 +83,8 @@ describe('user management menu', () => {
   it('shows the neutral users entry only for admin-role sessions', async () => {
     stubFetch((url) => (url.includes('/api/admin/session') ? adminSession(true) : null));
     render(<App />);
-    await waitFor(() => expect(document.querySelector('[data-header-user="1"]')).not.toBeNull());
     await openMenu();
+    await waitFor(() => expect(document.querySelector('[data-menu-account="1"]')).not.toBeNull());
     const entry = document.querySelector('[data-menu-users="1"]');
     expect(entry?.textContent ?? '').toContain(copy.usersNav);
     expect(document.body.textContent ?? '').not.toMatch(/super.?admin/i);
@@ -93,8 +93,8 @@ describe('user management menu', () => {
   it('hides the users entry for organizer accounts and anonymous visitors', async () => {
     stubFetch((url) => (url.includes('/api/admin/session') ? adminSession(false, 'organizer') : null));
     const first = render(<App />);
-    await waitFor(() => expect(document.querySelector('[data-header-user="1"]')).not.toBeNull());
     await openMenu();
+    await waitFor(() => expect(document.querySelector('[data-menu-account="1"]')).not.toBeNull());
     expect(document.querySelector('[data-menu-users="1"]')).toBeNull();
     first.unmount();
 
@@ -117,8 +117,8 @@ describe('user management menu', () => {
       return null;
     });
     render(<App />);
-    await waitFor(() => expect(document.querySelector('[data-header-user="1"]')).not.toBeNull());
     await openMenu();
+    await waitFor(() => expect(document.querySelector('[data-menu-account="1"]')).not.toBeNull());
     fireEvent.click(document.querySelector('[data-menu-users="1"]') as HTMLElement);
     await waitFor(() => expect(document.querySelector('[data-user-row="usr_1"]')).not.toBeNull());
     expect(document.querySelector('[data-user-management="1"]')?.textContent ?? '').toContain('maria@example.com');
@@ -155,8 +155,8 @@ describe('user management menu', () => {
       return null;
     });
     render(<App />);
-    await waitFor(() => expect(document.querySelector('[data-header-user="1"]')).not.toBeNull());
     await openMenu();
+    await waitFor(() => expect(document.querySelector('[data-menu-account="1"]')).not.toBeNull());
     fireEvent.click(document.querySelector('[data-menu-users="1"]') as HTMLElement);
     await waitFor(() => expect(document.querySelector('[data-user-reset="usr_1"]')).not.toBeNull());
     fireEvent.click(document.querySelector('[data-user-reset="usr_1"]') as HTMLElement);

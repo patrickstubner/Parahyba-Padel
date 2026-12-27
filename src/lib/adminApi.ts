@@ -77,6 +77,8 @@ export async function fetchAdminSession(): Promise<AdminSessionState> {
 export interface OrganizerSessionIdentity {
   signedIn: boolean;
   displayName: string | null;
+  /** Role of the organizer invite session, when the backend reports it. */
+  role: 'owner' | 'co_organizer' | null;
 }
 
 /** Reads the organizer invite session so the header can show who is signed in. */
@@ -88,17 +90,19 @@ export async function fetchOrganizerIdentity(): Promise<OrganizerSessionIdentity
       headers: { Accept: 'application/json' },
     });
     if (!response.ok) {
-      return { signedIn: false, displayName: null };
+      return { signedIn: false, displayName: null, role: null };
     }
     const body = await parseJson(response);
     const organizer = body?.organizer;
     if (typeof organizer !== 'object' || organizer === null) {
-      return { signedIn: false, displayName: null };
+      return { signedIn: false, displayName: null, role: null };
     }
     const name = asText((organizer as { name?: unknown }).name) ?? asText(body?.displayName);
-    return { signedIn: true, displayName: name };
+    const rawRole = (organizer as { role?: unknown }).role;
+    const role = rawRole === 'co_organizer' ? 'co_organizer' : rawRole === 'owner' ? 'owner' : null;
+    return { signedIn: true, displayName: name, role };
   } catch {
-    return { signedIn: false, displayName: null };
+    return { signedIn: false, displayName: null, role: null };
   }
 }
 

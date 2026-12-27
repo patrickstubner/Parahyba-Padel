@@ -93,7 +93,7 @@ describe('neutral login UI', () => {
     expect((screen.getByLabelText(copy.loginPasswordLabel) as HTMLInputElement).type).toBe('password');
   });
 
-  it('shows the signed-in user in the header after reload and hides it after logout', async () => {
+  it('shows the signed-in user in the menu after reload and hides it after signing out from the menu', async () => {
     let signedIn = true;
     stubFetch((url, init) => {
       if (url.includes('/api/admin/session') && (!init?.method || init.method === 'GET')) {
@@ -114,21 +114,30 @@ describe('neutral login UI', () => {
     });
 
     render(<App />);
-    const badge = await waitFor(() => {
-      const element = document.querySelector('[data-header-user="1"]');
+    await waitFor(() => expect(document.querySelector('[data-admin-session], [data-co-session]')).toBeNull());
+    fireEvent.click(await screen.findByRole('button', { name: 'Abrir menu' }));
+    const account = await waitFor(() => {
+      const element = document.querySelector('[data-menu-account="1"]');
       expect(element).not.toBeNull();
       return element as HTMLElement;
     });
-    expect(badge.textContent).toContain('person@example.com');
+    expect(account.textContent).toContain('person@example.com');
+    expect(document.querySelector('[data-menu-account-role="1"]')?.textContent).toBe(COPY['pt-BR'].roleAdministrator);
     expect(document.body.textContent ?? '').not.toMatch(/super.?admin/i);
 
-    fireEvent.click(screen.getByRole('button', { name: COPY['pt-BR'].adminLogout }));
+    fireEvent.click(document.querySelector('[data-menu-signout="1"]') as HTMLElement);
+    // Signing out closes the menu; wait until the session is cleared, then reopen it once.
+    await waitFor(() => expect(screen.queryByRole('button', { name: COPY['pt-BR'].usersNav })).toBeNull());
+    await waitFor(() => expect(document.querySelector('[data-menu-signout="1"]')).toBeNull());
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir menu' }));
     await waitFor(() => {
-      expect(document.querySelector('[data-header-user="1"]')).toBeNull();
+      expect(document.querySelector('[data-menu-admin="1"]')?.textContent ?? '').toContain(COPY['pt-BR'].adminNav);
     });
+    expect(document.querySelector('[data-menu-account="1"]')).toBeNull();
+    expect(document.querySelector('[data-menu-signout="1"]')).toBeNull();
   });
 
-  it('shows the organizer invite session name in the header', async () => {
+  it('shows the organizer invite session name and co-organizer role in the menu', async () => {
     stubFetch((url) => {
       if (url.includes('/api/admin/session')) {
         return json({ ok: true, isSuperAdmin: false, signedIn: false, role: null, email: null, displayName: null });
@@ -144,12 +153,15 @@ describe('neutral login UI', () => {
       return null;
     });
     render(<App />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Abrir menu' }));
     await waitFor(() => {
-      expect(document.querySelector('[data-header-user="1"]')?.textContent ?? '').toContain('Camila R.');
+      expect(document.querySelector('[data-menu-account="1"]')?.textContent ?? '').toContain('Camila R.');
     });
+    expect(document.querySelector('[data-menu-account-role="1"]')?.textContent).toBe(COPY['pt-BR'].roleCoOrganizer);
+    expect(document.querySelector('[data-co-session]')).toBeNull();
   });
 
-  it('hides the header user indicator when nobody is signed in', async () => {
+  it('shows Sign in and no account summary in the menu when nobody is signed in', async () => {
     stubFetch((url) => {
       if (url.includes('/api/admin/session')) {
         return json({ ok: true, isSuperAdmin: false, signedIn: false, role: null, email: null, displayName: null });
@@ -157,9 +169,11 @@ describe('neutral login UI', () => {
       return null;
     });
     render(<App />);
-    await screen.findByRole('button', { name: 'Abrir menu' });
+    fireEvent.click(await screen.findByRole('button', { name: 'Abrir menu' }));
     await new Promise((resolve) => setTimeout(resolve, 20));
-    expect(document.querySelector('[data-header-user="1"]')).toBeNull();
+    expect(document.querySelector('[data-menu-account="1"]')).toBeNull();
+    expect(document.querySelector('[data-menu-signout="1"]')).toBeNull();
+    expect(document.querySelector('[data-menu-admin="1"]')?.textContent ?? '').toContain(COPY['pt-BR'].adminNav);
   });
 
   it('signs in through the email and password form', async () => {
@@ -187,8 +201,9 @@ describe('neutral login UI', () => {
     fireEvent.change(screen.getByLabelText(COPY['pt-BR'].loginEmailLabel), { target: { value: 'person@example.com' } });
     fireEvent.change(screen.getByLabelText(COPY['pt-BR'].loginPasswordLabel), { target: { value: 'a-long-password' } });
     fireEvent.click(screen.getByRole('button', { name: COPY['pt-BR'].adminLogin }));
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir menu' }));
     await waitFor(() => {
-      expect(document.querySelector('[data-header-user="1"]')?.textContent ?? '').toContain('person@example.com');
+      expect(document.querySelector('[data-menu-account="1"]')?.textContent ?? '').toContain('person@example.com');
     });
     const post = mock.mock.calls.find((call) => (call[1] as RequestInit | undefined)?.method === 'POST');
     expect(post).toBeTruthy();
@@ -253,9 +268,11 @@ describe('neutral login UI', () => {
     fireEvent.change(screen.getByLabelText(COPY['pt-BR'].loginPasswordLabel), { target: { value: 'organizer-account-pass' } });
     fireEvent.click(screen.getByRole('button', { name: COPY['pt-BR'].adminLogin }));
 
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir menu' }));
     await waitFor(() => {
-      expect(document.querySelector('[data-header-user="1"]')?.textContent ?? '').toContain('Org Person');
+      expect(document.querySelector('[data-menu-account="1"]')?.textContent ?? '').toContain('Org Person');
     });
+    expect(document.querySelector('[data-menu-account-role="1"]')?.textContent).toBe(COPY['pt-BR'].roleOrganizer);
     await waitFor(() => {
       expect(screen.getAllByText('Organizer Remote Open').length).toBeGreaterThan(0);
     });
