@@ -4,6 +4,15 @@ All notable changes to Parahyba Padel are documented in this file.
 
 ## [Unreleased]
 
+## [0.6.1] — 2026-12-27
+
+### Fixed
+- Current matches are ordered by court setup order: in "Current matches" (organizer and spectator views) and in TV mode, matches within a round and the active round blocks of several groups are sorted by the court's position in the court setup (Quadra 1, Quadra 2, Quadra 3 ...). Matches without a known court come last, and group blocks that share the same lowest court keep the group setup order.
+- Matches within each past round are also listed in court setup order; past rounds stay grouped by group in group setup order.
+- Groups keep their setup order on the spectator link: `GET /api/t/:slug` read groups with `ORDER BY name ASC`, so spectators saw groups alphabetically instead of in the order they were entered. Groups are now returned in insertion order (`ORDER BY rowid ASC`), which follows the order of the published snapshot. No database migration is needed.
+- TV mode standings with several groups: when "All groups" is selected, TV mode shows a separate standings table for each group, with its group heading, in group setup order, instead of merging all players into one combined table. Selecting one group pill still shows only that group's table, and tournaments with at most one group keep the single table.
+- TV mode round numbers with several groups: the top TV mode badge, the live matches heading and the "Up next" heading no longer show one global round number, which was misleading when groups were on different rounds. Every live match card and every "Up next" card shows its court, its group and that group's current or next round (for example `QUADRA 3 · Iniciante · ROUND 7`), and the cards stay sorted in court setup order. Tournaments with at most one group keep the round number in the headings.
+
 ### Added
 - Past rounds grouped by group: with more than one group, "Past rounds" shows the standings-style group filter pills (All plus each group) and lists each group's rounds under its group heading, for organizers and spectators.
 

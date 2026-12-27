@@ -170,7 +170,7 @@ export async function loadPublicTournament(
   }
 
   const [groups, courts, players, matches, rounds] = await Promise.all([
-    queryAll<GroupRow>(db, 'SELECT id, name FROM groups WHERE tournament_id = ? ORDER BY name ASC', [tournament.id]),
+    queryAll<GroupRow>(db, 'SELECT id, name FROM groups WHERE tournament_id = ? ORDER BY rowid ASC', [tournament.id]),
     queryAll<CourtRow>(db, 'SELECT position, name, livestream_url FROM courts WHERE tournament_id = ? ORDER BY position ASC', [tournament.id]),
     queryAll<PlayerRow>(
       db,

@@ -8,6 +8,7 @@ import { livestreamHref } from '../lib/livestream.ts';
 import type { StoredTournament } from '../state/storage.ts';
 import type { LiveSyncStatus } from '../lib/liveSync.ts';
 import { LiveSyncIndicator } from './LiveSyncIndicator.tsx';
+import { sortMatchesByCourtSetup } from '../lib/displayOrder.ts';
 
 interface TvScreenProps {
   copy: CopyBundle;
@@ -33,6 +34,7 @@ function rowsFor(state: TournamentState, groupId?: string | null): StandingRow[]
 export function TvScreen({ copy, tournament, liveSyncStatus }: TvScreenProps) {
   const state = tournament.engine;
   const grouped = state.groups.length > 0;
+  const multiGroup = state.groups.length > 1;
   const [groupFilter, setGroupFilter] = useState('all');
   const round = currentRound(state, grouped ? (groupFilter !== 'all' ? groupFilter : state.groups[0]?.id ?? null) : null);
   const unit = state.config.scoreUnit === 'points' ? copy.points : copy.gamesUnit;
@@ -75,7 +77,7 @@ export function TvScreen({ copy, tournament, liveSyncStatus }: TvScreenProps) {
   }, [groupFilter, grouped, state]);
 
   const tvNextEta = useMemo(() => {
-    if (tournament.phase !== 'live' || state.config.format !== 'americano') {
+    if (tournament.phase !== 'live' || state.config.format !== 'americano' || multiGroup) {
       return null as string | null;
     }
     const targetGroupId = grouped ? (groupFilter !== 'all' ? groupFilter : (state.groups[0]?.id ?? null)) : null;
@@ -91,7 +93,16 @@ export function TvScreen({ copy, tournament, liveSyncStatus }: TvScreenProps) {
       roundCompletedAt: tournament.roundCompletedAt,
     });
     return eta.times[nextRoundNum] ?? null;
-  }, [groupFilter, grouped, round, state, tournament.eventDate, tournament.phase, tournament.roundCompletedAt, tournament.startTime, tournament.startedAt]);
+  }, [groupFilter, grouped, multiGroup, round, state, tournament.eventDate, tournament.phase, tournament.roundCompletedAt, tournament.startTime, tournament.startedAt]);
+
+  const standingsGroups: Array<{ id: string; name: string } | null> = multiGroup
+    ? groupFilter === 'all'
+      ? state.groups
+      : state.groups.filter((group) => group.id === groupFilter)
+    : [null];
+
+  const groupNameOf = (groupId: string | null): string | null =>
+    multiGroup && groupId !== null ? (state.groups.find((group) => group.id === groupId)?.name ?? null) : null;
 
   const preview = useMemo(() => {
     if (tournament.phase !== 'live') {
@@ -131,7 +142,8 @@ export function TvScreen({ copy, tournament, liveSyncStatus }: TvScreenProps) {
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <span style={{ width: 10, height: 10, borderRadius: 999, background: '#D8F028', display: 'inline-block' }} />
           <strong style={{ fontSize: 15, letterSpacing: '0.04em' }}>
-            {copy.tvHeading} · {copy.roundLabel} {round || 1}
+            {copy.tvHeading}
+            {multiGroup ? '' : ` · ${copy.roundLabel} ${round || 1}`}
             {activeStage ? (
               <span className="pp-stage-pill" data-tv-stage-badge="1" style={{ marginLeft: 10 }}>
                 {'🏆 ' + knockoutStageLabel(copy, activeStage)}
@@ -173,62 +185,94 @@ export function TvScreen({ copy, tournament, liveSyncStatus }: TvScreenProps) {
               ))}
             </div>
           ) : null}
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 16 }}>
-            <thead>
-              <tr style={{ color: '#C9D8F5', borderBottom: '1.5px solid #F78812', textAlign: 'left', fontSize: 13 }}>
-                <th style={{ padding: '8px 6px' }}>{copy.rankPos}</th>
-                <th style={{ padding: '8px 6px' }}>{teamMode ? copy.team : copy.player}</th>
-                <th style={{ padding: '8px 6px', textAlign: 'right' }}>{unit.toUpperCase()}</th>
-                <th style={{ padding: '8px 6px', textAlign: 'right' }}>+/-</th>
-                <th style={{ padding: '8px 6px', textAlign: 'right' }}>{copy.winsShort}</th>
-                <th style={{ padding: '8px 6px', textAlign: 'right' }}>{copy.lossesShort}</th>
-                <th style={{ padding: '8px 6px', textAlign: 'right' }}>{copy.playedShort}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {standings.map((row) => (
-                <tr
-                  key={row.playerId}
-                  style={{
-                    borderBottom: '1px solid rgba(255,255,255,0.1)',
-                    background: row.rank === 1 ? 'rgba(216, 240, 40, 0.14)' : row.rank <= 3 ? 'rgba(247, 136, 18, 0.1)' : 'transparent',
-                  }}
-                >
-                  <td style={{ padding: '10px 6px', fontWeight: 900, color: row.rank === 1 ? '#D8F028' : '#FF9B1A' }}>{row.rank}.</td>
-                  <td style={{ padding: '10px 6px', fontWeight: 800 }}>{row.name}</td>
-                  <td style={{ padding: '10px 6px', textAlign: 'right', fontWeight: 900, fontSize: 18, fontVariantNumeric: 'tabular-nums' }}>{row.points}</td>
-                  <td
-                    style={{
-                      padding: '10px 6px',
-                      textAlign: 'right',
-                      fontWeight: 700,
-                      color: row.diff > 0 ? '#D8F028' : row.diff < 0 ? '#FDA4AF' : '#C9D8F5',
-                      fontVariantNumeric: 'tabular-nums',
-                    }}
-                  >
-                    {row.diff > 0 ? `+${row.diff}` : row.diff}
-                  </td>
-                  <td style={{ padding: '10px 6px', textAlign: 'right', color: '#C9D8F5' }}>{row.wins}</td>
-                  <td style={{ padding: '10px 6px', textAlign: 'right', color: '#C9D8F5' }}>{row.losses}</td>
-                  <td style={{ padding: '10px 6px', textAlign: 'right', color: '#C9D8F5' }}>{row.played}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          {standingsGroups.map((group) => {
+            const rows = group ? rowsFor(state, group.id) : standings;
+            return (
+              <div
+                key={group?.id ?? 'open'}
+                data-tv-standings-group={group?.id ?? 'open'}
+                style={group ? { border: '1.5px solid rgba(247, 136, 18, 0.4)', borderRadius: 10, overflow: 'hidden', marginBottom: 10 } : undefined}
+              >
+                {group ? (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 10px', background: 'rgba(247, 136, 18, 0.12)' }}>
+                    <span data-tv-standings-group-name={group.id} style={{ fontWeight: 900, fontSize: 14, color: '#FF9B1A' }}>
+                      {group.name}
+                    </span>
+                    <span style={{ background: '#F78812', color: '#051338', fontWeight: 900, fontSize: 11, padding: '1px 8px', borderRadius: 999 }}>
+                      {state.players.filter((player) => player.groupId === group.id).length} {copy.playersWord}
+                    </span>
+                  </div>
+                ) : null}
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 16 }}>
+                <thead>
+                  <tr style={{ color: '#C9D8F5', borderBottom: '1.5px solid #F78812', textAlign: 'left', fontSize: 13 }}>
+                    <th style={{ padding: '8px 6px' }}>{copy.rankPos}</th>
+                    <th style={{ padding: '8px 6px' }}>{teamMode ? copy.team : copy.player}</th>
+                    <th style={{ padding: '8px 6px', textAlign: 'right' }}>{unit.toUpperCase()}</th>
+                    <th style={{ padding: '8px 6px', textAlign: 'right' }}>+/-</th>
+                    <th style={{ padding: '8px 6px', textAlign: 'right' }}>{copy.winsShort}</th>
+                    <th style={{ padding: '8px 6px', textAlign: 'right' }}>{copy.lossesShort}</th>
+                    <th style={{ padding: '8px 6px', textAlign: 'right' }}>{copy.playedShort}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((row) => (
+                    <tr
+                      key={row.playerId}
+                      style={{
+                        borderBottom: '1px solid rgba(255,255,255,0.1)',
+                        background: row.rank === 1 ? 'rgba(216, 240, 40, 0.14)' : row.rank <= 3 ? 'rgba(247, 136, 18, 0.1)' : 'transparent',
+                      }}
+                    >
+                      <td style={{ padding: '10px 6px', fontWeight: 900, color: row.rank === 1 ? '#D8F028' : '#FF9B1A' }}>{row.rank}.</td>
+                      <td style={{ padding: '10px 6px', fontWeight: 800 }}>{row.name}</td>
+                      <td style={{ padding: '10px 6px', textAlign: 'right', fontWeight: 900, fontSize: 18, fontVariantNumeric: 'tabular-nums' }}>{row.points}</td>
+                      <td
+                        style={{
+                          padding: '10px 6px',
+                          textAlign: 'right',
+                          fontWeight: 700,
+                          color: row.diff > 0 ? '#D8F028' : row.diff < 0 ? '#FDA4AF' : '#C9D8F5',
+                          fontVariantNumeric: 'tabular-nums',
+                        }}
+                      >
+                        {row.diff > 0 ? `+${row.diff}` : row.diff}
+                      </td>
+                      <td style={{ padding: '10px 6px', textAlign: 'right', color: '#C9D8F5' }}>{row.wins}</td>
+                      <td style={{ padding: '10px 6px', textAlign: 'right', color: '#C9D8F5' }}>{row.losses}</td>
+                      <td style={{ padding: '10px 6px', textAlign: 'right', color: '#C9D8F5' }}>{row.played}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              </div>
+            );
+          })}
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div className="pp-card" style={{ marginBottom: 0 }}>
             <div style={{ fontSize: 18, fontWeight: 900, fontStyle: 'italic', color: '#D8F028', marginBottom: 10 }}>
-              {copy.tvLiveMatches} · {copy.roundLabel} {round || 1}
+              {copy.tvLiveMatches}
+              {multiGroup ? '' : ` · ${copy.roundLabel} ${round || 1}`}
             </div>
-            {liveMatches.map((match) => {
+            {sortMatchesByCourtSetup(liveMatches, state.courts).map((match) => {
               const stream = livestreamHref(tournament.livestreams[String(match.courtNumber)]);
               const court = state.courts.find((item) => item.number === match.courtNumber);
               return (
                 <div key={match.id} className={match.voided === true ? 'pp-match is-voided' : 'pp-match'} data-tv-voided={match.voided === true ? '1' : undefined} style={{ padding: '14px 16px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 6, fontSize: 12, fontWeight: 900, color: '#FF9B1A', marginBottom: 6 }}>
-                    <span>{(court?.name ?? `${copy.courtWord} ${match.courtNumber}`).toUpperCase()}</span>
+                    <span data-tv-live-court={match.id}>{(court?.name ?? `${copy.courtWord} ${match.courtNumber}`).toUpperCase()}</span>
+                    {groupNameOf(match.groupId) ? (
+                      <span data-tv-live-group={match.id} style={{ color: '#C9D8F5' }}>
+                        · {groupNameOf(match.groupId)}
+                      </span>
+                    ) : null}
+                    {multiGroup ? (
+                      <span data-tv-live-round={match.id} style={{ color: '#D8F028' }}>
+                        · {copy.roundLabel} {match.roundNumber}
+                      </span>
+                    ) : null}
                     {match.voided === true ? (
                       <span className="pp-voided-badge" data-voided-badge={match.id}>
                         {copy.voidedBadge}
@@ -275,8 +319,9 @@ export function TvScreen({ copy, tournament, liveSyncStatus }: TvScreenProps) {
 
           <div className="pp-card" style={{ marginBottom: 0, borderColor: 'rgba(216, 240, 40, 0.7)' }}>
             <div style={{ fontSize: 18, fontWeight: 900, fontStyle: 'italic', color: '#FF9B1A', marginBottom: 10, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-              <span>
-                {copy.tvNext} · {copy.roundLabel} {(round || 1) + 1}
+              <span data-tv-next-heading="1">
+                {copy.tvNext}
+                {multiGroup ? '' : ` · ${copy.roundLabel} ${(round || 1) + 1}`}
               </span>
               {tvNextEta ? (
                 <span className="pp-eta-pill" data-tv-next-eta="1">
@@ -289,12 +334,13 @@ export function TvScreen({ copy, tournament, liveSyncStatus }: TvScreenProps) {
                 {tvFinals.finalsComplete ? copy.finalsCompleteNotice : copy.tvWaitingStageResults}
               </div>
             ) : null}
-            {preview.map((match) => {
+            {sortMatchesByCourtSetup(preview, state.courts).map((match) => {
               const stream = livestreamHref(tournament.livestreams[String(match.courtNumber)]);
               const court = state.courts.find((item) => item.number === match.courtNumber);
               return (
                 <div
                   key={match.id}
+                  data-tv-next-match={match.id}
                   style={{
                     display: 'flex',
                     justifyContent: 'space-between',
@@ -308,8 +354,16 @@ export function TvScreen({ copy, tournament, liveSyncStatus }: TvScreenProps) {
                     fontSize: 15,
                   }}
                 >
-                  <span style={{ background: '#D8F028', color: '#051338', fontWeight: 900, fontSize: 12, padding: '3px 9px', borderRadius: 999 }}>
+                  <span data-tv-next-court={match.id} style={{ background: '#D8F028', color: '#051338', fontWeight: 900, fontSize: 12, padding: '3px 9px', borderRadius: 999 }}>
                     {(court?.name ?? `${copy.courtWord} ${match.courtNumber}`).toUpperCase()}
+                  </span>
+                  {groupNameOf(match.groupId) ? (
+                    <span data-tv-next-group={match.id} style={{ fontWeight: 800, fontSize: 13, color: '#C9D8F5' }}>
+                      · {groupNameOf(match.groupId)}
+                    </span>
+                  ) : null}
+                  <span data-tv-next-round={match.id} style={{ fontWeight: 900, fontSize: 12, color: '#FF9B1A' }}>
+                    · {copy.roundLabel} {match.roundNumber}
                   </span>
                   {match.stage ? (
                     <span className="pp-stage-pill" data-tv-preview-stage={match.stage}>
