@@ -1,4 +1,5 @@
 import { planIndividualAmericano, planMixedAmericano, planTeamAmericano, teamAmericanoMeta } from './americano.ts';
+import { planSmartAmericanoRound } from './smartAmericano.ts';
 import { assignRankedCourts, priorityOrder } from './courts.ts';
 import { isPlayedMatch } from './scoring.ts';
 import { computeGroupStandings, computeGroupTeamStandings } from './standings.ts';
@@ -503,6 +504,7 @@ export function upcomingAmericanoSchedule(state: TournamentState, playerId: stri
   const orderedCourtNumbers = preferredOrder.filter((court) => availableNumbers.has(court));
 
   const schedule: PlayerScheduledRound[] = [];
+  const projectedMatches: Match[] = [];
   for (let roundNumber = currentRound + 1; roundNumber <= totalGroupRounds; roundNumber += 1) {
     const pool = eligiblePlayers(state.players, roundNumber, groupId).map((item) => item.id);
     if (!pool.includes(playerId)) {
@@ -512,8 +514,11 @@ export function upcomingAmericanoSchedule(state: TournamentState, playerId: stri
     if (maxCourts < 1) {
       continue;
     }
+    const smart = planSmartAmericanoRound(state, groupId, roundNumber, pool, maxCourts, state.config.americanoVariant, projectedMatches);
     let plans: CourtPlan[];
-    if (state.config.americanoVariant === 'individual') {
+    if (smart !== null) {
+      plans = smart;
+    } else if (state.config.americanoVariant === 'individual') {
       plans = planIndividualAmericano(roundNumber, pool, maxCourts);
     } else if (state.config.americanoVariant === 'mixed') {
       plans = planMixedAmericano(roundNumber, pool, maxCourts, state.mixedPools);
@@ -524,6 +529,19 @@ export function upcomingAmericanoSchedule(state: TournamentState, playerId: stri
       plans = avoidDuplicatePersons(plans, pool, state.config.americanoVariant === 'team');
     }
     const assigned = assignRankedCourts(plans, orderedCourtNumbers.slice(0, plans.length));
+    for (const plan of assigned) {
+      projectedMatches.push({
+        id: `proj-${roundNumber}-${plan.courtNumber}`,
+        groupId,
+        roundNumber,
+        courtNumber: plan.courtNumber,
+        teamA: plan.teamA,
+        teamB: plan.teamB,
+        scoreA: 1,
+        scoreB: 0,
+        status: 'done',
+      });
+    }
     const found = assigned.find(
       (plan) =>
         plan.teamA[0] === playerId ||

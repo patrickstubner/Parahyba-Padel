@@ -710,4 +710,21 @@ export interface CopyBundle {
   substitutionInvalidName: string;
   substitutionFailed: string;
   substitutedFor: string;
+  presenceDisableAction: string;
+  presenceEnableAction: string;
+  absentSectionTitle: string;
+  playerDisabledToast: string;
+  playerEnabledToast: string;
+  presenceTooFewPlayers: string;
+  presenceFinalsStarted: string;
+  presenceFailed: string;
+  catchUpTitle: string;
+  catchUpAlreadyEven: string;
+  catchUpMinusOneReached: string;
+  catchUpToMinusOne: string;
+  catchUpToEven: string;
+  catchUpEvenUnreachable: string;
+  catchUpNoSitOuts: string;
+  catchUpFitsEnd: string;
+  catchUpAfterEnd: string;
 }

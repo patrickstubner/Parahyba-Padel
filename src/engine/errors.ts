@@ -22,7 +22,10 @@ export type EngineErrorCode =
   | 'GROUP_MOVE_TOO_FEW_PLAYERS'
   | 'GROUP_MOVE_FINALS_STARTED'
   | 'SUBSTITUTION_INVALID'
-  | 'SUBSTITUTION_CONFLICT';
+  | 'SUBSTITUTION_CONFLICT'
+  | 'PRESENCE_INVALID'
+  | 'PRESENCE_TOO_FEW_PLAYERS'
+  | 'PRESENCE_FINALS_STARTED';
 
 export interface EngineError {
   code: EngineErrorCode;
