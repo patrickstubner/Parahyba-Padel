@@ -33,23 +33,22 @@ export interface LanguageOption {
   short: string;
   /** Native language name shown in the dropdown. */
   nativeName: string;
-  flag: string;
   /** BCP 47 tag used for `Intl` formatting. */
   intlLocale: string;
 }
 
 export const LANGUAGE_OPTIONS: readonly LanguageOption[] = [
-  { locale: 'pt-BR', short: 'PT', nativeName: 'Português', flag: '🇧🇷', intlLocale: 'pt-BR' },
-  { locale: 'de', short: 'DE', nativeName: 'Deutsch', flag: '🇩🇪', intlLocale: 'de-CH' },
-  { locale: 'en', short: 'EN', nativeName: 'English', flag: '🇬🇧', intlLocale: 'en-GB' },
-  { locale: 'es', short: 'ES', nativeName: 'Español', flag: '🇪🇸', intlLocale: 'es' },
-  { locale: 'fr', short: 'FR', nativeName: 'Français', flag: '🇫🇷', intlLocale: 'fr' },
-  { locale: 'it', short: 'IT', nativeName: 'Italiano', flag: '🇮🇹', intlLocale: 'it' },
-  { locale: 'nl', short: 'NL', nativeName: 'Nederlands', flag: '🇳🇱', intlLocale: 'nl' },
-  { locale: 'pl', short: 'PL', nativeName: 'Polski', flag: '🇵🇱', intlLocale: 'pl' },
-  { locale: 'ru', short: 'RU', nativeName: 'Русский', flag: '🇷🇺', intlLocale: 'ru' },
-  { locale: 'sv', short: 'SV', nativeName: 'Svenska', flag: '🇸🇪', intlLocale: 'sv' },
-  { locale: 'ht', short: 'HT', nativeName: 'Kreyòl ayisyen', flag: '🇭🇹', intlLocale: 'fr' },
+  { locale: 'pt-BR', short: 'PT', nativeName: 'Português', intlLocale: 'pt-BR' },
+  { locale: 'de', short: 'DE', nativeName: 'Deutsch', intlLocale: 'de-CH' },
+  { locale: 'en', short: 'EN', nativeName: 'English', intlLocale: 'en-GB' },
+  { locale: 'es', short: 'ES', nativeName: 'Español', intlLocale: 'es' },
+  { locale: 'fr', short: 'FR', nativeName: 'Français', intlLocale: 'fr' },
+  { locale: 'it', short: 'IT', nativeName: 'Italiano', intlLocale: 'it' },
+  { locale: 'nl', short: 'NL', nativeName: 'Nederlands', intlLocale: 'nl' },
+  { locale: 'pl', short: 'PL', nativeName: 'Polski', intlLocale: 'pl' },
+  { locale: 'ru', short: 'RU', nativeName: 'Русский', intlLocale: 'ru' },
+  { locale: 'sv', short: 'SV', nativeName: 'Svenska', intlLocale: 'sv' },
+  { locale: 'ht', short: 'HT', nativeName: 'Kreyòl ayisyen', intlLocale: 'fr' },
 ];
 
 export { APP_VERSION } from './version.ts';

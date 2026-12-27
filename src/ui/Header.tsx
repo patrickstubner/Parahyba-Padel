@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { LANGUAGE_OPTIONS, languageOption, type CopyBundle, type Locale } from '../i18n.ts';
+import { FlagIcon } from './FlagIcon.tsx';
 import { ParahybaLogo } from './Logo.tsx';
 
 interface HeaderProps {
@@ -77,9 +78,7 @@ export function Header({
             aria-label={copy.languageLabel}
             onClick={() => setLangOpen((open) => !open)}
           >
-            <span aria-hidden="true" style={{ fontSize: 15 }}>
-              {languageOption(locale).flag}
-            </span>
+            <FlagIcon locale={locale} />
             {languageOption(locale).short}
             <span aria-hidden="true" style={{ fontSize: 10 }}>
               ▾
@@ -103,9 +102,7 @@ export function Header({
                       setLangOpen(false);
                     }}
                   >
-                    <span aria-hidden="true" style={{ fontSize: 16 }}>
-                      {option.flag}
-                    </span>
+                    <FlagIcon locale={option.locale} />
                     <span style={{ flex: 1 }}>
                       {option.short} · {option.nativeName}
                     </span>

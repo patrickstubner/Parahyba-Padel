@@ -29,7 +29,6 @@ describe('multilingual dictionaries', () => {
     for (const option of LANGUAGE_OPTIONS) {
       expect(option.short).toMatch(/^[A-Z]{2}$/);
       expect(option.nativeName.trim()).not.toBe('');
-      expect(option.flag.trim()).not.toBe('');
       expect(() => new Intl.DateTimeFormat(option.intlLocale)).not.toThrow();
       expect(languageOption(option.locale)).toBe(option);
     }
