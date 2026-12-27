@@ -746,3 +746,10 @@ The visual appearance takes over the two Parahyba Padel flyers directly: deep na
   - **Excel (`.xlsx`):** Lazily loaded via `import('read-excel-file/universal-single-thread')` only when an `.xlsx` file is selected (no blob workers, full `worker-src 'self'` compliance). Legacy binary `.xls` (OLE2/BIFF8) files are rejected with a clear localized message asking the organizer to export as `.xlsx` or `.csv`.
   - **Copy & Paste & Screenshot OCR:** Parses sectioned Gripo/WhatsApp lists, numbered/bulleted lists, and plain player lists. Screenshot OCR reuses the existing same-origin `src/lib/ocr/recognize.ts` setup (`/tesseract/*`, `sw.js` cache) and lets the organizer edit the extracted text before applying.
 - **Safety & preview:** Enforces strict size and cardinality caps (1 MB text, 2 MB `.xlsx`, 10 MB image, 500 rows, 30 columns, 24 groups, 256 players, 80-char names), strips control/formula characters, rejects prototype-pollution keys, and always requires confirmation in an editable preview (Merge vs. Replace) before mutating the draft.
+
+## Optional groups on the tournament flyer (v0.12.1)
+
+- When the tournament has active groups, the tournament flyer card shows a "Show groups on flyer" checkbox directly below the template picker. It is unchecked by default, because most flyers look calmer without the group list; the organizer decides whether the groups appear.
+- While the checkbox is off, the flyer generator receives an empty group list, so none of the four templates (Stadium, Torneio, Sunset, Night Court) draws the groups heading or the colored group badges. The date, time and format blocks are then spaced evenly in the area above the QR card. While it is on, the colored group badges are drawn exactly as in v0.12.0.
+- The checkbox is hidden when the tournament has no active groups, because there is nothing to show. The choice lives only in the current session and is not stored.
+- Court background photos are cached only after a successful load, so a temporary loading failure can recover on the next render.

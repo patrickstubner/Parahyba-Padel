@@ -924,6 +924,7 @@ export const ptBR: CopyBundle = {
   flyerTemplateAngled: "Torneio",
   flyerTemplateCourt: "Sunset",
   flyerTemplateCoastal: "Night Court",
+  flyerShowGroups: "Mostrar grupos no flyer",
   flyerDateLabel: "Data",
   flyerTimeLabel: "Horário",
   flyerVenueLabel: "Local",

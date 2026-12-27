@@ -924,6 +924,7 @@ export interface CopyBundle {
   flyerTemplateAngled: string;
   flyerTemplateCourt: string;
   flyerTemplateCoastal: string;
+  flyerShowGroups: string;
   flyerDateLabel: string;
   flyerTimeLabel: string;
   flyerVenueLabel: string;

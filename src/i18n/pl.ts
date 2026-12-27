@@ -924,6 +924,7 @@ export const pl: CopyBundle = {
   flyerTemplateAngled: "Torneio",
   flyerTemplateCourt: "Sunset",
   flyerTemplateCoastal: "Night Court",
+  flyerShowGroups: "Pokaż grupy na ulotce",
   flyerDateLabel: "Data",
   flyerTimeLabel: "Godzina",
   flyerVenueLabel: "Miejsce",

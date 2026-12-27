@@ -3232,6 +3232,43 @@ form .pp-label[for='login-email'] {
   }
 }
 
+/* Optional "show groups on flyer" toggle (v0.12.1), shown below the template picker when groups are active. */
+.pp-flyer-groups-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin-top: 12px;
+  padding: 6px 12px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(201, 216, 245, 0.35);
+  background: rgba(10, 31, 86, 0.6);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  min-width: 0;
+}
+
+.pp-flyer-groups-toggle input[type='checkbox'] {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: #f78812;
+  cursor: pointer;
+}
+
+.pp-flyer-groups-toggle span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pp-flyer-groups-toggle:has(input:focus-visible) {
+  outline: 3px solid #ff9b1a;
+  outline-offset: 2px;
+}
+
 /* Group colors and colored group badges (v0.9.0). Colors are resolved only from the palette allowlist via data-group-color. */
 .pp-group-badge {
   display: inline-block;

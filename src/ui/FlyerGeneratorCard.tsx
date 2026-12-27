@@ -96,11 +96,20 @@ export function FlyerGeneratorCard({ copy, locale, draft }: FlyerGeneratorCardPr
   const [failed, setFailed] = useState(false);
   const [shareState, setShareState] = useState<ShareState>('idle');
   const [template, setTemplate] = useState<FlyerTemplateId>(() => loadSavedFlyerTemplate());
+  // Groups are left off the flyer by default; the organizer opts in with the toggle.
+  const [showGroups, setShowGroups] = useState(false);
   const renderSeq = useRef(0);
 
   const linkCheck = validateFlyerLink(link);
   const linkInvalid = linkCheck.status === 'invalid';
-  const content = useMemo(() => flyerContentFromDraft(copy, locale, draft, link), [copy, locale, draft, link]);
+  const draftContent = useMemo(() => flyerContentFromDraft(copy, locale, draft, link), [copy, locale, draft, link]);
+  const hasActiveGroups = draftContent.groups.length > 0;
+  const groupsVisible = showGroups && hasActiveGroups;
+  // Without groups, every template lays out date, time and format on its own and skips the groups heading and badges.
+  const content = useMemo<FlyerContent>(
+    () => (groupsVisible ? draftContent : { ...draftContent, groups: [], groupColors: [] }),
+    [draftContent, groupsVisible],
+  );
   const contentKey = JSON.stringify(content);
 
   useEffect(() => {
@@ -256,6 +265,18 @@ export function FlyerGeneratorCard({ copy, locale, draft }: FlyerGeneratorCardPr
                   ))}
                 </div>
               </div>
+              {hasActiveGroups ? (
+                <label className="pp-flyer-groups-toggle" htmlFor="pp-flyer-show-groups" data-flyer-groups-toggle="1">
+                  <input
+                    id="pp-flyer-show-groups"
+                    type="checkbox"
+                    checked={showGroups}
+                    data-flyer-show-groups="1"
+                    onChange={(event) => setShowGroups(event.target.checked)}
+                  />
+                  <span>{copy.flyerShowGroups}</span>
+                </label>
+              ) : null}
               <dl className="pp-flyer-facts" data-flyer-facts="1">
                 <dt>{copy.tournamentName}</dt>
                 <dd>{content.title}</dd>

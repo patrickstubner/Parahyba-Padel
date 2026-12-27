@@ -18,7 +18,7 @@ describe('version history', () => {
 
   it('lists versions newest first and keeps the earlier 0.1.0 history', () => {
     const versions = [...new Set(VERSION_HISTORY.map((entry) => entry.version))];
-    expect(versions).toEqual(['0.13.0', '0.12.0', '0.11.0', '0.10.0', '0.9.0', '0.8.0', '0.7.0', '0.6.2', '0.6.1', '0.6.0', '0.5.0', '0.4.0', '0.3.0', '0.2.0', '0.1.0']);
+    expect(versions).toEqual(['0.13.0', '0.12.1', '0.12.0', '0.11.0', '0.10.0', '0.9.0', '0.8.0', '0.7.0', '0.6.2', '0.6.1', '0.6.0', '0.5.0', '0.4.0', '0.3.0', '0.2.0', '0.1.0']);
     const ids = VERSION_HISTORY.map((entry) => entry.id);
     expect(new Set(ids).size).toBe(ids.length);
     for (const id of ['live-sync', 'organizer-invites', 'system-status', 'spectator-tv', 'setup-live', 'engine', 'bootstrap']) {

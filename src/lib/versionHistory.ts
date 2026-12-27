@@ -115,6 +115,91 @@ export const VERSION_HISTORY: ChangelogEntry[] = [
     }
   },
   {
+    "id": "flyer-optional-groups",
+    "version": "0.12.1",
+    "date": "27.12.2026",
+    "kind": "feature",
+    "text": {
+      "pt-BR": {
+        "title": "Grupos opcionais no flyer do torneio",
+        "items": [
+          "No cartão do flyer do torneio, logo abaixo da escolha do modelo, há uma nova caixa \"Mostrar grupos no flyer\" quando o torneio tem grupos ativos. Ela começa desmarcada, então o flyer sai sem o título de grupos e sem os selos coloridos dos grupos.",
+          "Ao marcar a caixa, os selos coloridos dos grupos aparecem como antes. Sem os grupos, a data, o horário e o formato ficam distribuídos de forma equilibrada acima do cartão do QR code nos quatro modelos."
+        ]
+      },
+      "de": {
+        "title": "Gruppen im Turnier-Flyer optional",
+        "items": [
+          "In der Karte \"Turnier-Flyer\" gibt es direkt unter der Vorlagenauswahl eine neue Checkbox \"Gruppen im Flyer anzeigen\", wenn das Turnier aktive Gruppen hat. Sie ist standardmässig aus, daher erscheint der Flyer ohne Gruppen-Überschrift und ohne farbige Gruppen-Badges.",
+          "Wird die Checkbox aktiviert, erscheinen die farbigen Gruppen-Badges wie bisher. Ohne Gruppen sind Datum, Uhrzeit und Format in allen vier Vorlagen ausgewogen über der QR-Karte verteilt."
+        ]
+      },
+      "en": {
+        "title": "Optional groups on the tournament flyer",
+        "items": [
+          "The tournament flyer card has a new \"Show groups on flyer\" checkbox right below the template picker when the tournament has active groups. It is off by default, so the flyer is created without the groups heading and without the colored group badges.",
+          "Checking the box shows the colored group badges as before. Without groups, the date, time and format are spaced evenly above the QR card in all four templates."
+        ]
+      },
+      "es": {
+        "title": "Grupos opcionales en el flyer del torneo",
+        "items": [
+          "La tarjeta del flyer del torneo tiene una nueva casilla \"Mostrar grupos en el flyer\" justo debajo de la elección de plantilla cuando el torneo tiene grupos activos. Está desmarcada por defecto, así que el flyer se crea sin el título de grupos y sin las insignias de colores de los grupos.",
+          "Al marcar la casilla, las insignias de colores de los grupos aparecen como antes. Sin los grupos, la fecha, la hora y el formato quedan repartidos de forma equilibrada encima de la tarjeta del código QR en las cuatro plantillas."
+        ]
+      },
+      "fr": {
+        "title": "Groupes facultatifs sur le flyer du tournoi",
+        "items": [
+          "La carte du flyer du tournoi propose une nouvelle case \"Afficher les groupes sur le flyer\" juste sous le choix du modèle lorsque le tournoi a des groupes actifs. Elle est décochée par défaut, donc le flyer est créé sans le titre des groupes et sans les badges colorés des groupes.",
+          "En cochant la case, les badges colorés des groupes apparaissent comme avant. Sans les groupes, la date, l'heure et le format sont répartis de façon équilibrée au-dessus de la carte du QR code dans les quatre modèles."
+        ]
+      },
+      "it": {
+        "title": "Gruppi facoltativi sul flyer del torneo",
+        "items": [
+          "La scheda del flyer del torneo ha una nuova casella \"Mostra i gruppi sul flyer\" subito sotto la scelta del modello quando il torneo ha gruppi attivi. È deselezionata per impostazione predefinita, quindi il flyer viene creato senza il titolo dei gruppi e senza i badge colorati dei gruppi.",
+          "Selezionando la casella, i badge colorati dei gruppi compaiono come prima. Senza i gruppi, data, ora e formato sono distribuiti in modo equilibrato sopra la scheda del QR code in tutti e quattro i modelli."
+        ]
+      },
+      "nl": {
+        "title": "Optionele groepen op de toernooiflyer",
+        "items": [
+          "De kaart van de toernooiflyer heeft een nieuw selectievakje \"Groepen op de flyer tonen\" direct onder de sjabloonkeuze wanneer het toernooi actieve groepen heeft. Het staat standaard uit, dus de flyer wordt gemaakt zonder de groepskop en zonder de gekleurde groepsbadges.",
+          "Als je het vakje aanvinkt, verschijnen de gekleurde groepsbadges zoals voorheen. Zonder groepen zijn datum, tijd en format in alle vier de sjablonen evenwichtig verdeeld boven de QR-kaart."
+        ]
+      },
+      "pl": {
+        "title": "Opcjonalne grupy na ulotce turnieju",
+        "items": [
+          "Karta ulotki turnieju ma nowe pole wyboru \"Pokaż grupy na ulotce\" tuż pod wyborem szablonu, gdy turniej ma aktywne grupy. Domyślnie jest ono wyłączone, więc ulotka powstaje bez nagłówka grup i bez kolorowych odznak grup.",
+          "Po zaznaczeniu pola kolorowe odznaki grup pojawiają się jak dotychczas. Bez grup data, godzina i format są równomiernie rozmieszczone nad kartą z kodem QR we wszystkich czterech szablonach."
+        ]
+      },
+      "ru": {
+        "title": "Группы на флаере турнира по желанию",
+        "items": [
+          "В карточке флаера турнира прямо под выбором шаблона появился новый флажок «Показывать группы на флаере», если в турнире есть активные группы. По умолчанию он выключен, поэтому флаер создаётся без заголовка групп и без цветных значков групп.",
+          "Если установить флажок, цветные значки групп появятся, как раньше. Без групп дата, время и формат равномерно распределены над карточкой QR-кода во всех четырёх шаблонах."
+        ]
+      },
+      "sv": {
+        "title": "Valfria grupper på turneringsflyern",
+        "items": [
+          "Kortet för turneringsflyern har en ny kryssruta \"Visa grupper på flyern\" direkt under mallvalet när turneringen har aktiva grupper. Den är avstängd som standard, så flyern skapas utan grupprubrik och utan de färgade gruppmärkena.",
+          "Om du kryssar i rutan visas de färgade gruppmärkena som tidigare. Utan grupper fördelas datum, tid och format jämnt ovanför QR-kortet i alla fyra mallarna."
+        ]
+      },
+      "ht": {
+        "title": "Gwoup opsyonèl sou flayè tounwa a",
+        "items": [
+          "Kat flayè tounwa a gen yon nouvo kaz \"Montre gwoup yo sou flayè a\" jis anba chwa modèl la lè tounwa a gen gwoup aktif. Li pa koche pa defo, kidonk flayè a fèt san tit gwoup yo ak san badj gwoup ki gen koulè yo.",
+          "Lè ou koche kaz la, badj gwoup ki gen koulè yo parèt tankou anvan. San gwoup yo, dat la, lè a ak fòma a byen repati anwo kat kòd QR a nan tout kat modèl yo."
+        ]
+      }
+    }
+  },
+  {
     "id": "pro-flyer-designs",
     "version": "0.12.0",
     "date": "27.12.2026",
