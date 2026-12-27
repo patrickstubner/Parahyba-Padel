@@ -19,6 +19,102 @@ export interface ChangelogEntry {
 /** Shipped product milestones for the real app, newest first. */
 export const VERSION_HISTORY: ChangelogEntry[] = [
   {
+    "id": "photo-smart-target",
+    "version": "0.13.3",
+    "date": "27.12.2026",
+    "kind": "feature",
+    "text": {
+      "pt-BR": {
+        "title": "Compressão inteligente de fotos para cerca de 300 KB",
+        "items": [
+          "As fotos do torneio agora são otimizadas no navegador para cerca de 300 KB (no máximo aprox. 350 KB) com até 1600 px no lado mais longo, para que a galeria carregue rápido no celular e no computador com boa nitidez.",
+          "Fotos que já têm 300 KB ou menos são preservadas com cuidado em WebP com qualidade 0,92 (até 1600 px). Fotos maiores começam em 1600 px com qualidade 0,82 e, se necessário, diminuem aos poucos a qualidade e depois o tamanho para 1280 px.",
+          "O limite por foto enviada volta de 10 MB para 5 MB. Como a foto é redesenhada, os dados EXIF originais continuam sendo removidos."
+        ]
+      },
+      "de": {
+        "title": "Smarte Fotokomprimierung auf ca. 300 KB",
+        "items": [
+          "Turnierfotos werden im Browser jetzt auf ca. 300 KB optimiert (höchstens ca. 350 KB) mit bis zu 1600 px an der längsten Seite, damit die Galerie auf Handy und Computer schnell lädt und trotzdem gut scharf bleibt.",
+          "Fotos, die schon 300 KB oder kleiner sind, werden schonend als WebP mit Qualität 0,92 übernommen (bis 1600 px). Grössere Fotos starten bei 1600 px mit Qualität 0,82 und senken bei Bedarf schrittweise die Qualität und danach die Grösse auf 1280 px.",
+          "Das Limit pro hochgeladenem Foto geht von 10 MB zurück auf 5 MB. Weil das Foto neu gezeichnet wird, werden die ursprünglichen EXIF-Daten weiterhin entfernt."
+        ]
+      },
+      "en": {
+        "title": "Smart photo compression to about 300 KB",
+        "items": [
+          "Tournament photos are now optimized in the browser to about 300 KB (at most about 350 KB) with up to 1600 px on the longest edge, so the gallery loads quickly on phones and computers while staying nicely sharp.",
+          "Photos that are already 300 KB or smaller are kept gently as WebP at quality 0.92 (up to 1600 px). Larger photos start at 1600 px and quality 0.82 and, if needed, step down the quality and then the size to 1280 px.",
+          "The limit per uploaded photo goes back from 10 MB to 5 MB. Because the photo is redrawn, the original EXIF data is still removed."
+        ]
+      },
+      "es": {
+        "title": "Compresión inteligente de fotos a unos 300 KB",
+        "items": [
+          "Las fotos del torneo ahora se optimizan en el navegador a unos 300 KB (como máximo aprox. 350 KB) con hasta 1600 px en el lado más largo, para que la galería cargue rápido en el móvil y en el ordenador con buena nitidez.",
+          "Las fotos que ya tienen 300 KB o menos se conservan con cuidado en WebP con calidad 0,92 (hasta 1600 px). Las fotos más grandes empiezan en 1600 px con calidad 0,82 y, si hace falta, bajan poco a poco la calidad y después el tamaño a 1280 px.",
+          "El límite por foto subida vuelve de 10 MB a 5 MB. Como la foto se vuelve a dibujar, los datos EXIF originales se siguen eliminando."
+        ]
+      },
+      "fr": {
+        "title": "Compression intelligente des photos à environ 300 Ko",
+        "items": [
+          "Les photos du tournoi sont désormais optimisées dans le navigateur à environ 300 Ko (au plus env. 350 Ko) avec jusqu’à 1600 px sur le côté le plus long, afin que la galerie se charge rapidement sur téléphone et ordinateur tout en restant bien nette.",
+          "Les photos qui font déjà 300 Ko ou moins sont conservées avec ménagement en WebP avec une qualité de 0,92 (jusqu’à 1600 px). Les photos plus grandes commencent à 1600 px avec une qualité de 0,82 et, si nécessaire, baissent progressivement la qualité puis la taille à 1280 px.",
+          "La limite par photo envoyée repasse de 10 Mo à 5 Mo. Comme la photo est redessinée, les données EXIF d’origine sont toujours supprimées."
+        ]
+      },
+      "it": {
+        "title": "Compressione intelligente delle foto a circa 300 KB",
+        "items": [
+          "Le foto del torneo ora vengono ottimizzate nel browser a circa 300 KB (al massimo circa 350 KB) con fino a 1600 px sul lato più lungo, così la galleria si carica velocemente su smartphone e computer restando ben nitida.",
+          "Le foto che hanno già 300 KB o meno vengono conservate con delicatezza in WebP con qualità 0,92 (fino a 1600 px). Le foto più grandi partono da 1600 px con qualità 0,82 e, se serve, riducono gradualmente la qualità e poi la dimensione a 1280 px.",
+          "Il limite per foto caricata torna da 10 MB a 5 MB. Poiché la foto viene ridisegnata, i dati EXIF originali continuano a essere rimossi."
+        ]
+      },
+      "nl": {
+        "title": "Slimme fotocompressie naar ongeveer 300 KB",
+        "items": [
+          "Toernooifoto’s worden nu in de browser geoptimaliseerd naar ongeveer 300 KB (hoogstens ca. 350 KB) met tot 1600 px aan de langste zijde, zodat de galerij snel laadt op telefoon en computer en toch mooi scherp blijft.",
+          "Foto’s die al 300 KB of kleiner zijn, worden voorzichtig behouden als WebP met kwaliteit 0,92 (tot 1600 px). Grotere foto’s beginnen bij 1600 px met kwaliteit 0,82 en verlagen zo nodig stapsgewijs de kwaliteit en daarna de grootte naar 1280 px.",
+          "De limiet per geüploade foto gaat van 10 MB terug naar 5 MB. Omdat de foto opnieuw wordt getekend, worden de oorspronkelijke EXIF-gegevens nog steeds verwijderd."
+        ]
+      },
+      "pl": {
+        "title": "Inteligentna kompresja zdjęć do ok. 300 KB",
+        "items": [
+          "Zdjęcia z turnieju są teraz optymalizowane w przeglądarce do ok. 300 KB (najwyżej ok. 350 KB) z maksymalnie 1600 px na dłuższym boku, dzięki czemu galeria szybko ładuje się na telefonie i komputerze, a zdjęcia pozostają wyraźne.",
+          "Zdjęcia, które mają już 300 KB lub mniej, są zachowywane łagodnie jako WebP z jakością 0,92 (do 1600 px). Większe zdjęcia zaczynają od 1600 px z jakością 0,82 i w razie potrzeby stopniowo obniżają jakość, a potem rozmiar do 1280 px.",
+          "Limit na przesłane zdjęcie wraca z 10 MB do 5 MB. Ponieważ zdjęcie jest rysowane od nowa, oryginalne dane EXIF są nadal usuwane."
+        ]
+      },
+      "ru": {
+        "title": "Умное сжатие фото примерно до 300 КБ",
+        "items": [
+          "Фотографии турнира теперь оптимизируются в браузере примерно до 300 КБ (не более примерно 350 КБ) с размером до 1600 px по длинной стороне, чтобы галерея быстро загружалась на телефоне и компьютере и оставалась чёткой.",
+          "Фото, которые уже весят 300 КБ или меньше, бережно сохраняются в WebP с качеством 0,92 (до 1600 px). Более крупные фото начинаются с 1600 px и качества 0,82 и при необходимости постепенно снижают качество, а затем размер до 1280 px.",
+          "Лимит на одно загружаемое фото возвращается с 10 МБ к 5 МБ. Поскольку фото перерисовывается, исходные данные EXIF по-прежнему удаляются."
+        ]
+      },
+      "sv": {
+        "title": "Smart fotokomprimering till cirka 300 KB",
+        "items": [
+          "Turneringsfoton optimeras nu i webbläsaren till cirka 300 KB (högst ca 350 KB) med upp till 1600 px på längsta sidan, så att galleriet laddas snabbt på mobil och dator och ändå blir snyggt skarpt.",
+          "Foton som redan är 300 KB eller mindre behålls varsamt som WebP med kvalitet 0,92 (upp till 1600 px). Större foton börjar på 1600 px med kvalitet 0,82 och sänker vid behov kvaliteten stegvis och därefter storleken till 1280 px.",
+          "Gränsen per uppladdat foto går tillbaka från 10 MB till 5 MB. Eftersom fotot ritas om tas de ursprungliga EXIF-uppgifterna fortfarande bort."
+        ]
+      },
+      "ht": {
+        "title": "Konpresyon entelijan foto yo a apeprè 300 KB",
+        "items": [
+          "Kounye a, foto tounwa yo optimize nan navigatè a a apeprè 300 KB (maksimòm apeprè 350 KB) ak jiska 1600 px sou bò ki pi long lan, pou galri a chaje vit sou telefòn ak òdinatè epi rete byen klè.",
+          "Foto ki deja gen 300 KB oswa mwens yo kenbe ak anpil swen an WebP ak kalite 0,92 (jiska 1600 px). Foto ki pi gwo yo kòmanse nan 1600 px ak kalite 0,82 epi, si sa nesesè, yo bese kalite a ti pa ti pa epi apre sa gwosè a rive 1280 px.",
+          "Limit pou chak foto ki voye a retounen soti 10 MB rive 5 MB. Paske foto a redesine, done EXIF orijinal yo toujou efase."
+        ]
+      }
+    }
+  },
+  {
     "id": "photo-quality-4k",
     "version": "0.13.2",
     "date": "27.12.2026",
