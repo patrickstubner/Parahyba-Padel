@@ -886,4 +886,6 @@ export const nl: CopyBundle = {
   rulesMexRandom: "De organisator kan tussendoor af en toe willekeurige rondes invoegen om de indelingen losser te maken. Zulke rondes zijn gemarkeerd met «Random», daarna gaat het weer verder volgens de stand.",
   rulesMexWinner: "Aan het eind wint wie in totaal de meeste {unit} heeft. Bij gelijke stand tellen het puntenverschil en daarna de overwinningen.",
   rulesGroupsOnly: "Er wordt alleen binnen de eigen groep gespeeld en elke groep heeft haar eigen stand.",
+  moveGroupUp: "Groep {name} omhoog verplaatsen",
+  moveGroupDown: "Groep {name} omlaag verplaatsen",
 };

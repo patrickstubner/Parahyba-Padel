@@ -886,4 +886,7 @@ export interface CopyBundle {
   rulesMexRandom: string;
   rulesMexWinner: string;
   rulesGroupsOnly: string;
+  moveGroupUp: string;
+  moveGroupDown: string;
 }
+

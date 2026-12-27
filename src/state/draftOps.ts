@@ -125,6 +125,31 @@ export function reorderPlayer(draft: SetupDraft, playerId: string, direction: -1
   return movePlayerInDraft(draft, playerId, player.groupId, index + direction);
 }
 
+/**
+ * Moves one entry of an ordered list one position up (-1) or down (+1).
+ * Returns a new array; out-of-range moves and unknown ids return a shallow copy unchanged.
+ */
+export function moveItemById<T extends { id: string }>(items: readonly T[], id: string, direction: -1 | 1): T[] {
+  const index = items.findIndex((item) => item.id === id);
+  const target = index + direction;
+  if (index < 0 || target < 0 || target >= items.length) {
+    return [...items];
+  }
+  const next = [...items];
+  const moved = next[index]!;
+  next[index] = next[target]!;
+  next[target] = moved;
+  return next;
+}
+
+/** Moves a setup group one position up or down in the group list (display order everywhere). */
+export function reorderGroup(draft: SetupDraft, groupId: string, direction: -1 | 1): SetupDraft {
+  if (!draft.groups.some((group) => group.id === groupId)) {
+    return draft;
+  }
+  return { ...draft, groups: moveItemById(draft.groups, groupId, direction) };
+}
+
 export function addGroupToDraft(draft: SetupDraft, name: string): SetupDraft {
   const clean = sanitizeName(name);
   if (!clean) {

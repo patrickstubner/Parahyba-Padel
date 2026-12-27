@@ -37,6 +37,7 @@ import { OPEN_GROUP_KEY } from '../engine/types.ts';
 import { foldName, nameMatchesFilter } from '../lib/foldName.ts';
 import { livestreamHref } from '../lib/livestream.ts';
 import { nextPlayerId } from '../state/ids.ts';
+import { moveItemById } from '../state/draftOps.ts';
 import { applyDraftValue, type ScoreDraft } from '../state/scoreDraft.ts';
 import type { StoredTournament, TournamentPhase } from '../state/storage.ts';
 import { applyMexicanoAlgo, type MexicanoAlgo } from '../state/templates.ts';
@@ -1063,6 +1064,18 @@ export function LiveScreen({
     );
   }
 
+  /** Moves a group one position up or down; the new order is saved with the tournament and published. */
+  function moveGroupInOrder(groupId: string | null, direction: -1 | 1) {
+    if (!groupId || readOnly) {
+      return;
+    }
+    const groups = moveItemById(state.groups, groupId, direction);
+    if (groups.every((group, index) => group === state.groups[index])) {
+      return;
+    }
+    onTournament({ ...tournament, engine: { ...state, groups } });
+  }
+
   function renderRoster() {
     if (!organizerControls) {
       return null;
@@ -1084,7 +1097,35 @@ export function LiveScreen({
               const absent = absentEntries(group.id);
               return (
                 <div key={group.id ?? 'open'} className="pp-roster-group" data-roster-group={group.id ?? 'open'}>
-                  {group.name ? <div className="pp-roster-group-name">{group.name}</div> : null}
+                  {group.name ? (
+                    <div className="pp-roster-group-head">
+                      <div className="pp-roster-group-name">{group.name}</div>
+                      {state.groups.length > 1 ? (
+                        <span className="pp-group-order">
+                          <button
+                            type="button"
+                            className="pp-icon-btn pp-group-order-btn"
+                            data-group-move-up={group.id ?? ''}
+                            disabled={sections.indexOf(group) === 0}
+                            aria-label={copy.moveGroupUp.replace('{name}', group.name)}
+                            onClick={() => moveGroupInOrder(group.id, -1)}
+                          >
+                            ↑
+                          </button>
+                          <button
+                            type="button"
+                            className="pp-icon-btn pp-group-order-btn"
+                            data-group-move-down={group.id ?? ''}
+                            disabled={sections.indexOf(group) === sections.length - 1}
+                            aria-label={copy.moveGroupDown.replace('{name}', group.name)}
+                            onClick={() => moveGroupInOrder(group.id, 1)}
+                          >
+                            ↓
+                          </button>
+                        </span>
+                      ) : null}
+                    </div>
+                  ) : null}
                   {rosterEntries(group.id).map((entry) => renderRosterEntry(entry, group.id))}
                   {absent.length > 0 ? (
                     <div className="pp-absent-section" data-absent-section={group.id ?? 'open'}>

@@ -886,4 +886,6 @@ export const de: CopyBundle = {
   rulesMexRandom: "Der Organisator kann zwischendurch einzelne Zufallsrunden einstreuen, um die Paarungen aufzulockern. Solche Runden sind mit «Random» markiert, danach geht es wieder nach Rangliste weiter.",
   rulesMexWinner: "Am Ende gewinnt, wer insgesamt die meisten {unit} hat. Bei Gleichstand zählen Punktedifferenz und danach Siege.",
   rulesGroupsOnly: "Es wird nur innerhalb der jeweiligen Gruppe gespielt, jede Gruppe hat ihre eigene Tabelle.",
+  moveGroupUp: "Gruppe {name} nach oben verschieben",
+  moveGroupDown: "Gruppe {name} nach unten verschieben",
 };
