@@ -4,7 +4,7 @@ import type { AppView } from '../state/storage.ts';
 import { TvIcon } from './TvIcon.tsx';
 
 /** Dedicated pages opened from the menu (each replaces the main view instead of overlaying it). */
-export type AppPage = 'system' | 'versions' | 'users' | 'photos' | 'invite' | 'access' | 'admin';
+export type AppPage = 'system' | 'versions' | 'users' | 'photos' | 'invite' | 'access' | 'admin' | 'install';
 
 export type MenuAccountRole = 'administrator' | 'organizer' | 'coOrganizer';
 
@@ -26,7 +26,8 @@ export type MenuTarget =
   | 'photos'
   | 'users'
   | 'admin'
-  | 'versions';
+  | 'versions'
+  | 'install';
 
 interface AppMenuProps {
   copy: CopyBundle;
@@ -45,7 +46,9 @@ interface AppMenuProps {
   onOpenCurrent: () => void;
   onOpenTv: () => void;
   onOpenPage: (page: AppPage) => void;
-  onSoon: (message: string) => void;
+  /** True when the app already runs as an installed app; hides the install entry. */
+  installHidden?: boolean;
+  onInstall?: () => void;
   onInvite?: () => void;
   onOrganizerAccess?: () => void;
   onAdmin?: () => void;
@@ -107,7 +110,8 @@ export function AppMenu({
   onOpenCurrent,
   onOpenTv,
   onOpenPage,
-  onSoon,
+  installHidden = false,
+  onInstall,
   onInvite,
   onOrganizerAccess,
   onAdmin,
@@ -264,10 +268,18 @@ export function AppMenu({
           <span>{copy.adminNavDetail}</span>
         </button>
       )}
-      <button type="button" className="pp-menu-item" onClick={() => onSoon(copy.comingSoon)}>
-        <strong>{'📲 ' + copy.installApp}</strong>
-        <span>{copy.installAppDetail}</span>
-      </button>
+      {installHidden ? null : (
+        <button
+          type="button"
+          className={itemClass('install')}
+          data-menu-install="1"
+          aria-current={active === 'install' ? 'page' : undefined}
+          onClick={onInstall}
+        >
+          <strong>{'📲 ' + copy.installApp}</strong>
+          <span>{copy.installAppDetail}</span>
+        </button>
+      )}
       <div className="pp-menu-version" data-menu-version="1">
         <button
           type="button"
