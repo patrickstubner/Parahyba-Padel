@@ -4,14 +4,45 @@ All notable changes to Parahyba Padel are documented in this file.
 
 ## [Unreleased]
 
+## [0.5.0] — 2026-12-27
+
 ### Added
-- Cloudflare Pages + D1 foundation: `wrangler.jsonc`, `.dev.vars.example`, initial expand-only migration, `/api/health`, parameterized query helpers, strict `https://` livestream validation, CSP and security headers, and staging/rollback documentation.
-- Pure TypeScript tournament engine (`src/engine/`) for Americano and Mexicano, including Team-Americano default, six Mexicano pairing options, flexible scoring, standings, bye compensation, late joiners, court priority, and group merge.
-- Setup and live match UI: compact header, `pt-BR`/`de` language dropdown, tournament templates with a 1-tap demo, drag-and-drop player cards, score entry, live standings, landscape layout, and offline `localStorage` persistence.
-- Review fixes for the live UI: smallest-group late joiners, overwrite confirmation, stricter session validation, and draft menu routing.
-- Prototype v0.9.12 UI/UX parity for the organizer app: visual tokens, compact header, language popover, menu, setup flow, player cards, live match controls, standings, and landscape layout.
-- Spectator view and 16:9 Club TV mode: public `/t/<slug>` read-only route, accent-insensitive player filter, unfiltered TV dashboard, 15s ETag refresh with local fallback, and removal of the prototype offline test toggle.
-- System Status / Free-tier Limits page with local browser reset time, warning thresholds, safe `https://` action links, `/api/status` with local fallback, and Version History from the menu footer.
+- Match voiding and mid-tournament group moves: void and restore matches (voided matches keep their score but are excluded from standings), and move players or fixed teams between groups with schedule and standings recalculation (#52).
+- Mid-tournament injury player substitution: replace an injured or withdrawn player with a walk-in, an inactive player, or an active player from another team or group; scored or voided matches keep their original players and scores (#54).
+- Temporary late-arrival disabling: disable players or fixed teams that have not arrived yet and re-enable them on arrival, with smart recalculation of the remaining matches and a live Mexicano catch-up estimate (#56).
+- Detailed Mexicano and Americano variant explanations ported from the prototype: one tab per variant plus a comparison tab, detailed live format rules, and current Elo ratings per group (#58).
+
+### Fixed
+- `generateRound` no longer resets `config.useElo` when round 1 is generated for a Rating-Elo tournament, and the standings table scrolls inside its card instead of widening the page at 320 px (#58).
+
+## [0.4.0] — 2026-12-26
+
+### Added
+- Editing of past-round scores with optional recalculation of the next round (#43).
+- Multilingual UI for all 11 supported languages with 18 club flags in the language menu and English as the fallback for unsupported browser languages (#39).
+- Decluttered signed-in UI and simplified score entry without the plus/minus steppers (#47).
+- Americano player schedule filter for upcoming matches, TV stage readability polish, and optional Americano final rounds (#48).
+- Per-group Americano finals, including a Round of 32, and dynamic approximate start times (ETAs) for Americano schedules (#50, 2026-12-27).
+
+### Changed
+- Clearer spacing between form fields and action buttons on login, password reset, and user management; invite inputs stack on narrow phones (#41).
+- Stale offline queue items are cleared locally, and the current tournament state is published to the live-sync Worker after tournament creation (#41).
+
+## [0.3.0] — 2026-12-26
+
+### Added
+- Neutral email and password login with a show/hide password toggle and a compact header user badge (#29).
+- Admin user management, account status control, and one-time password reset links valid for 60 minutes (#30).
+- Private test tournaments visible only to their creator, with co-organizer invites, a secret spectator link, and a Test badge (#31).
+- Mobile score scroll guard (press and hold to open a score field) and an extra confirmation before changing a result after the tournament day (#32).
+- Round transition animation scoped to the group that advances, and protection against accidental score selection on touch release (#33).
+- Narrow-phone (320–390 px) layout polish, clearing of the scoring target while typing, and scoring-mode defaults.
+- Setup validation from the prepare button, with the first invalid field highlighted and scrolled into view and the existing-tournament notice placed above the button.
+- Phase 2 tournament photo upload and gallery: client-side WebP compression and EXIF extraction, signed Cloudinary upload and delete, GPS hidden by default, and an LGPD notice (#11).
+
+## [0.2.0] — 2026-12-25
+
+### Added
 - Client-side Tesseract.js player import from camera or screenshot, with local file validation, editable selection checklist, duplicate filtering, group assignment, and paste fallback. OCR assets are self-hosted; CSP allows `'wasm-unsafe-eval'` and `img-src blob:` only.
 - Offline-first PWA: Web App Manifest, Service Worker app-shell caching with network-only `/api/*` and lazy `/tesseract/*`, IndexedDB persistence with `localStorage` migration, offline sync queue with reconnect flush, and a prototype-styled organizer connectivity banner.
 - Organizer invite auth: one-time fragment links and local QR codes, two-step confirmation, atomic token consume, signed HttpOnly session cookies, revoke/replace, and WhatsApp/email/copy sharing.
@@ -25,6 +56,13 @@ All notable changes to Parahyba Padel are documented in this file.
 ## [0.1.0] — 2026-12-25
 
 ### Added
+- Cloudflare Pages + D1 foundation: `wrangler.jsonc`, `.dev.vars.example`, initial expand-only migration, `/api/health`, parameterized query helpers, strict `https://` livestream validation, CSP and security headers, and staging/rollback documentation.
+- Pure TypeScript tournament engine (`src/engine/`) for Americano and Mexicano, including Team-Americano default, six Mexicano pairing options, flexible scoring, standings, bye compensation, late joiners, court priority, and group merge.
+- Setup and live match UI: compact header, `pt-BR`/`de` language dropdown, tournament templates with a 1-tap demo, drag-and-drop player cards, score entry, live standings, landscape layout, and offline `localStorage` persistence.
+- Review fixes for the live UI: smallest-group late joiners, overwrite confirmation, stricter session validation, and draft menu routing.
+- Prototype v0.9.12 UI/UX parity for the organizer app: visual tokens, compact header, language popover, menu, setup flow, player cards, live match controls, standings, and landscape layout.
+- Spectator view and 16:9 Club TV mode: public `/t/<slug>` read-only route, accent-insensitive player filter, unfiltered TV dashboard, 15s ETag refresh with local fallback, and removal of the prototype offline test toggle.
+- System Status / Free-tier Limits page with local browser reset time, warning thresholds, safe `https://` action links, `/api/status` with local fallback, and Version History from the menu footer.
 - Initial public repository bootstrap (`Rsbuild` + `Rstest` + `React 19` + `TypeScript` + `pnpm`).
 - Starter shell with Parahyba Padel design tokens, PWA manifest, icons under `public/icons/`, minimal `pt-BR`/`de` locale switcher, and initial Rstest unit tests.
 - Supply-chain and security baseline: `pnpm` only, `minimumReleaseAge: 5760` (4 days), `ignore-scripts=true`, Dependabot 4-day cooldown, GitHub Actions CI with `pnpm audit` and SHA-256-verified `gitleaks 8.30.1`.
