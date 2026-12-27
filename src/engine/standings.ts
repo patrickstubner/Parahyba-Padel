@@ -142,9 +142,15 @@ function computeStandingsInternal(
     map.set(player.id, emptyAcc());
   }
 
+  // When standings are computed for one group, only matches played in that group count,
+  // so results of a player who moved groups stay with the group where they were played.
+  const scopeMatches =
+    grouped && groupId !== undefined
+      ? state.matches.filter((match) => (groupId === null ? match.groupId === null : match.groupId === groupId))
+      : state.matches;
   const relevantMatches = includeKnockout
-    ? state.matches
-    : state.matches.filter((match) => match.stage === undefined);
+    ? scopeMatches
+    : scopeMatches.filter((match) => match.stage === undefined);
 
   for (const match of relevantMatches) {
     if (!isPlayedMatch(match) || match.scoreA === null || match.scoreB === null) {
@@ -254,9 +260,15 @@ function computeTeamStandingsInternal(
     map.set(team.key, emptyAcc());
   }
 
+  // When standings are computed for one group, only matches played in that group count,
+  // so results of a player who moved groups stay with the group where they were played.
+  const scopeMatches =
+    grouped && groupId !== undefined
+      ? state.matches.filter((match) => (groupId === null ? match.groupId === null : match.groupId === groupId))
+      : state.matches;
   const relevantMatches = includeKnockout
-    ? state.matches
-    : state.matches.filter((match) => match.stage === undefined);
+    ? scopeMatches
+    : scopeMatches.filter((match) => match.stage === undefined);
 
   for (const match of relevantMatches) {
     if (!isPlayedMatch(match) || match.scoreA === null || match.scoreB === null) {

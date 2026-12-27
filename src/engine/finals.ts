@@ -436,7 +436,7 @@ export function finalsStatus(state: TournamentState, groupId: string | null): Fi
 
   if (!inFinals) {
     const atLastGroupRound = groupPhaseRounds > 0 && currentRound >= groupPhaseRounds;
-    const allCurrentDone = currentRoundMatches.length > 0 && currentRoundMatches.every(isPlayedMatch);
+    const allCurrentDone = currentRoundMatches.length > 0 && currentRoundMatches.every((match) => isPlayedMatch(match) || match.voided === true);
     return {
       enabled: true,
       effectiveMode: mode,

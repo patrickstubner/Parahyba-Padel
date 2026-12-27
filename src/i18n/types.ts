@@ -673,4 +673,22 @@ export interface CopyBundle {
   finalsPerGroupTitle: string;
   etaApproxTime: string;
   etaApproxNote: string;
+  voidMatchAction: string;
+  restoreMatchAction: string;
+  confirmVoidMatch: string;
+  cancelVoidMatch: string;
+  voidedBadge: string;
+  matchVoidedToast: string;
+  matchRestoredToast: string;
+  matchVoidedEditHint: string;
+  rosterGroupsTitle: string;
+  moveGroupAction: string;
+  moveGroupTarget: string;
+  confirmMoveGroup: string;
+  cancelMoveGroup: string;
+  voidOldGroupMatches: string;
+  playerMovedToast: string;
+  groupMoveTooFewPlayers: string;
+  groupMoveFinalsStarted: string;
+  groupMoveFailed: string;
 }

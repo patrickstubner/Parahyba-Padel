@@ -589,3 +589,21 @@ The visual appearance takes over the two Parahyba Padel flyers directly: deep na
 2. **Phase 2: Tournament photos and winner archive.** Automatic client-side compression before upload (max. 1600 px, WebP quality 0.78, fallback JPEG 0.80, about 150 to 250 KB), reading capture date, GPS and camera model from EXIF before compression and storing them separately in D1 (with the privacy switch “GPS für Zuschauer sichtbar”, off by default), upload to Cloudinary Free (only in admin mode), gallery on the public result link, and a club overview of all past tournaments.
 3. **Phase 3: Gripo import, more languages and extras.** Copy-paste and CSV import for Gripo lists as a complement to the screenshot scan from Phase 1, optionally English in addition to PT-BR/DE, optionally Super Mexicano and Team Americano, and export as PDF/image for Instagram Stories in the flyer style.
 4. **Later phase (roadmap): multi-day team tournaments.** Multi-day tournaments with fixed teams and large fields, with optimal time and court planning over several days. Phases 1 and 2 deliberately focus on one-day, short tournaments.
+
+## Voiding matches and moving players between groups during a live tournament
+
+### Voiding (annulling) a match
+- Organizers can void a current-round or past match from the live match card or from "Past rounds". Voiding asks for a short inline confirmation; a voided match can be restored with one tap. These controls are never shown to spectators or on the TV view.
+- A voided match keeps its recorded score, is marked with a "Voided" badge and a muted, struck-through score (live view, past rounds, spectator view and TV view), and is completely excluded from the standings: points, difference, wins, draws, losses, matches played and Mexicano bye compensation. It is also ignored by the Mexicano partner/opponent history and Elo ratings.
+- A voided match in the current round counts as settled, so the organizer can advance to the next round.
+- The score of a voided match cannot be edited until the match is restored.
+- Knockout consistency is preserved: voiding or restoring a decided knockout match is rejected when a later final round already has results. When a group-phase match is voided or restored while a later final round is still 0:0, that unplayed final round is rebuilt from the updated standings.
+- The flag is optional on stored matches, so tournaments saved before this feature load unchanged.
+
+### Moving a player or fixed team to another group
+- In grouped tournaments (at least two groups), the organizer's "Players and groups" section lists the active players of each group, or the fixed pairs in Team Americano, each with a "Move group" action.
+- In Team Americano the whole fixed pair moves together and stays adjacent in the target group. In Individual Americano, Mixed Americano and Mexicano a single player moves.
+- The move is rejected with a clear message when the source group would be left with fewer than 4 active players, or when the source or target group already has final-round matches with results.
+- Already played matches in both groups are preserved. If the current round of an affected group is still unplayed, or still contains an unplayed match with the moved player or team, the unplayed part of that round is regenerated with the updated roster. An unplayed first final round is rebuilt from the updated standings. Upcoming Americano schedules and approximate times follow the updated rosters automatically.
+- The move panel offers "Also void their previous matches in the old group", checked by default when the player or team already has scored matches in the old group. This supports the typical workflow in one step: void the game, move the players to the right group, and let the schedule and standings recalculate. Voiding and moving also remain available separately.
+- Group standings only count matches played in that group, so results from a player's old group never leak into the new group's standings, even when the old matches are not voided.

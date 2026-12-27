@@ -7,7 +7,7 @@ import { isNonEmptyName, isValidEngineId, matchId } from './ids.ts';
 import { planMexicano } from './mexicano.ts';
 import { isEloAlgo, normalizeMexicanoOption, pairingModeFor } from './options.ts';
 import { createRng } from './rng.ts';
-import { validateScorePair } from './scoring.ts';
+import { isPlayedMatch, isVoidedMatch, validateScorePair } from './scoring.ts';
 import { computeStandings, computeTeamStandings } from './standings.ts';
 import type {
   AmericanoVariant,
@@ -332,6 +332,9 @@ export function applyScore(
   if (!match) {
     return err('MATCH_NOT_FOUND', `unknown match ${matchIdValue}`);
   }
+  if (isVoidedMatch(match)) {
+    return err('MATCH_VOIDED', 'this match is voided; restore it before editing its score');
+  }
   const scores = validateScorePair(scoreA, scoreB, state.config.scoreMode, state.config.targetValue);
   if (!scores.ok) {
     return scores;
@@ -393,13 +396,94 @@ export function applyScore(
   return ok(updated);
 }
 
+function zeroScore(match: Match): boolean {
+  return isZeroScore(match.scoreA, match.scoreB);
+}
+
+/**
+ * Rebuilds the current round of groupId when it is an unplayed (0 : 0) knockout round,
+ * so it follows corrected or annulled earlier results. Returns the input state unchanged
+ * when nothing can or needs to be rebuilt.
+ */
+export function rebuildUnplayedFinalRound(state: TournamentState, groupId: string | null): TournamentState {
+  if (state.status === 'completed') {
+    return state;
+  }
+  const current = currentRoundMatches(state, groupId);
+  if (current.length === 0 || !current.some((item) => item.stage !== undefined)) {
+    return state;
+  }
+  if (!current.every((item) => zeroScore(item) && !isVoidedMatch(item))) {
+    return state;
+  }
+  const rebuilt = recalculateCurrentRound(state, groupId);
+  return rebuilt.ok ? rebuilt.value.state : state;
+}
+
+/**
+ * Voids (voided = true) or restores (voided = false) a match.
+ * A voided match keeps its score but is excluded from standings and pairing history.
+ * Decided knockout matches follow the same downstream lock as score corrections, and an
+ * unplayed later final round is rebuilt when an earlier result stops or starts counting.
+ */
+export function setMatchVoided(state: TournamentState, matchIdValue: string, voided: boolean): Result<TournamentState> {
+  const match = state.matches.find((item) => item.id === matchIdValue);
+  if (!match) {
+    return err('MATCH_NOT_FOUND', `unknown match ${matchIdValue}`);
+  }
+  if (state.status === 'completed') {
+    return err('INVALID_STATE', 'cannot void or restore a match of a completed tournament');
+  }
+  if (isVoidedMatch(match) === voided) {
+    return ok(state);
+  }
+  const knockout = match.stage !== undefined;
+  const groupId = state.groups.length === 0 ? null : match.groupId;
+  const currentRound = currentRoundOf(state, groupId);
+  const isPastRound = match.roundNumber < currentRound;
+  const groupMatches = state.matches.filter((item) => belongsToGroup(item, groupId));
+  const laterMatches = groupMatches.filter((item) => item.roundNumber > match.roundNumber);
+  const laterKnockoutMatches = laterMatches.filter((item) => item.stage !== undefined);
+  const decided = knockout && isPlayedMatch({ ...match, voided: false }) && match.scoreA !== match.scoreB;
+
+  if (decided && isPastRound && laterMatches.some((item) => !zeroScore(item))) {
+    return err('KNOCKOUT_DOWNSTREAM_STARTED', 'this knockout match cannot be voided or restored because a later final round already has scores');
+  }
+
+  const updated: TournamentState = {
+    ...state,
+    matches: state.matches.map((item) => {
+      if (item.id !== matchIdValue) return item;
+      if (voided) {
+        return { ...item, voided: true, status: 'done' };
+      }
+      const { voided: _drop, ...rest } = item;
+      void _drop;
+      return { ...rest, status: zeroScore(item) ? 'scheduled' : 'done' };
+    }),
+  };
+
+  if (isPastRound && laterKnockoutMatches.length > 0 && laterKnockoutMatches.every(zeroScore)) {
+    return ok(rebuildUnplayedFinalRound(updated, groupId));
+  }
+  return ok(updated);
+}
+
+export function voidMatch(state: TournamentState, matchIdValue: string): Result<TournamentState> {
+  return setMatchVoided(state, matchIdValue, true);
+}
+
+export function restoreMatch(state: TournamentState, matchIdValue: string): Result<TournamentState> {
+  return setMatchVoided(state, matchIdValue, false);
+}
+
 function belongsToGroup(match: Match, groupId: string | null): boolean {
   return groupId === null ? match.groupId === null : match.groupId === groupId;
 }
 
 /** A match counts as unstarted while both scores are missing or 0 (0 : 0). */
 function isUnstartedMatch(match: Match): boolean {
-  return (match.scoreA ?? 0) === 0 && (match.scoreB ?? 0) === 0;
+  return !isVoidedMatch(match) && (match.scoreA ?? 0) === 0 && (match.scoreB ?? 0) === 0;
 }
 
 function resolveRoundGroup(state: TournamentState, groupId: string | null): { ok: true; groupId: string | null } | { ok: false } {

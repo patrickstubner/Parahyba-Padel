@@ -2366,3 +2366,131 @@ form .pp-label[for='login-email'] {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+
+/* Voided matches and mid-tournament group moves (organizer controls). */
+.pp-voided-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 155, 26, 0.7);
+  background: rgba(255, 155, 26, 0.16);
+  color: #FF9B1A;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.pp-voided-score {
+  text-decoration: line-through;
+  opacity: 0.55;
+}
+
+.pp-match.is-voided,
+.pp-past-match.is-voided {
+  opacity: 0.85;
+  border-style: dashed;
+}
+
+.pp-void-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.pp-void-question {
+  flex: 1 1 100%;
+  text-align: right;
+  font-size: 11px;
+}
+
+.pp-void-btn {
+  font-size: 11px;
+  padding: 3px 9px;
+}
+
+.pp-void-hint {
+  margin-top: 6px;
+  text-align: center;
+  font-size: 11px;
+}
+
+.pp-roster-group {
+  margin-top: 10px;
+}
+
+.pp-roster-group-name {
+  color: #D8F028;
+  font-weight: 800;
+  font-size: 12px;
+}
+
+.pp-roster-row {
+  margin-top: 5px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: #0a1f56;
+  min-width: 0;
+}
+
+.pp-roster-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.pp-roster-name {
+  font-weight: 700;
+  font-size: 13px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pp-move-panel {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.pp-move-target {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pp-move-target .pp-select {
+  flex: 1 1 140px;
+  min-width: 0;
+}
+
+.pp-move-void {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.pp-move-void input {
+  margin-top: 2px;
+  flex: 0 0 auto;
+}
+
+@media (max-width: 390px) {
+  .pp-void-actions .pp-pill {
+    padding: 3px 8px;
+  }
+
+  .pp-roster-row {
+    padding: 6px;
+  }
+}

@@ -16,7 +16,11 @@ export type EngineErrorCode =
   | 'MATCH_NOT_FOUND'
   | 'LATE_JOIN_BLOCKED'
   | 'GROUP_MERGE_INVALID'
-  | 'FORMAT_LOCKED';
+  | 'FORMAT_LOCKED'
+  | 'MATCH_VOIDED'
+  | 'GROUP_MOVE_INVALID'
+  | 'GROUP_MOVE_TOO_FEW_PLAYERS'
+  | 'GROUP_MOVE_FINALS_STARTED';
 
 export interface EngineError {
   code: EngineErrorCode;
