@@ -5,8 +5,12 @@ All notable changes to Parahyba Padel are documented in this file.
 ## [Unreleased]
 
 ### Changed
+- Spectator menu sign-in: on shared tournament links (/t/<slug>) and public TV links, the menu entry "Organizer access (one-time link or QR code)" is replaced by "Sign in" (sign in with email and password). It opens the email + password login page as a dedicated menu page on the shared URL, with exactly one active menu entry; back and cancel return to the shared tournament. After a successful sign-in the app opens the normal organizer view with the recognized administrator or organizer session. One-time invite links (/t/<slug>/einladen) keep working unchanged. The unused organizer access help page and its translation keys were removed.
 - "Install app" in the hamburger menu is now functional instead of showing a "Coming soon" notice. When the browser provides an install prompt (Chrome and Edge on desktop and Android), the entry opens the browser's install dialog directly. Otherwise it opens a dedicated "Install app" page with a "Back to tournament" button and short instructions: on iPhone and iPad "Share" and then "Add to Home Screen", in other browsers the browser menu option "Install app" or "Add to Home screen". The instructions are available in all 11 languages.
 - The "Install app" menu entry is hidden completely when the app already runs as an installed app (standalone display mode, iOS home-screen mode, or after installation), and an open install page closes in that case.
+
+### Added
+- Login hint: a subtle note below the email + password login form explains that additional organizers can also join with a one-time link or QR code shared by an organizer, translated into all 11 languages.
 
 ## [0.6.1] — 2026-12-27
 

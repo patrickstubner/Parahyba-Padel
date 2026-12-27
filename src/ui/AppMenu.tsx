@@ -4,7 +4,7 @@ import type { AppView } from '../state/storage.ts';
 import { TvIcon } from './TvIcon.tsx';
 
 /** Dedicated pages opened from the menu (each replaces the main view instead of overlaying it). */
-export type AppPage = 'system' | 'versions' | 'users' | 'photos' | 'invite' | 'access' | 'admin' | 'install';
+export type AppPage = 'system' | 'versions' | 'users' | 'photos' | 'invite' | 'admin' | 'install';
 
 export type MenuAccountRole = 'administrator' | 'organizer' | 'coOrganizer';
 
@@ -18,7 +18,6 @@ export interface MenuAccount {
 export type MenuTarget =
   | 'current'
   | 'tv'
-  | 'access'
   | 'setup'
   | 'overview'
   | 'invite'
@@ -50,7 +49,8 @@ interface AppMenuProps {
   installHidden?: boolean;
   onInstall?: () => void;
   onInvite?: () => void;
-  onOrganizerAccess?: () => void;
+  /** Opens the email + password sign-in page from a spectator view. */
+  onSpectatorSignIn?: () => void;
   onAdmin?: () => void;
   onUsers?: () => void;
 }
@@ -113,7 +113,7 @@ export function AppMenu({
   installHidden = false,
   onInstall,
   onInvite,
-  onOrganizerAccess,
+  onSpectatorSignIn,
   onAdmin,
   onUsers,
 }: AppMenuProps) {
@@ -170,13 +170,14 @@ export function AppMenu({
       {spectator ? (
         <button
           type="button"
-          className={itemClass('access')}
+          className={itemClass('admin')}
           data-menu-access="1"
-          aria-current={active === 'access' ? 'page' : undefined}
-          onClick={onOrganizerAccess}
+          data-menu-signin="1"
+          aria-current={active === 'admin' ? 'page' : undefined}
+          onClick={onSpectatorSignIn}
         >
-          <strong>{'🔗 ' + copy.organizerAccess}</strong>
-          <span>{copy.organizerAccessDetail}</span>
+          <strong>{copy.adminNav}</strong>
+          <span>{copy.adminNavDetail}</span>
         </button>
       ) : null}
       {spectator ? null : (
