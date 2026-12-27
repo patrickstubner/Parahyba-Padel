@@ -143,6 +143,8 @@ export const sv: CopyBundle = {
   finalTables: "SLUTTABELLER",
   perGroup: "PER GRUPP",
   allGroups: "Alla grupper",
+  tvGroupFilterLabel: "Filtrera efter grupp",
+  tvChooseGroup: "Välj grupp",
   allFilter: "Alla",
   player: "Spelare",
   team: "Lag",

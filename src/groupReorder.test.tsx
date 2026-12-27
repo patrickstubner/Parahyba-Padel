@@ -171,7 +171,7 @@ describe('manual group reordering', () => {
     fireEvent.click(document.querySelector('[data-tournament-tv="1"]') as HTMLElement);
     const tv = document.querySelector('[data-tv-mode="1"]') as HTMLElement;
     expect(tv).not.toBeNull();
-    expect([...tv.querySelectorAll('button.pp-pill')].map((button) => button.textContent ?? '')).toEqual([pt.allGroups, ...expected]);
+    expect([...tv.querySelectorAll('[data-tv-group-pills="1"] button.pp-pill')].map((button) => button.textContent ?? '')).toEqual([pt.allGroups, ...expected]);
     expect([...tv.querySelectorAll('[data-tv-standings-group-name]')].map((name) => name.textContent)).toEqual(expected);
     const expectedIds = [ids[1]!, ids[0]!, ids[2]!];
     expect([...tv.querySelectorAll('[data-tv-standings-group]')].map((table) => table.getAttribute('data-tv-standings-group'))).toEqual(expectedIds);

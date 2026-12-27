@@ -143,6 +143,8 @@ export const ru: CopyBundle = {
   finalTables: "ИТОГОВЫЕ ТАБЛИЦЫ",
   perGroup: "ПО ГРУППАМ",
   allGroups: "Все группы",
+  tvGroupFilterLabel: "Фильтр по группе",
+  tvChooseGroup: "Выбрать группу",
   allFilter: "Все",
   player: "Игрок",
   team: "Пара",

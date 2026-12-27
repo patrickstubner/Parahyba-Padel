@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { LANGUAGE_OPTIONS, languageOption, type CopyBundle, type Locale } from '../i18n.ts';
 import { FlagIcon } from './FlagIcon.tsx';
 import { ParahybaLogo } from './Logo.tsx';
+import { LiveSyncIndicator } from './LiveSyncIndicator.tsx';
+import type { LiveSyncStatus } from '../lib/liveSync.ts';
 
 interface HeaderProps {
   copy: CopyBundle;
@@ -12,6 +14,8 @@ interface HeaderProps {
   tv?: boolean;
   /** Badge text shown next to the title for a private test tournament (e.g. `Test` / `Teste`). */
   testBadge?: string | null;
+  /** Live-sync status shown in the header actions (TV mode). Omit or pass `idle` to hide it. */
+  liveSyncStatus?: LiveSyncStatus;
   onLocale: (locale: Locale) => void;
   onToggleMenu: () => void;
 }
@@ -24,6 +28,7 @@ export function Header({
   menuOpen,
   tv = false,
   testBadge = null,
+  liveSyncStatus = 'idle',
   onLocale,
   onToggleMenu,
 }: HeaderProps) {
@@ -68,6 +73,11 @@ export function Header({
         ) : null}
       </div>
       <div className="pp-header-actions">
+        {tv && liveSyncStatus !== 'idle' ? (
+          <span className="pp-header-live-sync" data-header-live-sync="1">
+            <LiveSyncIndicator copy={copy} status={liveSyncStatus} />
+          </span>
+        ) : null}
         <div className="pp-lang-wrap" ref={wrapRef}>
           <button
             type="button"

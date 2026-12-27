@@ -143,6 +143,8 @@ export const ptBR: CopyBundle = {
   finalTables: "CLASSIFICAÇÕES FINAIS",
   perGroup: "POR GRUPO",
   allGroups: "Todos os grupos",
+  tvGroupFilterLabel: "Filtrar por grupo",
+  tvChooseGroup: "Escolher grupo",
   allFilter: "Todos",
   player: "Jogador",
   team: "Dupla",

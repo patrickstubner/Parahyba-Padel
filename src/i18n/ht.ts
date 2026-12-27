@@ -143,6 +143,8 @@ export const ht: CopyBundle = {
   finalTables: "KLASMAN FINAL",
   perGroup: "PA GWOUP",
   allGroups: "Tout gwoup",
+  tvGroupFilterLabel: "Filtre pa gwoup",
+  tvChooseGroup: "Chwazi yon gwoup",
   allFilter: "Tout",
   player: "Jwè",
   team: "Ekip",

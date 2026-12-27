@@ -167,7 +167,7 @@ describe('court and group setup order', () => {
     const liveCard = [...tv.querySelectorAll('.pp-match')];
     const courts = liveCard.map((match) => (match.querySelector('span')?.textContent ?? '').trim());
     expect(courts).toEqual(['QUADRA 1', 'QUADRA 2', 'QUADRA 3']);
-    const pills = [...tv.querySelectorAll('button.pp-pill')].map((button) => button.textContent ?? '');
+    const pills = [...tv.querySelectorAll('[data-tv-group-pills="1"] button.pp-pill')].map((button) => button.textContent ?? '');
     expect(pills).toEqual([pt.allGroups, ...SETUP_ORDER]);
   });
 
@@ -257,7 +257,7 @@ describe('court and group setup order', () => {
       }
     }
     // Selecting one group pill shows only that group's table.
-    fireEvent.click([...tv.querySelectorAll('button.pp-pill')].find((button) => button.textContent === 'Iniciante') as HTMLElement);
+    fireEvent.click([...tv.querySelectorAll('[data-tv-group-pills="1"] button.pp-pill')].find((button) => button.textContent === 'Iniciante') as HTMLElement);
     const single = [...tv.querySelectorAll('[data-tv-standings-group]')];
     expect(single.map((table) => table.getAttribute('data-tv-standings-group'))).toEqual(['g-iniciante']);
   });
@@ -289,9 +289,10 @@ describe('court and group setup order', () => {
     const nameOf = (groupId: string | null) => engine.groups.find((group) => group.id === groupId)?.name ?? '';
 
     // Top TV badge and section headers carry no single global round number.
-    const badge = tv.querySelector('strong') as HTMLElement;
-    expect(badge.textContent).toContain(pt.tvHeading);
-    expect(badge.textContent).not.toContain(pt.roundLabel);
+    // The separate TV mode status row (with its heading) is gone.
+    expect(tv.textContent).not.toContain(pt.tvHeading);
+    const standingsHeading = tv.querySelector('.pp-card > div') as HTMLElement;
+    expect(standingsHeading.textContent).not.toContain(pt.roundLabel);
     const nextHeading = tv.querySelector('[data-tv-next-heading="1"]') as HTMLElement;
     expect(nextHeading.textContent?.trim()).toBe(pt.tvNext);
 

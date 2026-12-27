@@ -142,6 +142,8 @@ export interface CopyBundle {
   finalTables: string;
   perGroup: string;
   allGroups: string;
+  tvGroupFilterLabel: string;
+  tvChooseGroup: string;
   allFilter: string;
   player: string;
   team: string;

@@ -261,7 +261,6 @@ describe('Americano Setup finals UI, spectator schedule filter, LiveScreen & TvS
       <TvScreen
         copy={en}
         tournament={nextTournament}
-        liveSyncStatus="live"
       />,
     );
     expect(tv.container.querySelector('[data-tv-stage-badge="1"]')?.textContent).toContain(en.stageFinal);
