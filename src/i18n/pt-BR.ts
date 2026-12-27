@@ -976,4 +976,7 @@ export const ptBR: CopyBundle = {
   gripoErrInvalidXlsx: "Não foi possível ler este arquivo .xlsx. Verifique o arquivo ou exporte como .csv.",
   gripoErrUnsupported: "Formato não suportado. Use .csv, .tsv, .txt ou .xlsx.",
   gripoErrNoPlayers: "Nenhum nome de jogador encontrado neste texto ou arquivo.",
+  gripoPlayersOnly: "Somente jogadores (ignorar grupos)",
+  gripoIncludeGroup: "Incluir grupo {name}",
+  gripoIncludePlayer: "Incluir jogador {name}",
 };

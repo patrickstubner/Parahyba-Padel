@@ -738,6 +738,12 @@ The visual appearance takes over the two Parahyba Padel flyers directly: deep na
 - Shared poster elements: canvas-drawn calendar, clock, groups and flying-ball icons, glowing orange bordered glass panels and slanted pills, and a bold italic two-tone headline (first line or leading words in white, the accent line or last word in orange).
 - The template ids stay `classic`, `angled`, `court` and `coastal`, so saved choices remain valid. The QR card is placed around y = 1136-1428, above the net and ball, and the footer directly below it (ending above y = 1480), keeping the bottom of the poster open for the court.
 
+## Gripo OCR fix and reversible import checkboxes (v0.13.4)
+
+- Screenshot OCR and pasted WhatsApp text could turn chat chrome (group header, day separators, media labels, status texts, sentences) and reserve headings into players or invented groups. `src/lib/gripoImport.ts` now accepts a line as a group only when it is structurally a group or category label (explicit keyword such as "Grupo A", "Nivel 2", "Cat. B", or a known padel category such as "Iniciante" or "Feminino"); short decorated custom labels remain groups. WhatsApp chat exports from iOS and Android are detected and stripped of timestamps and sender names, so their commas are not read as CSV separators.
+- The import preview replaces the destructive remove buttons with reversible checkboxes per group and per player. Unchecked rows stay visible (dimmed, struck through) and can be re-checked before importing; unchecking a group excludes the group and its players.
+- When groups were detected, a "Players only (ignore groups)" toggle imports all checked players without creating or assigning groups, which suits WhatsApp lists that all come from the same chat group. Labels are available in all 11 languages.
+
 ## Smart photo compression to about 300 KB (v0.13.3)
 
 - After testing v0.13.2, the organizer noticed that one test photo had already been saved at low quality, and asked for a target size that loads quickly on the web while keeping good quality. The chosen target is about 300 KB per photo at up to 1600 px on the longest edge (soft bound 350 KB).

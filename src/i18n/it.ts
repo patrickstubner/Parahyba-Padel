@@ -976,4 +976,7 @@ export const it: CopyBundle = {
   gripoErrInvalidXlsx: "Impossibile leggere questo file .xlsx. Controllalo o esportalo come .csv.",
   gripoErrUnsupported: "Formato non supportato. Usa .csv, .tsv, .txt o .xlsx.",
   gripoErrNoPlayers: "Nessun nome di giocatore trovato in questo input.",
+  gripoPlayersOnly: "Solo giocatori (ignora gruppi)",
+  gripoIncludeGroup: "Includi gruppo {name}",
+  gripoIncludePlayer: "Includi giocatore {name}",
 };

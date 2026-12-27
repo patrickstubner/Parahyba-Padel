@@ -4,6 +4,17 @@ All notable changes to Parahyba Padel are documented in this file.
 
 ## [Unreleased]
 
+## [0.13.4] — 2026-12-27
+
+### Fixed
+- **Stricter Gripo / WhatsApp OCR group detection:** `src/lib/gripoImport.ts` only treats a line as a tournament group when it is structurally a group or category label, such as an explicit keyword ("Grupo A", "Nivel 2", "Cat. B") or a known padel category ("Iniciante", "Feminino"). Lines ending with a colon, chat intros, sentences and reserve headings ("Suplentes", "Reservas", "Lista de espera") no longer become groups. Short decorated custom labels (for example "--- Turma da Noite ---") are still accepted.
+- **WhatsApp noise filtering:** Chat chrome from screenshots and pasted text is skipped: the chat title above the status line, day separators ("Hoje", "Ontem"), media labels, status texts ("online", "digitando...", "12 participantes"), deleted-message notices, emoji-only lines, questions and sentences of six or more words. WhatsApp chat exports (iOS "[date, time] Sender:" and Android "date, time - Sender:") are detected, the timestamp and sender are stripped, and their commas are no longer mistaken for CSV separators.
+
+### Changed
+- **Reversible checkboxes in the import preview:** `src/ui/GripoImportCard.tsx` replaces the destructive remove buttons with checkboxes for each group and each player. Unchecked rows stay visible, dimmed and struck through, and can be checked again before importing. Unchecking a group excludes the group and its players.
+- **"Players only (ignore groups)" option:** When groups were detected, a toggle imports all checked players without creating or assigning groups. New labels `gripoPlayersOnly`, `gripoIncludeGroup` and `gripoIncludePlayer` are added in all 11 languages.
+- Covered by new tests in `src/gripoImport.test.tsx`; version history updated in all 11 languages.
+
 ## [0.13.3] — 2026-12-27
 
 ### Changed

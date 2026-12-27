@@ -289,3 +289,215 @@ describe('Unified Gripo Import UI in Setup', () => {
     expect(screen.getByText('Diego P.')).toBeInTheDocument();
   });
 });
+
+const WHATSAPP_SCREENSHOT_OCR = [
+  'Padel Parahyba',
+  'online',
+  'Hoje',
+  '19:02',
+  'Pessoal, lista do sábado:',
+  '1. Ana Paula',
+  '2. Bruno Tavares',
+  '3. Carla Nunes',
+  '19:03',
+  'Diego Pereira',
+  'Eduardo Ramos',
+  '19:05',
+  'Fernanda Costa',
+  'Suplentes:',
+  'Gustavo Lima',
+  '19:10',
+  'Digitando...',
+  'Mensagem',
+].join('\n');
+
+describe('Gripo import: WhatsApp OCR noise and group detection', () => {
+  it('extracts only player names from a messy WhatsApp screenshot without inventing groups', () => {
+    const res = parseTextRoster(WHATSAPP_SCREENSHOT_OCR);
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.roster.groups).toEqual([]);
+    expect(res.roster.ungrouped).toEqual([
+      'Ana Paula',
+      'Bruno Tavares',
+      'Carla Nunes',
+      'Diego Pereira',
+      'Eduardo Ramos',
+      'Fernanda Costa',
+      'Gustavo Lima',
+    ]);
+  });
+
+  it('filters WhatsApp chat chrome such as group info header, day separators, and media labels', () => {
+    const res = parseTextRoster(
+      ['← Padel Sábado 🎾', '12 participantes', 'hoje', 'João Silva', 'Maria Souza', 'Pedro Alves', 'ontem', 'Lucas Mendes', 'Beatriz Lima', 'Mensagem', '📷', 'Áudio'].join('\n'),
+    );
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.roster.groups).toEqual([]);
+    expect(res.roster.ungrouped).toEqual(['João Silva', 'Maria Souza', 'Pedro Alves', 'Lucas Mendes', 'Beatriz Lima']);
+  });
+
+  it('parses WhatsApp chat exports (iOS and Android stamps) without treating timestamp commas as CSV', () => {
+    const ios = parseTextRoster(
+      ['[27/12/2026, 18:32] Patrick: Lista', '[27/12/2026, 18:33] Ana: Ana Paula', 'Bruno', '[27/12/2026, 18:34] Carla: eu vou', 'Carla Nunes'].join('\n'),
+    );
+    expect(ios.ok).toBe(true);
+    if (ios.ok) {
+      expect(ios.roster.groups).toEqual([]);
+      expect(ios.roster.ungrouped).toEqual(['Ana Paula', 'Bruno', 'Carla Nunes']);
+    }
+
+    const android = parseTextRoster(
+      ['27/12/2026, 18:32 - Patrick: Iniciante:', '27/12/2026, 18:33 - Ana: 1. Ana Paula', '27/12/2026, 18:34 - Bruno: Bruno T.', '27/12/2026, 18:35 - Carla: Avançado:', '27/12/2026, 18:36 - Carla: Carla N.'].join('\n'),
+    );
+    expect(android.ok).toBe(true);
+    if (android.ok) {
+      expect(android.roster.groups.map((g) => g.name)).toEqual(['Iniciante', 'Avançado']);
+    }
+  });
+
+  it('does not turn chat sentences or reserve headings ending with a colon into groups', () => {
+    const res = parseTextRoster(['Quem vai jogar sábado:', 'Ana Paula', 'Bruno T.', 'Reservas:', 'Carla N.'].join('\n'));
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.roster.groups).toEqual([]);
+    expect(res.roster.ungrouped).toEqual(['Ana Paula', 'Bruno T.', 'Carla N.']);
+  });
+
+  it('still detects genuine Gripo group headings from screenshots and pasted lists', () => {
+    const res = parseTextRoster(
+      ['Iniciante', 'Ana Paula', 'Bruno T.', 'Intermediário', 'Carla N.', 'Avançado', 'Diego P.', 'Grupo A:', 'Eduardo R.', 'Nível 2', 'Fernanda C.'].join('\n'),
+    );
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.roster.groups).toEqual([
+      { key: 'iniciante', name: 'Iniciante', players: ['Ana Paula', 'Bruno T.'] },
+      { key: 'intermediario', name: 'Intermediário', players: ['Carla N.'] },
+      { key: 'avancado', name: 'Avançado', players: ['Diego P.'] },
+      { key: 'grupo a', name: 'Grupo A', players: ['Eduardo R.'] },
+      { key: 'nivel 2', name: 'Nível 2', players: ['Fernanda C.'] },
+    ]);
+  });
+});
+
+describe('Gripo import preview: reversible checkboxes and players-only option', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  function previewPaste(text: string) {
+    render(<App />);
+    fireEvent.click(document.querySelector('[data-gripo-paste-btn="1"]')!);
+    fireEvent.change(screen.getByLabelText(COPY['pt-BR'].gripoPasteBtn), { target: { value: text } });
+    fireEvent.click(document.querySelector('[data-gripo-parse-btn="1"]')!);
+    expect(document.querySelector('[data-gripo-preview="1"]')).not.toBeNull();
+  }
+
+  function playerCheckbox(name: string): HTMLInputElement {
+    const input = screen.getByDisplayValue(name);
+    const box = input.parentElement!.querySelector('input[type="checkbox"]') as HTMLInputElement;
+    expect(box).not.toBeNull();
+    return box;
+  }
+
+  it('uses checkboxes instead of destructive remove buttons in the preview', () => {
+    previewPaste('1. Ana Paula\n2. Bruno T.');
+    const preview = document.querySelector('[data-gripo-preview="1"]')!;
+    expect(preview.querySelectorAll('.pp-gripo-del-btn').length).toBe(0);
+    expect(preview.textContent).not.toContain('×');
+    const boxes = preview.querySelectorAll('input[data-gripo-player-check="1"]');
+    expect(boxes.length).toBe(2);
+    boxes.forEach((box) => expect((box as HTMLInputElement).checked).toBe(true));
+    // No groups detected: the players-only option is not needed.
+    expect(document.querySelector('[data-gripo-players-only="1"]')).toBeNull();
+  });
+
+  it('keeps an unchecked player visible and lets the organizer re-check it before importing', () => {
+    previewPaste('1. Ana Paula\n2. Bruno T.\n3. Carla N.');
+    const applyBtn = document.querySelector('[data-gripo-apply-btn="1"]')!;
+    expect(applyBtn.textContent).toContain('(3)');
+
+    fireEvent.click(playerCheckbox('Bruno T.'));
+    expect(screen.getByDisplayValue('Bruno T.')).toBeInTheDocument();
+    expect(playerCheckbox('Bruno T.').checked).toBe(false);
+    expect(screen.getByDisplayValue('Bruno T.').closest('.pp-gripo-player-row')!.className).toContain('is-excluded');
+    expect(applyBtn.textContent).toContain('(2)');
+
+    fireEvent.click(playerCheckbox('Bruno T.'));
+    expect(playerCheckbox('Bruno T.').checked).toBe(true);
+    expect(applyBtn.textContent).toContain('(3)');
+
+    fireEvent.click(playerCheckbox('Carla N.'));
+    fireEvent.click(applyBtn);
+    expect(screen.getByText('Ana Paula')).toBeInTheDocument();
+    expect(screen.getByText('Bruno T.')).toBeInTheDocument();
+    expect(screen.queryByText('Carla N.')).toBeNull();
+  });
+
+  it('unchecking a group excludes the group and its players, re-checking restores them', () => {
+    previewPaste('Iniciante:\n1. Ana Paula\n2. Bruno T.\nAvançado:\n1. Carla N.');
+    const groupBoxes = document.querySelectorAll('input[data-gripo-group-check="1"]');
+    expect(groupBoxes.length).toBe(2);
+    const applyBtn = document.querySelector('[data-gripo-apply-btn="1"]')!;
+    expect(applyBtn.textContent).toContain('(3)');
+
+    fireEvent.click(groupBoxes[0]!);
+    expect(document.querySelector('.pp-gripo-group-input[value="Iniciante"], input.pp-gripo-group-input')).not.toBeNull();
+    expect(screen.getByDisplayValue('Ana Paula')).toBeInTheDocument();
+    expect(playerCheckbox('Ana Paula').checked).toBe(false);
+    expect(playerCheckbox('Ana Paula').disabled).toBe(true);
+    expect(applyBtn.textContent).toContain('(1)');
+    expect(document.querySelector('[data-gripo-summary="1"]')!.textContent).toContain(
+      COPY['pt-BR'].gripoSummaryGroups.replace('{n}', '1'),
+    );
+
+    fireEvent.click(groupBoxes[0]!);
+    expect(playerCheckbox('Ana Paula').checked).toBe(true);
+    expect(applyBtn.textContent).toContain('(3)');
+
+    fireEvent.click(groupBoxes[1]!);
+    fireEvent.click(applyBtn);
+    expect(screen.getByText('Ana Paula')).toBeInTheDocument();
+    expect(screen.getByText('Bruno T.')).toBeInTheDocument();
+    expect(screen.queryByText('Carla N.')).toBeNull();
+    const activeIds = () =>
+      [...document.querySelectorAll('input[data-group-active-toggle]')]
+        .filter((el) => (el as HTMLInputElement).checked)
+        .map((el) => el.getAttribute('data-group-active-toggle'));
+    expect(activeIds()).toEqual(['g-iniciante']);
+  });
+
+  it('offers "players only" when groups were detected and imports all checked players without groups', () => {
+    previewPaste('Iniciante:\n1. Ana Paula\n2. Bruno T.\nAvançado:\n1. Carla N.');
+    const toggle = document.querySelector('[data-gripo-players-only="1"] input[type="checkbox"]') as HTMLInputElement;
+    expect(toggle).not.toBeNull();
+    expect(toggle.checked).toBe(false);
+    expect(document.querySelector('[data-gripo-players-only="1"]')!.textContent).toContain(COPY['pt-BR'].gripoPlayersOnly);
+
+    fireEvent.click(toggle);
+    expect(toggle.checked).toBe(true);
+    expect(document.querySelector('[data-gripo-summary="1"]')!.textContent).not.toContain(
+      COPY['pt-BR'].gripoSummaryGroups.replace('{n}', '2'),
+    );
+    // Groups stay visible so the choice can be reverted.
+    expect(document.querySelector('[data-gripo-preview="1"] input.pp-gripo-group-input')).not.toBeNull();
+
+    fireEvent.click(toggle);
+    expect(document.querySelector('[data-gripo-summary="1"]')!.textContent).toContain(
+      COPY['pt-BR'].gripoSummaryGroups.replace('{n}', '2'),
+    );
+
+    fireEvent.click(toggle);
+    fireEvent.click(document.querySelector('[data-gripo-apply-btn="1"]')!);
+    expect(screen.getByText('Ana Paula')).toBeInTheDocument();
+    expect(screen.getByText('Bruno T.')).toBeInTheDocument();
+    expect(screen.getByText('Carla N.')).toBeInTheDocument();
+    // Players-only import must not activate the imported groups.
+    const active = [...document.querySelectorAll('input[data-group-active-toggle]')].filter(
+      (el) => (el as HTMLInputElement).checked,
+    );
+    expect(active).toEqual([]);
+    expect(document.querySelector('[data-gripo-preview="1"]')).toBeNull();
+  });
+});

@@ -1,6 +1,6 @@
 import { foldName } from './foldName.ts';
 import { nextGroupColor, withGroupColors, type GroupColorId } from './groupColors.ts';
-import { classifyScanLine } from './ocr/parse.ts';
+import { classifyScanLine, stripWhatsAppMeta } from './ocr/parse.ts';
 import { assignDefaultGroups, sanitizeName } from '../state/draftOps.ts';
 import { nextGroupId, nextPlayerId } from '../state/ids.ts';
 import type { SetupDraft, SetupGroup, SetupPlayer } from '../state/templates.ts';
@@ -721,6 +721,100 @@ export function parseDelimitedRoster(
   };
 }
 
+const WHATSAPP_EXPORT_LINE =
+  /^\s*\[?\d{1,2}[./-]\d{1,2}[./-]\d{2,4},?\s+\d{1,2}[:.h]\d{2}(?::\d{2})?\s*(?:[APap]\.?[Mm]\.?)?\]?\s*(?:[-\u2013]\s*)?(.*)$/;
+const WHATSAPP_SENDER_PREFIX = /^([^:\n]{1,40}):\s+(.*)$/;
+
+/**
+ * WhatsApp chat exports prefix every message with "[date, time] Sender:" (iOS) or
+ * "date, time - Sender:" (Android). Those commas must not be mistaken for CSV
+ * separators, and the sender is not a player. Returns the message bodies, or null
+ * when the text is not a WhatsApp export.
+ */
+function stripWhatsAppExport(text: string): string | null {
+  const lines = text.split(/\r?\n/);
+  const nonEmpty = lines.filter((line) => line.trim().length > 0);
+  if (nonEmpty.length === 0) {
+    return null;
+  }
+  const stamped = nonEmpty.filter((line) => WHATSAPP_EXPORT_LINE.test(line)).length;
+  if (stamped < Math.max(1, Math.ceil(nonEmpty.length * 0.3))) {
+    return null;
+  }
+  const out: string[] = [];
+  for (const line of lines) {
+    const match = line.match(WHATSAPP_EXPORT_LINE);
+    if (!match) {
+      // Continuation line of a multi-line message.
+      out.push(line);
+      continue;
+    }
+    let body = (match[1] ?? '').trim();
+    const sender = body.match(WHATSAPP_SENDER_PREFIX);
+    if (sender) {
+      body = (sender[2] ?? '').trim();
+    }
+    if (body) {
+      out.push(body);
+    }
+  }
+  return out.join('\n');
+}
+
+const RESERVE_SECTION_LABELS = new Set([
+  'suplente',
+  'suplentes',
+  'reserva',
+  'reservas',
+  'lista de espera',
+  'espera',
+  'reserve',
+  'reserves',
+  'substitutes',
+  'warteliste',
+  'ersatz',
+]);
+
+function isReserveSectionLabel(candidate: string): boolean {
+  const folded = foldName(candidate).replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+  return RESERVE_SECTION_LABELS.has(folded);
+}
+
+/**
+ * A heading only counts as a tournament group when it is structurally a group label:
+ * an explicit group/category keyword ("Grupo A", "Nivel 2", "Cat. B") or a known
+ * padel category ("Iniciante", "Feminino", ...). Arbitrary lines ending with a colon,
+ * chat intros, or sentences are never groups.
+ */
+function isStructuredGroupLabel(label: string): boolean {
+  const cleaned = cleanGroupHeading(label);
+  if (!cleaned || isMetadataHeading(cleaned) || isReserveSectionLabel(cleaned)) {
+    return false;
+  }
+  const folded = foldName(cleaned).replace(/\s+/g, ' ').trim();
+  if (STANDALONE_GROUP_LABELS.has(folded)) {
+    return true;
+  }
+  const words = folded.split(' ');
+  if (
+    words.length >= 2 &&
+    words.length <= 3 &&
+    STANDALONE_GROUP_LABELS.has(words[0] ?? '') &&
+    words.slice(1).every((word) => /^[a-z0-9]{1,3}$/.test(word) || STANDALONE_GROUP_LABELS.has(word))
+  ) {
+    return true;
+  }
+  const prefixMatch = cleaned.match(EXPLICIT_GROUP_PREFIX);
+  if (prefixMatch) {
+    const rest = (prefixMatch[2] ?? '').trim();
+    if (/[!?]/.test(rest) || rest.includes(',')) {
+      return false;
+    }
+    return rest.length === 0 || rest.split(/\s+/).length <= 4;
+  }
+  return false;
+}
+
 function detectHeadingLine(rawLine: string): { group: string; inlinePlayers: string[] } | null {
   const trimmed = rawLine.trim();
   if (!trimmed) {
@@ -729,10 +823,10 @@ function detectHeadingLine(rawLine: string): { group: string; inlinePlayers: str
 
   // Inline "Group: Player 1, Player 2"
   const colonIdx = trimmed.indexOf(':');
-  if (colonIdx > 0 && colonIdx < trimmed.length - 1) {
+  if (colonIdx > 0 && colonIdx < trimmed.length - 1 && !trimmed.endsWith(':')) {
     const left = trimmed.slice(0, colonIdx).trim();
     const right = trimmed.slice(colonIdx + 1).trim();
-    if (!isMetadataHeading(left) && (right.includes(',') || right.includes(';'))) {
+    if (isStructuredGroupLabel(left) && (right.includes(',') || right.includes(';'))) {
       const group = cleanGroupHeading(left);
       const players = right
         .split(/[,;]/)
@@ -744,24 +838,28 @@ function detectHeadingLine(rawLine: string): { group: string; inlinePlayers: str
     }
   }
 
-  // Trailing colon heading: "Iniciante:", "Categoria Feminino (8):"
+  // Trailing colon heading: "Iniciante:", "Grupo A:", "Categoria Feminino (8):"
   if (trimmed.endsWith(':')) {
     const candidate = cleanGroupHeading(trimmed);
-    if (candidate && !isMetadataHeading(candidate) && candidate.length <= 50) {
+    if (candidate && candidate.length <= 50 && isStructuredGroupLabel(candidate)) {
       return { group: candidate, inlinePlayers: [] };
     }
     return null;
   }
 
-  // Decorated heading: "--- Intermediário ---", "*Avançado*", "**Grupo A**", "[Open]", "# Feminino"
+  // Decorated heading: "--- Intermediario ---", "*Avancado*", "**Grupo A**", "[Open]", "# Feminino"
   if (
-    /^[-=—–_~]{2,}.+[-=—–_~]{2,}$/.test(trimmed) ||
+    /^[-=\u2014\u2013_~]{2,}.+[-=\u2014\u2013_~]{2,}$/.test(trimmed) ||
     /^\*{1,2}[^*]+\*{1,2}$/.test(trimmed) ||
     /^\[[^\]]+\]$/.test(trimmed) ||
     /^#{1,3}\s+.+$/.test(trimmed)
   ) {
     const candidate = cleanGroupHeading(trimmed);
-    if (candidate && !isMetadataHeading(candidate) && candidate.length <= 50) {
+    if (!candidate || isMetadataHeading(candidate) || candidate.length > 50 || isNonNameTextLine(trimmed)) {
+      return null;
+    }
+    // Decorated custom labels (e.g. "--- Turma da Noite ---") stay groups only when short.
+    if (isStructuredGroupLabel(candidate) || candidate.split(/\s+/).length <= 3) {
       return { group: candidate, inlinePlayers: [] };
     }
     return null;
@@ -771,23 +869,210 @@ function detectHeadingLine(rawLine: string): { group: string; inlinePlayers: str
   const prefixMatch = trimmed.match(EXPLICIT_GROUP_PREFIX);
   if (prefixMatch) {
     const rest = (prefixMatch[2] ?? '').trim();
-    // Avoid matching a full sentence
-    if (rest.length > 0 && rest.split(/\s+/).length <= 4) {
+    if (rest.length > 0 && isStructuredGroupLabel(trimmed)) {
       const candidate = cleanGroupHeading(trimmed);
       if (candidate && !isMetadataHeading(candidate)) {
         return { group: candidate, inlinePlayers: [] };
       }
     }
+    if (rest.length === 0 && isStructuredGroupLabel(trimmed)) {
+      const candidate = cleanGroupHeading(trimmed);
+      if (candidate) {
+        return { group: candidate, inlinePlayers: [] };
+      }
+    }
   }
 
-  // Known standalone padel category labels: "Iniciante", "Intermediário", "Avançado", "Feminino", etc.
+  // Known standalone padel category labels: "Iniciante", "Intermediario", "Avancado", "Feminino", etc.
   const cleaned = cleanGroupHeading(trimmed);
   const folded = foldName(cleaned);
   if (cleaned && STANDALONE_GROUP_LABELS.has(folded)) {
     return { group: cleaned, inlinePlayers: [] };
   }
+  if (cleaned && isStructuredGroupLabel(cleaned) && /^(iniciante|intermediario|avancado|beginner|intermediate|advanced)\b/.test(folded) ) {
+    return { group: cleaned, inlinePlayers: [] };
+  }
 
   return null;
+}
+
+const WHATSAPP_NOISE_PHRASES = new Set([
+  'hoje',
+  'ontem',
+  'amanha',
+  'today',
+  'yesterday',
+  'tomorrow',
+  'heute',
+  'gestern',
+  'online',
+  'offline',
+  'digitando',
+  'digitando...',
+  'typing',
+  'gravando audio',
+  'recording audio',
+  'mensagem',
+  'mensagens',
+  'message',
+  'messages',
+  'audio',
+  'foto',
+  'photo',
+  'imagem',
+  'image',
+  'video',
+  'sticker',
+  'figurinha',
+  'gif',
+  'documento',
+  'document',
+  'whatsapp',
+  'voce',
+  'you',
+  'eu',
+  'eu vou',
+  'vou',
+  'vou sim',
+  'eu tambem',
+  'tambem',
+  'bora',
+  'ok',
+  'okay',
+  'blz',
+  'beleza',
+  'fechado',
+  'presente',
+  'sim',
+  'nao',
+  'obrigado',
+  'obrigada',
+  'valeu',
+  'bom dia',
+  'boa tarde',
+  'boa noite',
+  'visto por ultimo',
+  'last seen',
+  'encaminhada',
+  'forwarded',
+  'mensagem apagada',
+  'esta mensagem foi apagada',
+  'voce apagou esta mensagem',
+  'chamada',
+  'chamada de voz',
+  'chamada de video',
+  'ligacao',
+  'search',
+  'pesquisar',
+  'buscar',
+]);
+
+const WHATSAPP_NOISE_PATTERNS: RegExp[] = [
+  /\bparticipantes?\b/i,
+  /\bparticipants?\b/i,
+  /\bmembros?\b/i,
+  /\bmembers?\b/i,
+  /\bdigitando\b/i,
+  /\btyping\b/i,
+  /\bonline\b/i,
+  /\bvisto por ultimo\b/i,
+  /\blast seen\b/i,
+  /\bmensagem\b/i,
+  /\bcriptografia\b/i,
+  /\bend-to-end\b/i,
+  /\bapagou\b/i,
+  /\bdeleted this message\b/i,
+];
+
+const CHECK_EMOJI = /(?:\u2705|\u2611|\u2714|\u274C)\uFE0F?/gu;
+
+/**
+ * Lines from WhatsApp screenshots / chat text that are not player names:
+ * chat headers, day separators, UI labels, status texts, sentences, emoji-only lines.
+ */
+function isNonNameTextLine(raw: string): boolean {
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    return true;
+  }
+  const withoutChecks = trimmed.replace(CHECK_EMOJI, '').trim();
+  if (/\p{Extended_Pictographic}/u.test(withoutChecks)) {
+    return true;
+  }
+  if (/^[\u2190\u2192\u2039\u203A<]\s*/.test(trimmed)) {
+    return true;
+  }
+  const body = stripWhatsAppMeta(withoutChecks).replace(LIST_PREFIX_TEXT, '').trim();
+  if (!body) {
+    return true;
+  }
+  if (/[?!]/.test(body)) {
+    return true;
+  }
+  const folded = foldName(body)
+    .replace(/[^a-z0-9\s.]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const foldedNoDots = folded.replace(/\.+/g, '').trim();
+  if (WHATSAPP_NOISE_PHRASES.has(folded) || WHATSAPP_NOISE_PHRASES.has(foldedNoDots)) {
+    return true;
+  }
+  if (isReserveSectionLabel(foldedNoDots)) {
+    return true;
+  }
+  // Bare metadata words such as "Lista", "Data", "Local" are not player names.
+  if (METADATA_HEADING_TOKENS.has(foldedNoDots)) {
+    return true;
+  }
+  const foldedPlain = foldName(body);
+  if (WHATSAPP_NOISE_PATTERNS.some((pattern) => pattern.test(foldedPlain))) {
+    return true;
+  }
+  // Intro / section lines ending with a colon that are not real group headings.
+  if (body.endsWith(':')) {
+    return true;
+  }
+  // Sentences: player names rarely exceed five words.
+  const words = body.split(/\s+/).filter(Boolean);
+  if (words.length >= 6) {
+    return true;
+  }
+  // "12 participantes" style counters, or lines that are mostly digits.
+  if (/^\d+\s+\p{L}+/u.test(body)) {
+    return true;
+  }
+  return false;
+}
+
+const LIST_PREFIX_TEXT = /^\s*(?:\d{1,3}\s*[.):-]|\(\d{1,3}\)|[-*\u2022\u25AA\u25AB\u25E6\u25B8\u25B9\u25BA\u25CF\u25CB*]+)\s*/;
+
+const WHATSAPP_STATUS_LINE =
+  /^(?:online|offline|digitando\.*|typing\.*|gravando [aá]udio\.*|recording audio\.*|visto por [uú]ltimo.*|last seen.*|\d+\s+(?:participantes?|participants?|membros?|members?)|clique para.*|tap here.*)$/i;
+
+/**
+ * In a WhatsApp screenshot the chat title sits in the top bar, directly above the
+ * status line ("online", "digitando...", "12 participantes", "visto por ultimo ...").
+ * Such a title line is chat chrome, not a player.
+ */
+function findWhatsAppChatTitleLines(lines: string[]): Set<number> {
+  const titles = new Set<number>();
+  for (let i = 0; i < lines.length; i += 1) {
+    const current = (lines[i] ?? '').trim();
+    if (!current || !WHATSAPP_STATUS_LINE.test(foldName(current))) {
+      continue;
+    }
+    for (let j = i - 1; j >= 0; j -= 1) {
+      const prev = (lines[j] ?? '').trim();
+      if (!prev) {
+        continue;
+      }
+      if (!WHATSAPP_STATUS_LINE.test(foldName(prev)) && !detectHeadingLine(prev)) {
+        titles.add(j);
+      }
+      break;
+    }
+  }
+  return titles;
 }
 
 function parseTextRosterLines(
@@ -802,10 +1087,17 @@ function parseTextRosterLines(
   const lines = clean.split(/\r?\n/);
   let currentGroup: string | null = fallbackGroupName;
   let nonEmptyProcessed = 0;
+  const chatTitleIndexes = findWhatsAppChatTitleLines(lines);
 
-  for (const rawLine of lines) {
+  for (let lineIndex = 0; lineIndex < lines.length; lineIndex += 1) {
+    const rawLine = lines[lineIndex] ?? '';
     const trimmed = rawLine.trim();
     if (!trimmed) {
+      continue;
+    }
+    if (chatTitleIndexes.has(lineIndex)) {
+      nonEmptyProcessed += 1;
+      acc.skippedLines += 1;
       continue;
     }
     nonEmptyProcessed += 1;
@@ -818,8 +1110,17 @@ function parseTextRosterLines(
     if (heading) {
       currentGroup = heading.group;
       for (const inlinePlayer of heading.inlinePlayers) {
+        if (isNonNameTextLine(inlinePlayer)) {
+          acc.skippedLines += 1;
+          continue;
+        }
         acc.addPlayer(inlinePlayer, currentGroup);
       }
+      continue;
+    }
+
+    if (isNonNameTextLine(trimmed)) {
+      acc.skippedLines += 1;
       continue;
     }
 
@@ -844,6 +1145,10 @@ export function parseTextRoster(
   }
   if (!text.trim()) {
     return { ok: false, code: 'empty_input' };
+  }
+  const chatText = stripWhatsAppExport(text);
+  if (chatText !== null) {
+    return parseTextRosterLines(chatText, fallbackGroupName);
   }
   if (looksLikeDelimitedText(text)) {
     const delimited = parseDelimitedRoster(text, fallbackGroupName);

@@ -3690,7 +3690,7 @@ form .pp-label[for='login-email'] {
 }
 
 .pp-gripo-group-input {
-  flex: 1 1 0;
+  flex: 1 1 120px;
   min-width: 0;
   font-weight: 800;
 }
@@ -3745,6 +3745,47 @@ form .pp-label[for='login-email'] {
   flex: 0 0 auto;
   width: 34px;
   height: 34px;
+}
+
+.pp-gripo-check {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: #d8f028;
+  cursor: pointer;
+}
+
+.pp-gripo-check:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.pp-gripo-players-only {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #c9d8f5;
+  cursor: pointer;
+  min-width: 0;
+}
+
+.pp-gripo-group-row {
+  flex-wrap: wrap;
+}
+
+.pp-gripo-group-box.is-excluded .pp-gripo-group-input,
+.pp-gripo-player-row.is-excluded .pp-gripo-player-input {
+  text-decoration: line-through;
+  opacity: 0.7;
+}
+
+.pp-gripo-group-box.is-excluded,
+.pp-gripo-player-row.is-excluded {
+  opacity: 0.6;
 }
 
 .pp-gripo-footer {

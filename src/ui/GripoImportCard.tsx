@@ -26,15 +26,23 @@ interface GripoImportCardProps {
   onToast: (message: string) => void;
 }
 
+interface EditablePlayer {
+  id: string;
+  name: string;
+  /** Unchecked players stay visible (dimmed) so a mistaken click can be undone. */
+  checked: boolean;
+}
+
 interface EditableGroup {
   id: string;
   name: string;
-  players: Array<{ id: string; name: string }>;
+  checked: boolean;
+  players: EditablePlayer[];
 }
 
 interface EditablePreview {
   groups: EditableGroup[];
-  ungrouped: Array<{ id: string; name: string }>;
+  ungrouped: EditablePlayer[];
   duplicateCount: number;
   skippedLines: number;
   truncated: boolean;
@@ -53,9 +61,10 @@ function toEditablePreview(roster: ParsedRoster): EditablePreview {
     groups: roster.groups.map((g) => ({
       id: nextUid('gg'),
       name: g.name,
-      players: g.players.map((name) => ({ id: nextUid('gp'), name })),
+      checked: true,
+      players: g.players.map((name) => ({ id: nextUid('gp'), name, checked: true })),
     })),
-    ungrouped: roster.ungrouped.map((name) => ({ id: nextUid('gu'), name })),
+    ungrouped: roster.ungrouped.map((name) => ({ id: nextUid('gu'), name, checked: true })),
     duplicateCount: roster.duplicateCount,
     skippedLines: roster.skippedLines,
     truncated: roster.truncated,
@@ -87,6 +96,7 @@ export function GripoImportCard({ copy, draft, maxPlayersCap, onApply, onToast }
   const [preview, setPreview] = useState<EditablePreview | null>(null);
   const [mode, setMode] = useState<GripoImportMode>('merge');
   const [ungroupedTarget, setUngroupedTarget] = useState<string>('');
+  const [playersOnly, setPlayersOnly] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -109,6 +119,7 @@ export function GripoImportCard({ copy, draft, maxPlayersCap, onApply, onToast }
     setPreview(null);
     setMode('merge');
     setUngroupedTarget('');
+    setPlayersOnly(false);
     setError(null);
   }
 
@@ -117,6 +128,7 @@ export function GripoImportCard({ copy, draft, maxPlayersCap, onApply, onToast }
     setPreview(editable);
     setOcrRawText(fromOcrText);
     setEditingOcr(false);
+    setPlayersOnly(false);
     setError(null);
     setUngroupedTarget(editable.groups[0]?.name ?? draft.groups.find((g) => g.active)?.name ?? '');
     setView('preview');
@@ -234,7 +246,9 @@ export function GripoImportCard({ copy, draft, maxPlayersCap, onApply, onToast }
 
     for (const group of preview.groups) {
       let groupValid = 0;
+      if (!group.checked) continue;
       for (const p of group.players) {
+        if (!p.checked) continue;
         const clean = normalizeImportedName(p.name);
         if (!clean) continue;
         players += 1;
@@ -247,12 +261,13 @@ export function GripoImportCard({ copy, draft, maxPlayersCap, onApply, onToast }
           newPlayers += 1;
         }
       }
-      if (groupValid > 0 && normalizeImportedName(group.name)) {
+      if (!playersOnly && groupValid > 0 && normalizeImportedName(group.name)) {
         nonEmptyGroups += 1;
       }
     }
 
     for (const p of preview.ungrouped) {
+      if (!p.checked) continue;
       const clean = normalizeImportedName(p.name);
       if (!clean) continue;
       players += 1;
@@ -266,7 +281,7 @@ export function GripoImportCard({ copy, draft, maxPlayersCap, onApply, onToast }
     }
 
     return { groups: nonEmptyGroups, players, newPlayers, dupAgainstDraft };
-  }, [preview, existingPlayerKeys]);
+  }, [preview, existingPlayerKeys, playersOnly]);
 
   const targetGroupChoices = useMemo(() => {
     if (!preview) return [];
@@ -280,7 +295,7 @@ export function GripoImportCard({ copy, draft, maxPlayersCap, onApply, onToast }
     }
     for (const g of preview.groups) {
       const clean = normalizeImportedName(g.name);
-      if (clean && g.players.length > 0) {
+      if (!playersOnly && g.checked && clean && g.players.some((p) => p.checked)) {
         const k = foldName(clean);
         if (!map.has(k)) {
           map.set(k, clean);
@@ -288,18 +303,30 @@ export function GripoImportCard({ copy, draft, maxPlayersCap, onApply, onToast }
       }
     }
     return [...map.values()];
-  }, [draft.groups, preview, mode]);
+  }, [draft.groups, preview, mode, playersOnly]);
 
   function confirmApply() {
     if (!preview) return;
-    const plan = {
-      groups: preview.groups.map((g) => ({
+    const checkedGroups = preview.groups
+      .filter((g) => g.checked)
+      .map((g) => ({
         name: g.name,
-        players: g.players.map((p) => p.name),
-      })),
-      ungrouped: preview.ungrouped.map((p) => p.name),
-      ungroupedTargetGroupName: targetGroupChoices.length > 0 ? (ungroupedTarget || targetGroupChoices[0] || null) : null,
-    };
+        players: g.players.filter((p) => p.checked).map((p) => p.name),
+      }))
+      .filter((g) => g.players.length > 0);
+    const checkedUngrouped = preview.ungrouped.filter((p) => p.checked).map((p) => p.name);
+    const plan = playersOnly
+      ? {
+          groups: [],
+          ungrouped: [...checkedGroups.flatMap((g) => g.players), ...checkedUngrouped],
+          ungroupedTargetGroupName: null,
+        }
+      : {
+          groups: checkedGroups,
+          ungrouped: checkedUngrouped,
+          ungroupedTargetGroupName:
+            targetGroupChoices.length > 0 ? ungroupedTarget || targetGroupChoices[0] || null : null,
+        };
     const applied = applyGripoImport(draft, plan, mode, maxPlayersCap);
     onApply(applied.draft);
     onToast(
@@ -321,12 +348,12 @@ export function GripoImportCard({ copy, draft, maxPlayersCap, onApply, onToast }
     );
   }
 
-  function removeGroup(groupId: string) {
+  function toggleGroup(groupId: string, checked: boolean) {
     setPreview((curr) =>
       curr
         ? {
             ...curr,
-            groups: curr.groups.filter((g) => g.id !== groupId),
+            groups: curr.groups.map((g) => (g.id === groupId ? { ...g, checked } : g)),
           }
         : curr,
     );
@@ -347,14 +374,16 @@ export function GripoImportCard({ copy, draft, maxPlayersCap, onApply, onToast }
     );
   }
 
-  function removeGroupPlayer(groupId: string, playerId: string) {
+  function toggleGroupPlayer(groupId: string, playerId: string, checked: boolean) {
     setPreview((curr) =>
       curr
         ? {
             ...curr,
-            groups: curr.groups
-              .map((g) => (g.id === groupId ? { ...g, players: g.players.filter((p) => p.id !== playerId) } : g))
-              .filter((g) => g.players.length > 0),
+            groups: curr.groups.map((g) =>
+              g.id === groupId
+                ? { ...g, players: g.players.map((p) => (p.id === playerId ? { ...p, checked } : p)) }
+                : g,
+            ),
           }
         : curr,
     );
@@ -371,12 +400,12 @@ export function GripoImportCard({ copy, draft, maxPlayersCap, onApply, onToast }
     );
   }
 
-  function removeUngroupedPlayer(playerId: string) {
+  function toggleUngroupedPlayer(playerId: string, checked: boolean) {
     setPreview((curr) =>
       curr
         ? {
             ...curr,
-            ungrouped: curr.ungrouped.filter((p) => p.id !== playerId),
+            ungrouped: curr.ungrouped.map((p) => (p.id === playerId ? { ...p, checked } : p)),
           }
         : curr,
     );
@@ -562,14 +591,38 @@ export function GripoImportCard({ copy, draft, maxPlayersCap, onApply, onToast }
             </button>
           </div>
 
+          {preview.groups.length > 0 ? (
+            <label className="pp-gripo-players-only" data-gripo-players-only="1">
+              <input
+                type="checkbox"
+                className="pp-gripo-check"
+                checked={playersOnly}
+                onChange={(event) => setPlayersOnly(event.target.checked)}
+              />
+              <span>{copy.gripoPlayersOnly}</span>
+            </label>
+          ) : null}
+
           <div className="pp-gripo-groups">
             {preview.groups.map((group) => {
               const key = foldName(normalizeImportedName(group.name));
               const meta = groupMeta.get(key);
               return (
-                <div key={group.id} className="pp-gripo-group-box" data-gripo-preview-group="1">
+                <div
+                  key={group.id}
+                  className={group.checked ? 'pp-gripo-group-box' : 'pp-gripo-group-box is-excluded'}
+                  data-gripo-preview-group="1"
+                >
                   <div className="pp-gripo-group-row">
-                    {meta ? <GroupColorDot color={meta.color} /> : null}
+                    <input
+                      type="checkbox"
+                      className="pp-gripo-check"
+                      data-gripo-group-check="1"
+                      checked={group.checked}
+                      aria-label={copy.gripoIncludeGroup.replace('{name}', group.name)}
+                      onChange={(event) => toggleGroup(group.id, event.target.checked)}
+                    />
+                    {meta && !playersOnly ? <GroupColorDot color={meta.color} /> : null}
                     <input
                       className="pp-input pp-gripo-group-input"
                       value={group.name}
@@ -577,38 +630,39 @@ export function GripoImportCard({ copy, draft, maxPlayersCap, onApply, onToast }
                       aria-label={copy.groupName + group.name}
                       onChange={(event) => updateGroupName(group.id, event.target.value)}
                     />
-                    <span className={meta?.exists ? 'pp-gripo-tag' : 'pp-gripo-tag is-new'}>
-                      {meta?.exists ? copy.gripoGroupExisting : copy.gripoGroupNew}
-                    </span>
-                    <button
-                      type="button"
-                      className="pp-icon-btn pp-gripo-del-btn"
-                      aria-label={copy.gripoRemoveGroup.replace('{name}', group.name)}
-                      onClick={() => removeGroup(group.id)}
-                    >
-                      ×
-                    </button>
+                    {playersOnly ? null : (
+                      <span className={meta?.exists ? 'pp-gripo-tag' : 'pp-gripo-tag is-new'}>
+                        {meta?.exists ? copy.gripoGroupExisting : copy.gripoGroupNew}
+                      </span>
+                    )}
                   </div>
                   <div className="pp-gripo-players">
-                    {group.players.map((player) => (
-                      <div key={player.id} className="pp-gripo-player-row">
-                        <input
-                          className="pp-input pp-gripo-player-input"
-                          value={player.name}
-                          maxLength={GRIPO_MAX_NAME_LENGTH}
-                          aria-label={copy.playerName}
-                          onChange={(event) => updateGroupPlayer(group.id, player.id, event.target.value)}
-                        />
-                        <button
-                          type="button"
-                          className="pp-icon-btn pp-gripo-del-btn"
-                          aria-label={copy.gripoRemovePlayer.replace('{name}', player.name)}
-                          onClick={() => removeGroupPlayer(group.id, player.id)}
+                    {group.players.map((player) => {
+                      const included = group.checked && player.checked;
+                      return (
+                        <div
+                          key={player.id}
+                          className={included ? 'pp-gripo-player-row' : 'pp-gripo-player-row is-excluded'}
                         >
-                          ×
-                        </button>
-                      </div>
-                    ))}
+                          <input
+                            type="checkbox"
+                            className="pp-gripo-check"
+                            data-gripo-player-check="1"
+                            checked={included}
+                            disabled={!group.checked}
+                            aria-label={copy.gripoIncludePlayer.replace('{name}', player.name)}
+                            onChange={(event) => toggleGroupPlayer(group.id, player.id, event.target.checked)}
+                          />
+                          <input
+                            className="pp-input pp-gripo-player-input"
+                            value={player.name}
+                            maxLength={GRIPO_MAX_NAME_LENGTH}
+                            aria-label={copy.playerName}
+                            onChange={(event) => updateGroupPlayer(group.id, player.id, event.target.value)}
+                          />
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
               );
@@ -619,7 +673,7 @@ export function GripoImportCard({ copy, draft, maxPlayersCap, onApply, onToast }
                 <div className="pp-gripo-group-row">
                   <span className="pp-gripo-ungrouped-label">{copy.gripoUngroupedLabel}</span>
                 </div>
-                {targetGroupChoices.length > 0 ? (
+                {!playersOnly && targetGroupChoices.length > 0 ? (
                   <label className="pp-gripo-target-select">
                     <span className="pp-hint">{copy.gripoUngroupedTarget}</span>
                     <select
@@ -638,7 +692,18 @@ export function GripoImportCard({ copy, draft, maxPlayersCap, onApply, onToast }
                 ) : null}
                 <div className="pp-gripo-players">
                   {preview.ungrouped.map((player) => (
-                    <div key={player.id} className="pp-gripo-player-row">
+                    <div
+                      key={player.id}
+                      className={player.checked ? 'pp-gripo-player-row' : 'pp-gripo-player-row is-excluded'}
+                    >
+                      <input
+                        type="checkbox"
+                        className="pp-gripo-check"
+                        data-gripo-player-check="1"
+                        checked={player.checked}
+                        aria-label={copy.gripoIncludePlayer.replace('{name}', player.name)}
+                        onChange={(event) => toggleUngroupedPlayer(player.id, event.target.checked)}
+                      />
                       <input
                         className="pp-input pp-gripo-player-input"
                         value={player.name}
@@ -646,14 +711,6 @@ export function GripoImportCard({ copy, draft, maxPlayersCap, onApply, onToast }
                         aria-label={copy.playerName}
                         onChange={(event) => updateUngroupedPlayer(player.id, event.target.value)}
                       />
-                      <button
-                        type="button"
-                        className="pp-icon-btn pp-gripo-del-btn"
-                        aria-label={copy.gripoRemovePlayer.replace('{name}', player.name)}
-                        onClick={() => removeUngroupedPlayer(player.id)}
-                      >
-                        ×
-                      </button>
                     </div>
                   ))}
                 </div>
