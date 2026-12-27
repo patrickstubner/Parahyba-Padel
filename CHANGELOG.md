@@ -4,6 +4,8 @@ All notable changes to Parahyba Padel are documented in this file.
 
 ## [Unreleased]
 
+## [0.7.0] — 2026-12-27
+
 ### Changed
 - Spectator menu sign-in: on shared tournament links (/t/<slug>) and public TV links, the menu entry "Organizer access (one-time link or QR code)" is replaced by "Sign in" (sign in with email and password). It opens the email + password login page as a dedicated menu page on the shared URL, with exactly one active menu entry; back and cancel return to the shared tournament. After a successful sign-in the app opens the normal organizer view with the recognized administrator or organizer session. One-time invite links (/t/<slug>/einladen) keep working unchanged. The unused organizer access help page and its translation keys were removed.
 - "Install app" in the hamburger menu is now functional instead of showing a "Coming soon" notice. When the browser provides an install prompt (Chrome and Edge on desktop and Android), the entry opens the browser's install dialog directly. Otherwise it opens a dedicated "Install app" page with a "Back to tournament" button and short instructions: on iPhone and iPad "Share" and then "Add to Home Screen", in other browsers the browser menu option "Install app" or "Add to Home screen". The instructions are available in all 11 languages.
@@ -25,8 +27,6 @@ All notable changes to Parahyba Padel are documented in this file.
 
 ### Added
 - Manual group reordering: the group list in setup and the organizer section "Players and groups" on the live screen show move-up and move-down buttons for each group (disabled at the first and last position, with accessible labels naming the group). The new order is stored in the setup draft or the tournament state, published with the tournament snapshot, and used by live standings, group filters, past rounds, TV mode and spectators.
-
-### Fixed
 
 ## [0.6.1] — 2026-12-27
 
