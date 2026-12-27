@@ -5,6 +5,14 @@ import { TvIcon } from './TvIcon.tsx';
 
 export type AppPage = 'system' | 'versions' | 'users' | 'photos';
 
+export type MenuAccountRole = 'administrator' | 'organizer' | 'coOrganizer';
+
+export interface MenuAccount {
+  /** Display name or email of the signed-in user, if known. */
+  name: string | null;
+  role: MenuAccountRole;
+}
+
 interface AppMenuProps {
   copy: CopyBundle;
   view: AppView;
@@ -13,6 +21,9 @@ interface AppMenuProps {
   spectator?: boolean;
   appPage?: AppPage | null;
   isSuperAdmin?: boolean;
+  /** Signed-in account summary, or null when nobody is signed in. */
+  account?: MenuAccount | null;
+  onSignOut?: () => void;
   onView: (view: AppView) => void;
   onOpenCurrent: () => void;
   onOpenTv: () => void;
@@ -37,6 +48,8 @@ export function AppMenu({
   spectator = false,
   appPage = null,
   isSuperAdmin = false,
+  account = null,
+  onSignOut,
   onView,
   onOpenCurrent,
   onOpenTv,
@@ -47,6 +60,12 @@ export function AppMenu({
   onAdmin,
   onUsers,
 }: AppMenuProps) {
+  const roleLabel =
+    account?.role === 'administrator'
+      ? copy.roleAdministrator
+      : account?.role === 'coOrganizer'
+        ? copy.roleCoOrganizer
+        : copy.roleOrganizer;
   const badge =
     current?.kind === 'running' ? copy.currentRunning : current?.kind === 'open' ? copy.currentOpen : copy.currentRecent;
 
@@ -55,6 +74,18 @@ export function AppMenu({
       <div className="pp-menu-kicker">
         {spectator ? copy.menuLabel : `${copy.menuLabel} · ${isSuperAdmin ? copy.menuSignedIn : copy.menuOrganizer}`}
       </div>
+      {account && !spectator ? (
+        <div className="pp-menu-account" data-menu-account="1">
+          <span aria-hidden="true">👤</span>
+          <span className="pp-menu-account-text">
+            <span className="pp-menu-account-label">{copy.menuAccountSignedIn}</span>
+            {account.name ? <strong className="pp-menu-account-name">{account.name}</strong> : null}
+          </span>
+          <span className="pp-menu-account-role" data-menu-account-role="1">
+            {roleLabel}
+          </span>
+        </div>
+      ) : null}
       {current ? (
         <button type="button" className="pp-current-card" data-menu-current="1" onClick={onOpenCurrent}>
           <span className={current.kind === 'recent' ? 'pp-badge is-recent' : 'pp-badge'}>{badge}</span>
@@ -141,7 +172,12 @@ export function AppMenu({
           <span>{copy.usersNavDetail}</span>
         </button>
       ) : null}
-      {spectator ? null : (
+      {spectator ? null : account ? (
+        <button type="button" className="pp-menu-item" data-menu-admin="1" data-menu-signout="1" onClick={onSignOut}>
+          <strong>{copy.adminLogout}</strong>
+          <span>{copy.menuSignOutDetail}</span>
+        </button>
+      ) : (
         <button type="button" className="pp-menu-item" data-menu-admin="1" onClick={onAdmin}>
           <strong>{copy.adminNav}</strong>
           <span>{copy.adminNavDetail}</span>

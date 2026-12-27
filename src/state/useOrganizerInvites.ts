@@ -334,6 +334,7 @@ export function useOrganizerInvites({ copy, slug, title, inviteRoute, enabled, o
     inviteSheetOpen,
     accessInfoOpen,
     loggedInAs,
+    sessionRole,
     activation,
     deadReason,
     preview,

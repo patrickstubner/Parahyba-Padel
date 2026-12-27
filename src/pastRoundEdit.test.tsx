@@ -41,12 +41,18 @@ function liveMatches(): HTMLElement[] {
   ) as HTMLElement[];
 }
 
+/** Picks a score for one team through the score picker (mouse press opens it immediately). */
+function pickScore(match: HTMLElement, team: 'A' | 'B', value: string) {
+  const field = within(match).getByRole('button', { name: 'Placar da dupla ' + team });
+  fireEvent.pointerDown(field, { pointerType: 'mouse', pointerId: 1, button: 0, clientX: 40, clientY: 40 });
+  const picker = screen.getByRole('listbox', { name: 'Escolher placar' });
+  fireEvent.click(within(picker).getByRole('option', { name: value }));
+}
+
 /** Scores every current match 6 : 0 for team A. */
 function scoreCurrentRound() {
   for (const match of liveMatches()) {
-    for (let i = 0; i < 6; i += 1) {
-      fireEvent.click(within(match).getByRole('button', { name: 'Mais para a dupla A' }));
-    }
+    pickScore(match, 'A', '6');
   }
 }
 
@@ -151,7 +157,7 @@ describe('editing past-round scores', () => {
   it('does not offer recalculation when the current round already has a score', () => {
     playRoundOneAndAdvance();
     const current = liveMatches()[0]!;
-    fireEvent.click(within(current).getByRole('button', { name: 'Mais para a dupla A' }));
+    pickScore(current, 'A', '1');
     const roundTwoBefore = storedMatches().filter((match) => match.roundNumber === 2);
     const editor = editFirstPastRow();
     swapInEditor(editor);

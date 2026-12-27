@@ -94,12 +94,12 @@ describe('mobile score scroll guard', () => {
     expect(picker()).toBeNull();
   });
 
-  it('opens the picker after a still touch hold of 500ms and ignores the trailing click', () => {
+  it('opens the picker after a still touch hold of 250ms and ignores the trailing click', () => {
     startLiveTournament();
     const field = scoreField();
     touch(field, 'pointerDown', 100, 300);
     expect(field.className).toContain('is-holding');
-    advance(499);
+    advance(249);
     expect(picker()).toBeNull();
     advance(1);
     expect(picker()).not.toBeNull();

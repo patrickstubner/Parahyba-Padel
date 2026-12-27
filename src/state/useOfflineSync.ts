@@ -22,6 +22,7 @@ export function useOfflineSync({ enabled, session, online, fallback, onHydrate }
   const sessionRef = useRef(session);
   const onHydrateRef = useRef(onHydrate);
   const fallbackRef = useRef(fallback);
+  const onlineRef = useRef(online);
 
   useEffect(() => {
     if (sessionRef.current !== session) {
@@ -30,7 +31,8 @@ export function useOfflineSync({ enabled, session, online, fallback, onHydrate }
     sessionRef.current = session;
     onHydrateRef.current = onHydrate;
     fallbackRef.current = fallback;
-  }, [fallback, onHydrate, session]);
+    onlineRef.current = online;
+  }, [fallback, onHydrate, online, session]);
 
   useEffect(() => {
     if (!enabled) {
@@ -45,8 +47,18 @@ export function useOfflineSync({ enabled, session, online, fallback, onHydrate }
         return;
       }
       hydratedRef.current = true;
-      if (!dirtyRef.current) {
-        skipPersistRef.current = true;
+      if (dirtyRef.current) {
+        // The session changed while IndexedDB was loading; the persist effect skipped it
+        // because hydration had not finished yet, so persist the latest session now.
+        void persistOrganizerSession(sessionRef.current, { enqueue: true, online: onlineRef.current }).then((count) => {
+          if (!cancelled) {
+            setPendingCount(count);
+          }
+        });
+      } else {
+        // Only skip the follow-up persist when hydration actually replaces the session;
+        // otherwise React bails out, no render follows, and the flag would swallow the first real change.
+        skipPersistRef.current = loaded !== sessionRef.current;
         onHydrateRef.current(loaded);
       }
       setPendingCount(await pendingMutationCount());

@@ -168,10 +168,19 @@ describe('tournament overview', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Substituir torneio' }));
     expect(await screen.findByText(COPY['pt-BR'].testBannerTitle)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: COPY['pt-BR'].adminLogout }));
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir menu' }));
+    await waitFor(() => expect(document.querySelector('[data-menu-signout="1"]')).not.toBeNull());
+    fireEvent.click(document.querySelector('[data-menu-signout="1"]') as HTMLElement);
+    // Signing out closes the menu right away, so the account summary disappears before the
+    // asynchronous logout finishes. Wait for the logout itself: the active test tournament is
+    // replaced by the remaining non-test tournament (or cleared) only after logout completes.
+    const storedIsTest = () =>
+      (JSON.parse(window.localStorage.getItem(SESSION_KEY) ?? '{}') as { tournament?: { isTest?: boolean } | null }).tournament
+        ?.isTest === true;
     await waitFor(() => {
-      expect(screen.queryByText(COPY['pt-BR'].adminLoggedIn)).not.toBeInTheDocument();
+      expect(storedIsTest()).toBe(false);
     });
+    expect(document.querySelector('[data-menu-account="1"]')).toBeNull();
     expect(screen.queryByText(COPY['pt-BR'].testBannerTitle)).not.toBeInTheDocument();
     expect(screen.queryByText('Teste Remoto')).not.toBeInTheDocument();
     const stored = JSON.parse(window.localStorage.getItem(SESSION_KEY) ?? '{}') as { tournament?: { title?: string; isTest?: boolean } | null };

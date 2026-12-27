@@ -86,7 +86,7 @@ describe('Parahyba Padel prototype UI parity', () => {
     expect(within(target as HTMLElement).getByText('Ana P.')).toBeInTheDocument();
   });
 
-  it('prepares a tournament, enters scores with the picker and steppers, then shows standings', () => {
+  it('prepares a tournament, enters scores with the picker, then shows standings', () => {
     renderApp();
     addPlayers(['Lucas M.', 'Rafael S.', 'Camila R.', 'Bruno T.', 'Mariana L.', 'Diego P.', 'Fernanda C.', 'Thiago A.']);
     applyTotalSixScoring();
@@ -94,7 +94,7 @@ describe('Parahyba Padel prototype UI parity', () => {
     expect(screen.getByText('PRIMEIROS JOGOS · RODADA 1')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Iniciar torneio/ }));
     const firstMatch = document.querySelector('[data-match]') as HTMLElement;
-    fireEvent.click(within(firstMatch).getByRole('button', { name: 'Mais para a dupla A' }));
+    expect(within(firstMatch).queryByRole('button', { name: 'Mais para a dupla A' })).toBeNull();
     fireEvent.pointerDown(within(firstMatch).getByRole('button', { name: 'Placar da dupla A' }), {
       pointerType: 'mouse',
       button: 0,

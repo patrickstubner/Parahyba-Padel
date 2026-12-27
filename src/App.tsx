@@ -37,7 +37,7 @@ import { InviteActivation } from './ui/InviteActivation.tsx';
 import { CoOrganizerSection, InvitePanel, InviteSheet } from './ui/InvitePanel.tsx';
 import { useOrganizerInvites } from './state/useOrganizerInvites.ts';
 import { invitePath } from './lib/inviteToken.ts';
-import { fetchAdminSession, fetchOrganizerIdentity, loginAdmin, logoutAdmin } from './lib/adminApi.ts';
+import { fetchAdminSession, fetchOrganizerIdentity, loginAdmin, logoutAdmin, type LoginRole } from './lib/adminApi.ts';
 import { createRemoteTournament, deleteRemoteTournament, fetchRemoteTournaments } from './lib/tournamentApi.ts';
 import {
   deleteLocalTournament,
@@ -108,8 +108,10 @@ export function App() {
   const [appPage, setAppPage] = useState<AppPage | null>(null);
   const [isSuperAdmin, setIsSuperAdmin] = useState(false);
   const [loginSignedIn, setLoginSignedIn] = useState(false);
+  const [loginRole, setLoginRole] = useState<LoginRole | null>(null);
   const [loginUser, setLoginUser] = useState<string | null>(null);
   const [organizerUser, setOrganizerUser] = useState<string | null>(null);
+  const [organizerIdentityRole, setOrganizerIdentityRole] = useState<'owner' | 'co_organizer' | null>(null);
   const [adminApiAvailable, setAdminApiAvailable] = useState(false);
   const [resetRoute, setResetRoute] = useState(() => takeResetTokenFromLocation());
 
@@ -232,11 +234,13 @@ export function App() {
       setAdminApiAvailable(state.available);
       setIsSuperAdmin(state.isSuperAdmin);
       setLoginSignedIn(state.signedIn);
+      setLoginRole(state.signedIn ? state.role : null);
       setLoginUser(state.signedIn ? (state.displayName ?? state.email) : null);
       setLoginEmail(state.signedIn ? state.email : null);
     });
     void fetchOrganizerIdentity().then((identity) => {
       setOrganizerUser(identity.signedIn ? identity.displayName : null);
+      setOrganizerIdentityRole(identity.signedIn ? identity.role : null);
     });
   }, [publicReadOnly, inviteRoute]);
 
@@ -530,9 +534,11 @@ export function App() {
     await logoutAdmin();
     setIsSuperAdmin(false);
     setLoginSignedIn(false);
+    setLoginRole(null);
     setLoginUser(null);
     setLoginEmail(null);
     setOrganizerUser(null);
+    setOrganizerIdentityRole(null);
     setTestMode(false);
     setAppPage((page) => (page === 'users' ? null : page));
     setRemoteOverview([]);
@@ -546,6 +552,20 @@ export function App() {
     }
   }
 
+  // Signed-in account shown inside the menu drawer (the former top session banners were removed).
+  const menuAccount: { name: string | null; role: 'administrator' | 'organizer' | 'coOrganizer' } | null =
+    publicReadOnly || inviteRoute
+      ? null
+      : loginSignedIn
+        ? {
+            name: loginUser ?? loginEmail,
+            role: isSuperAdmin || loginRole === 'admin' ? 'administrator' : 'organizer',
+          }
+        : invites.loggedInAs || invites.sessionRole === 'co_organizer' || (organizerUser && organizerIdentityRole === 'co_organizer')
+          ? { name: invites.loggedInAs || organizerUser, role: 'coOrganizer' }
+          : organizerUser
+            ? { name: organizerUser, role: 'organizer' }
+            : null;
   const usersPageOpen = appPage === 'users' && isSuperAdmin;
   const resetActive = resetRoute.present && !publicReadOnly && !inviteRoute;
   const headerTitle = resetActive
@@ -595,7 +615,6 @@ export function App() {
             }
             menuOpen={menuOpen}
             tv={tvOpen}
-            signedInUser={publicReadOnly || inviteRoute ? null : (loginUser ?? organizerUser ?? invites.loggedInAs) || null}
             onLocale={(locale: Locale) => update({ locale })}
             onToggleMenu={() => setMenuOpen((open) => !open)}
           />
@@ -609,6 +628,18 @@ export function App() {
               spectator={publicReadOnly}
               appPage={appPage}
               isSuperAdmin={isSuperAdmin}
+              account={menuAccount}
+              onSignOut={() => {
+                setMenuOpen(false);
+                if (loginSignedIn) {
+                  void handleAdminLogout();
+                  return;
+                }
+                void invites.handleLogout().then(() => {
+                  setOrganizerUser(null);
+                  setOrganizerIdentityRole(null);
+                });
+              }}
               onView={(view: AppView) => {
                 if (publicReadOnly && view === 'setup') {
                   return;
@@ -657,47 +688,7 @@ export function App() {
 
           {toast ? <div className="pp-toast">{toast}</div> : null}
 
-          {invites.loggedInAs && !publicReadOnly && !inviteRoute ? (
-            <div
-              data-co-session="1"
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                flexWrap: 'wrap',
-                gap: 8,
-                background: 'rgba(216, 240, 40, 0.1)',
-                border: '1px solid rgba(216, 240, 40, 0.5)',
-                borderRadius: 12,
-                padding: '7px 12px',
-                marginBottom: 14,
-                fontSize: 12,
-                fontWeight: 700,
-              }}
-            >
-              <span>{`🔑 ${copy.loggedInAs}${invites.loggedInAs}`}</span>
-              <button type="button" className="pp-pill" style={{ padding: '4px 10px', fontSize: 12 }} onClick={() => void invites.handleLogout()}>
-                {copy.logout}
-              </button>
-            </div>
-          ) : null}
-
           {invites.accessInfoOpen && publicReadOnly ? <AccessInfo copy={copy} onClose={() => invites.setAccessInfoOpen(false)} /> : null}
-
-          {loginSignedIn && !publicReadOnly && !inviteRoute ? (
-            <div className="pp-admin-session" data-admin-session="1">
-              <span>{loginUser ? `${copy.adminLoggedIn}: ${loginUser}` : copy.adminLoggedIn}</span>
-              <button
-                type="button"
-                className="pp-pill"
-                onClick={() => {
-                  void handleAdminLogout();
-                }}
-              >
-                {copy.adminLogout}
-              </button>
-            </div>
-          ) : null}
 
           {isSuperAdmin && session.tournament?.isTest && session.view !== 'overview' && !publicReadOnly && !appPage ? (
             <div className="pp-test-banner" data-test-banner="1">
@@ -894,6 +885,7 @@ export function App() {
                 if (result.ok) {
                   setIsSuperAdmin(result.isSuperAdmin);
                   setLoginSignedIn(true);
+                  setLoginRole(result.role ?? (result.isSuperAdmin ? 'admin' : 'organizer'));
                   setLoginUser(result.displayName ?? result.email ?? email);
                   setLoginEmail(result.email ?? email);
                   setLoginPrefillEmail('');
