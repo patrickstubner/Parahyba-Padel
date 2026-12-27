@@ -13,6 +13,8 @@ import {
   recalculateCurrentRound,
   moveMatchCourt,
   movePlayerToGroup,
+  substitutePlayer,
+  substitutionCandidates,
   reopenTournament,
   restoreMatch,
   voidMatch,
@@ -21,7 +23,8 @@ import {
   upcomingAmericanoSchedule,
 } from '../engine/index.ts';
 import { knockoutStageLabel } from './finalsLabels.ts';
-import type { Match, TournamentState } from '../engine/types.ts';
+import type { Match, MixedPool, TournamentState } from '../engine/types.ts';
+import type { SubstitutionSource } from '../engine/index.ts';
 import { OPEN_GROUP_KEY } from '../engine/types.ts';
 import { foldName, nameMatchesFilter } from '../lib/foldName.ts';
 import { livestreamHref } from '../lib/livestream.ts';
@@ -309,6 +312,15 @@ export function LiveScreen({
   const [moveFor, setMoveFor] = useState<string | null>(null);
   const [moveTarget, setMoveTarget] = useState('');
   const [voidOldMatches, setVoidOldMatches] = useState(true);
+  /** Organizer-only injury substitution panel (roster entry key). */
+  const [subFor, setSubFor] = useState<string | null>(null);
+  const [subInjured, setSubInjured] = useState('');
+  const [subSource, setSubSource] = useState<SubstitutionSource>('walk_in');
+  const [subName, setSubName] = useState('');
+  const [subPool, setSubPool] = useState<MixedPool | ''>('');
+  const [subCandidate, setSubCandidate] = useState('');
+  const [subDone, setSubDone] = useState<{ key: string; substituteId: string; message: string; overlap: boolean } | null>(null);
+  const [subError, setSubError] = useState<string | null>(null);
 
   function toggleVoid(match: Match) {
     const voided = match.voided === true;
@@ -377,7 +389,7 @@ export function LiveScreen({
 
   const teamMode = state.config.format === 'americano' && state.config.americanoVariant === 'team';
 
-  function rosterEntries(groupId: string): Array<{ key: string; ids: string[]; label: string }> {
+  function rosterEntries(groupId: string | null): Array<{ key: string; ids: string[]; label: string }> {
     const members = state.players.filter((player) => player.active && player.groupId === groupId);
     if (teamMode) {
       const entries: Array<{ key: string; ids: string[]; label: string }> = [];
@@ -437,10 +449,312 @@ export function LiveScreen({
     setMoveFor(null);
   }
 
-  function renderRoster() {
-    if (!organizerControls || state.groups.length < 2) {
+  const mixedMode = state.config.format === 'americano' && state.config.americanoVariant === 'mixed';
+  const canMoveGroups = state.groups.length >= 2;
+
+  function groupLabel(groupId: string | null): string {
+    return state.groups.find((group) => group.id === groupId)?.name ?? '';
+  }
+
+  /** Name of the player record that this substitute replaced, if the record is a substitute. */
+  function replacedNameOf(playerId: string): string | null {
+    const parts = /^sub-\d+--[A-Za-z0-9_-]+?--(.+)$/.exec(playerId);
+    if (!parts || !parts[1]) {
       return null;
     }
+    const replaced = state.players.find((player) => player.id === parts[1]);
+    return replaced ? replaced.name : null;
+  }
+
+  function openSubstitute(key: string, ids: string[]) {
+    setMoveFor(null);
+    setSubError(null);
+    if (subFor === key) {
+      setSubFor(null);
+      return;
+    }
+    setSubInjured(ids[0] ?? '');
+    setSubSource('walk_in');
+    setSubName('');
+    setSubPool('');
+    setSubCandidate('');
+    setSubFor(key);
+  }
+
+  function substitutionErrorText(code: string): string {
+    if (code === 'SUBSTITUTION_CONFLICT') return copy.substitutionConflict;
+    if (code === 'SUBSTITUTION_INVALID') return copy.substitutionInvalid;
+    if (code === 'INVALID_PLAYER') return copy.substitutionInvalidName;
+    return copy.substitutionFailed;
+  }
+
+  function confirmSubstitute(key: string) {
+    const injured = state.players.find((player) => player.id === subInjured);
+    if (!injured) {
+      return;
+    }
+    const replacement =
+      subSource === 'walk_in'
+        ? { kind: 'walk_in' as const, name: subName, ...(mixedMode && subPool ? { mixedPool: subPool } : {}) }
+        : { kind: subSource, playerId: subCandidate };
+    const result = substitutePlayer(state, injured.id, replacement);
+    if (!result.ok) {
+      setSubError(substitutionErrorText(result.error.code));
+      return;
+    }
+    setSubError(null);
+    onTournament({ ...tournament, engine: result.value.state });
+    const message = copy.substitutedToast.replace('{injured}', injured.name).replace('{substitute}', result.value.substituteName);
+    onToast(message);
+    setSubDone({ key, substituteId: result.value.substitutePlayerId, message, overlap: result.value.overlapWarning });
+    setSubFor(null);
+  }
+
+  function renderSubstitutePanel(key: string, ids: string[]) {
+    const injured = state.players.find((player) => player.id === subInjured && player.active) ?? state.players.find((player) => player.id === ids[0]);
+    if (!injured) {
+      return null;
+    }
+    const candidates = substitutionCandidates(state, injured.id);
+    const sourceCandidates = candidates.filter((candidate) => candidate.source === subSource);
+    const chosen = sourceCandidates.find((candidate) => candidate.playerId === subCandidate);
+    const showOverlap = subSource !== 'walk_in' && chosen !== undefined && (subSource === 'other_team' || chosen.activeElsewhere);
+    const inheritedPool = state.mixedPools[injured.id] ?? 'A';
+    return (
+      <div className="pp-move-panel pp-sub-panel" data-sub-panel={key}>
+        {ids.length > 1 ? (
+          <label className="pp-move-target">
+            <span className="pp-hint">{copy.substituteInjured}</span>
+            <select
+              className="pp-select"
+              data-sub-injured={key}
+              value={injured.id}
+              aria-label={copy.substituteInjured}
+              onChange={(event) => {
+                setSubInjured(event.target.value);
+                setSubCandidate('');
+                setSubError(null);
+              }}
+            >
+              {ids.map((id) => (
+                <option key={id} value={id}>
+                  {playerName(state, id)}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : (
+          <div className="pp-hint" data-sub-injured-label={key}>
+            {copy.substituteInjured}: <strong>{injured.name}</strong>
+          </div>
+        )}
+        <fieldset className="pp-sub-sources">
+          <legend className="pp-hint">{copy.substituteSource}</legend>
+          {(
+            [
+              ['walk_in', copy.substituteWalkIn],
+              ['eliminated', copy.substituteEliminated],
+              ['other_team', copy.substituteOtherTeam],
+            ] as Array<[SubstitutionSource, string]>
+          ).map(([source, label]) => (
+            <label key={source} className="pp-move-void">
+              <input
+                type="radio"
+                name={'sub-source-' + key}
+                data-sub-source={source}
+                checked={subSource === source}
+                onChange={() => {
+                  setSubSource(source);
+                  setSubCandidate('');
+                  setSubError(null);
+                }}
+              />
+              <span>{label}</span>
+            </label>
+          ))}
+        </fieldset>
+        {subSource === 'walk_in' ? (
+          <>
+            <label className="pp-move-target">
+              <span className="pp-hint">{copy.substituteNameLabel}</span>
+              <input
+                className="pp-input"
+                type="text"
+                maxLength={80}
+                data-sub-name={key}
+                value={subName}
+                aria-label={copy.substituteNameLabel}
+                onChange={(event) => {
+                  setSubName(event.target.value);
+                  setSubError(null);
+                }}
+              />
+            </label>
+            {mixedMode ? (
+              <label className="pp-move-target">
+                <span className="pp-hint">{copy.substitutePool}</span>
+                <select
+                  className="pp-select"
+                  data-sub-pool={key}
+                  value={subPool || inheritedPool}
+                  aria-label={copy.substitutePool}
+                  onChange={(event) => setSubPool(event.target.value === 'B' ? 'B' : 'A')}
+                >
+                  <option value="A">{copy.poolA.replace(/:\s*$/, '')}</option>
+                  <option value="B">{copy.poolB.replace(/:\s*$/, '')}</option>
+                </select>
+              </label>
+            ) : null}
+          </>
+        ) : sourceCandidates.length === 0 ? (
+          <div className="pp-hint" data-sub-none={key}>
+            {copy.substituteNone}
+          </div>
+        ) : (
+          <label className="pp-move-target">
+            <span className="pp-hint">{copy.substitutePick}</span>
+            <select
+              className="pp-select"
+              data-sub-candidate={key}
+              value={subCandidate}
+              aria-label={copy.substitutePick}
+              onChange={(event) => {
+                setSubCandidate(event.target.value);
+                setSubError(null);
+              }}
+            >
+              <option value="">{copy.substitutePick}</option>
+              {sourceCandidates.map((candidate) => (
+                <option key={candidate.playerId} value={candidate.playerId}>
+                  {candidate.name + (state.groups.length > 1 && candidate.groupId ? ' (' + groupLabel(candidate.groupId) + ')' : '')}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {showOverlap ? (
+          <div className="pp-sub-warning" role="status" data-sub-overlap={key}>
+            {'⚠ ' + copy.substituteOverlapWarning}
+          </div>
+        ) : null}
+        {subError ? (
+          <div className="pp-sub-error" role="alert" data-sub-error={key}>
+            {subError}
+          </div>
+        ) : null}
+        <div className="pp-past-actions">
+          <button type="button" className="pp-pill" data-sub-cancel={key} onClick={() => setSubFor(null)}>
+            {copy.cancelSubstitute}
+          </button>
+          <button
+            type="button"
+            className="pp-btn pp-past-save"
+            data-sub-confirm={key}
+            disabled={subSource === 'walk_in' ? subName.trim().length === 0 : !chosen}
+            onClick={() => confirmSubstitute(key)}
+          >
+            {copy.confirmSubstitute}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  function renderRosterEntry(entry: { key: string; ids: string[]; label: string }, groupId: string | null) {
+    const replaced = entry.ids.map((id) => ({ id, name: replacedNameOf(id) })).filter((item) => item.name !== null);
+    return (
+      <div key={entry.key} className="pp-roster-row" data-roster-entry={entry.key}>
+        <div className="pp-roster-line">
+          <span className="pp-roster-name">
+            {entry.label}
+            {replaced.map((item) => (
+              <span key={item.id} className="pp-sub-note" data-sub-note={item.id}>
+                {' ' + copy.substitutedFor.replace('{name}', item.name ?? '')}
+              </span>
+            ))}
+          </span>
+          <span className="pp-roster-actions">
+            {canMoveGroups && groupId !== null ? (
+              <button
+                type="button"
+                className="pp-pill"
+                data-move-group-btn={entry.key}
+                aria-expanded={moveFor === entry.key}
+                onClick={() => {
+                  setSubFor(null);
+                  openMove(entry.key, entry.ids, groupId);
+                }}
+              >
+                {'⇄ ' + copy.moveGroupAction}
+              </button>
+            ) : null}
+            <button
+              type="button"
+              className="pp-pill"
+              data-sub-btn={entry.key}
+              aria-expanded={subFor === entry.key}
+              onClick={() => openSubstitute(entry.key, entry.ids)}
+            >
+              {'⛑ ' + copy.substituteAction}
+            </button>
+          </span>
+        </div>
+        {subDone && (subDone.key === entry.key || entry.ids.includes(subDone.substituteId)) ? (
+          <div className="pp-sub-status" role="status" data-sub-status={entry.key}>
+            {subDone.message}
+            {subDone.overlap ? ' ' + copy.substituteOverlapWarning : ''}
+          </div>
+        ) : null}
+        {subFor === entry.key ? renderSubstitutePanel(entry.key, entry.ids) : null}
+        {moveFor === entry.key && canMoveGroups ? (
+          <div className="pp-move-panel" data-move-panel={entry.key}>
+            <label className="pp-move-target">
+              <span className="pp-hint">{copy.moveGroupTarget}</span>
+              <select
+                className="pp-select"
+                data-move-target={entry.key}
+                value={moveTarget}
+                aria-label={copy.moveGroupTarget}
+                onChange={(event) => setMoveTarget(event.target.value)}
+              >
+                {state.groups
+                  .filter((item) => item.id !== groupId)
+                  .map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.name}
+                    </option>
+                  ))}
+              </select>
+            </label>
+            <label className="pp-move-void">
+              <input
+                type="checkbox"
+                data-move-void-old={entry.key}
+                checked={voidOldMatches}
+                onChange={(event) => setVoidOldMatches(event.target.checked)}
+              />
+              <span>{copy.voidOldGroupMatches}</span>
+            </label>
+            <div className="pp-past-actions">
+              <button type="button" className="pp-pill" data-move-cancel={entry.key} onClick={() => setMoveFor(null)}>
+                {copy.cancelMoveGroup}
+              </button>
+              <button type="button" className="pp-btn pp-past-save" data-move-confirm={entry.key} onClick={() => confirmMove(entry.ids[0]!, entry.ids)}>
+                {copy.confirmMoveGroup}
+              </button>
+            </div>
+          </div>
+        ) : null}
+      </div>
+    );
+  }
+
+  function renderRoster() {
+    if (!organizerControls) {
+      return null;
+    }
+    const sections: Array<{ id: string | null; name: string }> =
+      state.groups.length > 0 ? state.groups.map((group) => ({ id: group.id, name: group.name })) : [{ id: null, name: '' }];
     return (
       <section className="pp-card pp-roster" data-roster="1">
         <button type="button" className="pp-section-toggle" data-roster-toggle="1" aria-expanded={rosterOpen} onClick={() => setRosterOpen((open) => !open)}>
@@ -448,64 +762,10 @@ export function LiveScreen({
           <span style={{ color: '#D8F028' }}>{rosterOpen ? '▲' : '▼'}</span>
         </button>
         {rosterOpen
-          ? state.groups.map((group) => (
-              <div key={group.id} className="pp-roster-group" data-roster-group={group.id}>
-                <div className="pp-roster-group-name">{group.name}</div>
-                {rosterEntries(group.id).map((entry) => (
-                  <div key={entry.key} className="pp-roster-row" data-roster-entry={entry.key}>
-                    <div className="pp-roster-line">
-                      <span className="pp-roster-name">{entry.label}</span>
-                      <button
-                        type="button"
-                        className="pp-pill"
-                        data-move-group-btn={entry.key}
-                        aria-expanded={moveFor === entry.key}
-                        onClick={() => openMove(entry.key, entry.ids, group.id)}
-                      >
-                        {'⇄ ' + copy.moveGroupAction}
-                      </button>
-                    </div>
-                    {moveFor === entry.key ? (
-                      <div className="pp-move-panel" data-move-panel={entry.key}>
-                        <label className="pp-move-target">
-                          <span className="pp-hint">{copy.moveGroupTarget}</span>
-                          <select
-                            className="pp-select"
-                            data-move-target={entry.key}
-                            value={moveTarget}
-                            aria-label={copy.moveGroupTarget}
-                            onChange={(event) => setMoveTarget(event.target.value)}
-                          >
-                            {state.groups
-                              .filter((item) => item.id !== group.id)
-                              .map((item) => (
-                                <option key={item.id} value={item.id}>
-                                  {item.name}
-                                </option>
-                              ))}
-                          </select>
-                        </label>
-                        <label className="pp-move-void">
-                          <input
-                            type="checkbox"
-                            data-move-void-old={entry.key}
-                            checked={voidOldMatches}
-                            onChange={(event) => setVoidOldMatches(event.target.checked)}
-                          />
-                          <span>{copy.voidOldGroupMatches}</span>
-                        </label>
-                        <div className="pp-past-actions">
-                          <button type="button" className="pp-pill" data-move-cancel={entry.key} onClick={() => setMoveFor(null)}>
-                            {copy.cancelMoveGroup}
-                          </button>
-                          <button type="button" className="pp-btn pp-past-save" data-move-confirm={entry.key} onClick={() => confirmMove(entry.ids[0]!, entry.ids)}>
-                            {copy.confirmMoveGroup}
-                          </button>
-                        </div>
-                      </div>
-                    ) : null}
-                  </div>
-                ))}
+          ? sections.map((group) => (
+              <div key={group.id ?? 'open'} className="pp-roster-group" data-roster-group={group.id ?? 'open'}>
+                {group.name ? <div className="pp-roster-group-name">{group.name}</div> : null}
+                {rosterEntries(group.id).map((entry) => renderRosterEntry(entry, group.id))}
               </div>
             ))
           : null}

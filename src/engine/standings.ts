@@ -1,6 +1,7 @@
 import { compareIds } from './ids.ts';
 import { byeCompensationPoints } from './options.ts';
 import { isPlayedMatch } from './scoring.ts';
+import { teamKeyLineage } from './substitutePlayer.ts';
 import type { Match, Player, StandingRow, TeamStandingRow, TournamentState } from './types.ts';
 
 interface Acc {
@@ -254,6 +255,14 @@ function computeTeamStandingsInternal(
       teamOfPlayer.set(ids[1], key);
     }
   }
+  const teamKeyOfPlayer = teamKeyLineage(state, teamOfPlayer);
+  const teamKeyOfSide = (side: readonly string[]): string | undefined => {
+    for (const id of side) {
+      const key = teamKeyOfPlayer.get(id);
+      if (key) return key;
+    }
+    return undefined;
+  };
 
   const map = new Map<string, Acc>();
   for (const team of teamDefs) {
@@ -274,8 +283,8 @@ function computeTeamStandingsInternal(
     if (!isPlayedMatch(match) || match.scoreA === null || match.scoreB === null) {
       continue;
     }
-    const keyA = teamOfPlayer.get(match.teamA[0]);
-    const keyB = teamOfPlayer.get(match.teamB[0]);
+    const keyA = teamKeyOfSide(match.teamA);
+    const keyB = teamKeyOfSide(match.teamB);
     if (keyA) {
       const acc = map.get(keyA);
       if (acc) applyResult(acc, match.scoreA, match.scoreB);
@@ -305,7 +314,7 @@ function computeTeamStandingsInternal(
     };
   });
 
-  const placements = includeKnockout ? knockoutPlacementByTeam(relevantMatches, teamOfPlayer) : undefined;
+  const placements = includeKnockout ? knockoutPlacementByTeam(relevantMatches, teamKeyOfPlayer) : undefined;
   return sortStandings(rows, placements);
 }
 

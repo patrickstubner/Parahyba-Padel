@@ -12,6 +12,7 @@ import type {
   TournamentState,
 } from './types.ts';
 import { AMERICANO_FINALS_MODES, OPEN_GROUP_KEY } from './types.ts';
+import { resolveSubstitutedPair } from './substitutePlayer.ts';
 import { eligiblePlayers, openCourts } from './validation.ts';
 
 export interface FinalsStatus {
@@ -367,8 +368,14 @@ export function planNextFinalsRound(state: TournamentState, groupId: string | nu
     return { kind: 'pending_scores' };
   }
 
-  const winners = stageMatches.map(winnerOf).filter((team): team is [string, string] => team !== null);
-  const losers = stageMatches.map(loserOf).filter((team): team is [string, string] => team !== null);
+  const winners = stageMatches
+    .map(winnerOf)
+    .filter((team): team is [string, string] => team !== null)
+    .map((team) => resolveSubstitutedPair(state, team));
+  const losers = stageMatches
+    .map(loserOf)
+    .filter((team): team is [string, string] => team !== null)
+    .map((team) => resolveSubstitutedPair(state, team));
 
   if (currentStage === 'semifinal') {
     const plans: CourtPlan[] = [];
