@@ -19,6 +19,91 @@ export interface ChangelogEntry {
 /** Shipped product milestones for the real app, newest first. */
 export const VERSION_HISTORY: ChangelogEntry[] = [
   {
+    "id": "photo-quality",
+    "version": "0.13.1",
+    "date": "27.12.2026",
+    "kind": "feature",
+    "text": {
+      "pt-BR": {
+        "title": "Fotos do torneio com mais qualidade",
+        "items": [
+          "As fotos do torneio agora são reduzidas no navegador para no máximo 2048 px no lado mais longo (antes 1600 px) e salvas em WebP com qualidade 0,90 (antes 0,78), com redução de alta qualidade: rostos e detalhes ficam visivelmente mais nítidos.",
+          "Se uma foto ainda passar de 5 MB, a qualidade só diminui aos poucos (0,84, 0,78, 0,72), apenas o necessário para caber no limite de envio."
+        ]
+      },
+      "de": {
+        "title": "Turnierfotos in besserer Qualität",
+        "items": [
+          "Turnierfotos werden im Browser jetzt auf höchstens 2048 px an der längsten Seite verkleinert (vorher 1600 px) und als WebP mit Qualität 0,90 gespeichert (vorher 0,78), mit hochwertiger Skalierung: Gesichter und Details sind sichtbar schärfer.",
+          "Falls ein Foto danach noch über 5 MB gross ist, sinkt die Qualität nur schrittweise (0,84, 0,78, 0,72), und nur so weit, wie es für das Upload-Limit nötig ist."
+        ]
+      },
+      "en": {
+        "title": "Sharper tournament photos",
+        "items": [
+          "Tournament photos are now scaled down in the browser to at most 2048 px on the longest edge (previously 1600 px) and saved as WebP at quality 0.90 (previously 0.78), using high-quality smoothing: faces and details are noticeably sharper.",
+          "If a photo is still larger than 5 MB, the quality only steps down gently (0.84, 0.78, 0.72), and only as far as needed to fit the upload limit."
+        ]
+      },
+      "es": {
+        "title": "Fotos del torneo con más calidad",
+        "items": [
+          "Las fotos del torneo ahora se reducen en el navegador a un máximo de 2048 px en el lado más largo (antes 1600 px) y se guardan en WebP con calidad 0,90 (antes 0,78), con un escalado de alta calidad: las caras y los detalles se ven notablemente más nítidos.",
+          "Si una foto sigue superando los 5 MB, la calidad solo baja poco a poco (0,84, 0,78, 0,72) y solo lo necesario para ajustarse al límite de subida."
+        ]
+      },
+      "fr": {
+        "title": "Photos du tournoi de meilleure qualité",
+        "items": [
+          "Les photos du tournoi sont désormais réduites dans le navigateur à 2048 px maximum sur le côté le plus long (auparavant 1600 px) et enregistrées en WebP avec une qualité de 0,90 (auparavant 0,78), avec un redimensionnement de haute qualité : les visages et les détails sont nettement plus nets.",
+          "Si une photo dépasse encore 5 Mo, la qualité ne baisse que progressivement (0,84, 0,78, 0,72), et seulement autant que nécessaire pour respecter la limite d’envoi."
+        ]
+      },
+      "it": {
+        "title": "Foto del torneo di qualità superiore",
+        "items": [
+          "Le foto del torneo vengono ora ridotte nel browser a un massimo di 2048 px sul lato più lungo (prima 1600 px) e salvate in WebP con qualità 0,90 (prima 0,78), con ridimensionamento di alta qualità: volti e dettagli sono visibilmente più nitidi.",
+          "Se una foto supera ancora i 5 MB, la qualità scende solo gradualmente (0,84, 0,78, 0,72) e solo quanto basta per rientrare nel limite di caricamento."
+        ]
+      },
+      "nl": {
+        "title": "Toernooifoto’s in betere kwaliteit",
+        "items": [
+          "Toernooifoto’s worden in de browser nu verkleind tot maximaal 2048 px aan de langste zijde (voorheen 1600 px) en opgeslagen als WebP met kwaliteit 0,90 (voorheen 0,78), met hoogwaardige schaling: gezichten en details zijn zichtbaar scherper.",
+          "Is een foto daarna nog groter dan 5 MB, dan daalt de kwaliteit alleen stapsgewijs (0,84, 0,78, 0,72), en alleen zoveel als nodig is om binnen de uploadlimiet te blijven."
+        ]
+      },
+      "pl": {
+        "title": "Zdjęcia z turnieju w lepszej jakości",
+        "items": [
+          "Zdjęcia z turnieju są teraz zmniejszane w przeglądarce do maksymalnie 2048 px na dłuższym boku (wcześniej 1600 px) i zapisywane jako WebP z jakością 0,90 (wcześniej 0,78), z wysokiej jakości skalowaniem: twarze i szczegóły są wyraźnie ostrzejsze.",
+          "Jeśli zdjęcie nadal przekracza 5 MB, jakość spada tylko stopniowo (0,84, 0,78, 0,72) i tylko na tyle, ile potrzeba, aby zmieścić się w limicie przesyłania."
+        ]
+      },
+      "ru": {
+        "title": "Фото турнира в лучшем качестве",
+        "items": [
+          "Фотографии турнира теперь уменьшаются в браузере максимум до 2048 px по длинной стороне (раньше 1600 px) и сохраняются в WebP с качеством 0,90 (раньше 0,78) с высококачественным масштабированием: лица и детали заметно чётче.",
+          "Если фото всё ещё больше 5 МБ, качество снижается только постепенно (0,84, 0,78, 0,72) и лишь настолько, насколько нужно, чтобы уложиться в лимит загрузки."
+        ]
+      },
+      "sv": {
+        "title": "Turneringsfoton i bättre kvalitet",
+        "items": [
+          "Turneringsfoton skalas nu ned i webbläsaren till högst 2048 px på längsta sidan (tidigare 1600 px) och sparas som WebP med kvalitet 0,90 (tidigare 0,78), med högkvalitativ skalning: ansikten och detaljer blir märkbart skarpare.",
+          "Om ett foto fortfarande är större än 5 MB sänks kvaliteten bara stegvis (0,84, 0,78, 0,72), och bara så mycket som behövs för att rymmas inom uppladdningsgränsen."
+        ]
+      },
+      "ht": {
+        "title": "Foto tounwa yo ak pi bon kalite",
+        "items": [
+          "Kounye a, navigatè a redui foto tounwa yo a maksimòm 2048 px sou bò ki pi long lan (avan se te 1600 px) epi li anrejistre yo an WebP ak kalite 0,90 (avan se te 0,78), ak yon rediksyon bon kalite: figi ak detay yo pi klè.",
+          "Si yon foto toujou depase 5 MB, kalite a desann sèlman ti pa ti pa (0,84, 0,78, 0,72), epi sèlman jan sa nesesè pou l antre nan limit voye a."
+        ]
+      }
+    }
+  },
+  {
     "id": "gripo-roster-import",
     "version": "0.13.0",
     "date": "27.12.2026",

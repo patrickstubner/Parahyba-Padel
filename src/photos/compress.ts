@@ -6,9 +6,14 @@ export const MAX_RAW_BYTES = 20 * 1024 * 1024;
 export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 export const MAX_SOURCE_PIXELS = 80_000_000;
 export const MAX_SOURCE_EDGE = 16_000;
-/** Prototype parity: max 1600 px on the longest edge, WebP quality 0.78. */
-export const MAX_EDGE = 1600;
-export const WEBP_QUALITY = 0.78;
+/** Higher visual quality since v0.13.1: max 2048 px on the longest edge, WebP quality 0.90. */
+export const MAX_EDGE = 2048;
+export const WEBP_QUALITY = 0.9;
+/**
+ * Gentle fallback steps used only when the 0.90 encode is larger than MAX_UPLOAD_BYTES.
+ * Each step lowers quality only as far as needed to fit under the 5 MB upload limit.
+ */
+export const WEBP_FALLBACK_QUALITIES = [0.84, 0.78, 0.72] as const;
 
 export type PhotoPrepareError =
   | 'unsupported_type'
@@ -117,14 +122,24 @@ export async function preparePhotoForUpload(file: File): Promise<PreparedPhoto> 
     canvas.height = height;
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new PhotoPrepareFailure('encode_failed');
+    // High-quality smoothing keeps faces and fine details crisp when downscaling.
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(decoded.source, 0, 0, width, height);
     let blob = await canvasToBlob(canvas, 'image/webp', WEBP_QUALITY);
     if (!blob || blob.type !== 'image/webp') throw new PhotoPrepareFailure('encode_failed');
     if (blob.size > MAX_UPLOAD_BYTES) {
-      blob = await canvasToBlob(canvas, 'image/webp', 0.6);
-      if (!blob || blob.type !== 'image/webp' || blob.size > MAX_UPLOAD_BYTES) {
-        throw new PhotoPrepareFailure('compressed_too_large');
+      let fitted: Blob | null = null;
+      for (const quality of WEBP_FALLBACK_QUALITIES) {
+        const next = await canvasToBlob(canvas, 'image/webp', quality);
+        if (!next || next.type !== 'image/webp') throw new PhotoPrepareFailure('encode_failed');
+        if (next.size <= MAX_UPLOAD_BYTES) {
+          fitted = next;
+          break;
+        }
       }
+      if (!fitted) throw new PhotoPrepareFailure('compressed_too_large');
+      blob = fitted;
     }
     return {
       blob,
