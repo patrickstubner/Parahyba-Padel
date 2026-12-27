@@ -16,6 +16,7 @@ All notable changes to Parahyba Padel are documented in this file.
 
 ### Fixed
 - "How we play here" explains the active tournament variant: the expandable card in the live view (organizer and spectator) previously described only classic ranked Mexicano or rotating-partner Americano. It now shows the format and the active variant in its heading (for example `Mexicano · Swiss mix`) and explains that variant's pairing rules with the same texts as the variant info dialogs: Mexicano ranked (Classic), balanced (Swiss mix), rematch avoidance (Partner rotation), court priority (Rei da Quadra), Super 8 and random, the hidden Elo rating when Elo pairing is enabled, and Americano Team, Individual and Mixed / 2 pools. The dynamic scoring, winner, group and schedule lines are unchanged.
+- Rating-Elo pairing: Mexicano tournaments with Rating-Elo (`useElo: true`, stored option `ranked`) generated their next rounds with the classic standings-based ranked pairing, because `planMexicano` returned early for `ranked` and `court_priority` before reaching the Elo branch. Rating-Elo now pairs players by their hidden Elo rating (after the games-played fairness selection), including when the stored option is `court_priority` or `balanced` after a live switch to Rating-Elo. Super 8 and random pairings still ignore Elo, and round 1 still uses the classic starting pairing. The "How we play here" card already describes exactly this behavior.
 
 ## [0.6.2] — 2026-12-27
 
