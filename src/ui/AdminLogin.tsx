@@ -146,6 +146,9 @@ export function AdminLogin({ copy, unavailable, onSubmit, onCancel, initialEmail
           </button>
         </div>
       </form>
+      <p className="pp-login-invite-hint" data-login-invite-hint="1">
+        {copy.loginInviteHint}
+      </p>
     </section>
   );
 }

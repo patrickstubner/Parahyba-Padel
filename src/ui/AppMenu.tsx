@@ -4,7 +4,7 @@ import type { AppView } from '../state/storage.ts';
 import { TvIcon } from './TvIcon.tsx';
 
 /** Dedicated pages opened from the menu (each replaces the main view instead of overlaying it). */
-export type AppPage = 'system' | 'versions' | 'users' | 'photos' | 'invite' | 'access' | 'admin';
+export type AppPage = 'system' | 'versions' | 'users' | 'photos' | 'invite' | 'admin' | 'install';
 
 export type MenuAccountRole = 'administrator' | 'organizer' | 'coOrganizer';
 
@@ -18,7 +18,6 @@ export interface MenuAccount {
 export type MenuTarget =
   | 'current'
   | 'tv'
-  | 'access'
   | 'setup'
   | 'overview'
   | 'invite'
@@ -26,7 +25,8 @@ export type MenuTarget =
   | 'photos'
   | 'users'
   | 'admin'
-  | 'versions';
+  | 'versions'
+  | 'install';
 
 interface AppMenuProps {
   copy: CopyBundle;
@@ -45,9 +45,12 @@ interface AppMenuProps {
   onOpenCurrent: () => void;
   onOpenTv: () => void;
   onOpenPage: (page: AppPage) => void;
-  onSoon: (message: string) => void;
+  /** True when the app already runs as an installed app; hides the install entry. */
+  installHidden?: boolean;
+  onInstall?: () => void;
   onInvite?: () => void;
-  onOrganizerAccess?: () => void;
+  /** Opens the email + password sign-in page from a spectator view. */
+  onSpectatorSignIn?: () => void;
   onAdmin?: () => void;
   onUsers?: () => void;
 }
@@ -107,9 +110,10 @@ export function AppMenu({
   onOpenCurrent,
   onOpenTv,
   onOpenPage,
-  onSoon,
+  installHidden = false,
+  onInstall,
   onInvite,
-  onOrganizerAccess,
+  onSpectatorSignIn,
   onAdmin,
   onUsers,
 }: AppMenuProps) {
@@ -166,13 +170,14 @@ export function AppMenu({
       {spectator ? (
         <button
           type="button"
-          className={itemClass('access')}
+          className={itemClass('admin')}
           data-menu-access="1"
-          aria-current={active === 'access' ? 'page' : undefined}
-          onClick={onOrganizerAccess}
+          data-menu-signin="1"
+          aria-current={active === 'admin' ? 'page' : undefined}
+          onClick={onSpectatorSignIn}
         >
-          <strong>{'🔗 ' + copy.organizerAccess}</strong>
-          <span>{copy.organizerAccessDetail}</span>
+          <strong>{copy.adminNav}</strong>
+          <span>{copy.adminNavDetail}</span>
         </button>
       ) : null}
       {spectator ? null : (
@@ -264,10 +269,18 @@ export function AppMenu({
           <span>{copy.adminNavDetail}</span>
         </button>
       )}
-      <button type="button" className="pp-menu-item" onClick={() => onSoon(copy.comingSoon)}>
-        <strong>{'📲 ' + copy.installApp}</strong>
-        <span>{copy.installAppDetail}</span>
-      </button>
+      {installHidden ? null : (
+        <button
+          type="button"
+          className={itemClass('install')}
+          data-menu-install="1"
+          aria-current={active === 'install' ? 'page' : undefined}
+          onClick={onInstall}
+        >
+          <strong>{'📲 ' + copy.installApp}</strong>
+          <span>{copy.installAppDetail}</span>
+        </button>
+      )}
       <div className="pp-menu-version" data-menu-version="1">
         <button
           type="button"

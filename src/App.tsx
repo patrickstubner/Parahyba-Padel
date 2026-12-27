@@ -24,6 +24,8 @@ import { useTournamentRefresh } from './state/useTournamentRefresh.ts';
 import type { ScoreDraft } from './state/scoreDraft.ts';
 import { Header } from './ui/Header.tsx';
 import { AppMenu, type AppPage } from './ui/AppMenu.tsx';
+import { InstallGuidePage } from './ui/InstallGuidePage.tsx';
+import { isIosDevice, promptPwaInstall, usePwaInstall } from './lib/usePwaInstall.ts';
 import { SetupScreen } from './ui/SetupScreen.tsx';
 import { LiveScreen } from './ui/LiveScreen.tsx';
 import { TvScreen } from './ui/TvScreen.tsx';
@@ -32,12 +34,12 @@ import { PhotoGallery } from './ui/PhotoGallery.tsx';
 import { PhotoManagePage } from './ui/PhotoManagePage.tsx';
 import { VersionHistoryPage } from './ui/VersionHistoryPage.tsx';
 import { OnlineStatus } from './ui/OnlineStatus.tsx';
-import { AccessInfo } from './ui/AccessInfo.tsx';
 import { InviteActivation } from './ui/InviteActivation.tsx';
 import { CoOrganizerSection, InvitePanel } from './ui/InvitePanel.tsx';
 import { useOrganizerInvites } from './state/useOrganizerInvites.ts';
 import { invitePath } from './lib/inviteToken.ts';
 import { fetchAdminSession, fetchOrganizerIdentity, loginAdmin, logoutAdmin, type LoginRole } from './lib/adminApi.ts';
+import type { LoginResult } from './ui/AdminLogin.tsx';
 import { createRemoteTournament, deleteRemoteTournament, fetchRemoteTournaments } from './lib/tournamentApi.ts';
 import {
   deleteLocalTournament,
@@ -106,6 +108,11 @@ export function App() {
   const [viewerFilter, setViewerFilter] = useState('');
   const [remoteTournament, setRemoteTournament] = useState<StoredTournament | null>(null);
   const [appPage, setAppPage] = useState<AppPage | null>(null);
+  const pwaInstall = usePwaInstall();
+  // Once the app is installed, the install guide page is no longer needed and closes itself.
+  if (pwaInstall.installed && appPage === 'install') {
+    setAppPage(null);
+  }
   // Photo management opened from the system status page returns there; opened from the menu it returns to the main view.
   const [photosFromSystem, setPhotosFromSystem] = useState(false);
   const [isSuperAdmin, setIsSuperAdmin] = useState(false);
@@ -115,6 +122,8 @@ export function App() {
   const [organizerUser, setOrganizerUser] = useState<string | null>(null);
   const [organizerIdentityRole, setOrganizerIdentityRole] = useState<'owner' | 'co_organizer' | null>(null);
   const [adminApiAvailable, setAdminApiAvailable] = useState(false);
+  // Spectator views skip the session check on load, so the sign-in page only reports "unavailable" once it was checked.
+  const [spectatorSignInChecked, setSpectatorSignInChecked] = useState(false);
   const [resetRoute, setResetRoute] = useState(() => takeResetTokenFromLocation());
 
   useEffect(() => {
@@ -418,10 +427,7 @@ export function App() {
   }
 
   function openAppPage(page: AppPage) {
-    if (publicReadOnly && page !== 'versions' && page !== 'access') {
-      return;
-    }
-    if (page === 'access' && !publicReadOnly) {
+    if (publicReadOnly && page !== 'versions' && page !== 'install') {
       return;
     }
     if (page === 'users' && !isSuperAdmin) {
@@ -433,10 +439,61 @@ export function App() {
     setMenuOpen(false);
   }
 
+  async function handleInstallApp() {
+    setMenuOpen(false);
+    if (pwaInstall.canPrompt) {
+      const outcome = await promptPwaInstall();
+      if (outcome !== 'unavailable') {
+        // Accepted: the app is installed and the entry disappears. Dismissed: stay where the user was.
+        return;
+      }
+    }
+    openAppPage('install');
+  }
+
   function closeAppPage() {
     setAppPage(null);
     setPhotosFromSystem(false);
     setMenuOpen(false);
+  }
+
+  // Spectators stay on the shared /t/:slug (or /tv/:slug) URL; the sign-in page is a dedicated menu page on top of it,
+  // so "back" returns to the same shared tournament without leaving the link.
+  function openSpectatorSignIn() {
+    if (!publicReadOnly) {
+      return;
+    }
+    setPhotosFromSystem(false);
+    setAppPage('admin');
+    setMenuOpen(false);
+    void fetchAdminSession().then((state) => {
+      setAdminApiAvailable(state.available);
+      setSpectatorSignInChecked(true);
+    });
+  }
+
+  async function submitSpectatorSignIn(email: string, password: string): Promise<LoginResult> {
+    const result = await loginAdmin(email, password);
+    if (result.ok) {
+      setIsSuperAdmin(result.isSuperAdmin);
+      setLoginSignedIn(true);
+      setLoginRole(result.role ?? (result.isSuperAdmin ? 'admin' : 'organizer'));
+      setLoginUser(result.displayName ?? result.email ?? email);
+      setLoginEmail(result.email ?? email);
+      setLoginPrefillEmail('');
+      setAdminApiAvailable(true);
+      setAppPage(null);
+      setAdminOpen(false);
+      update({ view: 'overview' });
+      if (typeof window !== 'undefined') {
+        window.history.replaceState({}, '', '/');
+        setRoute({ kind: 'app' });
+      }
+      return 'ok';
+    }
+    if (result.status === 429) return 'limited';
+    if (result.status === 0 || result.status === 404 || result.status === 405) return 'unavailable';
+    return 'failed';
   }
 
   function prepareFromDraft(draft = session.draft, skipSmall = false, replaceActive = false) {
@@ -611,6 +668,8 @@ export function App() {
             ? { name: organizerUser, role: 'organizer' }
             : null;
   const usersPageOpen = appPage === 'users' && isSuperAdmin;
+  const spectatorSignInOpen = publicReadOnly && appPage === 'admin';
+  const spectatorSignInUnavailable = spectatorSignInChecked && !adminApiAvailable;
   const resetActive = resetRoute.present && !publicReadOnly && !inviteRoute;
   const headerTitle = resetActive
     ? copy.resetTitle
@@ -624,8 +683,8 @@ export function App() {
       ? copy.versionsTitle
       : appPage === 'invite'
         ? copy.inviteOrganizer
-        : appPage === 'access'
-          ? copy.organizerAccess
+        : appPage === 'install'
+          ? copy.installApp
           : (appPage === 'admin' || adminRoute) && !loginSignedIn
             ? copy.adminTitle
       : tvOpen || session.view === 'live' || publicReadOnly
@@ -705,7 +764,7 @@ export function App() {
               onOpenPage={openAppPage}
               adminPageOpen={adminRoute && !loginSignedIn}
               onInvite={() => openAppPage('invite')}
-              onOrganizerAccess={() => openAppPage('access')}
+              onSpectatorSignIn={openSpectatorSignIn}
               onUsers={() => openAppPage('users')}
               onAdmin={() => {
                 setMenuOpen(false);
@@ -716,9 +775,9 @@ export function App() {
                   setRoute({ kind: 'admin' });
                 }
               }}
-              onSoon={(message) => {
-                showToast(message);
-                setMenuOpen(false);
+              installHidden={pwaInstall.installed}
+              onInstall={() => {
+                void handleInstallApp();
               }}
             />
           ) : null}
@@ -1043,6 +1102,10 @@ export function App() {
             <VersionHistoryPage copy={copy} locale={session.locale} onBack={closeAppPage} />
           ) : null}
 
+          {appPage === 'install' && !pwaInstall.installed && !resetActive && !inviteRoute ? (
+            <InstallGuidePage copy={copy} ios={isIosDevice()} onBack={closeAppPage} />
+          ) : null}
+
           {appPage === 'invite' && !resetActive && !publicReadOnly && !inviteRoute ? (
             <div data-app-page="invite" className="pp-app-page">
               <div className="pp-app-back">
@@ -1055,14 +1118,19 @@ export function App() {
             </div>
           ) : null}
 
-          {appPage === 'access' && !resetActive && publicReadOnly ? (
-            <div data-app-page="access" className="pp-app-page">
+          {spectatorSignInOpen ? (
+            <div data-app-page="admin" data-spectator-signin="1" className="pp-app-page">
               <div className="pp-app-back">
                 <button type="button" className="pp-pill" data-app-back="1" onClick={closeAppPage}>
                   {'← ' + copy.sysBack}
                 </button>
               </div>
-              <AccessInfo copy={copy} />
+              <AdminLogin
+                copy={copy}
+                unavailable={spectatorSignInUnavailable}
+                onSubmit={submitSpectatorSignIn}
+                onCancel={closeAppPage}
+              />
             </div>
           ) : null}
 

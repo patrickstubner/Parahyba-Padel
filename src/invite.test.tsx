@@ -150,12 +150,14 @@ describe('organizer invite UI', () => {
     });
   });
 
-  it('shows organizer access help on spectator routes without demo toggles', () => {
+  it('offers direct sign-in on spectator routes without demo toggles', () => {
     window.history.replaceState({}, '', '/t/club-open');
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: COPY['pt-BR'].openMenu }));
     fireEvent.click(document.querySelector('[data-menu-access="1"]') as HTMLElement);
-    expect(screen.getByText(COPY['pt-BR'].organizerAccessBody)).toBeInTheDocument();
+    expect(document.querySelector('[data-admin-login="1"]')).not.toBeNull();
+    expect(screen.getByLabelText(COPY['pt-BR'].loginEmailLabel)).toBeInTheDocument();
+    expect(screen.getByLabelText(COPY['pt-BR'].loginPasswordLabel)).toBeInTheDocument();
     expect(screen.queryByText(/Demo:/)).not.toBeInTheDocument();
   });
 });
