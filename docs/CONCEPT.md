@@ -737,3 +737,10 @@ The visual appearance takes over the two Parahyba Padel flyers directly: deep na
 - Backgrounds are three compressed same-origin WebP photos in `public/flyer-bg/` (1080 x 1920). `renderFlyerPng` loads the matching photo together with the club logo; if a photo cannot be loaded (offline or unsupported), the template draws a gradient fallback with a suggested court. Nothing is loaded from other origins and no dependency was added.
 - Shared poster elements: canvas-drawn calendar, clock, groups and flying-ball icons, glowing orange bordered glass panels and slanted pills, and a bold italic two-tone headline (first line or leading words in white, the accent line or last word in orange).
 - The template ids stay `classic`, `angled`, `court` and `coastal`, so saved choices remain valid. The QR card is placed around y = 1136-1428, above the net and ball, and the footer directly below it (ending above y = 1480), keeping the bottom of the poster open for the court.
+
+## Optional groups on the tournament flyer (v0.12.1)
+
+- When the tournament has active groups, the tournament flyer card shows a "Show groups on flyer" checkbox directly below the template picker. It is unchecked by default, because most flyers look calmer without the group list; the organizer decides whether the groups appear.
+- While the checkbox is off, the flyer generator receives an empty group list, so none of the four templates (Stadium, Torneio, Sunset, Night Court) draws the groups heading or the colored group badges. The date, time and format blocks are then spaced evenly in the area above the QR card. While it is on, the colored group badges are drawn exactly as in v0.12.0.
+- The checkbox is hidden when the tournament has no active groups, because there is nothing to show. The choice lives only in the current session and is not stored.
+- Court background photos are cached only after a successful load, so a temporary loading failure can recover on the next render.
