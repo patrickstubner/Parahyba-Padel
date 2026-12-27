@@ -19,6 +19,113 @@ export interface ChangelogEntry {
 /** Shipped product milestones for the real app, newest first. */
 export const VERSION_HISTORY: ChangelogEntry[] = [
   {
+    "id": "tournament-flyer-generator",
+    "version": "0.8.0",
+    "date": "27.12.2026",
+    "kind": "feature",
+    "text": {
+      "pt-BR": {
+        "title": "Novo gerador de flyers do torneio",
+        "items": [
+          "Na configuração do torneio, o novo cartão recolhível \"Flyer do torneio\" cria uma imagem PNG 9:16 no visual do clube Parahyba Padel para Stories do Instagram, status do WhatsApp ou e-mail.",
+          "O flyer usa o nome do torneio, a data e o horário de início (no idioma da interface), o formato com a variante ativa e os grupos da configuração, e funciona antes de adicionar jogadores.",
+          "Um link opcional de informações ou inscrição (grupo do WhatsApp, Gripo, Instagram ou clube) adiciona um QR code e o link curto ao flyer. Só são aceitos links http:// ou https://.",
+          "A prévia ao vivo pode ser baixada como PNG ou compartilhada diretamente pelo menu de compartilhamento do dispositivo, quando o navegador permite compartilhar arquivos."
+        ]
+      },
+      "de": {
+        "title": "Neuer Generator für Turnier-Flyer",
+        "items": [
+          "Im Turnier-Setup erstellt die neue aufklappbare Karte \"Turnier-Flyer\" ein PNG-Bild im Format 9:16 im Parahyba-Padel-Clubdesign für Instagram-Storys, den WhatsApp-Status oder E-Mails.",
+          "Der Flyer übernimmt Turniername, Datum und Startzeit (in der Sprache der Oberfläche), das Format mit der aktiven Variante und die Gruppen aus dem Setup und funktioniert schon, bevor Spieler eingetragen sind.",
+          "Ein optionaler Info- oder Anmeldelink (WhatsApp-Gruppe, Gripo, Instagram oder Club) fügt dem Flyer einen QR-Code und den kurzen Link hinzu. Akzeptiert werden nur http://- oder https://-Links.",
+          "Die Live-Vorschau lässt sich als PNG herunterladen oder, wenn der Browser das Teilen von Dateien unterstützt, direkt über das Teilen-Menü des Geräts teilen."
+        ]
+      },
+      "en": {
+        "title": "New tournament flyer generator",
+        "items": [
+          "In tournament setup, the new collapsible \"Tournament flyer\" card creates a 9:16 PNG image in the Parahyba Padel club style for Instagram Stories, WhatsApp status or email.",
+          "The flyer uses the tournament name, the date and start time (in the interface language), the format with its active variant, and the groups from setup, and it works before any players are added.",
+          "An optional info or registration link (WhatsApp group, Gripo, Instagram or club) adds a QR code and the short link to the flyer. Only http:// or https:// links are accepted.",
+          "The live preview can be downloaded as a PNG or shared directly through the device share menu when the browser supports sharing files."
+        ]
+      },
+      "es": {
+        "title": "Nuevo generador de flyers del torneo",
+        "items": [
+          "En la configuración del torneo, la nueva tarjeta desplegable \"Flyer del torneo\" crea una imagen PNG 9:16 con el estilo del club Parahyba Padel para historias de Instagram, estados de WhatsApp o correo electrónico.",
+          "El flyer usa el nombre del torneo, la fecha y la hora de inicio (en el idioma de la interfaz), el formato con su variante activa y los grupos de la configuración, y funciona antes de añadir jugadores.",
+          "Un enlace opcional de información o inscripción (grupo de WhatsApp, Gripo, Instagram o club) añade un código QR y el enlace corto al flyer. Solo se aceptan enlaces http:// o https://.",
+          "La vista previa en vivo se puede descargar como PNG o compartir directamente mediante el menú de compartir del dispositivo cuando el navegador permite compartir archivos."
+        ]
+      },
+      "fr": {
+        "title": "Nouveau générateur de flyers de tournoi",
+        "items": [
+          "Dans la configuration du tournoi, la nouvelle carte dépliable « Flyer du tournoi » crée une image PNG 9:16 au style du club Parahyba Padel pour les stories Instagram, les statuts WhatsApp ou les e-mails.",
+          "Le flyer reprend le nom du tournoi, la date et l’heure de début (dans la langue de l’interface), le format avec sa variante active et les groupes de la configuration, et fonctionne avant l’ajout des joueurs.",
+          "Un lien facultatif d’information ou d’inscription (groupe WhatsApp, Gripo, Instagram ou club) ajoute un QR code et le lien court au flyer. Seuls les liens http:// ou https:// sont acceptés.",
+          "L’aperçu en direct peut être téléchargé en PNG ou partagé directement via le menu de partage de l’appareil lorsque le navigateur permet de partager des fichiers."
+        ]
+      },
+      "it": {
+        "title": "Nuovo generatore di flyer del torneo",
+        "items": [
+          "Nella configurazione del torneo, la nuova scheda richiudibile \"Flyer del torneo\" crea un’immagine PNG 9:16 nello stile del club Parahyba Padel per le storie di Instagram, gli stati di WhatsApp o le e-mail.",
+          "Il flyer usa il nome del torneo, la data e l’ora di inizio (nella lingua dell’interfaccia), il formato con la variante attiva e i gruppi della configurazione, e funziona prima di aggiungere i giocatori.",
+          "Un link facoltativo per informazioni o iscrizione (gruppo WhatsApp, Gripo, Instagram o club) aggiunge al flyer un codice QR e il link breve. Sono accettati solo link http:// o https://.",
+          "L’anteprima dal vivo può essere scaricata come PNG o condivisa direttamente tramite il menu di condivisione del dispositivo quando il browser consente di condividere file."
+        ]
+      },
+      "nl": {
+        "title": "Nieuwe generator voor toernooiflyers",
+        "items": [
+          "In de toernooisetup maakt de nieuwe uitklapbare kaart \"Toernooiflyer\" een PNG-afbeelding van 9:16 in de clubstijl van Parahyba Padel voor Instagram Stories, WhatsApp-status of e-mail.",
+          "De flyer gebruikt de toernooinaam, de datum en starttijd (in de taal van de interface), het format met de actieve variant en de groepen uit de setup, en werkt al voordat er spelers zijn toegevoegd.",
+          "Een optionele info- of inschrijflink (WhatsApp-groep, Gripo, Instagram of club) voegt een QR-code en de korte link aan de flyer toe. Alleen http://- of https://-links worden geaccepteerd.",
+          "Het live voorbeeld kan als PNG worden gedownload of direct via het deelmenu van het apparaat worden gedeeld als de browser het delen van bestanden ondersteunt."
+        ]
+      },
+      "pl": {
+        "title": "Nowy generator ulotek turniejowych",
+        "items": [
+          "W konfiguracji turnieju nowa rozwijana karta \"Ulotka turnieju\" tworzy obraz PNG 9:16 w stylu klubu Parahyba Padel na relacje na Instagramie, status WhatsApp lub e-mail.",
+          "Ulotka wykorzystuje nazwę turnieju, datę i godzinę rozpoczęcia (w języku interfejsu), format z aktywnym wariantem oraz grupy z konfiguracji i działa, zanim dodasz graczy.",
+          "Opcjonalny link z informacjami lub zapisami (grupa WhatsApp, Gripo, Instagram lub klub) dodaje do ulotki kod QR i krótki link. Akceptowane są tylko linki http:// lub https://.",
+          "Podgląd na żywo można pobrać jako PNG lub udostępnić bezpośrednio przez menu udostępniania urządzenia, jeśli przeglądarka obsługuje udostępnianie plików."
+        ]
+      },
+      "ru": {
+        "title": "Новый генератор флаеров турнира",
+        "items": [
+          "В настройках турнира новая сворачиваемая карточка «Флаер турнира» создаёт изображение PNG 9:16 в клубном стиле Parahyba Padel для историй Instagram, статуса WhatsApp или электронной почты.",
+          "Флаер использует название турнира, дату и время начала (на языке интерфейса), формат с активным вариантом и группы из настроек и работает ещё до добавления игроков.",
+          "Необязательная ссылка с информацией или регистрацией (группа WhatsApp, Gripo, Instagram или клуб) добавляет на флаер QR-код и короткую ссылку. Принимаются только ссылки http:// или https://.",
+          "Предпросмотр можно скачать как PNG или сразу отправить через меню «Поделиться» устройства, если браузер поддерживает отправку файлов."
+        ]
+      },
+      "sv": {
+        "title": "Ny generator för turneringsflyers",
+        "items": [
+          "I turneringsinställningarna skapar det nya utfällbara kortet \"Turneringsflyer\" en PNG-bild i formatet 9:16 i Parahyba Padels klubbstil för Instagram-händelser, WhatsApp-status eller e-post.",
+          "Flyern använder turneringens namn, datum och starttid (på gränssnittets språk), formatet med dess aktiva variant och grupperna från inställningarna, och fungerar innan några spelare har lagts till.",
+          "En valfri info- eller anmälningslänk (WhatsApp-grupp, Gripo, Instagram eller klubben) lägger till en QR-kod och den korta länken på flyern. Endast http://- eller https://-länkar accepteras.",
+          "Liveförhandsvisningen kan laddas ner som PNG eller delas direkt via enhetens delningsmeny när webbläsaren stöder delning av filer."
+        ]
+      },
+      "ht": {
+        "title": "Nouvo jeneratè flyer tounwa",
+        "items": [
+          "Nan konfigirasyon tounwa a, nouvo kat \"Flyer tounwa a\" ki ka dewoule a kreye yon imaj PNG 9:16 nan estil klib Parahyba Padel pou Story Instagram, estati WhatsApp oswa imèl.",
+          "Flyer a pran non tounwa a, dat la ak lè kòmansman an (nan lang entèfas la), fòma a ak varyant aktif li, ak gwoup yo nan konfigirasyon an, e li mache menm anvan ou ajoute jwè.",
+          "Yon lyen enfòmasyon oswa enskripsyon opsyonèl (gwoup WhatsApp, Gripo, Instagram oswa klib) ajoute yon kòd QR ak lyen kout la sou flyer a. Se sèlman lyen http:// oswa https:// ki aksepte.",
+          "Ou ka telechaje apèsi an dirèk la kòm PNG oswa pataje l dirèkteman atravè meni pataj aparèy la lè navigatè a pèmèt pataje fichye."
+        ]
+      }
+    }
+  },
+  {
     "id": "tv-header-variant-rules-sign-in-install",
     "version": "0.7.0",
     "date": "27.12.2026",

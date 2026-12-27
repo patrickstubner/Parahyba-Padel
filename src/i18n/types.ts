@@ -894,5 +894,22 @@ export interface CopyBundle {
   rulesEloHidden: string;
   moveGroupUp: string;
   moveGroupDown: string;
+  flyerTitle: string;
+  flyerLead: string;
+  flyerLinkLabel: string;
+  flyerLinkPlaceholder: string;
+  flyerLinkHint: string;
+  flyerLinkInvalid: string;
+  flyerPreviewAlt: string;
+  flyerDownload: string;
+  flyerShare: string;
+  flyerShareUnsupported: string;
+  flyerShareFailed: string;
+  flyerUntitled: string;
+  flyerGroupsHeading: string;
+  flyerScanHint: string;
+  flyerFooter: string;
+  flyerDateMissing: string;
+  flyerGenerating: string;
+  flyerError: string;
 }
-

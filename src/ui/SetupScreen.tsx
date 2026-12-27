@@ -21,6 +21,7 @@ import {
 } from '../state/draftOps.ts';
 import { applyMexicanoAlgo, applyTemplate, templateDisplayName, type SetupDraft, type TournamentTemplate } from '../state/templates.ts';
 import { AlgoChips, AlgoInfo, AmChips, AmInfo } from './InfoDialogs.tsx';
+import { FlyerGeneratorCard } from './FlyerGeneratorCard.tsx';
 import { MergeDialog } from './MergeDialog.tsx';
 import { PlayerBoard } from './PlayerBoard.tsx';
 import { TemplateBar } from './TemplateBar.tsx';
@@ -705,6 +706,8 @@ export function SetupScreen(props: SetupScreenProps) {
           </div>
         ) : null}
       </section>
+
+      <FlyerGeneratorCard copy={copy} locale={locale} draft={draft} />
 
       <section className="pp-card">
         <div style={{ marginBottom: 10 }}>
