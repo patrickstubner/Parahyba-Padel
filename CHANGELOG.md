@@ -4,6 +4,9 @@ All notable changes to Parahyba Padel are documented in this file.
 
 ## [Unreleased]
 
+### Added
+- Past rounds grouped by group: with more than one group, "Past rounds" shows the standings-style group filter pills (All plus each group) and lists each group's rounds under its group heading, for organizers and spectators.
+
 ## [0.5.0] — 2026-12-27
 
 ### Added
