@@ -33,6 +33,10 @@ export interface StoredTournament {
   createdByEmail?: string | null;
   /** Secret spectator/TV view key, known only to the creator. */
   privateViewKey?: string | null;
+  /** Epoch ms when the tournament went live (used for dynamic Americano ETA pacing). */
+  startedAt?: number | null;
+  /** Epoch ms when each round completed, keyed by group id ('' for open tournament). */
+  roundCompletedAt?: Record<string, Record<number, number>>;
 }
 
 export interface AppSession {
@@ -63,8 +67,33 @@ function isSetupGroup(value: unknown): value is SetupGroup {
     isRecord(value) &&
     typeof value.id === 'string' &&
     typeof value.name === 'string' &&
-    (value.active === undefined || typeof value.active === 'boolean')
+    (value.active === undefined || typeof value.active === 'boolean') &&
+    (value.finalsEnabled === undefined || typeof value.finalsEnabled === 'boolean') &&
+    (value.finalsMode === undefined || isAmericanoFinalsMode(value.finalsMode))
   );
+}
+
+function readRoundCompletedAt(value: unknown): Record<string, Record<number, number>> | undefined {
+  if (!isRecord(value)) {
+    return undefined;
+  }
+  const result: Record<string, Record<number, number>> = {};
+  for (const [groupKey, rounds] of Object.entries(value)) {
+    if ((groupKey !== '' && !isSafeKey(groupKey)) || !isRecord(rounds)) {
+      continue;
+    }
+    const parsedRounds: Record<number, number> = {};
+    for (const [roundKey, ts] of Object.entries(rounds)) {
+      const roundNum = Number.parseInt(roundKey, 10);
+      if (Number.isInteger(roundNum) && roundNum >= 1 && typeof ts === 'number' && Number.isFinite(ts) && ts > 0) {
+        parsedRounds[roundNum] = ts;
+      }
+    }
+    if (Object.keys(parsedRounds).length > 0) {
+      result[groupKey] = parsedRounds;
+    }
+  }
+  return Object.keys(result).length > 0 ? result : undefined;
 }
 
 function isSetupPlayer(value: unknown): value is SetupPlayer {
@@ -121,6 +150,17 @@ export function migrateDraft(value: unknown): unknown {
         return {
           ...group,
           active: typeof group.active === 'boolean' ? group.active : grouped,
+          finalsEnabled:
+            typeof group.finalsEnabled === 'boolean'
+              ? group.finalsEnabled
+              : typeof value.finalsEnabled === 'boolean'
+                ? value.finalsEnabled
+                : false,
+          finalsMode: isAmericanoFinalsMode(group.finalsMode)
+            ? group.finalsMode
+            : isAmericanoFinalsMode(value.finalsMode)
+              ? value.finalsMode
+              : 'final_only',
         };
       })
     : value.groups;
@@ -302,6 +342,12 @@ export function parseSession(raw: unknown, fallback: AppSession): AppSession {
         typeof raw.tournament.privateViewKey === 'string' && /^[A-Za-z0-9_-]{43}$/.test(raw.tournament.privateViewKey)
           ? raw.tournament.privateViewKey
           : null,
+      ...(typeof raw.tournament.startedAt === 'number' && Number.isFinite(raw.tournament.startedAt) && raw.tournament.startedAt > 0
+        ? { startedAt: raw.tournament.startedAt }
+        : {}),
+      ...(readRoundCompletedAt(raw.tournament.roundCompletedAt)
+        ? { roundCompletedAt: readRoundCompletedAt(raw.tournament.roundCompletedAt) }
+        : {}),
     };
   }
   return {

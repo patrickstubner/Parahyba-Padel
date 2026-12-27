@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { CopyBundle } from '../i18n.ts';
-import { computeStandings, computeTeamStandings, finalsStatus, generateAllGroupRounds, generateRound } from '../engine/index.ts';
+import { computeAmericanoRoundEtas, computeStandings, computeTeamStandings, finalsStatus, generateAllGroupRounds, generateRound } from '../engine/index.ts';
 import { knockoutStageLabel } from './finalsLabels.ts';
 import type { Match, StandingRow, TournamentState } from '../engine/types.ts';
 import { OPEN_GROUP_KEY } from '../engine/types.ts';
@@ -57,6 +57,7 @@ export function TvScreen({ copy, tournament, liveSyncStatus }: TvScreenProps) {
     if (stages.includes('semifinal')) return 'semifinal';
     if (stages.includes('quarterfinal')) return 'quarterfinal';
     if (stages.includes('round_of_16')) return 'round_of_16';
+    if (stages.includes('round_of_32')) return 'round_of_32';
     if (stages.includes('third_place')) return 'third_place';
     return 'placement';
   }, [liveMatches]);
@@ -72,6 +73,25 @@ export function TvScreen({ copy, tournament, liveSyncStatus }: TvScreenProps) {
     }
     return rowsFor(state, groupFilter);
   }, [groupFilter, grouped, state]);
+
+  const tvNextEta = useMemo(() => {
+    if (tournament.phase !== 'live' || state.config.format !== 'americano') {
+      return null as string | null;
+    }
+    const targetGroupId = grouped ? (groupFilter !== 'all' ? groupFilter : (state.groups[0]?.id ?? null)) : null;
+    const nextRoundNum = (round || 1) + 1;
+    const eta = computeAmericanoRoundEtas({
+      state,
+      groupId: targetGroupId,
+      eventDate: tournament.eventDate,
+      startTime: tournament.startTime,
+      phase: tournament.phase,
+      roundNumbers: [nextRoundNum],
+      startedAt: tournament.startedAt,
+      roundCompletedAt: tournament.roundCompletedAt,
+    });
+    return eta.times[nextRoundNum] ?? null;
+  }, [groupFilter, grouped, round, state, tournament.eventDate, tournament.phase, tournament.roundCompletedAt, tournament.startTime, tournament.startedAt]);
 
   const preview = useMemo(() => {
     if (tournament.phase !== 'live') {
@@ -248,8 +268,15 @@ export function TvScreen({ copy, tournament, liveSyncStatus }: TvScreenProps) {
           </div>
 
           <div className="pp-card" style={{ marginBottom: 0, borderColor: 'rgba(216, 240, 40, 0.7)' }}>
-            <div style={{ fontSize: 18, fontWeight: 900, fontStyle: 'italic', color: '#FF9B1A', marginBottom: 10 }}>
-              {copy.tvNext} · {copy.roundLabel} {(round || 1) + 1}
+            <div style={{ fontSize: 18, fontWeight: 900, fontStyle: 'italic', color: '#FF9B1A', marginBottom: 10, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <span>
+                {copy.tvNext} · {copy.roundLabel} {(round || 1) + 1}
+              </span>
+              {tvNextEta ? (
+                <span className="pp-eta-pill" data-tv-next-eta="1">
+                  {copy.etaApproxTime.replace('{time}', tvNextEta)}
+                </span>
+              ) : null}
             </div>
             {preview.length === 0 && activeStage ? (
               <div style={{ fontSize: 14, color: '#C9D8F5', fontWeight: 700, padding: '6px 2px' }}>

@@ -6,6 +6,7 @@ import type {
   AmericanoFinalsMode,
   AmericanoVariant,
   Court,
+  GroupFinalsConfig,
   MixedPool,
   Player,
   ScoreMode,
@@ -75,6 +76,31 @@ export function validateTournamentInput(input: TournamentInput): Result<Tourname
   const finalsMode: AmericanoFinalsMode = input.finalsMode ?? 'final_only';
   if (!(AMERICANO_FINALS_MODES as readonly string[]).includes(finalsMode)) {
     return err('INVALID_INPUT', 'invalid americano finals mode');
+  }
+  let groupFinals: Record<string, GroupFinalsConfig> | undefined;
+  if (input.groupFinals !== undefined) {
+    if (typeof input.groupFinals !== 'object' || input.groupFinals === null || Array.isArray(input.groupFinals)) {
+      return err('INVALID_INPUT', 'groupFinals must be an object');
+    }
+    const parsed: Record<string, GroupFinalsConfig> = {};
+    for (const [groupKey, entry] of Object.entries(input.groupFinals)) {
+      if (!groupKey || groupKey === '__proto__' || groupKey === 'constructor' || groupKey === 'prototype') {
+        return err('INVALID_INPUT', 'invalid group id in groupFinals');
+      }
+      if (!entry || typeof entry !== 'object' || typeof entry.enabled !== 'boolean') {
+        return err('INVALID_INPUT', 'invalid group finals configuration');
+      }
+      if (!(AMERICANO_FINALS_MODES as readonly string[]).includes(entry.mode)) {
+        return err('INVALID_INPUT', 'invalid americano finals mode in groupFinals');
+      }
+      parsed[groupKey] = {
+        enabled: input.format === 'americano' && entry.enabled,
+        mode: entry.mode,
+      };
+    }
+    if (Object.keys(parsed).length > 0) {
+      groupFinals = parsed;
+    }
   }
   if (!isAmericanoVariant(americanoVariant)) {
     return err('INVALID_INPUT', 'americano variant must be team, individual, or mixed');
@@ -297,8 +323,9 @@ export function validateTournamentInput(input: TournamentInput): Result<Tourname
     config: {
       format: input.format,
       americanoVariant,
-      finalsEnabled,
+      finalsEnabled: groupFinals ? Object.values(groupFinals).some((item) => item.enabled) : finalsEnabled,
       finalsMode,
+      ...(groupFinals ? { groupFinals } : {}),
       mexicanoOption,
       useElo,
       scoreUnit,

@@ -3,6 +3,7 @@ import type { CopyBundle, Locale } from '../i18n.ts';
 import {
   addLateJoiner,
   applyScore,
+  computeAmericanoRoundEtas,
   computeStandings,
   computeTeamStandings,
   canRecalculateCurrentRound,
@@ -108,6 +109,30 @@ function smallestGroupId(state: TournamentState): string {
     }
   }
   return best.id;
+}
+
+function withRoundCompletion(
+  base: StoredTournament,
+  nextState: TournamentState,
+  groupId: string | null,
+  roundNumber: number,
+  completedAtMs: number = Date.now(),
+): StoredTournament {
+  if (nextState.config.format !== 'americano' || roundNumber < 1) {
+    return base;
+  }
+  const key = groupId ?? OPEN_GROUP_KEY;
+  if (base.roundCompletedAt?.[key]?.[roundNumber]) {
+    return base;
+  }
+  const existingGroup = base.roundCompletedAt?.[key] ?? {};
+  return {
+    ...base,
+    roundCompletedAt: {
+      ...(base.roundCompletedAt ?? {}),
+      [key]: { ...existingGroup, [roundNumber]: completedAtMs },
+    },
+  };
 }
 
 export function LiveScreen({
@@ -270,7 +295,14 @@ export function LiveScreen({
       if (applied.ok) {
         const cleaned = { ...nextPending };
         delete cleaned[match.id];
-        onTournament({ ...tournament, engine: applied.value }, cleaned);
+        let nextTournament: StoredTournament = { ...tournament, engine: applied.value };
+        const roundMatches = applied.value.matches.filter(
+          (item) => item.roundNumber === match.roundNumber && item.groupId === match.groupId,
+        );
+        if (roundMatches.length > 0 && roundMatches.every((item) => item.status === 'done')) {
+          nextTournament = withRoundCompletion(nextTournament, applied.value, match.groupId, match.roundNumber);
+        }
+        onTournament(nextTournament, cleaned);
         return;
       }
       const knockoutMessage = knockoutErrorText(applied.error.code);
@@ -480,15 +512,21 @@ export function LiveScreen({
       return;
     }
     startLeaving(groupId, leavingMatches);
-    const nextTournament: StoredTournament = {
-      ...tournament,
-      engine: generated.value.state,
-      randomRounds: random && !grouped ? [...tournament.randomRounds, generated.value.round.roundNumber] : tournament.randomRounds,
-      groupRandomRounds:
-        random && groupId
-          ? { ...tournament.groupRandomRounds, [groupId]: [...(tournament.groupRandomRounds[groupId] ?? []), generated.value.round.roundNumber] }
-          : tournament.groupRandomRounds,
-    };
+    const finishedRound = currentRound(state, groupId);
+    const nextTournament = withRoundCompletion(
+      {
+        ...tournament,
+        engine: generated.value.state,
+        randomRounds: random && !grouped ? [...tournament.randomRounds, generated.value.round.roundNumber] : tournament.randomRounds,
+        groupRandomRounds:
+          random && groupId
+            ? { ...tournament.groupRandomRounds, [groupId]: [...(tournament.groupRandomRounds[groupId] ?? []), generated.value.round.roundNumber] }
+            : tournament.groupRandomRounds,
+      },
+      generated.value.state,
+      groupId,
+      finishedRound,
+    );
     onTournament(nextTournament, {});
     onToast((random ? copy.randomRound : copy.nextRound) + copy.roundGenerated);
   }
@@ -525,16 +563,58 @@ export function LiveScreen({
 
   const americanoSchedules = useMemo(() => {
     if (!filterOn || phase === 'finished' || state.config.format !== 'americano') {
-      return [] as Array<{ playerId: string; name: string; rounds: ReturnType<typeof upcomingAmericanoSchedule> }>;
+      return [] as Array<{
+        playerId: string;
+        name: string;
+        groupId: string | null;
+        finalsEnabled: boolean;
+        rounds: ReturnType<typeof upcomingAmericanoSchedule>;
+        etas: Record<number, string>;
+      }>;
     }
     return state.players
       .filter((player) => player.active && nameMatchesFilter(player.name, viewerFilter))
-      .map((player) => ({
-        playerId: player.id,
-        name: player.name,
-        rounds: upcomingAmericanoSchedule(state, player.id),
-      }));
-  }, [filterOn, phase, state, viewerFilter]);
+      .map((player) => {
+        const playerGroupId = grouped ? player.groupId : null;
+        const rounds = upcomingAmericanoSchedule(state, player.id);
+        const eta = computeAmericanoRoundEtas({
+          state,
+          groupId: playerGroupId,
+          eventDate: tournament.eventDate,
+          startTime: tournament.startTime,
+          phase,
+          roundNumbers: rounds.map((item) => item.roundNumber),
+          startedAt: tournament.startedAt,
+          roundCompletedAt: tournament.roundCompletedAt,
+        });
+        return {
+          playerId: player.id,
+          name: player.name,
+          groupId: playerGroupId,
+          finalsEnabled: finalsStatus(state, playerGroupId).enabled,
+          rounds,
+          etas: eta.times,
+        };
+      });
+  }, [filterOn, grouped, phase, state, tournament.eventDate, tournament.roundCompletedAt, tournament.startTime, tournament.startedAt, viewerFilter]);
+
+  const previewNextEta = useMemo(() => {
+    if (phase !== 'live' || grouped || state.config.format !== 'americano') {
+      return null as string | null;
+    }
+    const nextNum = currentRound(state, null) + 1;
+    const eta = computeAmericanoRoundEtas({
+      state,
+      groupId: null,
+      eventDate: tournament.eventDate,
+      startTime: tournament.startTime,
+      phase,
+      roundNumbers: [nextNum],
+      startedAt: tournament.startedAt,
+      roundCompletedAt: tournament.roundCompletedAt,
+    });
+    return eta.times[nextNum] ?? null;
+  }, [grouped, phase, state, tournament.eventDate, tournament.roundCompletedAt, tournament.startTime, tournament.startedAt]);
 
   const podium = useMemo(() => {
     if (state.config.format === 'americano' && state.config.americanoVariant === 'team') {
@@ -780,11 +860,17 @@ export function LiveScreen({
                 <div style={{ display: 'grid', gap: 6 }}>
                   {entry.rounds.map((item) => {
                     const court = item.courtNumber ? state.courts.find((c) => c.number === item.courtNumber) : null;
+                    const etaTime = entry.etas[item.roundNumber];
                     return (
                       <div key={`${entry.playerId}-r${item.roundNumber}`} className="pp-schedule-row" data-schedule-round={item.roundNumber}>
                         <span className="pp-badge">
                           {copy.roundLabel} {item.roundNumber}
                         </span>
+                        {etaTime ? (
+                          <span className="pp-eta-pill" data-schedule-eta={item.roundNumber}>
+                            {copy.etaApproxTime.replace('{time}', etaTime)}
+                          </span>
+                        ) : null}
                         {item.bye ? (
                           <span style={{ color: '#C9D8F5', fontStyle: 'italic', fontSize: 13 }}>{copy.scheduleBye}</span>
                         ) : (
@@ -808,7 +894,12 @@ export function LiveScreen({
               ) : (
                 <div className="pp-hint">{copy.scheduleNoMoreGroup}</div>
               )}
-              {state.config.finalsEnabled ? (
+              {Object.keys(entry.etas).length > 0 ? (
+                <div className="pp-hint" data-schedule-eta-note="1" style={{ marginTop: 6 }}>
+                  {copy.etaApproxNote}
+                </div>
+              ) : null}
+              {entry.finalsEnabled ? (
                 <div className="pp-hint" style={{ marginTop: 6 }}>
                   {copy.scheduleFinalsDynamicNote}
                 </div>
@@ -1002,7 +1093,7 @@ export function LiveScreen({
                     className="pp-btn"
                     style={{ flex: 1 }}
                     onClick={() => {
-                      onTournament({ ...tournament, phase: 'live' });
+                      onTournament({ ...tournament, phase: 'live', startedAt: tournament.startedAt ?? Date.now() });
                       onToast(copy.tournamentStarted);
                     }}
                   >
@@ -1244,8 +1335,15 @@ export function LiveScreen({
 
       {phase === 'live' && !grouped && (preview.length > 0 || !openFinals?.inFinals) ? (
         <details className="pp-subtle" open={filterOn || undefined} key={filterOn ? 'filter-preview' : 'preview'}>
-          <summary style={{ cursor: 'pointer', fontSize: 13, fontWeight: 800, color: '#FF9B1A' }}>
-            {copy.previewRound} {currentRound(state, null) + 1}
+          <summary style={{ cursor: 'pointer', fontSize: 13, fontWeight: 800, color: '#FF9B1A', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <span>
+              {copy.previewRound} {currentRound(state, null) + 1}
+            </span>
+            {previewNextEta ? (
+              <span className="pp-eta-pill" data-preview-eta="1">
+                {copy.etaApproxTime.replace('{time}', previewNextEta)}
+              </span>
+            ) : null}
           </summary>
           <div style={{ marginTop: 8 }}>
             {filterOn && preview.filter(matchVisible).length === 0 ? (

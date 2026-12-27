@@ -10,6 +10,8 @@ import {
   finalsStatus,
   finishTournament,
   generateRound,
+  mergeGroups,
+  resolveGroupFinalsConfig,
   minTeamsForFinalsMode,
   recalculateCurrentRound,
   upcomingAmericanoSchedule,
@@ -85,21 +87,28 @@ describe('Americano optional final rounds & schedule engine', () => {
     expect(finalsStatus(legacyState, null).enabled).toBe(false);
   });
 
-  it('checks eligibility and falls back cleanly for all 5 bracket modes', () => {
+  it('checks eligibility and falls back cleanly for all 6 bracket modes', () => {
     expect(AMERICANO_FINALS_MODES).toEqual([
       'final_only',
       'all_placements',
       'semifinals_final',
       'quarterfinals_final',
       'round_of_16_final',
+      'round_of_32_final',
     ]);
     expect(minTeamsForFinalsMode('final_only')).toBe(2);
     expect(minTeamsForFinalsMode('all_placements')).toBe(2);
     expect(minTeamsForFinalsMode('semifinals_final')).toBe(4);
     expect(minTeamsForFinalsMode('quarterfinals_final')).toBe(8);
     expect(minTeamsForFinalsMode('round_of_16_final')).toBe(16);
+    expect(minTeamsForFinalsMode('round_of_32_final')).toBe(32);
 
     expect(effectiveFinalsMode('final_only', 1)).toBeNull();
+    expect(effectiveFinalsMode('round_of_32_final', 32)).toBe('round_of_32_final');
+    expect(effectiveFinalsMode('round_of_32_final', 24)).toBe('round_of_16_final');
+    expect(effectiveFinalsMode('round_of_32_final', 10)).toBe('quarterfinals_final');
+    expect(effectiveFinalsMode('round_of_32_final', 5)).toBe('semifinals_final');
+    expect(effectiveFinalsMode('round_of_32_final', 3)).toBe('final_only');
     expect(effectiveFinalsMode('round_of_16_final', 16)).toBe('round_of_16_final');
     expect(effectiveFinalsMode('round_of_16_final', 10)).toBe('quarterfinals_final');
     expect(effectiveFinalsMode('round_of_16_final', 5)).toBe('semifinals_final');
@@ -623,5 +632,139 @@ describe('Group-phase corrections before an unplayed first final round', () => {
       state = mustOk(applyScore(state, match.id, match.scoreB ?? 0, match.scoreA ?? 0));
     }
     expect(state.matches.filter((m) => m.stage !== undefined)).toEqual(before);
+  });
+
+  it('runs round_of_32_final with 32 teams through R32 -> R16 -> QF -> SF -> Final + 3rd place', () => {
+    const initial = mustOk(
+      createTournament({
+        format: 'americano',
+        americanoVariant: 'team',
+        finalsEnabled: true,
+        finalsMode: 'round_of_32_final',
+        players: makePlayers(64),
+        courtCount: 8,
+        scoreMode: 'target',
+        targetValue: 6,
+        maxRounds: 1,
+      }),
+    );
+
+    const afterGroup = runGroupPhase(initial, 1);
+    const seeds = computeTeamStandings(afterGroup);
+    expect(seeds).toHaveLength(32);
+    expect(finalsStatus(afterGroup, null).nextStage).toBe('round_of_32');
+
+    // Round of 32: 16 matches, #1 vs #32 in match 0
+    const r32 = mustOk(generateRound(afterGroup));
+    expect(r32.round.matches).toHaveLength(16);
+    expect(r32.round.matches.every((m) => m.stage === 'round_of_32')).toBe(true);
+    expect(r32.round.matches[0]!.teamA).toEqual(seeds[0]!.playerIds);
+    expect(r32.round.matches[0]!.teamB).toEqual(seeds[31]!.playerIds);
+
+    let st = r32.state;
+    for (const m of r32.round.matches) st = mustOk(applyScore(st, m.id, 6, 2));
+
+    // Round of 16: 8 matches
+    const r16 = mustOk(generateRound(st));
+    expect(r16.round.matches).toHaveLength(8);
+    expect(r16.round.matches.every((m) => m.stage === 'round_of_16')).toBe(true);
+    st = r16.state;
+    for (const m of r16.round.matches) st = mustOk(applyScore(st, m.id, 6, 3));
+
+    // Quarterfinals: 4 matches
+    const qf = mustOk(generateRound(st));
+    expect(qf.round.matches).toHaveLength(4);
+    expect(qf.round.matches.every((m) => m.stage === 'quarterfinal')).toBe(true);
+    st = qf.state;
+    for (const m of qf.round.matches) st = mustOk(applyScore(st, m.id, 6, 4));
+
+    // Semifinals: 2 matches
+    const sf = mustOk(generateRound(st));
+    expect(sf.round.matches).toHaveLength(2);
+    expect(sf.round.matches.every((m) => m.stage === 'semifinal')).toBe(true);
+    st = sf.state;
+    for (const m of sf.round.matches) st = mustOk(applyScore(st, m.id, 6, 1));
+
+    // Final + 3rd place: #1 vs #2 in Final
+    const fin = mustOk(generateRound(st));
+    expect(fin.round.matches).toHaveLength(2);
+    const finalMatch = fin.round.matches.find((m) => m.stage === 'final')!;
+    const thirdMatch = fin.round.matches.find((m) => m.stage === 'third_place')!;
+    expect(finalMatch.teamA).toEqual(seeds[0]!.playerIds);
+    expect(finalMatch.teamB).toEqual(seeds[1]!.playerIds);
+    st = mustOk(applyScore(fin.state, finalMatch.id, 6, 4));
+    st = mustOk(applyScore(st, thirdMatch.id, 6, 5));
+
+    expect(finalsStatus(st, null).finalsComplete).toBe(true);
+    const ranked = computeTeamStandings(st);
+    expect(ranked[0]!.playerIds).toEqual(seeds[0]!.playerIds);
+    expect(ranked[1]!.playerIds).toEqual(seeds[1]!.playerIds);
+  });
+
+  it('supports independent per-group finals config (enabled, disabled, different modes) and legacy fallback', () => {
+    const players = [
+      ...Array.from({ length: 8 }, (_, i) => ({ id: `ga-${i + 1}`, name: `A${i + 1}`, groupId: 'gA' })),
+      ...Array.from({ length: 4 }, (_, i) => ({ id: `gb-${i + 1}`, name: `B${i + 1}`, groupId: 'gB' })),
+      ...Array.from({ length: 4 }, (_, i) => ({ id: `gc-${i + 1}`, name: `C${i + 1}`, groupId: 'gC' })),
+    ];
+    let st = mustOk(
+      createTournament({
+        format: 'americano',
+        americanoVariant: 'team',
+        finalsEnabled: false,
+        finalsMode: 'final_only',
+        groupFinals: {
+          gA: { enabled: true, mode: 'semifinals_final' },
+          gB: { enabled: false, mode: 'final_only' },
+          gC: { enabled: true, mode: 'final_only' },
+        },
+        groups: [
+          { id: 'gA', name: 'Group A' },
+          { id: 'gB', name: 'Group B' },
+          { id: 'gC', name: 'Group C' },
+        ],
+        players,
+        courtCount: 4,
+        scoreMode: 'target',
+        targetValue: 6,
+        maxRounds: 1,
+      }),
+    );
+
+    expect(resolveGroupFinalsConfig(st, 'gA')).toEqual({ enabled: true, mode: 'semifinals_final' });
+    expect(resolveGroupFinalsConfig(st, 'gB')).toEqual({ enabled: false, mode: 'final_only' });
+    expect(resolveGroupFinalsConfig(st, 'gC')).toEqual({ enabled: true, mode: 'final_only' });
+
+    // Play 1 group round in each group
+    for (const gid of ['gA', 'gB', 'gC']) {
+      const gen = mustOk(generateRound(st, { groupId: gid }));
+      st = gen.state;
+      for (const m of gen.round.matches) st = mustOk(applyScore(st, m.id, 6, 3));
+    }
+
+    // Group A advances to Semifinals; Group C advances to Final; Group B stops at maxRounds=1
+    expect(finalsStatus(st, 'gA').canAdvanceToFinals).toBe(true);
+    expect(finalsStatus(st, 'gA').nextStage).toBe('semifinal');
+    expect(finalsStatus(st, 'gB').enabled).toBe(false);
+    expect(finalsStatus(st, 'gB').canAdvanceToFinals).toBe(false);
+    expect(finalsStatus(st, 'gC').canAdvanceToFinals).toBe(true);
+    expect(finalsStatus(st, 'gC').nextStage).toBe('final');
+
+    const gAFin = mustOk(generateRound(st, { groupId: 'gA' }));
+    expect(gAFin.round.matches).toHaveLength(2);
+    expect(gAFin.round.matches.every((m) => m.stage === 'semifinal')).toBe(true);
+    st = gAFin.state;
+
+    const gBNext = generateRound(st, { groupId: 'gB' });
+    expect(gBNext.ok).toBe(false);
+
+    const gCFin = mustOk(generateRound(st, { groupId: 'gC' }));
+    expect(gCFin.round.matches).toHaveLength(1);
+    expect(gCFin.round.matches[0]!.stage).toBe('final');
+
+    // Merge gB and gC -> orphaned gC key removed cleanly
+    const merged = mustOk(mergeGroups(st, ['gB', 'gC'], 'B+C'));
+    expect(merged.config.groupFinals?.gC).toBeUndefined();
+    expect(merged.config.groupFinals?.gA).toEqual({ enabled: true, mode: 'semifinals_final' });
   });
 });

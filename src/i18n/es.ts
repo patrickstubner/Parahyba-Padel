@@ -669,4 +669,9 @@ export const es: CopyBundle = {
   finalsResetNotAllowed: "Un partido final ya decidido no puede volver a 0:0 — introduce otro resultado con ganador.",
   finalsDownstreamLocked: "El ganador de este partido final no puede cambiarse porque una ronda final posterior ya tiene resultados.",
   finalsBracketUpdated: "Corrección guardada — la siguiente ronda final se actualizó automáticamente.",
+  finalsModeRoundOf32: "Dieciseisavos + Octavos + Cuartos + Semis + Final",
+  stageRoundOf32: "Dieciseisavos",
+  finalsPerGroupTitle: "Rondas finales por grupo",
+  etaApproxTime: "~{time}",
+  etaApproxNote: "Los horarios son aproximados y se ajustan automáticamente al ritmo del torneo.",
 };

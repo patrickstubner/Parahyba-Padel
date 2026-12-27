@@ -669,4 +669,9 @@ export const de: CopyBundle = {
   finalsResetNotAllowed: "Ein entschiedenes Finalspiel kann nicht auf 0:0 zurückgesetzt werden — bitte ein anderes Resultat mit Sieger eintragen.",
   finalsDownstreamLocked: "Der Sieger dieses Finalspiels kann nicht geändert werden, weil eine spätere Finalrunde bereits Resultate hat.",
   finalsBracketUpdated: "Korrektur gespeichert — die nächste Finalrunde wurde automatisch aktualisiert.",
+  finalsModeRoundOf32: "Sechzehntelfinal + AF + VF + HF + Final",
+  stageRoundOf32: "Sechzehntelfinal",
+  finalsPerGroupTitle: "Finalrunden pro Gruppe",
+  etaApproxTime: "ca. {time}",
+  etaApproxNote: "Zeitangaben sind Richtwerte und passen sich automatisch dem Turniertempo an.",
 };

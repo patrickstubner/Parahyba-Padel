@@ -1,6 +1,6 @@
 import { createTournament, generateAllGroupRounds, generateRound } from '../engine/index.ts';
 import type { Result } from '../engine/errors.ts';
-import type { ScoreMode, ScoreUnit, TournamentInput, TournamentState } from '../engine/types.ts';
+import type { GroupFinalsConfig, ScoreMode, ScoreUnit, TournamentInput, TournamentState } from '../engine/types.ts';
 import { MAX_COURTS, MAX_TARGET, MIN_TARGET } from '../engine/types.ts';
 import { livestreamHref } from '../lib/livestream.ts';
 import { nextGroupId, nextPlayerId } from './ids.ts';
@@ -130,7 +130,13 @@ export function addGroupToDraft(draft: SetupDraft, name: string): SetupDraft {
   if (!clean) {
     return draft;
   }
-  const group = { id: nextGroupId(draft.groups.map((item) => item.id)), name: clean, active: true };
+  const group = {
+    id: nextGroupId(draft.groups.map((item) => item.id)),
+    name: clean,
+    active: true,
+    finalsEnabled: false,
+    finalsMode: 'final_only' as const,
+  };
   return assignDefaultGroups({ ...draft, grouped: true, groups: [...draft.groups, group] });
 }
 
@@ -194,11 +200,26 @@ export function toTournamentInput(draft: SetupDraft): TournamentInput {
   for (const player of draft.players) {
     mixedPools[player.id] = player.mixedPool;
   }
+  const groupFinals: Record<string, GroupFinalsConfig> | undefined =
+    grouped && draft.format === 'americano'
+      ? Object.fromEntries(
+          groupedList.map((group) => [
+            group.id,
+            {
+              enabled: typeof group.finalsEnabled === 'boolean' ? group.finalsEnabled : draft.finalsEnabled,
+              mode: group.finalsMode ?? draft.finalsMode,
+            },
+          ]),
+        )
+      : undefined;
   return {
     format: draft.format,
     americanoVariant: draft.americanoVariant,
-    finalsEnabled: draft.format === 'americano' && draft.finalsEnabled,
+    finalsEnabled:
+      draft.format === 'americano' &&
+      (groupFinals ? Object.values(groupFinals).some((entry) => entry.enabled) : draft.finalsEnabled),
     finalsMode: draft.finalsMode,
+    ...(groupFinals ? { groupFinals } : {}),
     mexicanoOption: draft.useElo ? 'elo' : mexicanoAlgoToOption(draft.mexicanoAlgo),
     scoreUnit: draft.scoreUnit,
     scoreMode: draft.scoreMode,

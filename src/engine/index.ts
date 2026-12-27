@@ -15,10 +15,18 @@ export {
   loserOf,
   minTeamsForFinalsMode,
   planNextFinalsRound,
+  resolveGroupFinalsConfig,
   upcomingAmericanoSchedule,
   winnerOf,
 } from './finals.ts';
 export type { FinalsStatus, FinalsPlanResult } from './finals.ts';
+export {
+  computeAmericanoRoundEtas,
+  estimateInitialRoundMinutes,
+  formatEtaTime,
+  parseScheduledStartMs,
+} from './scheduleEta.ts';
+export type { AmericanoEtaInput, AmericanoEtaResult, RoundCompletedAtMap } from './scheduleEta.ts';
 export { planMexicano, planRankedMexicano, planRandomMexicano, planSuper8 } from './mexicano.ts';
 export { allocateCourts, assignCourtsByPriority, assignRankedCourts, priorityOrder } from './courts.ts';
 export { suggestedMergedName } from './groups.ts';
@@ -31,6 +39,7 @@ export type {
   GenerateRoundOptions,
   GeneratedRound,
   Group,
+  GroupFinalsConfig,
   KnockoutStage,
   Match,
   MexicanoAlgoInput,

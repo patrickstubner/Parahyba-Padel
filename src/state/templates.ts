@@ -15,6 +15,8 @@ export interface SetupGroup {
   id: string;
   name: string;
   active: boolean;
+  finalsEnabled?: boolean;
+  finalsMode?: AmericanoFinalsMode;
 }
 
 export interface SetupCourt {

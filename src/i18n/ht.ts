@@ -669,4 +669,9 @@ export const ht: CopyBundle = {
   finalsResetNotAllowed: "Yon match final ki deja deside pa ka retounen a 0:0 — antre yon lòt rezilta ki gen yon gayan.",
   finalsDownstreamLocked: "Ou pa ka chanje gayan match final sa a paske yon wonn final ki vin apre deja gen rezilta.",
   finalsBracketUpdated: "Koreksyon an anrejistre — pwochen wonn final la mete ajou otomatikman.",
+  finalsModeRoundOf32: "Sezyèm + Wityèm + Ka + Demi + Final",
+  stageRoundOf32: "Sezyèm de final",
+  finalsPerGroupTitle: "Wonn final pou chak gwoup",
+  etaApproxTime: "~{time}",
+  etaApproxNote: "Lè yo se estimasyon epi yo ajiste otomatikman selon ritm tounwa a.",
 };

@@ -668,4 +668,9 @@ export interface CopyBundle {
   finalsResetNotAllowed: string;
   finalsDownstreamLocked: string;
   finalsBracketUpdated: string;
+  finalsModeRoundOf32: string;
+  stageRoundOf32: string;
+  finalsPerGroupTitle: string;
+  etaApproxTime: string;
+  etaApproxNote: string;
 }
