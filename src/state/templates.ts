@@ -1,4 +1,5 @@
 import type { Locale } from '../i18n.ts';
+import { withGroupColors, type GroupColorId } from '../lib/groupColors.ts';
 import type { AmericanoFinalsMode, AmericanoVariant, ScoreMode, ScoreUnit, TournamentFormat } from '../engine/types.ts';
 import { areStorageWritesEnabled } from './storageGate.ts';
 
@@ -14,6 +15,8 @@ export interface SetupPlayer {
 export interface SetupGroup {
   id: string;
   name: string;
+  /** Optional palette id of the group color. */
+  color?: GroupColorId;
   active: boolean;
   finalsEnabled?: boolean;
   finalsMode?: AmericanoFinalsMode;
@@ -201,7 +204,7 @@ export function applyMexicanoAlgo(draft: SetupDraft, algo: MexicanoAlgo): SetupD
 }
 
 export function applyTemplate(template: TournamentTemplate, _locale: Locale, current: SetupDraft): SetupDraft {
-  const groups = template.groupDefs.map((group) => ({ ...group }));
+  const groups = withGroupColors(template.groupDefs.map((group) => ({ ...group })));
   const active = groups.filter((group) => group.active).map((group) => group.id);
   let players = current.players.map((player) => ({ ...player }));
   if (template.demoPlayers) {

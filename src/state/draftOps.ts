@@ -4,6 +4,7 @@ import type { GroupFinalsConfig, ScoreMode, ScoreUnit, TournamentInput, Tourname
 import { MAX_COURTS, MAX_TARGET, MIN_TARGET } from '../engine/types.ts';
 import { livestreamHref } from '../lib/livestream.ts';
 import { nextGroupId, nextPlayerId } from './ids.ts';
+import { isGroupColorId, nextGroupColor, withGroupColors, type GroupColorId } from '../lib/groupColors.ts';
 import type { SetupCourt, SetupDraft, SetupPlayer } from './templates.ts';
 import { mexicanoAlgoToOption } from './templates.ts';
 
@@ -161,8 +162,20 @@ export function addGroupToDraft(draft: SetupDraft, name: string): SetupDraft {
     active: true,
     finalsEnabled: false,
     finalsMode: 'final_only' as const,
+    color: nextGroupColor(draft.groups),
   };
   return assignDefaultGroups({ ...draft, grouped: true, groups: [...draft.groups, group] });
+}
+
+/** Sets the color of a setup group. Unknown groups or colors outside the palette are ignored. */
+export function setGroupColor(draft: SetupDraft, groupId: string, color: GroupColorId): SetupDraft {
+  if (!isGroupColorId(color) || !draft.groups.some((group) => group.id === groupId)) {
+    return draft;
+  }
+  return {
+    ...draft,
+    groups: withGroupColors(draft.groups).map((group) => (group.id === groupId ? { ...group, color } : group)),
+  };
 }
 
 export function renameDraftGroup(draft: SetupDraft, groupId: string, name: string): SetupDraft {
@@ -253,7 +266,13 @@ export function toTournamentInput(draft: SetupDraft): TournamentInput {
       const n = Number.parseInt(draft.maxRounds, 10);
       return Number.isFinite(n) && n > 0 ? n : null;
     })(),
-    groups: grouped ? groupedList.map((group) => ({ id: group.id, name: group.name })) : [],
+    groups: grouped
+        ? withGroupColors(groupedList).map((group) => ({
+            id: group.id,
+            name: group.name,
+            ...(group.color ? { color: group.color } : {}),
+          }))
+        : [],
     players: draft.players.map((player) => ({
       id: player.id,
       name: player.name,

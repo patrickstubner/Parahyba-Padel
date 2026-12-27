@@ -50,7 +50,7 @@ export type {
 } from './lateArrivals.ts';
 export { planMexicano, planRankedMexicano, planRandomMexicano, planSuper8 } from './mexicano.ts';
 export { allocateCourts, assignCourtsByPriority, assignRankedCourts, priorityOrder } from './courts.ts';
-export { suggestedMergedName } from './groups.ts';
+export { suggestedMergedName, setGroupColor as setEngineGroupColor } from './groups.ts';
 export type { EngineError, EngineErrorCode, Result } from './errors.ts';
 export type {
   AmericanoFinalsMode,

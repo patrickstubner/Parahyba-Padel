@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { applyScore, createTournament, generateRound } from './engine/index.ts';
@@ -181,7 +181,9 @@ describe('per-group round transition animation', () => {
     expectStill('g1');
     // The wrapper that carried the incoming animation is the same node afterwards (no re-mount at the end).
     expect(stage('g1').firstElementChild).toBe(wrapper);
-    expect(screen.getByText(`Grupo A · ${copy.roundLabel} 2`)).toBeInTheDocument();
+    const heading = document.querySelector('[data-round-block="g1"] .pp-group-badge');
+    expect(heading?.textContent).toBe('Grupo A');
+    expect(heading?.parentElement?.textContent).toBe(`Grupo A · ${copy.roundLabel} 2`);
   });
 
   it('shows the outgoing snapshot of the advanced group only', () => {

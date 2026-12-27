@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react';
 import type { CopyBundle } from '../i18n.ts';
 import { computeAmericanoRoundEtas, computeStandings, computeTeamStandings, finalsStatus, generateAllGroupRounds, generateRound } from '../engine/index.ts';
 import { knockoutStageLabel } from './finalsLabels.ts';
+import { GroupBadge, GroupColorDot } from './GroupBadge.tsx';
+import { groupColorOf } from '../lib/groupColors.ts';
 import type { Match, StandingRow, TournamentState } from '../engine/types.ts';
 import { OPEN_GROUP_KEY } from '../engine/types.ts';
 import { livestreamHref } from '../lib/livestream.ts';
@@ -146,6 +148,7 @@ export function TvScreen({ copy, tournament }: TvScreenProps) {
                 aria-pressed={groupFilter === group.id}
                 onClick={() => setGroupFilter(group.id)}
               >
+                <GroupColorDot color={groupColorOf(state.groups, group.id)} />
                 {group.name}
               </button>
             ))}
@@ -221,8 +224,8 @@ export function TvScreen({ copy, tournament }: TvScreenProps) {
               >
                 {group ? (
                   <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 10px', background: 'rgba(247, 136, 18, 0.12)' }}>
-                    <span data-tv-standings-group-name={group.id} style={{ fontWeight: 900, fontSize: 14, color: '#FF9B1A' }}>
-                      {group.name}
+                    <span data-tv-standings-group-name={group.id} style={{ fontWeight: 900, fontSize: 14 }}>
+                      <GroupBadge name={group.name} color={groupColorOf(state.groups, group.id)} />
                     </span>
                     <span style={{ background: '#F78812', color: '#051338', fontWeight: 900, fontSize: 11, padding: '1px 8px', borderRadius: 999 }}>
                       {state.players.filter((player) => player.groupId === group.id).length} {copy.playersWord}
@@ -290,9 +293,7 @@ export function TvScreen({ copy, tournament }: TvScreenProps) {
                   <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 6, fontSize: 12, fontWeight: 900, color: '#FF9B1A', marginBottom: 6 }}>
                     <span data-tv-live-court={match.id}>{(court?.name ?? `${copy.courtWord} ${match.courtNumber}`).toUpperCase()}</span>
                     {groupNameOf(match.groupId) ? (
-                      <span data-tv-live-group={match.id} style={{ color: '#C9D8F5' }}>
-                        · {groupNameOf(match.groupId)}
-                      </span>
+                      <span data-tv-live-group={match.id}><GroupBadge name={groupNameOf(match.groupId) ?? ''} color={groupColorOf(state.groups, match.groupId)} /></span>
                     ) : null}
                     {multiGroup ? (
                       <span data-tv-live-round={match.id} style={{ color: '#D8F028' }}>
@@ -384,9 +385,7 @@ export function TvScreen({ copy, tournament }: TvScreenProps) {
                     {(court?.name ?? `${copy.courtWord} ${match.courtNumber}`).toUpperCase()}
                   </span>
                   {groupNameOf(match.groupId) ? (
-                    <span data-tv-next-group={match.id} style={{ fontWeight: 800, fontSize: 13, color: '#C9D8F5' }}>
-                      · {groupNameOf(match.groupId)}
-                    </span>
+                    <span data-tv-next-group={match.id}><GroupBadge name={groupNameOf(match.groupId) ?? ''} color={groupColorOf(state.groups, match.groupId)} /></span>
                   ) : null}
                   <span data-tv-next-round={match.id} style={{ fontWeight: 900, fontSize: 12, color: '#FF9B1A' }}>
                     · {copy.roundLabel} {match.roundNumber}

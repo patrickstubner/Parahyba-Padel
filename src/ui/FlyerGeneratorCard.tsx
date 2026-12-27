@@ -1,3 +1,4 @@
+import { resolveGroupColors } from '../lib/groupColors.ts';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CopyBundle, Locale } from '../i18n.ts';
 import { howWePlayRules } from '../lib/howWePlay.ts';
@@ -37,6 +38,11 @@ export function flyerContentFromDraft(copy: CopyBundle, locale: Locale, draft: S
     timeText,
     formatText: rules.title,
     groups: activeGroups(draft).map((group) => group.name),
+    groupColors: (() => {
+      const active = activeGroups(draft);
+      const colors = resolveGroupColors(draft.groups);
+      return active.map((group) => colors.get(group.id));
+    })(),
     groupsHeading: copy.flyerGroupsHeading,
     link: checked.status === 'valid' ? { url: checked.url, display: checked.display } : null,
     scanHint: copy.flyerScanHint,

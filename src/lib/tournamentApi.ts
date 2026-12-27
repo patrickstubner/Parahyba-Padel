@@ -1,3 +1,4 @@
+import { isGroupColorId } from './groupColors.ts';
 import type { KnockoutStage, MatchStatus, PairingMode } from '../engine/types.ts';
 import type { StoredTournament } from '../state/storage.ts';
 import { isOverviewTournament, type OverviewTournament } from '../state/tournamentCatalog.ts';
@@ -17,7 +18,7 @@ export interface TournamentSnapshotPayload {
   pairingMode: PairingMode;
   isTest: boolean;
   isPrivateTest: boolean;
-  groups: Array<{ id: string; name: string; courtCount: number }>;
+  groups: Array<{ id: string; name: string; courtCount: number; color?: string }>;
   courts: Array<{ number: number; name: string; livestreamUrl: string | null }>;
   players: Array<{ id: string; name: string; groupId: string | null; active: boolean; joinedFromRound: number }>;
   matches: Array<{
@@ -107,6 +108,7 @@ export function buildTournamentSnapshot(tournament: StoredTournament): Tournamen
       id: group.id,
       name: group.name,
       courtCount: Math.max(1, engine.courtPriorities[group.id]?.length || defaultCourtCount),
+      ...(isGroupColorId(group.color) ? { color: group.color } : {}),
     })),
     courts,
     players: engine.players.map((player) => ({

@@ -28,6 +28,7 @@ import {
   upcomingAmericanoSchedule,
   teamAmericanoMeta,
   isPlayedMatch,
+  setEngineGroupColor,
 } from '../engine/index.ts';
 import { computeEloRatings } from '../engine/mexicano.ts';
 import { knockoutStageLabel } from './finalsLabels.ts';
@@ -54,6 +55,8 @@ import { ViewerFilter, ViewerFilterEmpty } from './ViewerFilter.tsx';
 import type { ReactNode } from 'react';
 import { ScanPanel, type ScanImportItem } from './ScanPanel.tsx';
 import { LiveSyncIndicator } from './LiveSyncIndicator.tsx';
+import { GroupBadge, GroupBadgeFor, GroupColorDot, GroupColorPicker } from './GroupBadge.tsx';
+import { groupColorOf, resolveGroupColors, type GroupColorId } from '../lib/groupColors.ts';
 import type { LiveSyncStatus } from '../lib/liveSync.ts';
 
 interface LiveScreenProps {
@@ -1078,6 +1081,18 @@ export function LiveScreen({
     onTournament({ ...tournament, engine: { ...state, groups } });
   }
 
+  /** Changes the color of a live group; the color is saved with the tournament and published. */
+  function changeGroupColor(groupId: string | null, color: GroupColorId) {
+    if (!groupId || readOnly) {
+      return;
+    }
+    const updated = setEngineGroupColor(state, groupId, color);
+    if (!updated.ok) {
+      return;
+    }
+    onTournament({ ...tournament, engine: updated.value });
+  }
+
   function renderRoster() {
     if (!organizerControls) {
       return null;
@@ -1101,7 +1116,18 @@ export function LiveScreen({
                 <div key={group.id ?? 'open'} className="pp-roster-group" data-roster-group={group.id ?? 'open'}>
                   {group.name ? (
                     <div className="pp-roster-group-head">
-                      <div className="pp-roster-group-name">{group.name}</div>
+                      <div className="pp-roster-group-name">
+                        <GroupBadge name={group.name} color={groupColorOf(state.groups, group.id)} />
+                      </div>
+                      {!readOnly && group.id ? (
+                        <GroupColorPicker
+                          copy={copy}
+                          groupId={group.id}
+                          groupName={group.name}
+                          color={resolveGroupColors(state.groups).get(group.id) ?? 'emerald'}
+                          onSelect={(color) => changeGroupColor(group.id, color)}
+                        />
+                      ) : null}
                       {state.groups.length > 1 ? (
                         <span className="pp-group-order">
                           <button
@@ -1564,6 +1590,7 @@ export function LiveScreen({
               data-past-group-pill={group.id}
               onClick={() => setPastGroupFilter({ tournamentId: tournament.id, groupId: group.id })}
             >
+              <GroupColorDot color={groupColorOf(state.groups, group.id)} />
               {group.name}
             </button>
           ))}
@@ -1575,8 +1602,8 @@ export function LiveScreen({
             style={{ border: '1.5px solid rgba(247, 136, 18, 0.4)', borderRadius: 12, padding: '4px 8px 8px', marginTop: 10 }}
           >
             {section.name !== null ? (
-              <div data-past-group-heading={section.key} style={{ fontWeight: 900, color: '#FF9B1A', marginTop: 4, overflowWrap: 'anywhere' }}>
-                {section.name}
+              <div data-past-group-heading={section.key} style={{ fontWeight: 900, marginTop: 4, overflowWrap: 'anywhere' }}>
+                <GroupBadge name={section.name} color={groupColorOf(state.groups, section.key)} />
               </div>
             ) : null}
             {section.rounds.map(([round, list]) => renderPastRound(round, list, section.key + '-'))}
@@ -1673,7 +1700,7 @@ export function LiveScreen({
           ) : null}
           <span style={{ marginLeft: 'auto', display: 'inline-flex', gap: 6, alignItems: 'center' }}>
             {match.groupId ? (
-              <span className="pp-badge">{state.groups.find((group) => group.id === match.groupId)?.name}</span>
+              <GroupBadgeFor groups={state.groups} groupId={match.groupId} className="pp-group-badge-court" />
             ) : null}
             {scoresEditable && state.courts.length > 1 && isOpenMatch(match, draft) && !blocked ? (
               <button type="button" className="pp-pill" data-court-move-btn={match.id} onClick={() => setCourtMoveFor((current) => (current === match.id ? null : match.id))}>
@@ -2030,7 +2057,7 @@ export function LiveScreen({
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginBottom: 8 }}>
                         <span style={{ fontWeight: 900, color: '#FF9B1A', display: 'inline-flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                           <span>
-                            {group.name} · {copy.roundLabel} {currentRound(state, group.id)}
+                            <GroupBadge name={group.name} color={groupColorOf(state.groups, group.id)} /> · {copy.roundLabel} {currentRound(state, group.id)}
                           </span>
                           {groupFinals.inFinals && groupFinals.currentStage ? (
                             <span className="pp-stage-pill" data-group-finals-stage={group.id}>

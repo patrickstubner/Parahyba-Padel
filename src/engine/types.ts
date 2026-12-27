@@ -1,3 +1,5 @@
+import type { GroupColorId } from '../lib/groupColors.ts';
+
 export type TournamentFormat = 'americano' | 'mexicano';
 export type AmericanoVariant = 'team' | 'individual' | 'mixed';
 export type AmericanoFinalsMode =
@@ -69,6 +71,8 @@ export interface Player {
 export interface Group {
   id: string;
   name: string;
+  /** Optional palette id of the group color (see src/lib/groupColors.ts). Missing on older tournaments. */
+  color?: GroupColorId;
 }
 
 export interface Court {

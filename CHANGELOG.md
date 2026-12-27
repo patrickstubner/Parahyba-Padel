@@ -4,6 +4,14 @@ All notable changes to Parahyba Padel are documented in this file.
 
 ## [Unreleased]
 
+## [0.9.0] — 2026-12-27
+
+### Added
+- Group colors: each group automatically gets its own color from a curated palette of 14 easy-to-read default colors (emerald, sky, amber, violet, rose, cyan, lime, coral, indigo, teal, fuchsia, gold, slate and red; every badge text meets WCAG AA contrast). Groups store only a palette id, never raw CSS.
+- Color picker: in tournament setup (group list) and in the "Players and groups" section of the live view (organizers only), a compact color button next to each group opens the 14 palette swatches as an accessible radio group. A newly added group gets the first palette color that is not yet used.
+- Colored group badges: the group color is shown consistently wherever groups appear: standings group headers and group filter pills, court cards of current matches, current-round group headings, past-round group headings and filter pills, the TV mode group filter, TV standings and TV court badges (live and "Up next"), the setup player board group sections and move targets, the merge dialog, court priority headings, and the group chips of the 9:16 tournament flyer.
+- Persistence: the group color is stored locally, in saved templates and in D1 (new nullable `groups.color` column, migration `0009_group_colors.sql`). Snapshot publishing validates the color against the palette allowlist (unknown values are stored as no color), and the public tournament endpoint returns it. Older tournaments and rows without a saved color get deterministic colors based on the group position. All texts are available in all 11 languages.
+
 ## [0.8.0] — 2026-12-27
 
 ### Added

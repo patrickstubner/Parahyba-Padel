@@ -1,3 +1,4 @@
+import { sanitizeStoredGroupColor } from './groupColors.ts';
 import { queryAll, queryFirst } from './d1.ts';
 import { TEST_KEY_HEADER, canViewPrivateTest, loadPrivateTestBySlug } from './privateTest.ts';
 import { applySecurityHeaders } from './headers.ts';
@@ -22,6 +23,7 @@ interface TournamentRow {
 interface GroupRow {
   id: string;
   name: string;
+  color: string | null;
 }
 
 interface CourtRow {
@@ -170,7 +172,7 @@ export async function loadPublicTournament(
   }
 
   const [groups, courts, players, matches, rounds] = await Promise.all([
-    queryAll<GroupRow>(db, 'SELECT id, name FROM groups WHERE tournament_id = ? ORDER BY rowid ASC', [tournament.id]),
+    queryAll<GroupRow>(db, 'SELECT id, name, color FROM groups WHERE tournament_id = ? ORDER BY rowid ASC', [tournament.id]),
     queryAll<CourtRow>(db, 'SELECT position, name, livestream_url FROM courts WHERE tournament_id = ? ORDER BY position ASC', [tournament.id]),
     queryAll<PlayerRow>(
       db,
@@ -212,7 +214,12 @@ export async function loadPublicTournament(
     ...formatDetails,
     startTime: tournament.start_time,
     endTime: tournament.end_time,
-    groups: groups.map((group) => ({ id: unscopeId(tournament.id, group.id), name: group.name })),
+    groups: groups.map((group) => {
+      const color = sanitizeStoredGroupColor(group.color);
+      return color
+        ? { id: unscopeId(tournament.id, group.id), name: group.name, color }
+        : { id: unscopeId(tournament.id, group.id), name: group.name };
+    }),
     courts: courts.map((court) => {
       const checked = validateLivestreamUrl(court.livestream_url);
       return {

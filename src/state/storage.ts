@@ -1,4 +1,5 @@
 import type { Locale } from '../i18n.ts';
+import { withGroupColors } from '../lib/groupColors.ts';
 import { matchLocale } from '../i18n.ts';
 import { areStorageWritesEnabled } from './storageGate.ts';
 import { isAmericanoFinalsMode } from '../engine/index.ts';
@@ -297,7 +298,7 @@ export function parseSession(raw: unknown, fallback: AppSession): AppSession {
   const view = isView(raw.view) ? raw.view : raw.view === 'standings' ? 'live' : fallback.view;
   const draft: SetupDraft = {
     ...migrated,
-    groups: migrated.groups.map((group) => ({ ...group, active: group.active !== false })),
+    groups: withGroupColors(migrated.groups.map((group) => ({ ...group, active: group.active !== false }))),
   };
   let tournament: StoredTournament | null = null;
   if (raw.tournament !== null && raw.tournament !== undefined) {
@@ -311,7 +312,7 @@ export function parseSession(raw: unknown, fallback: AppSession): AppSession {
       eventDate: typeof raw.tournament.eventDate === 'string' ? raw.tournament.eventDate : fallback.draft.eventDate,
       completedAt: typeof raw.tournament.completedAt === 'string' ? raw.tournament.completedAt : null,
       livestreams: readLivestreams(raw.tournament.livestreams),
-      engine: raw.tournament.engine,
+      engine: { ...raw.tournament.engine, groups: withGroupColors(raw.tournament.engine.groups) },
       phase:
         raw.tournament.phase === 'upcoming' || raw.tournament.phase === 'finished' || raw.tournament.phase === 'live'
           ? raw.tournament.phase
