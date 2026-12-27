@@ -524,20 +524,20 @@ describe('Gripo import recall: WhatsApp copy-paste and OCR (v0.13.5)', () => {
       'Nível intermediário.',
       '',
       'Falta apenas mais uma pessoa. Quem quiser participar, pode se inscrever!',
-      '🎾 Aleksei',
-      '🎾 Alex',
-      '🎾 Timur',
-      '🎾 Timofei',
+      '🎾 Viktor',
+      '🎾 Davi',
+      '🎾 Dmitri',
+      '🎾 Nikolai',
     ].join('\n');
     const roster = rosterOf(invite);
     const players = [...roster.groups.flatMap((group) => group.players), ...roster.ungrouped];
-    for (const name of ['Aleksei', 'Alex', 'Timur', 'Timofei']) {
+    for (const name of ['Viktor', 'Davi', 'Dmitri', 'Nikolai']) {
       expect(players).toContain(name);
     }
     expect(players.length).toBeGreaterThanOrEqual(4);
     expect(roster.groups).toHaveLength(1);
     expect(roster.groups[0]?.name).toBe('Intermediário');
-    expect(roster.groups[0]?.players).toEqual(['Aleksei', 'Alex', 'Timur', 'Timofei']);
+    expect(roster.groups[0]?.players).toEqual(['Viktor', 'Davi', 'Dmitri', 'Nikolai']);
   });
 
   it('normalizes "Nível <category>" headings but keeps non-category levels such as "Nível 2"', () => {
@@ -546,32 +546,32 @@ describe('Gripo import recall: WhatsApp copy-paste and OCR (v0.13.5)', () => {
   });
 
   it.each([
-    ['🎾 Aleksei', 'Aleksei'],
+    ['🎾 Viktor', 'Viktor'],
     ['Ana 🎾', 'Ana'],
     ['🏓 Bruno', 'Bruno'],
     ['🔥 Carla', 'Carla'],
     ['👤 Diego', 'Diego'],
-    ['👉 Eduardo', 'Eduardo'],
+    ['👉 Gustavo', 'Gustavo'],
     ['1️⃣ Fernanda', 'Fernanda'],
     ['2️⃣. Gustavo', 'Gustavo'],
     ['✅ Helena', 'Helena'],
     ['João 👍🏽', 'João'],
-    ['10- Patrick🇧🇪', 'Patrick'],
-    ['14- MIYAGI 🍷', 'MIYAGI'],
-    ['19-Igor', 'Igor'],
-    ['3- Lucas S.', 'Lucas S.'],
-    ['4- Carol c', 'Carol c'],
-    ['11 - Eduardo M.', 'Eduardo M.'],
-    ['24-Renato 11:03', 'Renato'],
-    ['24-Renato 7:05 PM', 'Renato'],
+    ['10- Otávio🇧🇪', 'Otávio'],
+    ['14- SERGIO 🍷', 'SERGIO'],
+    ['19-Caio', 'Caio'],
+    ['3- Paulo S.', 'Paulo S.'],
+    ['4- Nina c', 'Nina c'],
+    ['11 - Gustavo M.', 'Gustavo M.'],
+    ['24-Beto 11:03', 'Beto'],
+    ['24-Beto 7:05 PM', 'Beto'],
     ['Ana (confirmada)', 'Ana'],
     ['Pedro (pago)', 'Pedro'],
     ['Luís [ok]', 'Luís'],
     ['Zé', 'Zé'],
-    ['Timofei', 'Timofei'],
+    ['Nikolai', 'Nikolai'],
     ['Müller', 'Müller'],
     ['• Diego', 'Diego'],
-    ['* Eduardo', 'Eduardo'],
+    ['* Gustavo', 'Gustavo'],
     ['- Carla', 'Carla'],
     ['1) Bruno', 'Bruno'],
     ['1. Ana', 'Ana'],
@@ -587,27 +587,27 @@ describe('Gripo import recall: WhatsApp copy-paste and OCR (v0.13.5)', () => {
       '1 - Player Um',
       '2 - Player Dois',
       '3- Player Tres',
-      '4- Carol c',
+      '4- Nina c',
       '5 - Player Cinco',
-      '6 - Saymon',
-      '7 - Braz',
-      '8 - Patrícia',
+      '6 - Mateus',
+      '7 - Luan',
+      '8 - Cláudia',
       '9 - Player Nove',
       '10- Player🇧🇪',
-      '11 - Eduardo M.',
-      '12 - Tânia',
-      '13 - Edson',
+      '11 - Gustavo M.',
+      '12 - Cátia',
+      '13 - Fábio',
       '14- ALLCAPS 🍷',
-      '15 - Dayane',
-      '16- Marielena',
-      '17- João Henrique',
-      '18- Sílvia',
-      '19-Igor',
-      '20- Denilson',
-      '21-Rafael',
-      '22-Emille',
-      '23-Martin ',
-      '24-Renato',
+      '15 - Elisa',
+      '16- Camila',
+      '17- Sebastião Lima',
+      '18- Márcia',
+      '19-Caio',
+      '20- Henrique',
+      '21-André',
+      '22-Sofia',
+      '23-Nuno ',
+      '24-Beto',
     ].join('\n');
     const roster = rosterOf(list);
     expect(roster.groups).toEqual([]);
@@ -615,27 +615,27 @@ describe('Gripo import recall: WhatsApp copy-paste and OCR (v0.13.5)', () => {
       'Player Um',
       'Player Dois',
       'Player Tres',
-      'Carol c',
+      'Nina c',
       'Player Cinco',
-      'Saymon',
-      'Braz',
-      'Patrícia',
+      'Mateus',
+      'Luan',
+      'Cláudia',
       'Player Nove',
       'Player',
-      'Eduardo M.',
-      'Tânia',
-      'Edson',
+      'Gustavo M.',
+      'Cátia',
+      'Fábio',
       'ALLCAPS',
-      'Dayane',
-      'Marielena',
-      'João Henrique',
-      'Sílvia',
-      'Igor',
-      'Denilson',
-      'Rafael',
-      'Emille',
-      'Martin',
-      'Renato',
+      'Elisa',
+      'Camila',
+      'Sebastião Lima',
+      'Márcia',
+      'Caio',
+      'Henrique',
+      'André',
+      'Sofia',
+      'Nuno',
+      'Beto',
     ]);
     expect(roster.ungrouped).toHaveLength(24);
   });
@@ -644,34 +644,34 @@ describe('Gripo import recall: WhatsApp copy-paste and OCR (v0.13.5)', () => {
     const ocr = [
       '19:13 EA ms Em',
       'p Parahyba Padel ;',
-      'TR = Rafael +00 00 9000-0000',
+      'TR = André +00 00 9000-0000',
       'Lista americanos 19/12 - 16h30min - 24',
       'vagas',
       'R$ 35,00 + um brinquedo:',
       '1 - Player Um',
       '2- Player Dois',
       '3- Player Tres',
-      '4- Carol c',
+      '4- Nina c',
       '5 - Player Cinco',
-      '6 - Saymon',
-      '7 - Braz',
-      '8 - Patrícia',
+      '6 - Mateus',
+      '7 - Luan',
+      '8 - Cláudia',
       '9 - Player Nove',
       '10- Player MI',
-      '11 - Eduardo M.',
-      '12 - Tänia',
-      '13 - Edson',
+      '11 - Gustavo M.',
+      '12 - Cätia',
+      '13 - Fábio',
       '14-ALLCAPS ©',
-      '15 - Dayane',
-      '16- Marielena',
-      '17- Joäo Henrique',
-      '18- Silvia',
-      '19-Igor',
-      '20- Denilson',
-      '21-Rafael',
-      '22-Emille',
-      '23-Martin',
-      '24-Renato 11:03',
+      '15 - Elisa',
+      '16- Camila',
+      '17- Sebastiäo Lima',
+      '18- Marcia',
+      '19-Caio',
+      '20- Henrique',
+      '21-André',
+      '22-Sofia',
+      '23-Nuno',
+      '24-Beto 11:03',
       '“AA',
       '& Other Person',
       'OC Y',
@@ -681,15 +681,15 @@ describe('Gripo import recall: WhatsApp copy-paste and OCR (v0.13.5)', () => {
     expect(roster.groups).toEqual([]);
     const players = roster.ungrouped;
     for (const name of [
-      'Player Um', 'Player Dois', 'Player Tres', 'Carol c', 'Player Cinco', 'Saymon', 'Braz', 'Patrícia',
-      'Player Nove', 'Eduardo M.', 'Edson', 'Dayane', 'Marielena', 'Silvia', 'Igor', 'Denilson',
-      'Rafael', 'Emille', 'Martin', 'Renato',
+      'Player Um', 'Player Dois', 'Player Tres', 'Nina c', 'Player Cinco', 'Mateus', 'Luan', 'Cláudia',
+      'Player Nove', 'Gustavo M.', 'Fábio', 'Elisa', 'Camila', 'Marcia', 'Caio', 'Henrique',
+      'André', 'Sofia', 'Nuno', 'Beto',
     ]) {
       expect(players).toContain(name);
     }
     expect(players.some((name) => name.startsWith('Player MI'))).toBe(true);
     expect(players).toContain('ALLCAPS');
-    expect(players).not.toContain('Renato 11:03');
+    expect(players).not.toContain('Beto 11:03');
     expect(players.some((name) => name.includes('0000'))).toBe(false);
   });
 
@@ -703,12 +703,12 @@ describe('Gripo import recall: WhatsApp copy-paste and OCR (v0.13.5)', () => {
     const roster = rosterOf(
       [
         '[19/12/2026, 18:30] Organizer: Nível intermediário.',
-        '[19/12/2026, 18:31] Player A: 🎾 Aleksei',
-        '🎾 Alex',
-        '[19/12/2026, 18:32] Player B: 1) Timur 🍷',
+        '[19/12/2026, 18:31] Player A: 🎾 Viktor',
+        '🎾 Davi',
+        '[19/12/2026, 18:32] Player B: 1) Dmitri 🍷',
       ].join('\n'),
     );
-    expect(roster.groups).toEqual([{ key: 'intermediario', name: 'Intermediário', players: ['Aleksei', 'Alex', 'Timur'] }]);
+    expect(roster.groups).toEqual([{ key: 'intermediario', name: 'Intermediário', players: ['Viktor', 'Davi', 'Dmitri'] }]);
   });
 
   it('still filters emoji-only lines, greetings, questions and WhatsApp UI chrome', () => {
@@ -717,5 +717,25 @@ describe('Gripo import recall: WhatsApp copy-paste and OCR (v0.13.5)', () => {
     );
     expect(roster.groups).toEqual([]);
     expect(roster.ungrouped).toEqual(['Ana', 'Bruno']);
+  });
+
+  it('parses very long letter-only lines in linear time (no ReDoS in status-note stripping)', () => {
+    const inputs = [
+      'a'.repeat(64_000),
+      `${'a'.repeat(64_000)} (pago`,
+      `${'a'.repeat(64_000)})`,
+      `${'a'.repeat(64_000)} (pago)`,
+      'a'.repeat(128_000),
+    ];
+    const started = performance.now();
+    for (const input of inputs) {
+      const players = allPlayers(input);
+      expect(players.length).toBeLessThanOrEqual(1);
+    }
+    // Names are capped at GRIPO_MAX_NAME_LENGTH, so compare against the capped prefix.
+    const capped = 'a'.repeat(GRIPO_MAX_NAME_LENGTH);
+    expect(allPlayers(`${'a'.repeat(2_000)} (pago)`)).toEqual([capped]);
+    expect(allPlayers(`${'a'.repeat(2_000)} [confirmada]`)).toEqual([capped]);
+    expect(performance.now() - started).toBeLessThan(500);
   });
 });

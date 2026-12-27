@@ -299,18 +299,44 @@ const STATUS_NOTE_WORDS =
  * Removes a trailing parenthetical / bracketed status note such as "(confirmada)",
  * "(pago)" or "[ok]" while keeping the player name. Any trailing note of up to
  * three words is dropped, because the note is not needed to identify the player.
+ *
+ * Finds one trailing "(...)" or "[...]" note at the end of an already trimmed line.
+ * Strictly linear: the closing delimiter must be the last character, the matching
+ * opening delimiter is found with lastIndexOf, and the note may not contain the
+ * other delimiter of the same kind (same as the former "[^()]*" / "[^[\]]*").
+ * Returns the prefix (which must contain a letter) and the note, or null.
  */
+function splitTrailingStatusNote(s: string): { prefix: string; note: string } | null {
+  const close = s.charAt(s.length - 1);
+  const open = close === ')' ? '(' : close === ']' ? '[' : '';
+  if (!open) {
+    return null;
+  }
+  const openIndex = s.lastIndexOf(open);
+  if (openIndex < 0) {
+    return null;
+  }
+  const note = s.slice(openIndex + 1, -1);
+  if (note.includes(close)) {
+    return null;
+  }
+  const prefix = s.slice(0, openIndex).trim();
+  if (!/\p{L}/u.test(prefix)) {
+    return null;
+  }
+  return { prefix, note: note.trim() };
+}
+
 function stripTrailingStatusNote(raw: string): string {
   let s = raw.trim();
   for (let i = 0; i < 3; i += 1) {
-    const m = s.match(/^(.*\p{L}.*?)\s*(?:\(([^()]*)\)|\[([^[\]]*)\])\s*$/u);
-    if (!m) {
+    const parts = splitTrailingStatusNote(s);
+    if (!parts) {
       break;
     }
-    const note = (m[2] ?? m[3] ?? '').trim();
-    const words = note.split(/\s+/).filter(Boolean);
-    if (note.length === 0 || STATUS_NOTE_WORDS.test(note) || words.length <= 3) {
-      s = (m[1] ?? '').trim();
+    const words = parts.note.split(/\s+/).filter(Boolean);
+    if (parts.note.length === 0 || STATUS_NOTE_WORDS.test(parts.note) || words.length <= 3) {
+      s = parts.prefix;
       continue;
     }
     break;
@@ -327,9 +353,9 @@ function stripPlayerPrefix(raw: string): string {
   // Strip trailing payment/status tags like "(pago)", "- pago", "[ok]"
   s = s.replace(/\s*(?:\((?:pago|paid|ok|confirmado|conf\.?)\)|\[(?:pago|paid|ok)\]|[-–]\s*(?:pago|paid|ok|confirmado))\s*$/iu, '');
   s = stripTrailingStatusNote(s);
-  // OCR often puts the WhatsApp message time on the same line: "24-Renato 11:03".
+  // OCR often puts the WhatsApp message time on the same line: "24-Beto 11:03".
   s = s.replace(/\s+\d{1,2}[:.]\d{2}(?:\s*[APap]\.?[Mm]\.?)?\s*$/, '');
-  // Leftover symbol glyphs from emoji that OCR could not read (e.g. "MIYAGI ©").
+  // Leftover symbol glyphs from emoji that OCR could not read (e.g. "SERGIO ©").
   s = s.replace(/[\s©®™§|]+$/u, '');
   s = stripDecorativeSymbols(s);
   return normalizeImportedName(s);
@@ -1075,7 +1101,7 @@ function isNonNameTextLine(raw: string): boolean {
   if (!trimmed) {
     return true;
   }
-  // Strip decorative emojis / bullets first so "🎾 Aleksei" or "Ana 🎾" is judged by its text.
+  // Strip decorative emojis / bullets first so "🎾 Viktor" or "Ana 🎾" is judged by its text.
   const withoutDecorations = stripDecorativeSymbols(trimmed.replace(CHECK_EMOJI, ''));
   if (!withoutDecorations) {
     return true;

@@ -7,8 +7,8 @@ All notable changes to Parahyba Padel are documented in this file.
 ## [0.13.5] — 2026-12-27
 
 ### Fixed
-- **Import recall for emoji-decorated player lines:** `src/lib/gripoImport.ts` no longer skips a line just because it contains an emoji. Leading and trailing emojis, keycap numbers ("1️⃣"), regional-indicator flags ("Patrick🇧🇪"), ZWJ sequences and decorative bullets are stripped before a line is classified, so "🎾 Aleksei", "Ana 🎾", "🔥 Bruno", "👤 Carla" and "14- MIYAGI 🍷" are recognized as players. Only emoji-only lines are skipped as decoration.
-- **Status notes and OCR timestamps:** Trailing parenthetical notes such as "(confirmada)" or "(pago)" are removed from player names, and a trailing message time that OCR puts on the same line ("24-Renato 11:03") is stripped. Numbered items without a space after the separator ("19-Igor") keep working.
+- **Import recall for emoji-decorated player lines:** `src/lib/gripoImport.ts` no longer skips a line just because it contains an emoji. Leading and trailing emojis, keycap numbers ("1️⃣"), regional-indicator flags ("Otávio🇧🇪"), ZWJ sequences and decorative bullets are stripped before a line is classified, so "🎾 Viktor", "Ana 🎾", "🔥 Bruno", "👤 Carla" and "14- SERGIO 🍷" are recognized as players. Only emoji-only lines are skipped as decoration.
+- **Status notes and OCR timestamps:** Trailing parenthetical notes such as "(confirmada)" or "(pago)" are removed from player names, and a trailing message time that OCR puts on the same line ("24-Beto 11:03") is stripped. Numbered items without a space after the separator ("19-Caio") keep working.
 - **"Nível intermediário." as a group:** Harmless trailing punctuation (".") is stripped from short group headings, and "Nível <category>" / "Categoria <category>" headings are normalized to the built-in category ("Intermediário"), so they match the Setup group. Non-category levels such as "Nível 2" stay unchanged. Chat prose, greetings, prices ("R$ 35,00 + um brinquedo:") and list titles still do not become groups.
 
 ### Changed
