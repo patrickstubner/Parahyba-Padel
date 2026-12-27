@@ -19,6 +19,102 @@ export interface ChangelogEntry {
 /** Shipped product milestones for the real app, newest first. */
 export const VERSION_HISTORY: ChangelogEntry[] = [
   {
+    "id": "flyer-templates",
+    "version": "0.10.0",
+    "date": "27.12.2026",
+    "kind": "feature",
+    "text": {
+      "pt-BR": {
+        "title": "Quatro modelos de flyer para escolher",
+        "items": [
+          "No cartão \"Flyer do torneio\" da configuração, você escolhe entre quatro modelos 9:16 bem diferentes: Clássico, Dinâmico, Divisão da quadra e Claro e fresco.",
+          "O modelo Dinâmico tem faixas diagonais e um título inclinado em estilo de pôster; Divisão da quadra mostra linhas de quadra e uma grade de informações; Claro e fresco usa tons de areia e turquesa.",
+          "Todos os modelos usam as cores dos grupos, o logotipo do clube em um emblema circular e um QR code nítido quando há link. A escolha fica salva neste dispositivo e vale para o download e o compartilhamento."
+        ]
+      },
+      "de": {
+        "title": "Vier wählbare Flyer-Vorlagen",
+        "items": [
+          "In der Karte \"Turnier-Flyer\" im Setup wählst du zwischen vier deutlich unterschiedlichen 9:16-Vorlagen: Klassik, Dynamisch, Court-Split und Hell & Frisch.",
+          "Dynamisch zeigt diagonale Bänder und einen schrägen Titel im Poster-Stil, Court-Split zeigt Platzlinien und ein Info-Raster, Hell & Frisch nutzt Sand- und Türkistöne.",
+          "Alle Vorlagen nutzen die Gruppenfarben, das Club-Logo in einem runden Badge und einen gut lesbaren QR-Code, wenn ein Link angegeben ist. Die Auswahl wird auf diesem Gerät gespeichert und gilt für Download und Teilen."
+        ]
+      },
+      "en": {
+        "title": "Four selectable flyer templates",
+        "items": [
+          "In the \"Tournament flyer\" card in setup, you can choose between four clearly different 9:16 templates: Classic Club, Dynamic Poster, Court Split and Coastal Light.",
+          "Dynamic Poster has diagonal ribbons and a tilted poster-style title, Court Split shows court lines and an info grid, and Coastal Light uses sand and turquoise tones.",
+          "All templates use the group colors, the club logo in a circular badge and a crisp QR code when a link is given. The choice is saved on this device and applies to download and sharing."
+        ]
+      },
+      "es": {
+        "title": "Cuatro plantillas de flyer para elegir",
+        "items": [
+          "En la tarjeta \"Flyer del torneo\" de la configuración, puedes elegir entre cuatro plantillas 9:16 bien diferentes: Clásico, Dinámico, División de pista y Claro y fresco.",
+          "Dinámico tiene franjas diagonales y un título inclinado estilo póster; División de pista muestra líneas de pista y una cuadrícula de información; Claro y fresco usa tonos arena y turquesa.",
+          "Todas las plantillas usan los colores de los grupos, el logotipo del club en una insignia circular y un código QR nítido cuando hay un enlace. La elección se guarda en este dispositivo y se aplica a la descarga y al uso compartido."
+        ]
+      },
+      "fr": {
+        "title": "Quatre modèles de flyer au choix",
+        "items": [
+          "Dans la carte \"Flyer du tournoi\" de la configuration, vous choisissez entre quatre modèles 9:16 bien différents : Classique, Dynamique, Terrain divisé et Clair et frais.",
+          "Dynamique présente des bandes diagonales et un titre incliné façon affiche ; Terrain divisé montre des lignes de terrain et une grille d'informations ; Clair et frais utilise des tons sable et turquoise.",
+          "Tous les modèles utilisent les couleurs des groupes, le logo du club dans un badge circulaire et un QR code net lorsqu'un lien est indiqué. Le choix est enregistré sur cet appareil et s'applique au téléchargement et au partage."
+        ]
+      },
+      "it": {
+        "title": "Quattro modelli di flyer selezionabili",
+        "items": [
+          "Nella scheda \"Flyer del torneo\" della configurazione puoi scegliere tra quattro modelli 9:16 molto diversi: Classico, Dinamico, Campo diviso e Chiaro e fresco.",
+          "Dinamico ha fasce diagonali e un titolo inclinato in stile poster; Campo diviso mostra le linee del campo e una griglia di informazioni; Chiaro e fresco usa toni sabbia e turchese.",
+          "Tutti i modelli usano i colori dei gruppi, il logo del club in un badge circolare e un codice QR nitido quando è presente un link. La scelta viene salvata su questo dispositivo e vale per il download e la condivisione."
+        ]
+      },
+      "nl": {
+        "title": "Vier flyersjablonen om uit te kiezen",
+        "items": [
+          "In de kaart \"Toernooiflyer\" in de instellingen kies je uit vier duidelijk verschillende 9:16-sjablonen: Klassiek, Dynamisch, Baanverdeling en Licht en fris.",
+          "Dynamisch heeft diagonale banen en een schuine titel in posterstijl; Baanverdeling toont baanlijnen en een informatieraster; Licht en fris gebruikt zand- en turkooistinten.",
+          "Alle sjablonen gebruiken de groepskleuren, het clublogo in een ronde badge en een scherpe QR-code als er een link is. De keuze wordt op dit apparaat opgeslagen en geldt voor downloaden en delen."
+        ]
+      },
+      "pl": {
+        "title": "Cztery szablony ulotki do wyboru",
+        "items": [
+          "W karcie \"Ulotka turniejowa\" w konfiguracji możesz wybrać jeden z czterech wyraźnie różnych szablonów 9:16: Klasyczny, Dynamiczny, Podział kortu oraz Jasny i świeży.",
+          "Dynamiczny ma ukośne pasy i pochylony tytuł w stylu plakatu, Podział kortu pokazuje linie kortu i siatkę informacji, a Jasny i świeży używa odcieni piasku i turkusu.",
+          "Wszystkie szablony używają kolorów grup, logo klubu w okrągłej odznace i wyraźnego kodu QR, gdy podano link. Wybór jest zapisywany na tym urządzeniu i obowiązuje przy pobieraniu i udostępnianiu."
+        ]
+      },
+      "ru": {
+        "title": "Четыре шаблона флаера на выбор",
+        "items": [
+          "В карточке флаера турнира в настройке можно выбрать один из четырёх заметно разных шаблонов 9:16: Классика, Динамичный, Разделение корта и Светлый и свежий.",
+          "Динамичный использует диагональные ленты и наклонённый заголовок в стиле постера, Разделение корта показывает линии корта и сетку информации, а Светлый и свежий использует песочные и бирюзовые тона.",
+          "Все шаблоны используют цвета групп, логотип клуба в круглом значке и чёткий QR-код, если указана ссылка. Выбор сохраняется на этом устройстве и применяется при скачивании и отправке."
+        ]
+      },
+      "sv": {
+        "title": "Fyra flyermallar att välja mellan",
+        "items": [
+          "I kortet för turneringsflyern i inställningarna kan du välja mellan fyra tydligt olika mallar i formatet 9:16: Klassisk, Dynamisk, Banuppdelning och Ljus och fräsch.",
+          "Dynamisk har diagonala band och en lutad titel i affischstil, Banuppdelning visar banlinjer och ett informationsrutnät, och Ljus och fräsch använder sand- och turkosa toner.",
+          "Alla mallar använder gruppfärgerna, klubbloggan i ett runt märke och en skarp QR-kod när en länk anges. Valet sparas på den här enheten och gäller för nedladdning och delning."
+        ]
+      },
+      "ht": {
+        "title": "Kat modèl flayè pou chwazi",
+        "items": [
+          "Nan kat \"Flayè tounwa\" nan konfigirasyon an, ou ka chwazi pami kat modèl 9:16 ki byen diferan: Klasik, Dinamik, Divizyon teren ak Klè ak fre.",
+          "Dinamik gen bann dyagonal ak yon tit panche tankou yon afich; Divizyon teren montre liy teren ak yon griy enfòmasyon; Klè ak fre itilize ton sab ak tikwaz.",
+          "Tout modèl yo itilize koulè gwoup yo, logo klib la nan yon badj won ak yon kòd QR klè lè gen yon lyen. Chwa a anrejistre sou aparèy sa a epi li aplike pou telechajman ak pataj."
+        ]
+      }
+    }
+  },
+  {
     "id": "group-colors-and-badges",
     "version": "0.9.0",
     "date": "27.12.2026",

@@ -4,6 +4,17 @@ All notable changes to Parahyba Padel are documented in this file.
 
 ## [Unreleased]
 
+## [0.10.0] — 2026-12-27
+
+### Added
+- Flyer templates: the "Tournament flyer" card in tournament setup has a compact template picker with four clearly different 9:16 (1080 x 1920) templates: Classic Club (the refined dark navy club layout), Dynamic Poster (diagonal accent ribbons, a hero title banner tilted by -6 degrees with a lime accent bar, an asymmetric date, time and venue block, and a QR block with bold angled corner brackets), Court Split (blueprint-style padel court lines, a dark header band with the club logo, a left-aligned oversized title, a two-column info grid for date, time, venue and format, and a bottom QR strip) and Coastal Light (warm sand background, sun and ocean waves, turquoise and ocean-blue accents, deep navy text, white cards and a high-contrast QR card).
+- The picker is an accessible radio group with a small color preview for each template and localized names. It uses two columns on narrow screens and four columns on wider screens. Switching a template immediately regenerates the live preview, and the selected template is used for "Download PNG" and "Share".
+- The last selected template is remembered in `localStorage` on the same device. The stored value is checked against the template allowlist (`classic`, `angled`, `court`, `coastal`); unknown or unreadable values fall back to Classic Club.
+- All templates use each group's assigned color, show the club logo inside a circular badge, and handle long tournament names, an optional subtitle, an optional venue, one to eight groups and flyers with or without a QR code. Rendering stays fully client-side with HTML5 Canvas and adds no dependency. All new texts are available in all 11 languages.
+
+### Fixed
+- Classic flyer: the club logo now sits inside a clean circular badge filled with the logo's own backdrop color and outlined with an orange ring, so the darker square edge of the logo image is no longer visible.
+
 ## [0.9.0] — 2026-12-27
 
 ### Added
