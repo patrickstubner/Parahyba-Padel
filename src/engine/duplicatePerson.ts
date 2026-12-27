@@ -98,6 +98,13 @@ export function avoidDuplicatePersons(plans: CourtPlan[], pool: readonly string[
   return [...good, ...pairPlayers(flexible, bad.length)];
 }
 
+const SWAPPABLE_STAGES: ReadonlySet<string> = new Set(['round_of_32', 'round_of_16', 'quarterfinal', 'semifinal']);
+
+/** Swaps are only allowed between two matches of the same multi-match elimination stage. */
+function canSwapStages(a: CourtPlan, b: CourtPlan): boolean {
+  return a.stage !== undefined && a.stage === b.stage && SWAPPABLE_STAGES.has(a.stage);
+}
+
 /**
  * Knockout repair: keeps the bracket shape by swapping sides between matches of the same round
  * until no match contains the same person twice. If no swap resolves a conflict, the match is kept.
@@ -115,6 +122,7 @@ export function avoidDuplicatePersonsInKnockout(plans: CourtPlan[]): CourtPlan[]
     for (let other = 0; other < next.length && !swapped; other += 1) {
       if (other === badIndex) continue;
       const candidate = next[other]!;
+      if (!canSwapStages(bad, candidate)) continue;
       for (const badSide of ['teamA', 'teamB'] as const) {
         for (const side of ['teamA', 'teamB'] as const) {
           const newBad: CourtPlan = { ...bad, [badSide]: candidate[side] };

@@ -269,3 +269,49 @@ describe('substitution regression: final_only knockout', () => {
     expect(state.matches.some((m) => m.stage === 'final')).toBe(false);
   });
 });
+
+describe('substitution regression: semifinals_final final round', () => {
+  it('rejects the final round when both semifinal winners share a person instead of swapping in a semifinal loser', () => {
+    const created = mustCreate({
+      format: 'americano',
+      americanoVariant: 'team',
+      courtCount: 4,
+      players: makePlayers(8),
+      finalsEnabled: true,
+      finalsMode: 'semifinals_final',
+    });
+    const gen0 = generateRound(created);
+    if (!gen0.ok) throw new Error(gen0.error.message);
+    let state = mustSub(gen0.value.state, 'p1', { kind: 'other_team', playerId: 'p5' }).state;
+    for (let guard = 0; guard < 30; guard += 1) {
+      const status = finalsStatus(state, null);
+      if (status.inFinals) break;
+      const round = state.groupRounds[''] ?? 0;
+      for (const m of state.matches.filter((x) => x.roundNumber === round && x.stage === undefined)) {
+        const aFav = m.teamA.some((id) => personOf(id) === 'p5');
+        const bFav = m.teamB.some((id) => personOf(id) === 'p5');
+        const [sa, sb] = aFav && !bFav ? [6, 0] : bFav && !aFav ? [0, 6] : [4, 2];
+        const r = applyScore(state, m.id, sa, sb);
+        if (!r.ok) throw new Error(r.error.message);
+        state = r.value;
+      }
+      state = next(state);
+    }
+    if (!state.matches.some((m) => m.stage === 'semifinal')) state = next(state);
+    const semis = state.matches.filter((m) => m.stage === 'semifinal');
+    expect(semis).toHaveLength(2);
+    // Each semifinal contains one team with p5; make that team win.
+    for (const m of semis) {
+      const aHas = m.teamA.some((id) => personOf(id) === 'p5');
+      const r = applyScore(state, m.id, aHas ? 4 : 2, aHas ? 2 : 4);
+      if (!r.ok) throw new Error(r.error.message);
+      state = r.value;
+    }
+    const winners = semis.map((m) => (m.teamA.some((id) => personOf(id) === 'p5') ? m.teamA : m.teamB));
+    expect(winners.every((team) => team.some((id) => personOf(id) === 'p5'))).toBe(true);
+    const gen = generateRound(state);
+    expect(gen.ok).toBe(false);
+    if (!gen.ok) expect(gen.error.code).toBe('SUBSTITUTION_CONFLICT');
+    expect(state.matches.some((m) => m.stage === 'final' || m.stage === 'third_place')).toBe(false);
+  });
+});
