@@ -1,4 +1,5 @@
 import { planIndividualAmericano, planMixedAmericano, planTeamAmericano } from './americano.ts';
+import { americanoGroupRounds, planNextFinalsRound } from './finals.ts';
 import { assignCourtsByPriority, assignRankedCourts, allocateCourts, priorityOrder } from './courts.ts';
 import { err, ok, type Result } from './errors.ts';
 import { mergeGroups, renameGroup } from './groups.ts';
@@ -100,17 +101,25 @@ function buildMatches(
   roundNumber: number,
   assigned: Array<CourtPlan & { courtNumber: number }>,
 ): Match[] {
-  return assigned.map((plan) => ({
-    id: matchId(groupId, roundNumber, plan.courtNumber),
-    groupId,
-    roundNumber,
-    courtNumber: plan.courtNumber,
-    teamA: plan.teamA,
-    teamB: plan.teamB,
-    scoreA: null,
-    scoreB: null,
-    status: 'scheduled',
-  }));
+  const usedIds = new Set<string>();
+  return assigned.map((plan, index) => {
+    const baseId = matchId(groupId, roundNumber, plan.courtNumber);
+    const id = usedIds.has(baseId) ? `${baseId}-m${index + 1}` : baseId;
+    usedIds.add(id);
+    return {
+      id,
+      groupId,
+      roundNumber,
+      courtNumber: plan.courtNumber,
+      teamA: plan.teamA,
+      teamB: plan.teamB,
+      scoreA: null,
+      scoreB: null,
+      status: 'scheduled',
+      ...(plan.stage ? { stage: plan.stage } : {}),
+      ...(plan.placementRank !== undefined ? { placementRank: plan.placementRank } : {}),
+    };
+  });
 }
 
 export function generateRound(state: TournamentState, options: GenerateRoundOptions = {}): Result<{
@@ -133,7 +142,10 @@ export function generateRound(state: TournamentState, options: GenerateRoundOpti
     rawOption && !isEloAlgo(rawOption) ? (normalizeMexicanoOption(rawOption) ?? state.config.mexicanoOption) : state.config.mexicanoOption;
 
   const nextRound = currentRoundOf(state, groupId) + 1;
-  if (state.config.maxRounds !== null && nextRound > state.config.maxRounds) {
+  const finalsActive = state.config.format === 'americano' && state.config.finalsEnabled === true;
+  const groupPhaseRounds = finalsActive ? americanoGroupRounds(state, groupId) : 0;
+  const generatingFinals = finalsActive && groupPhaseRounds > 0 && nextRound > groupPhaseRounds;
+  if (!finalsActive && state.config.maxRounds !== null && nextRound > state.config.maxRounds) {
     return err('INVALID_STATE', 'maximum number of rounds reached');
   }
 
@@ -166,11 +178,34 @@ export function generateRound(state: TournamentState, options: GenerateRoundOpti
     return err('INVALID_COURT', 'no court is available for this group round');
   }
 
-  const planned = plansForPool(state, nextRound, pool, maxCourts, groupId, {
-    ...options,
-    americanoVariant,
-    mexicanoOption,
-  });
+  const planned = generatingFinals
+    ? (() => {
+        const ko = planNextFinalsRound(state, groupId);
+        if (ko.kind === 'pending_scores') {
+          return { error: err('INVALID_STATE', 'finish all matches in the current final stage first') } as const;
+        }
+        if (ko.kind === 'completed') {
+          return { error: err('INVALID_STATE', 'final rounds are already complete') } as const;
+        }
+        if (ko.kind === 'not_enough_teams') {
+          return { error: err('INVALID_PLAYER_COUNT', 'not enough teams for final rounds') } as const;
+        }
+        return {
+          plans: ko.plans,
+          random: false,
+          mexicanoOption,
+          americanoVariant,
+          useElo: state.config.useElo,
+        } as const;
+      })()
+    : plansForPool(state, nextRound, pool, maxCourts, groupId, {
+        ...options,
+        americanoVariant,
+        mexicanoOption,
+      });
+  if ('error' in planned && planned.error) {
+    return planned.error;
+  }
   if (planned.plans.length === 0) {
     return err('INVALID_STATE', 'could not build pairings for this round');
   }
@@ -178,8 +213,13 @@ export function generateRound(state: TournamentState, options: GenerateRoundOpti
   const preferred = groupId ? state.courtPriorities[groupId] : state.courtPriorities[OPEN_GROUP_KEY];
   const preferredOrder = priorityOrder(state.courts, preferred);
   const usableNumbers = new Set(usableCourts.map((court) => court.number));
-  const courtNumbers = preferredOrder.filter((court) => usableNumbers.has(court)).slice(0, planned.plans.length);
-  const assigned = assignRankedCourts(planned.plans, courtNumbers);
+  const availableCourtNumbers = preferredOrder.filter((court) => usableNumbers.has(court));
+  const assigned = generatingFinals
+    ? planned.plans.map((plan, index) => ({
+        ...plan,
+        courtNumber: availableCourtNumbers[index % availableCourtNumbers.length] ?? availableCourtNumbers[0] ?? 1,
+      }))
+    : assignRankedCourts(planned.plans, availableCourtNumbers.slice(0, planned.plans.length));
   let matches = buildMatches(groupId, nextRound, assigned);
 
   if (grouped && state.groups.length >= 2 && availableCourts.length > 1 && Object.keys(state.courtPriorities).length > 0) {
@@ -283,6 +323,9 @@ export function applyScore(
   const scores = validateScorePair(scoreA, scoreB, state.config.scoreMode, state.config.targetValue);
   if (!scores.ok) {
     return scores;
+  }
+  if (match.stage !== undefined && scores.value.scoreA === scores.value.scoreB && scores.value.scoreA > 0) {
+    return err('KNOCKOUT_TIE_NOT_ALLOWED', 'knockout matches require a winner (no tie allowed)');
   }
   return ok({
     ...state,

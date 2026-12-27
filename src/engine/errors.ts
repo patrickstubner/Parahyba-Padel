@@ -9,6 +9,7 @@ export type EngineErrorCode =
   | 'INVALID_COURT'
   | 'INVALID_TARGET'
   | 'INVALID_SCORE'
+  | 'KNOCKOUT_TIE_NOT_ALLOWED'
   | 'INVALID_STATE'
   | 'MATCH_NOT_FOUND'
   | 'LATE_JOIN_BLOCKED'

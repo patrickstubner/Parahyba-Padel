@@ -6,6 +6,7 @@ import {
   computeStandings,
   computeTeamStandings,
   canRecalculateCurrentRound,
+  finalsStatus,
   finishTournament,
   generateRound,
   recalculateCurrentRound,
@@ -13,7 +14,9 @@ import {
   reopenTournament,
   setCourtClosed,
   switchMexicanoOption,
+  upcomingAmericanoSchedule,
 } from '../engine/index.ts';
+import { knockoutStageLabel } from './finalsLabels.ts';
 import type { Match, TournamentState } from '../engine/types.ts';
 import { OPEN_GROUP_KEY } from '../engine/types.ts';
 import { foldName, nameMatchesFilter } from '../lib/foldName.ts';
@@ -446,7 +449,8 @@ export function LiveScreen({
     const leavingMatches = currentMatches(state, groupId);
     const generated = generateRound(state, grouped ? { groupId, random } : { random });
     if (!generated.ok) {
-      onToast(copy.errorGeneric);
+      const fs = finalsStatus(state, groupId);
+      onToast(fs.inFinals && !fs.finalsComplete ? copy.finalsPendingScores : copy.errorGeneric);
       return;
     }
     startLeaving(groupId, leavingMatches);
@@ -491,6 +495,21 @@ export function LiveScreen({
     return [...byRound.entries()].sort((a, b) => b[0] - a[0]);
   }, [grouped, state]);
 
+  const openFinals = useMemo(() => (grouped ? null : finalsStatus(state, null)), [grouped, state]);
+
+  const americanoSchedules = useMemo(() => {
+    if (!filterOn || phase === 'finished' || state.config.format !== 'americano') {
+      return [] as Array<{ playerId: string; name: string; rounds: ReturnType<typeof upcomingAmericanoSchedule> }>;
+    }
+    return state.players
+      .filter((player) => player.active && nameMatchesFilter(player.name, viewerFilter))
+      .map((player) => ({
+        playerId: player.id,
+        name: player.name,
+        rounds: upcomingAmericanoSchedule(state, player.id),
+      }));
+  }, [filterOn, phase, state, viewerFilter]);
+
   const podium = useMemo(() => {
     if (state.config.format === 'americano' && state.config.americanoVariant === 'team') {
       return computeTeamStandings(state).slice(0, 3);
@@ -510,6 +529,11 @@ export function LiveScreen({
       <article key={match.id} className="pp-match" data-match={match.id}>
         <div className="pp-court" data-court-header={match.id}>
           <span className="pp-court-pill">{(court?.name ?? `Quadra ${match.courtNumber}`).toUpperCase()}</span>
+          {match.stage ? (
+            <span className="pp-stage-pill" data-match-stage={match.stage}>
+              {knockoutStageLabel(copy, match.stage, match.placementRank)}
+            </span>
+          ) : null}
           {state.config.format === 'mexicano' && state.config.mexicanoOption === 'court_priority' && match.courtNumber === 1 ? (
             <span className="pp-badge">{copy.reiBadge}</span>
           ) : null}
@@ -712,10 +736,66 @@ export function LiveScreen({
                 ...preview.filter(matchVisible),
                 ...pastRounds.flatMap(([, list]) => list.filter(matchVisible)),
               ].map((match) => match.id),
-            ).size
+            ).size +
+            americanoSchedules.reduce((sum, entry) => sum + entry.rounds.filter((item) => !item.bye).length, 0)
           }
           onChange={(value) => onViewerFilter?.(value)}
         />
+      ) : null}
+
+      {filterOn && phase !== 'finished' && state.config.format === 'americano' && americanoSchedules.length > 0 ? (
+        <section className="pp-card" data-americano-schedule="1" style={{ marginBottom: 12 }}>
+          {americanoSchedules.map((entry) => (
+            <div key={entry.playerId} style={{ marginBottom: americanoSchedules.length > 1 ? 10 : 0 }}>
+              <div style={{ fontSize: 14, fontWeight: 900, color: '#D8F028', marginBottom: 6 }}>
+                {copy.scheduleHeading.replace('{name}', entry.name)}
+              </div>
+              {entry.rounds.length > 0 ? (
+                <div style={{ display: 'grid', gap: 6 }}>
+                  {entry.rounds.map((item) => {
+                    const court = item.courtNumber ? state.courts.find((c) => c.number === item.courtNumber) : null;
+                    return (
+                      <div key={`${entry.playerId}-r${item.roundNumber}`} className="pp-schedule-row" data-schedule-round={item.roundNumber}>
+                        <span className="pp-badge">
+                          {copy.roundLabel} {item.roundNumber}
+                        </span>
+                        {item.bye ? (
+                          <span style={{ color: '#C9D8F5', fontStyle: 'italic', fontSize: 13 }}>{copy.scheduleBye}</span>
+                        ) : (
+                          <>
+                            <span className="pp-court-pill" style={{ fontSize: 11 }}>
+                              {(court?.name ?? `${copy.courtWord} ${item.courtNumber}`).toUpperCase()}
+                            </span>
+                            <span style={{ fontSize: 13, fontWeight: 700 }}>
+                              <span style={{ color: '#C9D8F5' }}>{copy.schedulePartner}:</span>{' '}
+                              <strong style={{ color: '#FFFFFF' }}>{item.partnerId ? playerName(state, item.partnerId) : ''}</strong>
+                              {' · '}
+                              <span style={{ color: '#FF9B1A', fontWeight: 900 }}>{copy.vs}</span>{' '}
+                              {item.opponentIds ? `${playerName(state, item.opponentIds[0])} & ${playerName(state, item.opponentIds[1])}` : ''}
+                            </span>
+                          </>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="pp-hint">{copy.scheduleNoMoreGroup}</div>
+              )}
+              {state.config.finalsEnabled ? (
+                <div className="pp-hint" style={{ marginTop: 6 }}>
+                  {copy.scheduleFinalsDynamicNote}
+                </div>
+              ) : null}
+            </div>
+          ))}
+        </section>
+      ) : null}
+
+      {filterOn && phase !== 'finished' && state.config.format === 'mexicano' ? (
+        <div className="pp-hint" data-mexicano-dynamic-hint="1" style={{ marginBottom: 10, padding: '6px 10px', borderRadius: 10, background: 'rgba(10, 31, 86, 0.55)', border: '1px solid rgba(255,255,255,0.12)' }}>
+          {copy.mexicanoScheduleHint}
+        </div>
       ) : null}
 
       {phase === 'finished' ? (
@@ -739,6 +819,11 @@ export function LiveScreen({
               <div style={{ fontSize: 18, fontWeight: 900, fontStyle: 'italic' }}>
                 {phase === 'upcoming' ? copy.firstMatches : copy.currentMatches}
                 {!grouped ? ` · ${copy.roundLabel} ${phase === 'upcoming' ? 1 : currentRound(state, null)}` : ''}
+                {!grouped && openFinals?.inFinals && openFinals.currentStage ? (
+                  <span className="pp-stage-pill" data-finals-stage-badge="1" style={{ marginLeft: 8 }}>
+                    {'🏆 ' + knockoutStageLabel(copy, openFinals.currentStage)}
+                  </span>
+                ) : null}
                 {!grouped && tournament.randomRounds.includes(currentRound(state, null)) ? (
                   <span className="pp-badge" style={{ marginLeft: 8 }}>
                     {'🎲 ' + copy.randomBadge}
@@ -788,11 +873,19 @@ export function LiveScreen({
                   const groupOutgoing = groupLeaving?.matches ?? null;
                   const done = matches.filter((match) => match.status === 'done').length;
                   const ready = matches.length === 0 || matches.every((match) => match.status === 'done');
+                  const groupFinals = finalsStatus(state, group.id);
                   return (
                     <div key={group.id} data-round-block={group.id} style={{ border: '1.5px solid rgba(247, 136, 18, 0.4)', borderRadius: 12, padding: 8 }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
-                        <span style={{ fontWeight: 900, color: '#FF9B1A' }}>
-                          {group.name} · {copy.roundLabel} {currentRound(state, group.id)}
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginBottom: 8 }}>
+                        <span style={{ fontWeight: 900, color: '#FF9B1A', display: 'inline-flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                          <span>
+                            {group.name} · {copy.roundLabel} {currentRound(state, group.id)}
+                          </span>
+                          {groupFinals.inFinals && groupFinals.currentStage ? (
+                            <span className="pp-stage-pill" data-group-finals-stage={group.id}>
+                              {'🏆 ' + knockoutStageLabel(copy, groupFinals.currentStage)}
+                            </span>
+                          ) : null}
                         </span>
                         <span className="pp-badge">
                           {done}/{matches.length} {copy.groupDone}
@@ -810,9 +903,19 @@ export function LiveScreen({
                       </div>
                       {phase === 'live' && !readOnly ? (
                         <div className="pp-inline" style={{ marginTop: 8 }}>
-                          {ready ? (
+                          {groupFinals.finalsComplete ? (
+                            <span className="pp-hint" style={{ color: '#D8F028', fontWeight: 800 }}>
+                              {'🏆 ' + copy.finalsCompleteNotice}
+                            </span>
+                          ) : ready ? (
                             <button type="button" className="pp-btn" style={{ flex: 1 }} onClick={() => advance(group.id)}>
-                              {matches.length === 0 ? `${copy.groupStartRound} (${group.name}) →` : `${copy.groupNextRound} (${group.name}) →`}
+                              {matches.length === 0
+                                ? `${copy.groupStartRound} (${group.name}) →`
+                                : groupFinals.enabled && !groupFinals.inFinals && groupFinals.nextStage
+                                  ? `🏆 ${copy.finalsStartNext} (${group.name}) →`
+                                  : groupFinals.inFinals && groupFinals.nextStage
+                                    ? `🏆 ${knockoutStageLabel(copy, groupFinals.nextStage)} (${group.name}) →`
+                                    : `${copy.groupNextRound} (${group.name}) →`}
                             </button>
                           ) : (
                             <button type="button" className="pp-pill" disabled style={{ flex: 1 }}>
@@ -858,6 +961,11 @@ export function LiveScreen({
               </div>
             ) : null}
 
+            {!readOnly && phase === 'live' && openFinals?.finalsComplete ? (
+              <div className="pp-alert" data-finals-complete-notice="1" style={{ marginTop: 10, borderColor: '#D8F028', color: '#D8F028' }}>
+                {'🏆 ' + copy.finalsCompleteNotice}
+              </div>
+            ) : null}
             {!readOnly ? (
             <>
             <div className="pp-inline" style={{ marginTop: 12 }}>
@@ -881,9 +989,31 @@ export function LiveScreen({
               ) : null}
               {phase === 'live' && !grouped ? (
                 <>
-                  <button type="button" className="pp-btn" style={{ flex: 1 }} onClick={() => advance(null)}>
-                    {copy.nextRound} →
-                  </button>
+                  {openFinals?.finalsComplete ? (
+                    <button
+                      type="button"
+                      className="pp-btn"
+                      data-finals-finish-btn="1"
+                      style={{ flex: 1 }}
+                      onClick={() => {
+                        const finished = finishTournament(state);
+                        if (finished.ok) {
+                          onTournament({ ...tournament, engine: finished.value, phase: 'finished', completedAt: new Date().toISOString() }, {});
+                          onToast(copy.tournamentFinished);
+                        }
+                      }}
+                    >
+                      {'🏁 ' + copy.finishTournament}
+                    </button>
+                  ) : (
+                    <button type="button" className="pp-btn" data-next-round-btn="1" style={{ flex: 1 }} onClick={() => advance(null)}>
+                      {openFinals?.enabled && !openFinals.inFinals && openFinals.nextStage
+                        ? `🏆 ${copy.finalsStartNext} (${knockoutStageLabel(copy, openFinals.nextStage)}) →`
+                        : openFinals?.inFinals && openFinals.nextStage
+                          ? `🏆 ${knockoutStageLabel(copy, openFinals.nextStage)} →`
+                          : `${copy.nextRound} →`}
+                    </button>
+                  )}
                   {state.config.format === 'mexicano' ? (
                     <button type="button" className="pp-pill" style={{ border: '1.5px solid #D8F028', color: '#D8F028' }} onClick={() => advance(null, true)}>
                       {'🎲 ' + copy.randomRound}
@@ -1042,6 +1172,8 @@ export function LiveScreen({
                   endTime: '',
                   format: 'mexicano',
                   americanoVariant: 'team',
+                  finalsEnabled: false,
+                  finalsMode: 'final_only',
                   mexicanoAlgo: algo,
                   mexicanoOption: 'ranked',
                   useElo: false,
@@ -1084,7 +1216,7 @@ export function LiveScreen({
         </div>
       ) : null}
 
-      {phase === 'live' && !grouped ? (
+      {phase === 'live' && !grouped && (preview.length > 0 || !openFinals?.inFinals) ? (
         <details className="pp-subtle" open={filterOn || undefined} key={filterOn ? 'filter-preview' : 'preview'}>
           <summary style={{ cursor: 'pointer', fontSize: 13, fontWeight: 800, color: '#FF9B1A' }}>
             {copy.previewRound} {currentRound(state, null) + 1}
@@ -1096,6 +1228,11 @@ export function LiveScreen({
               preview.filter(matchVisible).map((match) => (
                 <div key={match.id} style={{ background: 'rgba(10, 31, 86, 0.6)', borderRadius: 8, padding: '7px 10px', marginBottom: 5, fontSize: 13 }}>
                   <span style={{ color: '#D8F028', fontWeight: 800, marginRight: 6 }}>{state.courts.find((court) => court.number === match.courtNumber)?.name}</span>
+                  {match.stage ? (
+                    <span className="pp-stage-pill" style={{ marginRight: 6 }}>
+                      {knockoutStageLabel(copy, match.stage, match.placementRank)}
+                    </span>
+                  ) : null}
                   {renderName(match.teamA[0])} & {renderName(match.teamA[1])} <span style={{ color: '#FF9B1A' }}>vs</span> {renderName(match.teamB[0])} & {renderName(match.teamB[1])}
                 </div>
               ))
@@ -1125,6 +1262,11 @@ export function LiveScreen({
                     <div key={match.id} className="pp-past-match" data-past-match={match.id}>
                       <div className="pp-past-row">
                         <span className="pp-past-names">
+                          {match.stage ? (
+                            <span className="pp-stage-pill" style={{ marginRight: 6 }}>
+                              {knockoutStageLabel(copy, match.stage, match.placementRank)}
+                            </span>
+                          ) : null}
                           {renderName(match.teamA[0])} & {renderName(match.teamA[1])} vs. {renderName(match.teamB[0])} & {renderName(match.teamB[1])}
                         </span>
                         <strong className="pp-past-score">

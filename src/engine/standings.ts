@@ -1,7 +1,7 @@
 import { compareIds } from './ids.ts';
 import { byeCompensationPoints } from './options.ts';
 import { isPlayedMatch } from './scoring.ts';
-import type { Player, StandingRow, TeamStandingRow, TournamentState } from './types.ts';
+import type { Match, Player, StandingRow, TeamStandingRow, TournamentState } from './types.ts';
 
 interface Acc {
   points: number;
@@ -25,16 +25,96 @@ function applyResult(acc: Acc, scored: number, conceded: number): void {
   else acc.losses += 1;
 }
 
-function sortStandings<T extends StandingRow>(rows: T[]): T[] {
+function placementValuesForStage(match: Match): { winner: number; loser: number } | null {
+  switch (match.stage) {
+    case 'final':
+      return { winner: 1, loser: 2 };
+    case 'third_place':
+      return { winner: 3, loser: 4 };
+    case 'placement': {
+      const rank = match.placementRank ?? 5;
+      return { winner: rank, loser: rank + 1 };
+    }
+    case 'semifinal':
+      return { winner: 1.5, loser: 3.5 };
+    case 'quarterfinal':
+      return { winner: 4.5, loser: 5.5 };
+    case 'round_of_16':
+      return { winner: 8.5, loser: 9.5 };
+    default:
+      return null;
+  }
+}
+
+function knockoutPlacementByPlayer(matches: readonly Match[]): Map<string, number> {
+  const placements = new Map<string, number>();
+  const koMatches = matches
+    .filter(
+      (match) =>
+        match.stage !== undefined &&
+        isPlayedMatch(match) &&
+        match.scoreA !== null &&
+        match.scoreB !== null &&
+        match.scoreA !== match.scoreB,
+    )
+    .sort((a, b) => a.roundNumber - b.roundNumber);
+
+  for (const match of koMatches) {
+    const values = placementValuesForStage(match);
+    if (!values || match.scoreA === null || match.scoreB === null) continue;
+    const winTeam = match.scoreA > match.scoreB ? match.teamA : match.teamB;
+    const loseTeam = match.scoreA > match.scoreB ? match.teamB : match.teamA;
+    for (const id of winTeam) placements.set(id, values.winner);
+    for (const id of loseTeam) placements.set(id, values.loser);
+  }
+  return placements;
+}
+
+function knockoutPlacementByTeam(
+  matches: readonly Match[],
+  teamOfPlayer: ReadonlyMap<string, string>,
+): Map<string, number> {
+  const placements = new Map<string, number>();
+  const koMatches = matches
+    .filter(
+      (match) =>
+        match.stage !== undefined &&
+        isPlayedMatch(match) &&
+        match.scoreA !== null &&
+        match.scoreB !== null &&
+        match.scoreA !== match.scoreB,
+    )
+    .sort((a, b) => a.roundNumber - b.roundNumber);
+
+  for (const match of koMatches) {
+    const values = placementValuesForStage(match);
+    if (!values || match.scoreA === null || match.scoreB === null) continue;
+    const winTeam = match.scoreA > match.scoreB ? match.teamA : match.teamB;
+    const loseTeam = match.scoreA > match.scoreB ? match.teamB : match.teamA;
+    const winKey = teamOfPlayer.get(winTeam[0]);
+    const loseKey = teamOfPlayer.get(loseTeam[0]);
+    if (winKey) placements.set(winKey, values.winner);
+    if (loseKey) placements.set(loseKey, values.loser);
+  }
+  return placements;
+}
+
+function sortStandings<T extends StandingRow>(rows: T[], placements?: ReadonlyMap<string, number>): T[] {
   return rows
-    .sort(
-      (a, b) =>
+    .sort((a, b) => {
+      if (placements && placements.size > 0) {
+        const pa = placements.get(a.playerId) ?? Number.POSITIVE_INFINITY;
+        const pb = placements.get(b.playerId) ?? Number.POSITIVE_INFINITY;
+        if (pa !== pb) return pa - pb;
+      }
+      return (
         b.points - a.points ||
         b.diff - a.diff ||
         b.wins - a.wins ||
         a.name.localeCompare(b.name, 'en') ||
-        compareIds(a.playerId, b.playerId),
-    )
+        compareIds(a.playerId, b.playerId)
+      );
+    })
     .map((row, index) => ({ ...row, rank: index + 1 }));
 }
 
@@ -42,7 +122,11 @@ function groupKeyOf(player: Player, grouped: boolean): string {
   return grouped ? (player.groupId ?? '') : '';
 }
 
-export function computeStandings(state: TournamentState, groupId?: string | null): StandingRow[] {
+function computeStandingsInternal(
+  state: TournamentState,
+  groupId: string | null | undefined,
+  includeKnockout: boolean,
+): StandingRow[] {
   const grouped = state.groups.length > 0;
   const players = state.players.filter((player) => {
     if (!player.active) return false;
@@ -56,7 +140,11 @@ export function computeStandings(state: TournamentState, groupId?: string | null
     map.set(player.id, emptyAcc());
   }
 
-  for (const match of state.matches) {
+  const relevantMatches = includeKnockout
+    ? state.matches
+    : state.matches.filter((match) => match.stage === undefined);
+
+  for (const match of relevantMatches) {
     if (!isPlayedMatch(match) || match.scoreA === null || match.scoreB === null) {
       continue;
     }
@@ -101,7 +189,16 @@ export function computeStandings(state: TournamentState, groupId?: string | null
     };
   });
 
-  return sortStandings(rows);
+  const placements = includeKnockout ? knockoutPlacementByPlayer(relevantMatches) : undefined;
+  return sortStandings(rows, placements);
+}
+
+export function computeStandings(state: TournamentState, groupId?: string | null): StandingRow[] {
+  return computeStandingsInternal(state, groupId, true);
+}
+
+export function computeGroupStandings(state: TournamentState, groupId?: string | null): StandingRow[] {
+  return computeStandingsInternal(state, groupId, false);
 }
 
 export function fixedTeamsOf(playerIds: readonly string[]): Array<[string, string]> {
@@ -116,7 +213,11 @@ export function fixedTeamsOf(playerIds: readonly string[]): Array<[string, strin
   return teams;
 }
 
-export function computeTeamStandings(state: TournamentState, groupId?: string | null): TeamStandingRow[] {
+function computeTeamStandingsInternal(
+  state: TournamentState,
+  groupId: string | null | undefined,
+  includeKnockout: boolean,
+): TeamStandingRow[] {
   const grouped = state.groups.length > 0;
   const groups = grouped
     ? groupId
@@ -151,7 +252,11 @@ export function computeTeamStandings(state: TournamentState, groupId?: string | 
     map.set(team.key, emptyAcc());
   }
 
-  for (const match of state.matches) {
+  const relevantMatches = includeKnockout
+    ? state.matches
+    : state.matches.filter((match) => match.stage === undefined);
+
+  for (const match of relevantMatches) {
     if (!isPlayedMatch(match) || match.scoreA === null || match.scoreB === null) {
       continue;
     }
@@ -186,7 +291,16 @@ export function computeTeamStandings(state: TournamentState, groupId?: string | 
     };
   });
 
-  return sortStandings(rows);
+  const placements = includeKnockout ? knockoutPlacementByTeam(relevantMatches, teamOfPlayer) : undefined;
+  return sortStandings(rows, placements);
+}
+
+export function computeTeamStandings(state: TournamentState, groupId?: string | null): TeamStandingRow[] {
+  return computeTeamStandingsInternal(state, groupId, true);
+}
+
+export function computeGroupTeamStandings(state: TournamentState, groupId?: string | null): TeamStandingRow[] {
+  return computeTeamStandingsInternal(state, groupId, false);
 }
 
 export function playedCountMap(standings: readonly StandingRow[]): Map<string, number> {

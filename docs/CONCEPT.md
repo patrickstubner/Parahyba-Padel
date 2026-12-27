@@ -139,6 +139,20 @@ For Americano, too, the organizer chooses between three variants in the setup: T
 | Small skill gap | very good | very good | good |
 | When to use | fixed teams, club standard | everyone with everyone, sociable | mixed or 2 levels |
 
+### Optional Americano Final Rounds (Group Phase -> Knockout / Placements)
+
+In Americano setup, organizers can optionally enable **Final rounds** (off by default; the format dropdown stays disabled while off). When disabled, the classic Americano finishes after the group phase by standings. When enabled, five bracket formats are available:
+
+1. **Only Final** (`final_only`): 1st vs 2nd (min. 2 teams/pairs).
+2. **Play all placements** (`all_placements`): 1st vs 2nd (Final), 3rd vs 4th (3rd Place), 5th vs 6th, and so on (min. 2 teams/pairs).
+3. **Semifinals + Final** (`semifinals_final`): #1 vs #4 and #2 vs #3 -> Final + 3rd Place (min. 4 teams/pairs).
+4. **Quarterfinals + Semifinals + Final** (`quarterfinals_final`): #1 vs #8, #4 vs #5, #2 vs #7, #3 vs #6 -> Semifinals -> Final + 3rd Place (min. 8 teams/pairs).
+5. **Round of 16 + QF + SF + Final** (`round_of_16_final`): standard 16-seed bracket -> Quarterfinals -> Semifinals -> Final + 3rd Place (min. 16 teams/pairs).
+
+- **Seeding:** In Team Americano, fixed teams are seeded directly by group-phase team standings. In Individual and Mixed Americano, ranked players form knockout pairs sequentially by group-phase rank (#1+#2 as Seed 1, #3+#4 as Seed 2, etc.).
+- **Eligibility & fallback:** Setup disables and annotates bracket options that require more teams/pairs than currently entered, and both Setup and the engine fall back cleanly to the highest eligible bracket if the participant count drops below the selected mode.
+- **Knockout rules & rankings:** Knockout/placement matches require a decisive winner (tie scores are rejected with a localized validation message). Advancing from one stage automatically seeds the next stage until the Final is decided, and final-round outcomes determine the final tournament ranking and podium.
+
 ## 4. Integration with the Gripo App
 
 Research on Gripo (gripo.com.br / athlete app gripo.app) shows: Gripo is a closed Brazilian club management platform for court bookings, bar tabs (comandas), finances and tournaments. It offers no public REST API or webhooks for external tournament apps (only payment terminal integrations for Stone, Vero and Cielo are documented). According to the Gripo FAQ, however, club data can be exported.
@@ -539,6 +553,9 @@ As of click prototype version 0.9.11. Four related improvements concern the menu
 - **Tournament** — **Start TV mode from the current tournament**: In the status bar of the current tournament, next to “Link teilen” (share link), there is a compact button “TV-Modus” (PT: “Modo TV”) with a TV icon in the app colors. It appears for organizers, Super-Admin and spectators in all phases (before start, running, finished), but only if the displayed tournament is the current tournament, not for older tournaments from the overview and not for test tournaments. A click opens TV mode directly. The single-line header of the courts stays unchanged.
 - **Way back** — **Back only via the menu and the current tournament**: The “Zurück” button (PT: “Voltar”) is removed from the TV mode header. Instead of a seconds countdown, the header shows the live connection status (WebSocket live or automatic polling fallback). The menu button in the app header stays visible in TV mode; clicking the card of the current tournament in the menu leaves TV mode and opens the normal tournament view. “TV-Modus”, “Turniere”, “Neues Turnier erfassen”, “Systemstatus / Limits” and “Version 0.9.11 ›” also work from TV mode.
 - **Spectators** — **Filter participants in the spectator view**: On the tournament page, below the status bar, spectators see a compact search field “Teilnehmer filtern...” (PT: “Filtrar jogador...”). The search ignores upper and lower case as well as accents, so “joao” finds “João”. An active filter shows only matches with this player: current matches (the first matches before the start, the last matches in landscape after finishing), the preview of the next round, and the previous or all rounds, which expand automatically. Above them are the hit count (for example “3 Spiele gefunden für «raf»”, 3 matches found for “raf”) and “Zurücksetzen” (PT: “Limpar”), plus an “×” in the field. If an area has no match of this player, it shows “Keine Spiele für «…»” (PT: “Sem jogos para «…»”). The searched name is highlighted in the matches. When the field is tapped, players appear as suggestions to tap, and tapping a player name in a match sets the filter directly. TV mode stays without a search field and unfiltered; organizers and the Super-Admin do not see the filter.
+
+- **Americano upcoming-match schedule filter:** Because Americano schedules are deterministic, filtering by player name (case- and accent-insensitive) in spectator view displays a dedicated upcoming schedule card listing every remaining scheduled group-phase round for that player (round number, court, partner, opponents, or bye/rest). For dynamic Mexicano tournaments, filtering covers current and past matches and shows a concise hint that future rounds are computed dynamically after each round.
+- **TV mode stage readability:** TV mode (`/tv/<slug>`) remains unfiltered and without a back button, and highlights any active Americano final-round stage (Round of 16, Quarterfinal, Semifinal, 3rd Place, Final, Placement) with high-contrast badges in the TV header and on each knockout match card.
 
 ## 7. Staging, Versioning and Rollback (incl. PWA Fallback)
 

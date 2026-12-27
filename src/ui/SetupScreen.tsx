@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CopyBundle, Locale } from '../i18n.ts';
 import { teamAmericanoMeta } from '../engine/americano.ts';
-import { MAX_COURTS, MAX_TARGET, MIN_TARGET } from '../engine/types.ts';
+import { effectiveFinalsMode, minTeamsForFinalsMode } from '../engine/finals.ts';
+import { AMERICANO_FINALS_MODES, MAX_COURTS, MAX_TARGET, MIN_TARGET } from '../engine/types.ts';
+import type { AmericanoFinalsMode } from '../engine/types.ts';
+import { finalsModeLabel } from './finalsLabels.ts';
 import { validateLivestreamUrl } from '../lib/livestream.ts';
 import { revealSetupElement } from '../lib/setupScroll.ts';
 import {
@@ -132,6 +135,11 @@ export function SetupScreen(props: SetupScreenProps) {
     (draft.scoreMode === 'target' ? copy.toWin : '');
   const schedule = `${formatDate(draft.eventDate)} · ${draft.startTime}h${draft.endTime ? copy.scheduleUntil + draft.endTime + 'h' : ''}`;
   const parsedMax = Number.parseInt(draft.maxRounds, 10);
+  const finalsTeamCount =
+    groups.length > 0
+      ? Math.min(...groups.map((group) => Math.floor(draft.players.filter((player) => player.groupId === group.id).length / 2)))
+      : Math.floor(draft.players.length / 2);
+  const effectiveFinals = effectiveFinalsMode(draft.finalsMode, finalsTeamCount);
   const teamMeta = teamAmericanoMeta(draft.players.length, Math.max(1, draft.courts.length), Number.isFinite(parsedMax) && parsedMax > 0 ? parsedMax : null);
   const mixedA = draft.players.filter((player) => player.mixedPool === 'A').length;
   const mixedB = draft.players.filter((player) => player.mixedPool === 'B').length;
@@ -339,6 +347,51 @@ export function SetupScreen(props: SetupScreenProps) {
                   {mixedA >= 2 && mixedB >= 2 && mixedA !== mixedB ? <div className="pp-alert">{copy.mixedUneven}</div> : null}
                 </div>
               ) : null}
+              <div data-am-finals-panel="1" style={{ marginTop: 10, padding: '10px 12px', borderRadius: 10, border: '1px solid rgba(247, 136, 18, 0.4)', background: 'rgba(10, 31, 86, 0.45)', display: 'grid', gap: 8 }}>
+                <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontWeight: 800, fontSize: 13, color: '#FFFFFF' }}>
+                  <input
+                    type="checkbox"
+                    data-am-finals-toggle="1"
+                    checked={draft.finalsEnabled}
+                    onChange={(event) => props.onChange({ ...draft, finalsEnabled: event.target.checked })}
+                  />
+                  <span>{copy.finalsToggleLabel}</span>
+                </label>
+                <select
+                  className="pp-select"
+                  data-am-finals-select="1"
+                  aria-label={copy.finalsModeLabel}
+                  value={draft.finalsMode}
+                  disabled={!draft.finalsEnabled}
+                  onChange={(event) => props.onChange({ ...draft, finalsMode: event.target.value as AmericanoFinalsMode })}
+                  style={{ opacity: draft.finalsEnabled ? 1 : 0.55 }}
+                >
+                  {AMERICANO_FINALS_MODES.map((mode) => {
+                    const needed = minTeamsForFinalsMode(mode);
+                    const insufficient = draft.players.length > 0 && finalsTeamCount < needed;
+                    const label = finalsModeLabel(copy, mode);
+                    return (
+                      <option key={mode} value={mode} disabled={insufficient}>
+                        {insufficient ? `${label} (${copy.finalsMinTeams.replace('{n}', String(needed))})` : label}
+                      </option>
+                    );
+                  })}
+                </select>
+                {draft.finalsEnabled ? (
+                  <>
+                    <div className="pp-hint" data-am-finals-seeding="1">
+                      {draft.americanoVariant === 'team' ? copy.finalsSeedingTeam : copy.finalsSeedingIndividual}
+                    </div>
+                    {draft.players.length >= 4 && finalsTeamCount < minTeamsForFinalsMode(draft.finalsMode) && effectiveFinals ? (
+                      <div className="pp-alert" data-am-finals-fallback="1">
+                        {copy.finalsFallbackNote
+                          .replace('{teams}', String(finalsTeamCount))
+                          .replace('{mode}', finalsModeLabel(copy, effectiveFinals))}
+                      </div>
+                    ) : null}
+                  </>
+                ) : null}
+              </div>
               {amInfo ? <AmInfo copy={copy} current={draft.americanoVariant} onClose={() => setAmInfo(false)} /> : null}
             </div>
           )}

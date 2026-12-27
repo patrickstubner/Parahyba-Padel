@@ -197,6 +197,8 @@ export function toTournamentInput(draft: SetupDraft): TournamentInput {
   return {
     format: draft.format,
     americanoVariant: draft.americanoVariant,
+    finalsEnabled: draft.format === 'americano' && draft.finalsEnabled,
+    finalsMode: draft.finalsMode,
     mexicanoOption: draft.useElo ? 'elo' : mexicanoAlgoToOption(draft.mexicanoAlgo),
     scoreUnit: draft.scoreUnit,
     scoreMode: draft.scoreMode,
