@@ -78,9 +78,7 @@ function standingsPillNames(): string[] {
 
 function standingsTableNames(): string[] {
   const standings = document.querySelector('[data-standings="1"]') as HTMLElement;
-  return [...standings.querySelectorAll('div > span:first-child')]
-    .filter((span) => (span as HTMLElement).style.color === 'rgb(255, 155, 26)')
-    .map((span) => span.textContent ?? '');
+  return [...standings.querySelectorAll('.pp-group-badge')].map((badge) => badge.textContent ?? '');
 }
 
 const SETUP_ORDER = ['Intermediário', 'Iniciante', 'Avançado'];

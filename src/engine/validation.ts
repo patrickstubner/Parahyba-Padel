@@ -1,4 +1,5 @@
 import { err, ok, type Result } from './errors.ts';
+import { sanitizeGroupColor } from '../lib/groupColors.ts';
 import { isNonEmptyName, isValidEngineId } from './ids.ts';
 import { isEloAlgo, normalizeMexicanoOption } from './options.ts';
 import { validateTargetValue } from './scoring.ts';
@@ -336,7 +337,10 @@ export function validateTournamentInput(input: TournamentInput): Result<Tourname
     },
     status: 'draft',
     courts,
-    groups: groups.map((group) => ({ id: group.id, name: group.name.trim() })),
+    groups: groups.map((group) => {
+      const color = sanitizeGroupColor(group.color);
+      return color ? { id: group.id, name: group.name.trim(), color } : { id: group.id, name: group.name.trim() };
+    }),
     players,
     matches: [],
     groupRounds,

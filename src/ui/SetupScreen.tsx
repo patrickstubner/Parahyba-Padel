@@ -17,11 +17,14 @@ import {
   reorderGroup,
   renameDraftGroup,
   scoringDefaultsForUnit,
+  setGroupColor,
   setCourtCount,
 } from '../state/draftOps.ts';
 import { applyMexicanoAlgo, applyTemplate, templateDisplayName, type SetupDraft, type TournamentTemplate } from '../state/templates.ts';
 import { AlgoChips, AlgoInfo, AmChips, AmInfo } from './InfoDialogs.tsx';
 import { FlyerGeneratorCard } from './FlyerGeneratorCard.tsx';
+import { GroupBadge, GroupColorPicker } from './GroupBadge.tsx';
+import { groupColorOf, resolveGroupColors } from '../lib/groupColors.ts';
 import { MergeDialog } from './MergeDialog.tsx';
 import { PlayerBoard } from './PlayerBoard.tsx';
 import { TemplateBar } from './TemplateBar.tsx';
@@ -121,6 +124,7 @@ export function SetupScreen(props: SetupScreenProps) {
     props.onChange({ ...draft, scoreUnit: unit, ...defaults });
   }
   const groups = activeGroups(draft);
+  const setupGroupColors = resolveGroupColors(draft.groups);
   const minLimit = parseLimit(draft.minPlayers);
   const maxLimit = parseLimit(draft.maxPlayers);
   const super8On = draft.format === 'mexicano' && draft.mexicanoAlgo === 'super8';
@@ -539,6 +543,13 @@ export function SetupScreen(props: SetupScreenProps) {
                   }
                 />
                 <input className="pp-input" value={group.name} aria-label={copy.groupName + group.name} maxLength={80} onChange={(event) => props.onChange(renameDraftGroup(draft, group.id, event.target.value))} />
+                <GroupColorPicker
+                  copy={copy}
+                  groupId={group.id}
+                  groupName={group.name}
+                  color={setupGroupColors.get(group.id) ?? 'emerald'}
+                  onSelect={(color) => props.onChange(setGroupColor(draft, group.id, color))}
+                />
                 <span className="pp-group-order">
                   <button
                     type="button"
@@ -659,7 +670,7 @@ export function SetupScreen(props: SetupScreenProps) {
                   }
                   return (
                     <div key={group.id} style={{ background: '#071947', borderRadius: 10, padding: '7px 8px' }}>
-                      <div style={{ fontWeight: 900, color: '#FF9B1A', marginBottom: 6 }}>{group.name}</div>
+                      <div style={{ marginBottom: 6 }}><GroupBadge name={group.name} color={groupColorOf(draft.groups, group.id)} /></div>
                       <div className="pp-inline">
                         {Array.from({ length: slots }, (_, slot) => (
                           <label key={slot} className="pp-inline" style={{ fontSize: 12, fontWeight: 800 }}>

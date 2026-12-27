@@ -1,5 +1,6 @@
 import { qrEncode } from './qrEncode.ts';
 import { languageOption, type Locale } from '../i18n.ts';
+import { GROUP_COLOR_STYLES, isGroupColorId } from './groupColors.ts';
 
 /** Flyer canvas size: 9:16 story/status format. */
 export const FLYER_WIDTH = 1080;
@@ -246,6 +247,8 @@ export function layoutFlyerTitle(title: string, maxWidth: number, measurer: Flye
 export interface FlyerChip {
   label: string;
   width: number;
+  /** Index of the source group label, or -1 for the "+N" overflow chip. */
+  index: number;
 }
 
 export interface FlyerChipRow {
@@ -271,13 +274,14 @@ export function layoutFlyerChips(
 ): FlyerChipLayout {
   const clean = labels.map((label) => label.replace(/\s+/g, ' ').trim()).filter(Boolean);
   const sizes = [46, 42, 38, 34, 30];
-  const build = (fontSize: number, items: string[]): FlyerChipRow[] => {
+  const buildIndexed = (fontSize: number, items: Array<{ label: string; index: number }>): FlyerChipRow[] => {
     const font = flyerFont(800, fontSize);
     const padX = Math.round(fontSize * 0.85);
     const gap = Math.round(fontSize * 0.45);
     const rows: FlyerChipRow[] = [];
     let row: FlyerChipRow = { chips: [], width: 0 };
-    for (const label of items) {
+    for (const item of items) {
+      const label = item.label;
       let text = label;
       let width = Math.ceil(measurer.measure(text, font)) + padX * 2;
       while (width > maxWidth && text.length > 1) {
@@ -287,9 +291,9 @@ export function layoutFlyerChips(
       const needed = row.chips.length === 0 ? width : row.width + gap + width;
       if (needed > maxWidth && row.chips.length > 0) {
         rows.push(row);
-        row = { chips: [{ label: text, width }], width };
+        row = { chips: [{ label: text, width, index: item.index }], width };
       } else {
-        row.chips.push({ label: text, width });
+        row.chips.push({ label: text, width, index: item.index });
         row.width = needed;
       }
     }
@@ -298,8 +302,11 @@ export function layoutFlyerChips(
     }
     return rows;
   };
+  const indexed = clean.map((label, index) => ({ label, index }));
+  const build = (fontSize: number, visible: number, hidden: number): FlyerChipRow[] =>
+    buildIndexed(fontSize, hidden > 0 ? [...indexed.slice(0, visible), { label: moreLabel(hidden), index: -1 }] : indexed);
   for (const fontSize of sizes) {
-    const rows = build(fontSize, clean);
+    const rows = build(fontSize, clean.length, 0);
     if (rows.length <= maxRows) {
       return { rows, fontSize, chipHeight: Math.round(fontSize * 1.9), gap: Math.round(fontSize * 0.45), hidden: 0 };
     }
@@ -307,7 +314,7 @@ export function layoutFlyerChips(
   const fontSize = sizes[sizes.length - 1] ?? 30;
   for (let visible = clean.length - 1; visible >= 0; visible--) {
     const hidden = clean.length - visible;
-    const rows = build(fontSize, [...clean.slice(0, visible), moreLabel(hidden)]);
+    const rows = build(fontSize, visible, hidden);
     if (rows.length <= maxRows) {
       return { rows, fontSize, chipHeight: Math.round(fontSize * 1.9), gap: Math.round(fontSize * 0.45), hidden };
     }
@@ -321,6 +328,8 @@ export interface FlyerContent {
   timeText: string;
   formatText: string;
   groups: string[];
+  /** Optional palette id per group (same order as `groups`); missing entries use the default chip style. */
+  groupColors?: Array<string | undefined>;
   groupsHeading: string;
   link: { url: string; display: string } | null;
   scanHint: string;
@@ -511,7 +520,10 @@ export function drawFlyer(ctx: Ctx, content: FlyerContent, options: DrawFlyerOpt
   const dateLine = [content.dateText, content.timeText].filter(Boolean).join('  ·  ');
   const dateHeight = dateLine ? 104 : 0;
   const formatHeight = content.formatText ? 96 : 0;
-  const groupLabels = content.groups.map((group) => group.trim()).filter(Boolean);
+  const groupEntries = content.groups
+    .map((group, index) => ({ label: group.trim(), color: content.groupColors?.[index] }))
+    .filter((entry) => entry.label.length > 0);
+  const groupLabels = groupEntries.map((entry) => entry.label);
   const groupsHeadingHeight = groupLabels.length > 0 ? 70 : 0;
 
   const fixedGaps = 44 + (dateLine ? 40 : 0) + (content.formatText ? 34 : 0);
@@ -575,13 +587,15 @@ export function drawFlyer(ctx: Ctx, content: FlyerContent, options: DrawFlyerOpt
     for (const row of chips.rows) {
       let x = cx - row.width / 2;
       for (const chip of row.chips) {
+        const chipColor = chip.index >= 0 ? groupEntries[chip.index]?.color : undefined;
+        const chipStyle = isGroupColorId(chipColor) ? GROUP_COLOR_STYLES[chipColor] : null;
         roundRect(ctx, x, y, chip.width, chips.chipHeight, chips.chipHeight / 2);
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+        ctx.fillStyle = chipStyle ? chipStyle.bg : 'rgba(255, 255, 255, 0.08)';
         ctx.fill();
         ctx.lineWidth = 3;
-        ctx.strokeStyle = FLYER_COLORS.orange;
+        ctx.strokeStyle = chipStyle ? chipStyle.bg : FLYER_COLORS.orange;
         ctx.stroke();
-        ctx.fillStyle = FLYER_COLORS.white;
+        ctx.fillStyle = chipStyle ? chipStyle.fg : FLYER_COLORS.white;
         ctx.font = font;
         ctx.fillText(chip.label, x + chip.width / 2, y + chips.chipHeight / 2 + chips.fontSize * 0.04);
         x += chip.width + chips.gap;

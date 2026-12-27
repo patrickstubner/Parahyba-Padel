@@ -4,6 +4,8 @@ import { computeStandings, computeTeamStandings } from '../engine/index.ts';
 import { drawsPossible } from '../engine/scoring.ts';
 import type { StandingRow, TournamentState } from '../engine/types.ts';
 import type { TournamentPhase } from '../state/storage.ts';
+import { GroupBadge, GroupColorDot } from './GroupBadge.tsx';
+import { groupColorOf } from '../lib/groupColors.ts';
 
 interface StandingsTableProps {
   copy: CopyBundle;
@@ -48,6 +50,7 @@ export function StandingsTable({ copy, state, phase }: StandingsTableProps) {
           </button>
           {state.groups.map((group) => (
             <button key={group.id} type="button" className={filter === group.id ? 'pp-pill is-active' : 'pp-pill'} onClick={() => setFilter(group.id)}>
+              <GroupColorDot color={groupColorOf(state.groups, group.id)} />
               {group.name}
             </button>
           ))}
@@ -59,7 +62,7 @@ export function StandingsTable({ copy, state, phase }: StandingsTableProps) {
           <div key={group.id || 'open'} style={grouped ? { border: '1.5px solid rgba(247, 136, 18, 0.4)', borderRadius: 10, overflow: 'hidden', marginBottom: 8 } : undefined}>
             {grouped ? (
               <div style={{ display: 'flex', justifyContent: 'space-between', padding: '5px 8px', background: 'rgba(247, 136, 18, 0.12)' }}>
-                <span style={{ fontWeight: 900, fontSize: 13, color: '#FF9B1A' }}>{group.name}</span>
+                <GroupBadge name={group.name} color={groupColorOf(state.groups, group.id)} testId={group.id} />
                 <span style={{ background: '#F78812', color: '#051338', fontWeight: 900, fontSize: 11, padding: '1px 8px', borderRadius: 999 }}>
                   {state.players.filter((player) => player.groupId === group.id).length} {copy.playersWord}
                 </span>

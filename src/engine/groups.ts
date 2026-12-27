@@ -2,6 +2,7 @@ import { err, ok, type Result } from './errors.ts';
 import { isNonEmptyName } from './ids.ts';
 import type { Group, Player, TournamentState } from './types.ts';
 import { GROUP_NAME_SEPARATOR, OPEN_GROUP_KEY } from './types.ts';
+import { isGroupColorId, withGroupColors, type GroupColorId } from '../lib/groupColors.ts';
 
 export function renameGroup(state: TournamentState, groupId: string, name: string): Result<TournamentState> {
   if (!isNonEmptyName(name)) {
@@ -14,6 +15,20 @@ export function renameGroup(state: TournamentState, groupId: string, name: strin
   return ok({
     ...state,
     groups: state.groups.map((item) => (item.id === groupId ? { ...item, name: name.trim() } : item)),
+  });
+}
+
+/** Sets the color of a live group. Unknown groups or colors outside the palette leave the state unchanged. */
+export function setGroupColor(state: TournamentState, groupId: string, color: GroupColorId): Result<TournamentState> {
+  if (!isGroupColorId(color)) {
+    return err('INVALID_GROUP', 'unknown group color');
+  }
+  if (!state.groups.some((group) => group.id === groupId)) {
+    return err('INVALID_GROUP', 'unknown group ' + groupId);
+  }
+  return ok({
+    ...state,
+    groups: withGroupColors(state.groups).map((group) => (group.id === groupId ? { ...group, color } : group)),
   });
 }
 

@@ -912,4 +912,19 @@ export interface CopyBundle {
   flyerDateMissing: string;
   flyerGenerating: string;
   flyerError: string;
+  groupColorFor: string;
+  groupColorEmerald: string;
+  groupColorSky: string;
+  groupColorAmber: string;
+  groupColorViolet: string;
+  groupColorRose: string;
+  groupColorCyan: string;
+  groupColorLime: string;
+  groupColorCoral: string;
+  groupColorIndigo: string;
+  groupColorTeal: string;
+  groupColorFuchsia: string;
+  groupColorGold: string;
+  groupColorSlate: string;
+  groupColorRed: string;
 }

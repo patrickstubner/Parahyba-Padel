@@ -1,3 +1,4 @@
+import { sanitizeStoredGroupColor } from './groupColors.ts';
 import { isSuperAdminSession } from './adminAuth.ts';
 import {
   generatePrivateViewKey,
@@ -491,7 +492,7 @@ interface ParsedSnapshot {
   pairingMode: string;
   isTest: boolean;
   isPrivateTest: boolean;
-  groups: Array<{ id: string; name: string; courtCount: number }>;
+  groups: Array<{ id: string; name: string; courtCount: number; color: string | null }>;
   courts: Array<{ number: number; name: string; livestreamUrl: string | null }>;
   players: Array<{ id: string; name: string; groupId: string | null; active: boolean; joinedFromRound: number }>;
   rounds: Array<{ groupId: string | null; roundNumber: number; pairingMode: string }>;
@@ -608,7 +609,8 @@ function parseSnapshotBody(body: Record<string, unknown>): ParsedSnapshot | null
       return null;
     }
     groupIds.add(raw.id);
-    groups.push({ id: raw.id, name, courtCount });
+    // Unknown or missing colors are stored as NULL instead of rejecting the whole snapshot.
+    groups.push({ id: raw.id, name, courtCount, color: sanitizeStoredGroupColor(raw.color) });
   }
 
   const courts: ParsedSnapshot['courts'] = [];
@@ -971,8 +973,8 @@ export async function handlePublishTournamentSnapshot(context: PagesContext, now
 
   for (const group of snapshot.groups) {
     statements.push({
-      sql: 'INSERT INTO groups (id, tournament_id, name, court_count) VALUES (?, ?, ?, ?)',
-      params: [scopedChildId(tournamentId, group.id), tournamentId, group.name, group.courtCount],
+      sql: 'INSERT INTO groups (id, tournament_id, name, court_count, color) VALUES (?, ?, ?, ?, ?)',
+      params: [scopedChildId(tournamentId, group.id), tournamentId, group.name, group.courtCount, group.color],
     });
   }
 

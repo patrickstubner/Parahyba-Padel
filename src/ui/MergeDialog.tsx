@@ -1,4 +1,6 @@
 import type { CopyBundle } from '../i18n.ts';
+import { GroupColorDot } from './GroupBadge.tsx';
+import { groupColorOf } from '../lib/groupColors.ts';
 import { activeGroups } from '../state/draftOps.ts';
 import type { SetupDraft } from '../state/templates.ts';
 
@@ -67,6 +69,7 @@ export function MergeDialog({
             <label key={group.id} style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 44, padding: '2px 10px', borderRadius: 10, background: checked ? 'rgba(247, 136, 18, 0.16)' : 'rgba(255,255,255,0.04)', border: checked ? '2px solid #F78812' : '1.5px solid rgba(201, 216, 245, 0.3)' }}>
               <input type="checkbox" checked={checked} onChange={() => onToggle(group.id)} aria-label={group.name} />
               <span style={{ fontWeight: 800, color: count < 4 ? '#FF9B1A' : '#fff' }}>
+                <GroupColorDot color={groupColorOf(groups, group.id)} />
                 {group.name} · {count} {count === 1 ? copy.playerWord : copy.playersWord}
               </span>
             </label>

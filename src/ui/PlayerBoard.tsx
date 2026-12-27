@@ -3,6 +3,8 @@ import type { CopyBundle } from '../i18n.ts';
 import { addPlayerToDraft, movePlayerInDraft, removePlayerFromDraft, reorderPlayer, activeGroups } from '../state/draftOps.ts';
 import type { SetupDraft } from '../state/templates.ts';
 import { ScanPanel, type ScanImportItem } from './ScanPanel.tsx';
+import { GroupBadge, GroupColorDot } from './GroupBadge.tsx';
+import { groupColorOf } from '../lib/groupColors.ts';
 
 interface PlayerBoardProps {
   copy: CopyBundle;
@@ -340,7 +342,7 @@ export function PlayerBoard({ copy, draft, maxReached, remainingSlots, maxReache
         <ScanPanel
           copy={copy}
           existingNames={draft.players.map((player) => player.name)}
-          groups={groups.map((group) => ({ id: group.id, name: group.name }))}
+          groups={groups.map((group) => ({ id: group.id, name: group.name, color: group.color }))}
           remainingSlots={remainingSlots}
           maxReachedMessage={maxReachedMessage}
           onImport={importScannedPlayers}
@@ -360,7 +362,7 @@ export function PlayerBoard({ copy, draft, maxReached, remainingSlots, maxReache
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 8 }}>
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 900, fontSize: 14, color: '#FF9B1A' }}>
                     {sparse ? <span title={copy.groupSmaller} style={{ width: 8, height: 8, borderRadius: 999, background: '#F78812' }} /> : null}
-                    {group.name}
+                    <GroupBadge name={group.name} color={groupColorOf(groups, group.id)} />
                   </span>
                   <span style={{ background: '#F78812', color: '#051338', fontWeight: 900, fontSize: 12, padding: '2px 9px', borderRadius: 999 }}>
                     {members.length} {members.length === 1 ? copy.playerWord : copy.playersWord}
@@ -484,6 +486,7 @@ export function PlayerBoard({ copy, draft, maxReached, remainingSlots, maxReache
                                       }}
                                     >
                                       <span>
+                                        <GroupColorDot color={groupColorOf(groups, target.id)} />
                                         {target.name} · {count} {count === 1 ? copy.playerWord : copy.playersWord}
                                       </span>
                                       {current ? <span style={{ color: '#D8F028', fontSize: 11 }}>{copy.currentGroup}</span> : null}

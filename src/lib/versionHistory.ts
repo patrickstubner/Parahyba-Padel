@@ -19,6 +19,113 @@ export interface ChangelogEntry {
 /** Shipped product milestones for the real app, newest first. */
 export const VERSION_HISTORY: ChangelogEntry[] = [
   {
+    "id": "group-colors-and-badges",
+    "version": "0.9.0",
+    "date": "27.12.2026",
+    "kind": "feature",
+    "text": {
+      "pt-BR": {
+        "title": "Cores de grupo e emblemas coloridos",
+        "items": [
+          "Cada grupo recebe automaticamente uma cor diferente de uma paleta de 14 cores padrão bem legíveis.",
+          "Na configuração do torneio e na seção \"Jogadores e grupos\" da visão ao vivo, o organizador pode escolher outra cor para cada grupo com um seletor compacto de cores.",
+          "Emblemas coloridos de grupo aparecem nas tabelas de classificação, nos cartões de quadra das partidas atuais, nas rodadas anteriores, no modo TV (filtro, classificação e quadras), nas listas de jogadores e grupos e nos grupos do flyer 9:16 do torneio.",
+          "A cor do grupo é salva com o torneio e sincronizada com espectadores e modo TV. Torneios antigos sem cor salva recebem cores determinísticas pela posição do grupo."
+        ]
+      },
+      "de": {
+        "title": "Gruppenfarben und farbige Gruppen-Badges",
+        "items": [
+          "Jede Gruppe erhält automatisch eine eigene Farbe aus einer Palette von 14 gut lesbaren Standardfarben.",
+          "Im Turnier-Setup und im Bereich \"Spieler und Gruppen\" der Live-Ansicht kann der Organisator für jede Gruppe über eine kompakte Farbauswahl eine andere Farbe wählen.",
+          "Farbige Gruppen-Badges erscheinen in den Ranglisten, auf den Platz-Karten der laufenden Spiele, in den vergangenen Runden, im TV-Modus (Filter, Rangliste und Plätze), in den Spieler- und Gruppenlisten und bei den Gruppen auf dem 9:16-Turnier-Flyer.",
+          "Die Gruppenfarbe wird mit dem Turnier gespeichert und mit Zuschauern und TV-Modus synchronisiert. Ältere Turniere ohne gespeicherte Farbe erhalten deterministische Farben nach der Position der Gruppe."
+        ]
+      },
+      "en": {
+        "title": "Group colors and colored group badges",
+        "items": [
+          "Each group automatically gets its own color from a palette of 14 easy-to-read default colors.",
+          "In tournament setup and in the \"Players and groups\" section of the live view, the organizer can pick a different color for each group with a compact color picker.",
+          "Colored group badges appear in the standings, on the court cards of current matches, in past rounds, in TV mode (filter, standings and courts), in the player and group lists, and on the groups of the 9:16 tournament flyer.",
+          "The group color is saved with the tournament and synced to spectators and TV mode. Older tournaments without a saved color get deterministic colors based on the group position."
+        ]
+      },
+      "es": {
+        "title": "Colores de grupo e insignias de grupo en color",
+        "items": [
+          "Cada grupo recibe automáticamente un color propio de una paleta de 14 colores predeterminados fáciles de leer.",
+          "En la configuración del torneo y en la sección \"Jugadores y grupos\" de la vista en vivo, el organizador puede elegir otro color para cada grupo con un selector de color compacto.",
+          "Las insignias de grupo en color aparecen en las clasificaciones, en las tarjetas de pista de los partidos actuales, en las rondas anteriores, en el modo TV (filtro, clasificación y pistas), en las listas de jugadores y grupos y en los grupos del flyer 9:16 del torneo.",
+          "El color del grupo se guarda con el torneo y se sincroniza con espectadores y modo TV. Los torneos antiguos sin color guardado reciben colores deterministas según la posición del grupo."
+        ]
+      },
+      "fr": {
+        "title": "Couleurs de groupe et badges de groupe colorés",
+        "items": [
+          "Chaque groupe reçoit automatiquement sa propre couleur parmi une palette de 14 couleurs par défaut bien lisibles.",
+          "Dans la configuration du tournoi et dans la section \"Joueurs et groupes\" de la vue en direct, l'organisateur peut choisir une autre couleur pour chaque groupe avec un sélecteur de couleur compact.",
+          "Des badges de groupe colorés apparaissent dans les classements, sur les cartes de terrain des matchs en cours, dans les tours précédents, en mode TV (filtre, classement et terrains), dans les listes de joueurs et de groupes et sur les groupes du flyer 9:16 du tournoi.",
+          "La couleur du groupe est enregistrée avec le tournoi et synchronisée avec les spectateurs et le mode TV. Les anciens tournois sans couleur enregistrée reçoivent des couleurs déterministes selon la position du groupe."
+        ]
+      },
+      "it": {
+        "title": "Colori dei gruppi e badge di gruppo colorati",
+        "items": [
+          "Ogni gruppo riceve automaticamente un colore proprio da una tavolozza di 14 colori predefiniti ben leggibili.",
+          "Nella configurazione del torneo e nella sezione \"Giocatori e gruppi\" della vista live, l'organizzatore può scegliere un altro colore per ogni gruppo con un selettore di colori compatto.",
+          "I badge di gruppo colorati compaiono nelle classifiche, nelle schede dei campi delle partite in corso, nei turni precedenti, nella modalità TV (filtro, classifica e campi), negli elenchi di giocatori e gruppi e sui gruppi del flyer 9:16 del torneo.",
+          "Il colore del gruppo viene salvato con il torneo e sincronizzato con spettatori e modalità TV. I tornei precedenti senza colore salvato ricevono colori deterministici in base alla posizione del gruppo."
+        ]
+      },
+      "nl": {
+        "title": "Groepskleuren en gekleurde groepsbadges",
+        "items": [
+          "Elke groep krijgt automatisch een eigen kleur uit een palet van 14 goed leesbare standaardkleuren.",
+          "In de toernooi-instellingen en in de sectie \"Spelers en groepen\" van de liveweergave kan de organisator met een compacte kleurkiezer een andere kleur voor elke groep kiezen.",
+          "Gekleurde groepsbadges verschijnen in de standen, op de baankaarten van de huidige wedstrijden, in eerdere rondes, in de tv-modus (filter, stand en banen), in de spelers- en groepslijsten en bij de groepen op de 9:16-toernooiflyer.",
+          "De groepskleur wordt met het toernooi opgeslagen en gesynchroniseerd met toeschouwers en de tv-modus. Oudere toernooien zonder opgeslagen kleur krijgen deterministische kleuren op basis van de positie van de groep."
+        ]
+      },
+      "pl": {
+        "title": "Kolory grup i kolorowe oznaczenia grup",
+        "items": [
+          "Każda grupa automatycznie otrzymuje własny kolor z palety 14 czytelnych kolorów domyślnych.",
+          "W konfiguracji turnieju oraz w sekcji \"Gracze i grupy\" widoku na żywo organizator może wybrać inny kolor dla każdej grupy za pomocą kompaktowego wyboru koloru.",
+          "Kolorowe oznaczenia grup pojawiają się w tabelach wyników, na kartach kortów bieżących meczów, w poprzednich rundach, w trybie TV (filtr, tabela i korty), na listach graczy i grup oraz przy grupach na ulotce turniejowej 9:16.",
+          "Kolor grupy jest zapisywany z turniejem i synchronizowany z widzami i trybem TV. Starsze turnieje bez zapisanego koloru otrzymują deterministyczne kolory według pozycji grupy."
+        ]
+      },
+      "ru": {
+        "title": "Цвета групп и цветные значки групп",
+        "items": [
+          "Каждая группа автоматически получает свой цвет из палитры 14 хорошо читаемых стандартных цветов.",
+          "В настройке турнира и в разделе «Игроки и группы» режима live организатор может выбрать другой цвет для каждой группы с помощью компактного выбора цвета.",
+          "Цветные значки групп отображаются в турнирных таблицах, на карточках кортов текущих матчей, в прошедших раундах, в режиме TV (фильтр, таблица и корты), в списках игроков и групп и у групп на флаере турнира 9:16.",
+          "Цвет группы сохраняется вместе с турниром и синхронизируется со зрителями и режимом TV. Старые турниры без сохранённого цвета получают детерминированные цвета по позиции группы."
+        ]
+      },
+      "sv": {
+        "title": "Gruppfärger och färgade gruppmärken",
+        "items": [
+          "Varje grupp får automatiskt en egen färg från en palett med 14 lättlästa standardfärger.",
+          "I turneringsinställningarna och i avsnittet \"Spelare och grupper\" i livevyn kan organisatören välja en annan färg för varje grupp med en kompakt färgväljare.",
+          "Färgade gruppmärken visas i tabellerna, på bankorten för pågående matcher, i tidigare rundor, i TV-läget (filter, tabell och banor), i spelar- och grupplistorna och vid grupperna på turneringsflyern i formatet 9:16.",
+          "Gruppfärgen sparas med turneringen och synkroniseras med åskådare och TV-läget. Äldre turneringar utan sparad färg får deterministiska färger utifrån gruppens position."
+        ]
+      },
+      "ht": {
+        "title": "Koulè gwoup ak badj gwoup koulè",
+        "items": [
+          "Chak gwoup resevwa otomatikman pwòp koulè li nan yon palèt 14 koulè estanda ki fasil pou li.",
+          "Nan konfigirasyon tounwa a ak nan seksyon \"Jwè ak gwoup\" nan vi an dirèk la, òganizatè a ka chwazi yon lòt koulè pou chak gwoup ak yon seleksyon koulè kontra.",
+          "Badj gwoup koulè parèt nan klasman yo, sou kat teren match aktyèl yo, nan wonn ki pase yo, nan mòd TV (filtè, klasman ak teren), nan lis jwè ak gwoup yo, ak sou gwoup yo nan flayè tounwa 9:16 la.",
+          "Koulè gwoup la anrejistre ak tounwa a epi li sinkwonize ak espektatè yo ak mòd TV. Ansyen tounwa ki pa gen koulè anrejistre resevwa koulè detèminis selon pozisyon gwoup la."
+        ]
+      }
+    }
+  },
+  {
     "id": "tournament-flyer-generator",
     "version": "0.8.0",
     "date": "27.12.2026",

@@ -1,3 +1,4 @@
+import { sanitizeGroupColor, withGroupColors, type GroupColorId } from './groupColors.ts';
 import type { KnockoutStage, Match, MatchStatus, TournamentState } from '../engine/types.ts';
 import type { StoredTournament, TournamentPhase } from '../state/storage.ts';
 import { isValidId, isValidSlug } from '../../functions/lib/validation.ts';
@@ -27,7 +28,7 @@ export interface PublicTournamentPayload {
   useElo?: boolean;
   startTime: string | null;
   endTime: string | null;
-  groups: Array<{ id: string; name: string }>;
+  groups: Array<{ id: string; name: string; color?: GroupColorId }>;
   courts: Array<{ number: number; name: string; livestreamUrl: string | null }>;
   players: Array<{ id: string; name: string; groupId: string | null; active: boolean; joinedFromRound: number }>;
   matches: Array<{
@@ -93,7 +94,8 @@ export function parsePublicTournament(value: unknown): PublicTournamentPayload |
     if (!isRecord(group) || !isValidId(group.id) || typeof group.name !== 'string') {
       return [];
     }
-    return [{ id: group.id, name: group.name }];
+    const color = sanitizeGroupColor(group.color);
+    return [color ? { id: group.id, name: group.name, color } : { id: group.id, name: group.name }];
   });
   if (groups.length !== value.groups.length) {
     return null;
@@ -255,7 +257,8 @@ export function storedTournamentFromPublic(payload: PublicTournamentPayload): St
       closed: false,
       priority: court.number,
     })),
-    groups: payload.groups,
+    // Older rows without a stored color get a deterministic palette color by group position.
+    groups: withGroupColors(payload.groups),
     players: payload.players,
     matches,
     groupRounds: Object.keys(payload.groupRounds).length > 0 ? payload.groupRounds : { '': 1 },
