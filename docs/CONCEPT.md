@@ -738,6 +738,15 @@ The visual appearance takes over the two Parahyba Padel flyers directly: deep na
 - Shared poster elements: canvas-drawn calendar, clock, groups and flying-ball icons, glowing orange bordered glass panels and slanted pills, and a bold italic two-tone headline (first line or leading words in white, the accent line or last word in orange).
 - The template ids stay `classic`, `angled`, `court` and `coastal`, so saved choices remain valid. The QR card is placed around y = 1136-1428, above the net and ball, and the footer directly below it (ending above y = 1480), keeping the bottom of the poster open for the court.
 
+## Unified Gripo roster import (v0.13.0)
+
+- **Placement:** A single import card (`src/ui/GripoImportCard.tsx`) sits directly before the manual group definition section in Setup, replacing the duplicate player-only scan button inside `PlayerBoard`.
+- **Formats (100% client-side, zero server calls, zero CSP changes):**
+  - **CSV / TSV:** Pure TypeScript RFC 4180 parser in `src/lib/gripoImport.ts` supporting comma, semicolon, or tab delimiters, UTF-8 BOM stripping, header-based `Group / Player` tables (including multi-player columns), and multi-column group-per-column matrices.
+  - **Excel (`.xlsx`):** Lazily loaded via `import('read-excel-file/universal-single-thread')` only when an `.xlsx` file is selected (no blob workers, full `worker-src 'self'` compliance). Legacy binary `.xls` (OLE2/BIFF8) files are rejected with a clear localized message asking the organizer to export as `.xlsx` or `.csv`.
+  - **Copy & Paste & Screenshot OCR:** Parses sectioned Gripo/WhatsApp lists, numbered/bulleted lists, and plain player lists. Screenshot OCR reuses the existing same-origin `src/lib/ocr/recognize.ts` setup (`/tesseract/*`, `sw.js` cache) and lets the organizer edit the extracted text before applying.
+- **Safety & preview:** Enforces strict size and cardinality caps (1 MB text, 2 MB `.xlsx`, 10 MB image, 500 rows, 30 columns, 24 groups, 256 players, 80-char names), strips control/formula characters, rejects prototype-pollution keys, and always requires confirmation in an editable preview (Merge vs. Replace) before mutating the draft.
+
 ## Optional groups on the tournament flyer (v0.12.1)
 
 - When the tournament has active groups, the tournament flyer card shows a "Show groups on flyer" checkbox directly below the template picker. It is unchecked by default, because most flyers look calmer without the group list; the organizer decides whether the groups appear.

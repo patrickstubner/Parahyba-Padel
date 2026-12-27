@@ -19,6 +19,102 @@ export interface ChangelogEntry {
 /** Shipped product milestones for the real app, newest first. */
 export const VERSION_HISTORY: ChangelogEntry[] = [
   {
+    "id": "gripo-roster-import",
+    "version": "0.13.0",
+    "date": "27.12.2026",
+    "kind": "feature",
+    "text": {
+      "pt-BR": {
+        "title": "Importação unificada do Gripo (CSV, Excel, copiar e colar e OCR)",
+        "items": [
+          "Novo cartão de importação diretamente antes dos grupos manuais na configuração: importe grupos e jogadores de uma vez via CSV/TSV, Excel (.xlsx), copiar e colar (listas do Gripo ou WhatsApp) ou print com OCR local.",
+          "Prévia interativa antes de aplicar ao rascunho: edite nomes de grupos e jogadores, veja quais grupos já existem ou serão criados com cores próprias e escolha entre adicionar aos atuais ou substituir.",
+          "O antigo botão de importação só de jogadores na lista de participantes foi unificado neste ponto central; arquivos .xls legados exibem aviso claro para salvar como .xlsx ou .csv."
+        ]
+      },
+      "de": {
+        "title": "Einheitlicher Gripo-Import (CSV, Excel, Copy & Paste und OCR)",
+        "items": [
+          "Neue Import-Karte direkt vor der manuellen Gruppendefinition im Setup: Gruppen und Spieler in einem Schritt aus CSV/TSV, Excel (.xlsx), Copy & Paste (Gripo- oder WhatsApp-Listen) oder Screenshot mit lokalem OCR übernehmen.",
+          "Interaktive Vorschau vor der Übernahme in den Entwurf: Gruppen- und Spielernamen bearbeiten, bestehende und neue Gruppen mit ihren Farben prüfen und zwischen Hinzufügen oder Ersetzen wählen.",
+          "Der bisherige reine Spieler-Import weiter unten im Setup ist in diesen zentralen Import zusammengeführt; alte .xls-Dateien zeigen einen klaren Hinweis zum Speichern als .xlsx oder .csv."
+        ]
+      },
+      "en": {
+        "title": "Unified Gripo roster import (CSV, Excel, Copy & Paste, and OCR)",
+        "items": [
+          "New import card directly before manual group definition in Setup: import both groups and players at once from CSV/TSV, Excel (.xlsx), Copy & Paste (Gripo or WhatsApp lists), or a screenshot with local OCR.",
+          "Interactive preview before applying to the draft: edit group and player names, see existing vs. new groups with their assigned colors, and choose between merging with or replacing the current roster.",
+          "The previous player-only import lower down in Setup is unified into this single entry; legacy binary .xls files show a clear message to export as .xlsx or .csv."
+        ]
+      },
+      "es": {
+        "title": "Importación unificada de Gripo (CSV, Excel, copiar y pegar y OCR)",
+        "items": [
+          "Nueva tarjeta de importación justo antes de la definición manual de grupos en Configuración: importa grupos y jugadores de una vez desde CSV/TSV, Excel (.xlsx), copiar y pegar (listas de Gripo o WhatsApp) o captura con OCR local.",
+          "Vista previa interactiva antes de aplicar al borrador: edita nombres de grupos y jugadores, distingue grupos existentes y nuevos con sus colores y elige entre añadir o reemplazar.",
+          "La antigua importación solo de jugadores más abajo en Configuración se unifica en este acceso central; los archivos .xls antiguos muestran un aviso claro para guardar como .xlsx o .csv."
+        ]
+      },
+      "fr": {
+        "title": "Import unifié Gripo (CSV, Excel, copier-coller et OCR)",
+        "items": [
+          "Nouvelle carte d'import placée juste avant la définition manuelle des groupes dans Configuration : importez groupes et joueurs en une fois depuis CSV/TSV, Excel (.xlsx), copier-coller (listes Gripo ou WhatsApp) ou capture avec OCR local.",
+          "Aperçu interactif avant d'appliquer au brouillon : modifiez les noms des groupes et joueurs, distinguez les groupes existants et nouveaux avec leurs couleurs et choisissez entre fusionner ou remplacer.",
+          "L'ancien import de joueurs seul plus bas dans Configuration est réuni dans cette entrée unique ; les anciens fichiers .xls affichent un message clair pour exporter en .xlsx ou .csv."
+        ]
+      },
+      "it": {
+        "title": "Importazione unificata Gripo (CSV, Excel, copia e incolla e OCR)",
+        "items": [
+          "Nuova scheda di importazione subito prima della definizione manuale dei gruppi in Configurazione: importa gruppi e giocatori in un solo passaggio da CSV/TSV, Excel (.xlsx), copia e incolla (liste Gripo o WhatsApp) o screenshot con OCR locale.",
+          "Anteprima interattiva prima di applicare alla bozza: modifica nomi di gruppi e giocatori, distingui gruppi esistenti e nuovi con i relativi colori e scegli tra aggiungere o sostituire.",
+          "La precedente importazione solo giocatori più in basso è unificata in questo punto centrale; i vecchi file .xls mostrano un avviso chiaro per salvare come .xlsx o .csv."
+        ]
+      },
+      "nl": {
+        "title": "Geünificeerde Gripo-import (CSV, Excel, kopiëren & plakken en OCR)",
+        "items": [
+          "Nieuwe importkaart direct vóór de handmatige groepsindeling in Setup: importeer groepen en spelers in één stap vanuit CSV/TSV, Excel (.xlsx), kopiëren & plakken (Gripo- of WhatsApp-lijsten) of een screenshot met lokale OCR.",
+          "Interactief voorbeeld vóór toepassing op het concept: bewerk groeps- en spelersnamen, zie bestaande en nieuwe groepen met hun kleur en kies tussen samenvoegen of vervangen.",
+          "De eerdere spelersimport lager in Setup is samengevoegd in deze centrale kaart; oude .xls-bestanden tonen een duidelijke melding om op te slaan als .xlsx of .csv."
+        ]
+      },
+      "pl": {
+        "title": "Zunifikowany import Gripo (CSV, Excel, kopiuj i wklej oraz OCR)",
+        "items": [
+          "Nowa karta importu bezpośrednio przed ręczną definicją grup w Konfiguracji: importuj grupy i graczy jednocześnie z CSV/TSV, Excela (.xlsx), wklejonego tekstu (listy Gripo lub WhatsApp) lub zrzutu ekranu z lokalnym OCR.",
+          "Interaktywny podgląd przed zastosowaniem w szkicu: edytuj nazwy grup i graczy, sprawdź istniejące i nowe grupy z ich kolorami oraz wybierz scalanie lub zastąpienie.",
+          "Poprzedni import samych graczy poniżej w Konfiguracji został połączony w ten jeden punkt; starsze pliki .xls wyświetlają jasny komunikat o zapisie jako .xlsx lub .csv."
+        ]
+      },
+      "ru": {
+        "title": "Единый импорт Gripo (CSV, Excel, вставка текста и OCR)",
+        "items": [
+          "Новая карточка импорта прямо перед ручной настройкой групп: импортируйте группы и игроков сразу из CSV/TSV, Excel (.xlsx), вставленного текста (списки Gripo или WhatsApp) или скриншота с локальным OCR.",
+          "Интерактивный предпросмотр перед применением к черновику: редактируйте названия групп и имена игроков, проверяйте существующие и новые группы с их цветами и выбирайте добавление или замену.",
+          "Прежний импорт только игроков ниже в настройках объединён с этим единым входом; устаревшие файлы .xls показывают понятное сообщение о сохранении в .xlsx или .csv."
+        ]
+      },
+      "sv": {
+        "title": "Samlad Gripo-import (CSV, Excel, kopiera & klistra in och OCR)",
+        "items": [
+          "Nytt importkort direkt före manuell gruppdefinition i Setup: importera både grupper och spelare på en gång från CSV/TSV, Excel (.xlsx), kopiera & klistra in (Gripo- eller WhatsApp-listor) eller skärmbild med lokal OCR.",
+          "Interaktiv förhandsgranskning innan ändring av utkastet: redigera grupp- och spelarnamn, se befintliga och nya grupper med sina färger och välj mellan att lägga till eller ersätta.",
+          "Den tidigare spelarimporten längre ned i Setup har slagits ihop till denna enda ingång; äldre .xls-filer visar ett tydligt meddelande om att spara som .xlsx eller .csv."
+        ]
+      },
+      "ht": {
+        "title": "Enpòtasyon Gripo inifye (CSV, Excel, kopye-kole ak OCR)",
+        "items": [
+          "Nouvo kat enpòtasyon dirèkteman anvan gwoup manyèl yo nan Konfigirasyon: enpòte gwoup ak jwè an menm tan soti nan CSV/TSV, Excel (.xlsx), kopye-kole (lis Gripo oswa WhatsApp) oswa ekran ak OCR lokal.",
+          "Apèsi entèaktif anvan ou aplike nan bouyon an: modifye non gwoup ak jwè yo, wè ki gwoup ki deja la oswa ki nouvo ak koulè yo, epi chwazi ant ajoute oswa ranplase.",
+          "Ansyen enpòtasyon jwè sèlman pi ba nan Konfigirasyon an reyini nan pwen santral sa a; ansyen fichye .xls yo montre yon mesaj klè pou sove kòm .xlsx oswa .csv."
+        ]
+      }
+    }
+  },
+  {
     "id": "flyer-optional-groups",
     "version": "0.12.1",
     "date": "27.12.2026",
