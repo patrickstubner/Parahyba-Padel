@@ -41,6 +41,8 @@ function placementValuesForStage(match: Match): { winner: number; loser: number 
       return { winner: 4.5, loser: 5.5 };
     case 'round_of_16':
       return { winner: 8.5, loser: 9.5 };
+    case 'round_of_32':
+      return { winner: 16.5, loser: 17.5 };
     default:
       return null;
   }

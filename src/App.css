@@ -2351,3 +2351,18 @@ form .pp-label[for='login-email'] {
   border-radius: 10px;
   padding: 7px 10px;
 }
+
+.pp-eta-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(255, 155, 26, 0.16);
+  border: 1px solid rgba(255, 155, 26, 0.55);
+  color: #FFE2B0;
+  font-size: 11px;
+  font-weight: 800;
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

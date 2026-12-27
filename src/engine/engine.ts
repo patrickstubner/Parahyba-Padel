@@ -1,5 +1,5 @@
 import { planIndividualAmericano, planMixedAmericano, planTeamAmericano } from './americano.ts';
-import { americanoGroupRounds, finalsStatus, planNextFinalsRound } from './finals.ts';
+import { americanoGroupRounds, finalsStatus, planNextFinalsRound, resolveGroupFinalsConfig } from './finals.ts';
 import { assignCourtsByPriority, assignRankedCourts, allocateCourts, priorityOrder } from './courts.ts';
 import { err, ok, type Result } from './errors.ts';
 import { mergeGroups, renameGroup } from './groups.ts';
@@ -142,7 +142,7 @@ export function generateRound(state: TournamentState, options: GenerateRoundOpti
     rawOption && !isEloAlgo(rawOption) ? (normalizeMexicanoOption(rawOption) ?? state.config.mexicanoOption) : state.config.mexicanoOption;
 
   const nextRound = currentRoundOf(state, groupId) + 1;
-  const finalsActive = state.config.format === 'americano' && state.config.finalsEnabled === true;
+  const finalsActive = resolveGroupFinalsConfig(state, groupId).enabled;
   const groupPhaseRounds = finalsActive ? americanoGroupRounds(state, groupId) : 0;
   const generatingFinals = finalsActive && groupPhaseRounds > 0 && nextRound > groupPhaseRounds;
   if (!finalsActive && state.config.maxRounds !== null && nextRound > state.config.maxRounds) {

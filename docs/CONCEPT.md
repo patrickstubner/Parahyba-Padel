@@ -141,14 +141,16 @@ For Americano, too, the organizer chooses between three variants in the setup: T
 
 ### Optional Americano Final Rounds (Group Phase -> Knockout / Placements)
 
-In Americano setup, organizers can optionally enable **Final rounds** (off by default; the format dropdown stays disabled while off). When disabled, the classic Americano finishes after the group phase by standings. When enabled, five bracket formats are available:
+In Americano setup, organizers can optionally enable **Final rounds** (off by default; the format dropdown stays disabled while off). When groups are active, final rounds are configured **independently per group**, with eligible bracket options validated against each group's own team count (legacy global settings remain supported as a fallback). When disabled, the classic Americano finishes after the group phase by standings. When enabled, six bracket formats are available:
 
 1. **Only Final** (`final_only`): 1st vs 2nd (min. 2 teams/pairs).
 2. **Play all placements** (`all_placements`): 1st vs 2nd (Final), 3rd vs 4th (3rd Place), 5th vs 6th, and so on (min. 2 teams/pairs).
 3. **Semifinals + Final** (`semifinals_final`): #1 vs #4 and #2 vs #3 -> Final + 3rd Place (min. 4 teams/pairs).
 4. **Quarterfinals + Semifinals + Final** (`quarterfinals_final`): #1 vs #8, #4 vs #5, #2 vs #7, #3 vs #6 -> Semifinals -> Final + 3rd Place (min. 8 teams/pairs).
 5. **Round of 16 + QF + SF + Final** (`round_of_16_final`): standard 16-seed bracket -> Quarterfinals -> Semifinals -> Final + 3rd Place (min. 16 teams/pairs).
+6. **Round of 32 + R16 + QF + SF + Final** (`round_of_32_final`): standard 32-seed bracket -> Round of 16 -> Quarterfinals -> Semifinals -> Final + 3rd Place (min. 32 teams/pairs).
 
+- **Dynamic approximate match times (ETAs):** For Americano tournaments with a scheduled start time, the app estimates initial round duration from the scoring setup (Golden-Point games at ~3.25 min/game or points at ~0.65 min/point, plus a 2-minute changeover buffer) and displays approximate start times (`~HH:MM`) on upcoming player schedule rows and next-round previews. As rounds complete, lightweight per-group completion timestamps automatically adapt the pace estimate so upcoming times shift earlier when play runs fast or later when play runs slower.
 - **Seeding:** In Team Americano, fixed teams are seeded directly by group-phase team standings. In Individual and Mixed Americano, ranked players form knockout pairs sequentially by group-phase rank (#1+#2 as Seed 1, #3+#4 as Seed 2, etc.).
 - **Eligibility & fallback:** Setup disables and annotates bracket options that require more teams/pairs than currently entered, and both Setup and the engine fall back cleanly to the highest eligible bracket if the participant count drops below the selected mode.
 - **Correcting final-round results:** A decided knockout match of a stage that has already been advanced past (or of the completed final stage) cannot be reset to 0:0. If an earlier knockout match is corrected while the following final round is still 0:0, that unplayed round is rebuilt automatically from the corrected winners, so no eliminated team stays in the bracket and no keep/recalculate choice is offered. If a later final round already has scores, changing the winner of an earlier knockout match is rejected, while a score-only correction that keeps the same winner is still allowed. The final stage itself can be corrected to another decisive result, and the final ranking follows it.

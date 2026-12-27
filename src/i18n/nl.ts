@@ -669,4 +669,9 @@ export const nl: CopyBundle = {
   finalsResetNotAllowed: "Een besliste finalewedstrijd kan niet worden teruggezet naar 0:0 — vul een andere uitslag met een winnaar in.",
   finalsDownstreamLocked: "De winnaar van deze finalewedstrijd kan niet worden gewijzigd omdat een latere finaleronde al uitslagen heeft.",
   finalsBracketUpdated: "Correctie opgeslagen — de volgende finaleronde is automatisch bijgewerkt.",
+  finalsModeRoundOf32: "Laatste 32 + Achtste + Kwart + Halve + Finale",
+  stageRoundOf32: "Laatste 32",
+  finalsPerGroupTitle: "Finalerondes per groep",
+  etaApproxTime: "ca. {time}",
+  etaApproxNote: "Tijden zijn richttijden en passen zich automatisch aan het toernooitempo aan.",
 };

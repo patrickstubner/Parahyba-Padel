@@ -669,4 +669,9 @@ export const pl: CopyBundle = {
   finalsResetNotAllowed: "Rozstrzygniętego meczu finałowego nie można cofnąć do 0:0 — wpisz inny wynik ze zwycięzcą.",
   finalsDownstreamLocked: "Nie można zmienić zwycięzcy tego meczu finałowego, ponieważ późniejsza runda finałowa ma już wyniki.",
   finalsBracketUpdated: "Korekta zapisana — następna runda finałowa została automatycznie zaktualizowana.",
+  finalsModeRoundOf32: "1/16 finału + 1/8 + Ćwierćfinały + Półfinały + Finał",
+  stageRoundOf32: "1/16 finału",
+  finalsPerGroupTitle: "Rundy finałowe na grupę",
+  etaApproxTime: "ok. {time}",
+  etaApproxNote: "Godziny są orientacyjne i automatycznie dopasowują się do tempa turnieju.",
 };

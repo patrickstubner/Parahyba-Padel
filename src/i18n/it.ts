@@ -669,4 +669,9 @@ export const it: CopyBundle = {
   finalsResetNotAllowed: "Una partita finale già decisa non può essere riportata a 0:0 — inserisci un altro risultato con un vincitore.",
   finalsDownstreamLocked: "Il vincitore di questa partita finale non può essere cambiato perché un turno finale successivo ha già dei risultati.",
   finalsBracketUpdated: "Correzione salvata — il turno finale successivo è stato aggiornato automaticamente.",
+  finalsModeRoundOf32: "Sedicesimi + Ottavi + Quarti + Semifinali + Finale",
+  stageRoundOf32: "Sedicesimi",
+  finalsPerGroupTitle: "Fasi finali per gruppo",
+  etaApproxTime: "~{time}",
+  etaApproxNote: "Gli orari sono indicativi e si adattano automaticamente al ritmo del torneo.",
 };

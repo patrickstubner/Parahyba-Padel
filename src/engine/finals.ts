@@ -5,6 +5,7 @@ import { computeGroupStandings, computeGroupTeamStandings } from './standings.ts
 import type {
   AmericanoFinalsMode,
   CourtPlan,
+  GroupFinalsConfig,
   KnockoutStage,
   Match,
   PlayerScheduledRound,
@@ -29,6 +30,30 @@ export function isAmericanoFinalsMode(value: unknown): value is AmericanoFinalsM
   return typeof value === 'string' && (AMERICANO_FINALS_MODES as readonly string[]).includes(value);
 }
 
+/**
+ * Resolves the effective Americano finals configuration for a specific group (or open tournament).
+ * Falls back cleanly to legacy tournament-level finalsEnabled / finalsMode when groupFinals has no entry.
+ */
+export function resolveGroupFinalsConfig(state: TournamentState, groupId: string | null): GroupFinalsConfig {
+  const fallbackMode: AmericanoFinalsMode = state.config.finalsMode ?? 'final_only';
+  if (state.config.format !== 'americano') {
+    return { enabled: false, mode: fallbackMode };
+  }
+  if (groupId !== null && state.config.groupFinals && Object.prototype.hasOwnProperty.call(state.config.groupFinals, groupId)) {
+    const entry = state.config.groupFinals[groupId];
+    if (entry) {
+      return {
+        enabled: entry.enabled === true,
+        mode: isAmericanoFinalsMode(entry.mode) ? entry.mode : fallbackMode,
+      };
+    }
+  }
+  return {
+    enabled: state.config.finalsEnabled === true,
+    mode: fallbackMode,
+  };
+}
+
 export function minTeamsForFinalsMode(mode: AmericanoFinalsMode): number {
   switch (mode) {
     case 'final_only':
@@ -40,6 +65,8 @@ export function minTeamsForFinalsMode(mode: AmericanoFinalsMode): number {
       return 8;
     case 'round_of_16_final':
       return 16;
+    case 'round_of_32_final':
+      return 32;
   }
 }
 
@@ -54,6 +81,13 @@ export function effectiveFinalsMode(mode: AmericanoFinalsMode, teamCount: number
     return 'all_placements';
   }
   if (mode === 'final_only') {
+    return 'final_only';
+  }
+  if (mode === 'round_of_32_final') {
+    if (teamCount >= 32) return 'round_of_32_final';
+    if (teamCount >= 16) return 'round_of_16_final';
+    if (teamCount >= 8) return 'quarterfinals_final';
+    if (teamCount >= 4) return 'semifinals_final';
     return 'final_only';
   }
   if (mode === 'round_of_16_final') {
@@ -152,6 +186,25 @@ function seededPairsForFinals(state: TournamentState, groupId: string | null): A
   return pairs;
 }
 
+const R32_SEED_PAIRS: ReadonlyArray<readonly [number, number]> = [
+  [0, 31],
+  [15, 16],
+  [7, 24],
+  [8, 23],
+  [3, 28],
+  [12, 19],
+  [4, 27],
+  [11, 20],
+  [1, 30],
+  [14, 17],
+  [6, 25],
+  [9, 22],
+  [2, 29],
+  [13, 18],
+  [5, 26],
+  [10, 21],
+];
+
 const R16_SEED_PAIRS: ReadonlyArray<readonly [number, number]> = [
   [0, 15],
   [7, 8],
@@ -220,6 +273,8 @@ function initialFinalsPlans(mode: AmericanoFinalsMode, seeds: ReadonlyArray<[str
       return pairFromSeeds(seeds, QF_SEED_PAIRS, 'quarterfinal');
     case 'round_of_16_final':
       return pairFromSeeds(seeds, R16_SEED_PAIRS, 'round_of_16');
+    case 'round_of_32_final':
+      return pairFromSeeds(seeds, R32_SEED_PAIRS, 'round_of_32');
   }
 }
 
@@ -234,11 +289,15 @@ function initialStageForMode(mode: AmericanoFinalsMode): KnockoutStage {
       return 'quarterfinal';
     case 'round_of_16_final':
       return 'round_of_16';
+    case 'round_of_32_final':
+      return 'round_of_32';
   }
 }
 
 function nextStageAfter(stage: KnockoutStage): KnockoutStage | null {
   switch (stage) {
+    case 'round_of_32':
+      return 'round_of_16';
     case 'round_of_16':
       return 'quarterfinal';
     case 'quarterfinal':
@@ -259,6 +318,7 @@ function primaryStageOfMatches(matches: readonly Match[]): KnockoutStage | null 
   if (stages.includes('semifinal')) return 'semifinal';
   if (stages.includes('quarterfinal')) return 'quarterfinal';
   if (stages.includes('round_of_16')) return 'round_of_16';
+  if (stages.includes('round_of_32')) return 'round_of_32';
   if (stages.includes('third_place')) return 'third_place';
   return 'placement';
 }
@@ -274,8 +334,12 @@ export type FinalsPlanResult =
  * once the group phase has finished.
  */
 export function planNextFinalsRound(state: TournamentState, groupId: string | null): FinalsPlanResult {
+  const groupConfig = resolveGroupFinalsConfig(state, groupId);
+  if (!groupConfig.enabled) {
+    return { kind: 'not_enough_teams' };
+  }
   const seeds = seededPairsForFinals(state, groupId);
-  const mode = effectiveFinalsMode(state.config.finalsMode ?? 'final_only', seeds.length);
+  const mode = effectiveFinalsMode(groupConfig.mode, seeds.length);
   if (!mode) {
     return { kind: 'not_enough_teams' };
   }
@@ -329,7 +393,8 @@ export function planNextFinalsRound(state: TournamentState, groupId: string | nu
 }
 
 export function finalsStatus(state: TournamentState, groupId: string | null): FinalsStatus {
-  const enabled = state.config.format === 'americano' && state.config.finalsEnabled === true;
+  const groupConfig = resolveGroupFinalsConfig(state, groupId);
+  const enabled = groupConfig.enabled;
   if (!enabled) {
     return {
       enabled: false,
@@ -348,7 +413,7 @@ export function finalsStatus(state: TournamentState, groupId: string | null): Fi
   const groupPhaseRounds = americanoGroupRounds(state, groupId);
   const pool = eligiblePlayers(state.players, Math.max(1, currentRound), groupId);
   const teamCount = Math.floor(pool.length / 2);
-  const mode = effectiveFinalsMode(state.config.finalsMode ?? 'final_only', teamCount);
+  const mode = effectiveFinalsMode(groupConfig.mode, teamCount);
 
   const groupMatches = state.matches.filter((match) => belongsToGroup(match, groupId));
   const currentRoundMatches = groupMatches.filter((match) => match.roundNumber === currentRound);

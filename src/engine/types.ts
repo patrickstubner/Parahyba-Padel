@@ -5,14 +5,21 @@ export type AmericanoFinalsMode =
   | 'all_placements'
   | 'semifinals_final'
   | 'quarterfinals_final'
-  | 'round_of_16_final';
+  | 'round_of_16_final'
+  | 'round_of_32_final';
 export type KnockoutStage =
+  | 'round_of_32'
   | 'round_of_16'
   | 'quarterfinal'
   | 'semifinal'
   | 'third_place'
   | 'final'
   | 'placement';
+
+export interface GroupFinalsConfig {
+  enabled: boolean;
+  mode: AmericanoFinalsMode;
+}
 export type ScoreUnit = 'games' | 'points';
 export type ScoreMode = 'total' | 'target';
 export type MatchStatus = 'scheduled' | 'live' | 'done';
@@ -121,6 +128,8 @@ export interface TournamentConfig {
   finalsEnabled?: boolean;
   /** Selected Americano knockout/placement format when finalsEnabled is true. */
   finalsMode?: AmericanoFinalsMode;
+  /** Optional per-group Americano finals configuration, keyed by group id. */
+  groupFinals?: Record<string, GroupFinalsConfig>;
   mexicanoOption: MexicanoOption;
   /** Prototype extra: Elo pairing, kept for Issue #5 UI parity. */
   useElo: boolean;
@@ -149,6 +158,7 @@ export interface TournamentInput {
   americanoVariant?: AmericanoVariant;
   finalsEnabled?: boolean;
   finalsMode?: AmericanoFinalsMode;
+  groupFinals?: Record<string, GroupFinalsConfig>;
   mexicanoOption?: MexicanoAlgoInput;
   scoreUnit?: ScoreUnit;
   scoreMode?: ScoreMode;
@@ -196,6 +206,7 @@ export const AMERICANO_FINALS_MODES: readonly AmericanoFinalsMode[] = [
   'semifinals_final',
   'quarterfinals_final',
   'round_of_16_final',
+  'round_of_32_final',
 ];
 
 export const SUPER8_PLAYER_COUNT = 8;

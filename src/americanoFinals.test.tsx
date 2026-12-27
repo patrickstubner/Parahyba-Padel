@@ -103,6 +103,7 @@ describe('Americano Setup finals UI, spectator schedule filter, LiveScreen & TvS
       'semifinals_final',
       'quarterfinals_final',
       'round_of_16_final',
+      'round_of_32_final',
     ]);
     // 8 players = 4 teams -> final_only, all_placements, semifinals_final enabled; QF (8) & R16 (16) disabled
     expect(options[0]!.disabled).toBe(false);
@@ -429,5 +430,118 @@ describe('Knockout correction UI (PR #48 review)', () => {
     fireEvent.click(within(screen.getByRole('listbox', { name: en.pickScore })).getByRole('option', { name: '6' }));
     expect(onToast).toHaveBeenCalledWith(en.finalsTieNotAllowed);
     expect(onTournament).not.toHaveBeenCalled();
+  });
+
+  it('renders per-group finals toggles & mode eligibility in SetupScreen when groups are active', () => {
+    const base = emptyDraft('2026-12-27');
+    const draft = {
+      ...base,
+      format: 'americano' as const,
+      americanoVariant: 'team' as const,
+      grouped: true,
+      groups: [
+        { id: 'g1', name: 'Group A', active: true, finalsEnabled: true, finalsMode: 'semifinals_final' as const },
+        { id: 'g2', name: 'Group B', active: true, finalsEnabled: false, finalsMode: 'final_only' as const },
+      ],
+      players: [
+        ...Array.from({ length: 8 }, (_, i) => ({ id: `a${i}`, name: `A${i}`, groupId: 'g1', mixedPool: 'A' as const })),
+        ...Array.from({ length: 4 }, (_, i) => ({ id: `b${i}`, name: `B${i}`, groupId: 'g2', mixedPool: 'A' as const })),
+      ],
+    };
+
+    render(<SetupHarness initial={draft} />);
+
+    const toggleA = document.querySelector<HTMLInputElement>('[data-am-finals-toggle="g1"]')!;
+    const selectA = document.querySelector<HTMLSelectElement>('[data-am-finals-select="g1"]')!;
+    const toggleB = document.querySelector<HTMLInputElement>('[data-am-finals-toggle="g2"]')!;
+    const selectB = document.querySelector<HTMLSelectElement>('[data-am-finals-select="g2"]')!;
+
+    expect(toggleA.checked).toBe(true);
+    expect(selectA.disabled).toBe(false);
+    expect(toggleB.checked).toBe(false);
+    expect(selectB.disabled).toBe(true);
+
+    // Group A has 4 teams -> semifinals_final enabled, quarterfinals_final & round_of_32_final disabled
+    const optASf = selectA.querySelector<HTMLOptionElement>('option[value="semifinals_final"]')!;
+    const optAR32 = selectA.querySelector<HTMLOptionElement>('option[value="round_of_32_final"]')!;
+    expect(optASf.disabled).toBe(false);
+    expect(optAR32.disabled).toBe(true);
+
+    // Group B has 2 teams -> semifinals_final disabled
+    const optBSf = selectB.querySelector<HTMLOptionElement>('option[value="semifinals_final"]')!;
+    expect(optBSf.disabled).toBe(true);
+  });
+
+  it('displays approximate start times (~HH:MM) in Americano player schedule and omits them for Mexicano', () => {
+    const created = createTournament({
+      format: 'americano',
+      americanoVariant: 'team',
+      finalsEnabled: false,
+      players: makePlayers(['Ana', 'Bia', 'Caio', 'Dani', 'Edu', 'Fabi', 'Gabi', 'Hugo']),
+      courtCount: 2,
+      scoreMode: 'target',
+      targetValue: 3,
+    });
+    if (!created.ok) throw new Error('create failed');
+    const r1 = generateRound(created.value);
+    if (!r1.ok) throw new Error('r1 failed');
+    const tournament = makeStoredTournament(r1.value.state);
+    const { rerender } = render(
+      <LiveScreen
+        copy={en}
+        locale="en"
+        tournament={tournament}
+        pendingScores={{}}
+        spectator={true}
+        viewerFilter="Ana"
+        liveSyncStatus="live"
+        onTournament={() => undefined}
+        onPending={() => undefined}
+        onSetup={() => undefined}
+        onOpenTv={() => undefined}
+        onToast={() => undefined}
+      />,
+    );
+
+    const etaBadge = document.querySelector('[data-schedule-eta="2"]');
+    expect(etaBadge).not.toBeNull();
+    expect(etaBadge?.textContent).toMatch(/~\d{2}:\d{2}/);
+    expect(document.querySelector('[data-schedule-eta-note="1"]')?.textContent).toContain('approximate');
+    expect(document.querySelector('[data-preview-eta="1"]')?.textContent).toMatch(/~\d{2}:\d{2}/);
+
+    // Mexicano must not show Americano ETAs
+    const mexCreated = createTournament({
+      format: 'mexicano',
+      players: Array.from({ length: 8 }, (_, i) => ({ id: `m${i + 1}`, name: i === 0 ? 'Ana' : `M${i + 1}` })),
+      courtCount: 2,
+    });
+    if (!mexCreated.ok) throw new Error('mex create failed');
+    const mexGen = generateRound(mexCreated.value);
+    if (!mexGen.ok) throw new Error('mex gen failed');
+    const mexTournament: StoredTournament = {
+      ...tournament,
+      id: 'mex-eta-1',
+      slug: 'mex-eta-1',
+      engine: mexGen.value.state,
+    };
+
+    rerender(
+      <LiveScreen
+        copy={en}
+        locale="en"
+        tournament={mexTournament}
+        pendingScores={{}}
+        spectator={true}
+        viewerFilter="Ana"
+        liveSyncStatus="live"
+        onTournament={() => undefined}
+        onPending={() => undefined}
+        onSetup={() => undefined}
+        onOpenTv={() => undefined}
+        onToast={() => undefined}
+      />,
+    );
+    expect(document.querySelector('[data-schedule-eta]')).toBeNull();
+    expect(document.querySelector('[data-preview-eta="1"]')).toBeNull();
   });
 });

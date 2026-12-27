@@ -68,8 +68,18 @@ export function mergeGroups(
   }
 
   if (all) {
+    const targetFinals = state.config.groupFinals?.[target.id];
+    const nextConfig = state.config.groupFinals
+      ? {
+          ...state.config,
+          finalsEnabled: targetFinals ? targetFinals.enabled : state.config.finalsEnabled,
+          finalsMode: targetFinals ? targetFinals.mode : state.config.finalsMode,
+          groupFinals: undefined,
+        }
+      : state.config;
     return ok({
       ...state,
+      config: nextConfig,
       groups: [],
       players: nextPlayers.map((player) => ({ ...player, groupId: null })),
       courtPriorities: {},
@@ -88,8 +98,26 @@ export function mergeGroups(
     nextRounds[group.id] = group.id === target.id ? mergedRound : (state.groupRounds[group.id] ?? 0);
   }
 
+  const nextConfig = state.config.groupFinals
+    ? (() => {
+        const cleaned: Record<string, { enabled: boolean; mode: NonNullable<TournamentState['config']['finalsMode']> }> = {};
+        for (const group of nextGroups) {
+          const entry = state.config.groupFinals?.[group.id];
+          if (entry) {
+            cleaned[group.id] = entry;
+          }
+        }
+        return {
+          ...state.config,
+          finalsEnabled: Object.values(cleaned).some((item) => item.enabled),
+          groupFinals: Object.keys(cleaned).length > 0 ? cleaned : undefined,
+        };
+      })()
+    : state.config;
+
   return ok({
     ...state,
+    config: nextConfig,
     groups: nextGroups,
     players: nextPlayers,
     courtPriorities: nextPriorities,

@@ -669,4 +669,9 @@ export const sv: CopyBundle = {
   finalsResetNotAllowed: "En avgjord slutspelsmatch kan inte återställas till 0:0 — ange ett annat resultat med en vinnare.",
   finalsDownstreamLocked: "Vinnaren av denna slutspelsmatch kan inte ändras eftersom en senare slutspelsrunda redan har resultat.",
   finalsBracketUpdated: "Rättelsen sparad — nästa slutspelsrunda uppdaterades automatiskt.",
+  finalsModeRoundOf32: "Sextondelsfinal + Åttondel + Kvart + Semi + Final",
+  stageRoundOf32: "Sextondelsfinal",
+  finalsPerGroupTitle: "Slutspel per grupp",
+  etaApproxTime: "ca {time}",
+  etaApproxNote: "Tiderna är ungefärliga och anpassas automatiskt efter turneringens tempo.",
 };

@@ -13,11 +13,15 @@ export function finalsModeLabel(copy: CopyBundle, mode: AmericanoFinalsMode): st
       return copy.finalsModeQuarterfinals;
     case 'round_of_16_final':
       return copy.finalsModeRoundOf16;
+    case 'round_of_32_final':
+      return copy.finalsModeRoundOf32;
   }
 }
 
 export function knockoutStageLabel(copy: CopyBundle, stage: KnockoutStage, placementRank?: number): string {
   switch (stage) {
+    case 'round_of_32':
+      return copy.stageRoundOf32;
     case 'round_of_16':
       return copy.stageRoundOf16;
     case 'quarterfinal':
