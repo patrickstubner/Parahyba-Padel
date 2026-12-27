@@ -4,6 +4,17 @@ All notable changes to Parahyba Padel are documented in this file.
 
 ## [Unreleased]
 
+## [0.13.0] — 2026-12-27
+
+### Added
+- **Unified Gripo / tournament roster import:** New client-side import card placed directly before manual group definition in Setup. Supports CSV/TSV, Excel (`.xlsx` via lazy-loaded `read-excel-file/universal-single-thread`), Copy & Paste (sectioned Gripo/WhatsApp lists, tabular rows, or plain player lists), and screenshot OCR reusing the existing same-origin Tesseract.js setup.
+- **Interactive preview & confirmation:** Organizers can review and edit detected groups (showing existing vs. new groups with their assigned palette colors) and players, choose between **Merge with existing** and **Replace groups & players**, or cancel with zero draft changes.
+- **Hardened import limits:** Enforces file-size caps (1 MB text/CSV, 2 MB `.xlsx`, 10 MB image), row/column/group/player limits, name normalization, prototype-pollution guards, and a clear localized prompt when a legacy binary `.xls` file is uploaded.
+
+### Changed
+- **Unified Setup import entry:** Removed the duplicate player-only screenshot button from `PlayerBoard` in Setup so all roster imports flow through the single Gripo Import card before manual groups (late-player `ScanPanel` in Live view remains intact).
+- **Flyer background loader cleanup:** Removed duplicate JSDoc above `drawFlyer` and stopped caching transient `null` background load failures in `loadFlyerBackground`.
+
 ## [0.12.0] — 2026-12-27
 
 ### Changed

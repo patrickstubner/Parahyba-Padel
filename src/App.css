@@ -3521,3 +3521,198 @@ form .pp-label[for='login-email'] {
   justify-content: flex-end;
   gap: 8px;
 }
+
+.pp-gripo-card {
+  margin-bottom: 20px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(216, 240, 40, 0.45);
+  background: rgba(10, 31, 86, 0.65);
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+.pp-gripo-head {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 10px;
+}
+
+.pp-gripo-title {
+  font-size: 14px;
+  font-weight: 900;
+  color: #d8f028;
+  letter-spacing: 0.02em;
+}
+
+.pp-gripo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pp-gripo-action-btn {
+  border: 1.5px solid rgba(216, 240, 40, 0.65);
+  color: #d8f028;
+  max-width: 100%;
+}
+
+.pp-gripo-reading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 10px;
+  border-radius: 10px;
+  background: rgba(5, 19, 56, 0.7);
+  font-size: 13px;
+  font-weight: 700;
+  color: #d8f028;
+}
+
+.pp-gripo-paste {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.pp-gripo-textarea {
+  width: 100%;
+  min-height: 112px;
+  resize: vertical;
+  font-family: inherit;
+  box-sizing: border-box;
+}
+
+.pp-gripo-preview {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(201, 216, 245, 0.25);
+  min-width: 0;
+}
+
+.pp-gripo-preview-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.pp-gripo-preview-title {
+  font-size: 14px;
+  font-weight: 900;
+  color: #ff9b1a;
+}
+
+.pp-gripo-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.pp-gripo-chip {
+  font-size: 12px;
+  font-weight: 800;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #c9d8f5;
+}
+
+.pp-gripo-chip.is-accent {
+  background: rgba(216, 240, 40, 0.18);
+  color: #d8f028;
+}
+
+.pp-gripo-groups {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.pp-gripo-group-box {
+  padding: 10px;
+  border-radius: 10px;
+  background: rgba(5, 19, 56, 0.72);
+  border: 1px solid rgba(201, 216, 245, 0.22);
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.pp-gripo-group-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pp-gripo-group-input {
+  flex: 1 1 0;
+  min-width: 0;
+  font-weight: 800;
+}
+
+.pp-gripo-tag {
+  flex: 0 0 auto;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(201, 216, 245, 0.16);
+  color: #c9d8f5;
+  white-space: nowrap;
+}
+
+.pp-gripo-tag.is-new {
+  background: rgba(247, 136, 18, 0.24);
+  color: #ffd08a;
+}
+
+.pp-gripo-ungrouped-label {
+  font-size: 13px;
+  font-weight: 900;
+  color: #c9d8f5;
+}
+
+.pp-gripo-target-select {
+  display: grid;
+  gap: 4px;
+}
+
+.pp-gripo-players {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pp-gripo-player-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pp-gripo-player-input {
+  flex: 1 1 0;
+  min-width: 0;
+  font-size: 13px;
+}
+
+.pp-gripo-del-btn {
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+}
+
+.pp-gripo-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}

@@ -1,0 +1,291 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, rs } from '@rstest/core';
+import { App } from './App.tsx';
+import { COPY } from './i18n.ts';
+import {
+  applyGripoImport,
+  GRIPO_MAX_GROUPS,
+  GRIPO_MAX_NAME_LENGTH,
+  GRIPO_MAX_PLAYERS,
+  GRIPO_MAX_ROWS,
+  GRIPO_MAX_TEXT_BYTES,
+  GRIPO_MAX_XLSX_BYTES,
+  normalizeImportedName,
+  parseDelimitedRoster,
+  parseExcelRoster,
+  parseRosterFile,
+  parseTextRoster,
+} from './lib/gripoImport.ts';
+import { emptyDraft } from './state/templates.ts';
+
+rs.mock('./lib/ocr/recognize.ts', () => ({
+  recognizePlayerListImage: async () =>
+    [
+      'Iniciante:',
+      '1. Ana Paula',
+      '2. Bruno T.',
+      'Quadra 1 - 19h',
+      '--- Avançado ---',
+      '- Carla N.',
+      '- Diego P.',
+    ].join('\n'),
+}));
+
+rs.mock('read-excel-file/universal-single-thread', () => ({
+  default: async () => [
+    {
+      sheet: 'Gripo Export',
+      data: [
+        ['Categoria', 'Jogador'],
+        ['Iniciante', 'Lucas M.'],
+        ['Iniciante', 'Rafael S.'],
+        ['Feminino', 'Mariana L.'],
+        ['Feminino', 'Fernanda C.'],
+      ],
+    },
+  ],
+}));
+
+function makeFakeXlsxFile(name = 'gripo.xlsx', sizeOverride?: number): File {
+  // Valid ZIP magic header PK\x03\x04
+  const bytes = new Uint8Array(sizeOverride ?? 64);
+  bytes[0] = 0x50;
+  bytes[1] = 0x4b;
+  bytes[2] = 0x03;
+  bytes[3] = 0x04;
+  return new File([bytes], name, {
+    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  });
+}
+
+describe('Gripo roster parser (CSV, TSV, Excel, Copy & Paste, Security)', () => {
+  it('parses comma-delimited CSV with UTF-8 BOM, quoted values, and Group/Player headers', () => {
+    const csv = '\uFEFFCategoria,Jogador\n"Iniciante","Ana, Paula"\nIniciante,Bruno T.\nAvançado,Carla N.';
+    const res = parseDelimitedRoster(csv);
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.roster.groups).toEqual([
+      { key: 'iniciante', name: 'Iniciante', players: ['Ana, Paula', 'Bruno T.'] },
+      { key: 'avancado', name: 'Avançado', players: ['Carla N.'] },
+    ]);
+    expect(res.roster.ungrouped).toEqual([]);
+  });
+
+  it('parses semicolon-delimited CSV and tab-delimited TSV including multi-player pair columns', () => {
+    const semi = 'Grupo;Jogador 1;Jogador 2\nChave A;João V.;Pedro H.\nChave B;Beatriz M.;Caio F.';
+    const r1 = parseDelimitedRoster(semi);
+    expect(r1.ok).toBe(true);
+    if (r1.ok) {
+      expect(r1.roster.groups[0]?.players).toEqual(['João V.', 'Pedro H.']);
+      expect(r1.roster.groups[1]?.players).toEqual(['Beatriz M.', 'Caio F.']);
+    }
+
+    const tsv = 'Group\tPlayer\nOpen\tMaria S.\nOpen\tThiago A.';
+    const r2 = parseTextRoster(tsv);
+    expect(r2.ok).toBe(true);
+    if (r2.ok) {
+      expect(r2.roster.groups).toEqual([{ key: 'open', name: 'Open', players: ['Maria S.', 'Thiago A.'] }]);
+    }
+  });
+
+  it('parses multi-column group-per-column CSV matrices', () => {
+    const matrixCsv = [
+      'Iniciante,Intermediário,Avançado',
+      'Ana Paula,Bruno T.,Carla N.',
+      'Diego P.,Eduardo R.,Fernanda C.',
+    ].join('\n');
+    const res = parseDelimitedRoster(matrixCsv);
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.roster.groups.map((g) => g.name)).toEqual(['Iniciante', 'Intermediário', 'Avançado']);
+    expect(res.roster.groups[0]?.players).toEqual(['Ana Paula', 'Diego P.']);
+    expect(res.roster.groups[2]?.players).toEqual(['Carla N.', 'Fernanda C.']);
+  });
+
+  it('parses sectioned Gripo / WhatsApp copy-and-paste lists and plain player lists', () => {
+    const whatsapp = [
+      'Confirmados (6)',
+      'Iniciante:',
+      '1. Ana Paula ✅',
+      '2. Bruno T. (pago)',
+      '--- Intermediário ---',
+      '- Carla N.',
+      '- Diego P.',
+      '*Avançado*',
+      '• Eduardo R.',
+      'Quadra 1 - 19:00',
+    ].join('\n');
+    const res = parseTextRoster(whatsapp);
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.roster.groups).toEqual([
+      { key: 'iniciante', name: 'Iniciante', players: ['Ana Paula', 'Bruno T.'] },
+      { key: 'intermediario', name: 'Intermediário', players: ['Carla N.', 'Diego P.'] },
+      { key: 'avancado', name: 'Avançado', players: ['Eduardo R.'] },
+    ]);
+
+    const plain = ['1. Maria', '2. João', '3. Pedro'].join('\n');
+    const rPlain = parseTextRoster(plain);
+    expect(rPlain.ok).toBe(true);
+    if (rPlain.ok) {
+      expect(rPlain.roster.groups).toEqual([]);
+      expect(rPlain.roster.ungrouped).toEqual(['Maria', 'João', 'Pedro']);
+    }
+  });
+
+  it('parses .xlsx files lazily and rejects legacy .xls by extension and OLE2 magic bytes', async () => {
+    const xlsx = makeFakeXlsxFile('torneio.xlsx');
+    const res = await parseExcelRoster(xlsx);
+    expect(res.ok).toBe(true);
+    if (res.ok) {
+      expect(res.roster.groups.map((g) => g.name)).toEqual(['Iniciante', 'Feminino']);
+      expect(res.roster.groups[0]?.players).toEqual(['Lucas M.', 'Rafael S.']);
+    }
+
+    const legacyByExt = new File([new Uint8Array([1, 2, 3, 4])], 'old-roster.xls', { type: 'application/vnd.ms-excel' });
+    const rExt = await parseRosterFile(legacyByExt);
+    expect(rExt).toEqual({ ok: false, code: 'legacy_xls' });
+
+    const legacyByMagic = new File([new Uint8Array([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1])], 'disguised.xlsx');
+    const rMagic = await parseExcelRoster(legacyByMagic);
+    expect(rMagic).toEqual({ ok: false, code: 'legacy_xls' });
+  });
+
+  it('enforces DoS size, row, group, player, and name-length caps and blocks prototype pollution', async () => {
+    // Reject oversized text
+    const hugeText = 'a'.repeat(GRIPO_MAX_TEXT_BYTES + 10);
+    expect(parseTextRoster(hugeText)).toEqual({ ok: false, code: 'file_too_large' });
+
+    // Reject oversized xlsx
+    const hugeXlsx = makeFakeXlsxFile('huge.xlsx', GRIPO_MAX_XLSX_BYTES + 1);
+    expect(await parseExcelRoster(hugeXlsx)).toEqual({ ok: false, code: 'file_too_large' });
+
+    // Row & player cap
+    const manyLines = Array.from({ length: GRIPO_MAX_ROWS + 40 }, (_, i) => `Player ${i + 1}`).join('\n');
+    const rMany = parseTextRoster(manyLines);
+    expect(rMany.ok).toBe(true);
+    if (rMany.ok) {
+      expect(rMany.roster.ungrouped.length).toBeLessThanOrEqual(GRIPO_MAX_PLAYERS);
+      expect(rMany.roster.truncated).toBe(true);
+    }
+
+    // Group cap
+    const manyGroups = Array.from({ length: GRIPO_MAX_GROUPS + 6 }, (_, i) => `Grupo ${i + 1}:\nJogador ${i + 1}`).join('\n');
+    const rGroups = parseTextRoster(manyGroups);
+    expect(rGroups.ok).toBe(true);
+    if (rGroups.ok) {
+      expect(rGroups.roster.groups.length).toBeLessThanOrEqual(GRIPO_MAX_GROUPS);
+      expect(rGroups.roster.truncated).toBe(true);
+    }
+
+    // Prototype pollution & formula stripping & name length cap
+    expect(normalizeImportedName('__proto__')).toBe('');
+    expect(normalizeImportedName('constructor')).toBe('');
+    expect(normalizeImportedName('prototype')).toBe('');
+    expect(normalizeImportedName('=HYPERLINK("evil")')).toBe('HYPERLINK("evil")');
+    expect(normalizeImportedName('A'.repeat(200)).length).toBe(GRIPO_MAX_NAME_LENGTH);
+
+    // <script> is safely kept as plain text (React renders text nodes, zero innerHTML)
+    const draft = emptyDraft('2026-12-27');
+    const applied = applyGripoImport(
+      draft,
+      { groups: [{ name: '__proto__', players: ['Valid Player'] }, { name: 'Grupo Seguro', players: ['<script>alert(1)</script>'] }], ungrouped: [] },
+      'merge',
+    );
+    expect(applied.draft.groups.some((g) => g.name === '__proto__')).toBe(false);
+    expect(Object.prototype).not.toHaveProperty('Valid Player');
+    expect(applied.draft.players.some((p) => p.name === '<script>alert(1)</script>')).toBe(true);
+  });
+});
+
+describe('Unified Gripo Import UI in Setup', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  it('places the unified Gripo Import card directly before manual groups and removes duplicate player-only scan in PlayerBoard', () => {
+    render(<App />);
+    const gripoCard = document.querySelector('[data-gripo-import="1"]');
+    expect(gripoCard).not.toBeNull();
+
+    const groupsLabelEl = screen.getByText(COPY['pt-BR'].groupsLabel);
+    expect(gripoCard!.compareDocumentPosition(groupsLabelEl) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    const playerBoard = document.querySelector('[data-player-board="1"]');
+    expect(playerBoard).not.toBeNull();
+    expect(playerBoard!.textContent).not.toContain(COPY['pt-BR'].scanPhoto);
+  });
+
+  it('previews pasted Gripo list, supports Merge vs Replace, and leaves draft untouched on Cancel', () => {
+    render(<App />);
+    // Add an existing player first
+    fireEvent.change(screen.getByLabelText(COPY['pt-BR'].playerName), { target: { value: 'Jogador Antigo' } });
+    fireEvent.click(screen.getByRole('button', { name: COPY['pt-BR'].addPlayer }));
+    expect(screen.getByText('Jogador Antigo')).toBeInTheDocument();
+
+    // Open paste panel, preview, then cancel -> draft must stay unchanged
+    fireEvent.click(document.querySelector('[data-gripo-paste-btn="1"]')!);
+    fireEvent.change(screen.getByLabelText(COPY['pt-BR'].gripoPasteBtn), {
+      target: { value: 'Iniciante:\n1. Ana Paula\n2. Bruno T.\nFeminino:\n1. Carla N.' },
+    });
+    fireEvent.click(document.querySelector('[data-gripo-parse-btn="1"]')!);
+    expect(document.querySelector('[data-gripo-preview="1"]')).not.toBeNull();
+    expect(screen.getByText(COPY['pt-BR'].gripoGroupExisting)).toBeInTheDocument();
+    expect(screen.getByText(COPY['pt-BR'].gripoGroupNew)).toBeInTheDocument();
+
+    fireEvent.click(document.querySelector('[data-gripo-cancel-btn="1"]')!);
+    expect(document.querySelector('[data-gripo-preview="1"]')).toBeNull();
+    expect(screen.queryByText('Ana Paula')).toBeNull();
+    expect(screen.getByText('Jogador Antigo')).toBeInTheDocument();
+
+    // Now import in Replace mode
+    fireEvent.click(document.querySelector('[data-gripo-paste-btn="1"]')!);
+    fireEvent.change(screen.getByLabelText(COPY['pt-BR'].gripoPasteBtn), {
+      target: { value: 'Iniciante:\n1. Ana Paula\n2. Bruno T.\nFeminino:\n1. Carla N.' },
+    });
+    fireEvent.click(document.querySelector('[data-gripo-parse-btn="1"]')!);
+    fireEvent.click(document.querySelector('[data-gripo-mode="replace"]')!);
+    fireEvent.click(document.querySelector('[data-gripo-apply-btn="1"]')!);
+
+    expect(screen.queryByText('Jogador Antigo')).toBeNull();
+    expect(screen.getByText('Ana Paula')).toBeInTheDocument();
+    expect(screen.getByText('Bruno T.')).toBeInTheDocument();
+    expect(screen.getByText('Carla N.')).toBeInTheDocument();
+    expect(screen.getByDisplayValue('Feminino')).toBeInTheDocument();
+  });
+
+  it('shows friendly localized error when uploading a legacy .xls file', async () => {
+    render(<App />);
+    const input = document.querySelector('[data-gripo-file-input="1"]') as HTMLInputElement;
+    const xls = new File([new Uint8Array([0xd0, 0xcf, 0x11, 0xe0])], 'antigo.xls', { type: 'application/vnd.ms-excel' });
+    fireEvent.change(input, { target: { files: [xls] } });
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent(COPY['pt-BR'].gripoErrLegacyXls);
+    });
+  });
+
+  it('runs local OCR on an uploaded screenshot, allows editing extracted text, and imports groups + players', async () => {
+    render(<App />);
+    const ocrInput = document.querySelector('[data-gripo-ocr-input="1"]') as HTMLInputElement;
+    expect(ocrInput.accept).toBe('image/*');
+    expect(ocrInput.hasAttribute('capture')).toBe(false);
+
+    const png = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])], 'gripo.png', { type: 'image/png' });
+    fireEvent.change(ocrInput, { target: { files: [png] } });
+
+    await waitFor(() => {
+      expect(document.querySelector('[data-gripo-preview="1"]')).not.toBeNull();
+    });
+    expect(screen.getByDisplayValue('Ana Paula')).toBeInTheDocument();
+    expect(screen.getByDisplayValue('Carla N.')).toBeInTheDocument();
+
+    // Edit OCR text toggle works
+    fireEvent.click(document.querySelector('[data-gripo-edit-ocr-btn="1"]')!);
+    expect(screen.getByLabelText(COPY['pt-BR'].gripoEditOcrText)).toBeInTheDocument();
+
+    // Apply
+    fireEvent.click(document.querySelector('[data-gripo-apply-btn="1"]')!);
+    expect(screen.getByText('Ana Paula')).toBeInTheDocument();
+    expect(screen.getByText('Diego P.')).toBeInTheDocument();
+  });
+});

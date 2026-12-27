@@ -23,6 +23,7 @@ import {
 import { applyMexicanoAlgo, applyTemplate, templateDisplayName, type SetupDraft, type TournamentTemplate } from '../state/templates.ts';
 import { AlgoChips, AlgoInfo, AmChips, AmInfo } from './InfoDialogs.tsx';
 import { FlyerGeneratorCard } from './FlyerGeneratorCard.tsx';
+import { GripoImportCard } from './GripoImportCard.tsx';
 import { GroupBadge, GroupColorPicker } from './GroupBadge.tsx';
 import { groupColorOf, resolveGroupColors } from '../lib/groupColors.ts';
 import { GroupDeactivateDialog } from './GroupDeactivateDialog.tsx';
@@ -527,6 +528,14 @@ export function SetupScreen(props: SetupScreenProps) {
               : `${copy.scoreNoteTarget}${draft.targetValue} ${unit}${copy.scoreNoteTargetSuffix}`}
           </div>
         </div>
+
+        <GripoImportCard
+          copy={copy}
+          draft={draft}
+          maxPlayersCap={super8On && groups.length < 2 ? 8 : maxLimit}
+          onApply={props.onChange}
+          onToast={props.onToast}
+        />
 
         <div style={{ marginBottom: 20 }}>
           <div className="pp-label">{copy.groupsLabel}</div>

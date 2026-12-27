@@ -506,10 +506,6 @@ export interface DrawFlyerOptions {
 
 /**
  * Draws the flyer onto a 1080x1920 canvas context. Pure drawing: all texts are passed in already
- * localized, and the optional link must already be validated.
- */
-/**
- * Draws the flyer onto a 1080x1920 canvas context. Pure drawing: all texts are passed in already
  * localized, and the optional link must already be validated. Unknown templates fall back to 'classic'.
  */
 export function drawFlyer(ctx: Ctx, content: FlyerContent, options: DrawFlyerOptions = {}): void {
@@ -580,8 +576,14 @@ export function loadFlyerBackground(template: unknown): Promise<HTMLImageElement
     };
     image.src = src;
   });
-  backgroundPromises.set(src, promise);
-  return promise;
+  const tracked = promise.then((result) => {
+    if (result === null) {
+      backgroundPromises.delete(src);
+    }
+    return result;
+  });
+  backgroundPromises.set(src, tracked);
+  return tracked;
 }
 
 /** Renders the flyer to a PNG blob, fully client-side. */
