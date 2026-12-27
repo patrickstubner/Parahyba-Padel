@@ -65,7 +65,11 @@ export function StandingsTable({ copy, state, phase }: StandingsTableProps) {
                 </span>
               </div>
             ) : null}
-            <div className={grouped ? (filter === 'all' ? 'pp-gscroll' : 'pp-gscroll pp-gscroll-single') : undefined}>
+            <div
+              className={
+                'pp-stand-scroll' + (grouped ? (filter === 'all' ? ' pp-gscroll' : ' pp-gscroll pp-gscroll-single') : '')
+              }
+            >
               <table>
                 <thead>
                   <tr style={{ color: '#C9D8F5' }}>

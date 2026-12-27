@@ -635,3 +635,12 @@ The visual appearance takes over the two Parahyba Padel flyers directly: deep na
   - Approximate wall-clock times (`~HH:MM`) using the live round-duration pace from `scheduleEta.ts`.
   - Feasibility vs the tournament's `endTime` (if configured), or a clear warning when catching up is impossible (e.g. `sitOutsPerRound === 0` so nobody sits out and the gap cannot shrink).
 - Guards reject disabling below 4 active players in a group (or below 2 per pool in Mixed Americano, or away from 8 in Super 8), toggling in a completed tournament, toggling once any knockout/final round has been generated for that group (even if it is still unplayed), or re-enabling a player whose real person is already active in that group.
+
+## Detailed Mexicano and Americano variant explanations (from prototype v0.9.12)
+
+- The info buttons next to the Mexicano logic chips and the Americano variant chips open the detailed explanation boxes modelled on `prototype/proto-v0.9.12.tsx`, in setup and in the live organizer view.
+- **Mexicano logic explained:** one tab each for Classic, Partner rotation, Swiss mix, Elo rating, Super 8 and Rei da Quadra, plus a Comparison tab. Each variant tab shows "How are pairs formed?" with numbered steps, a short example, strengths, weaknesses, a skill-gap note and the honesty note that no system can tell from a single result which partner was weaker. The selected variant is marked "currently selected", and the live info box opens on it. On the Elo rating tab, once matches have been played, the organizer can show the current ratings, listed per group.
+- **Americano variants explained:** one tab each for Team Americano, Individual Americano and Mixed / 2 pools, plus a Comparison tab, with the same structure ("How are pairs formed and scored?").
+- **Comparison tabs:** one card per variant with coloured badges (green = favourable, orange = unfavourable, neutral otherwise) for partner variety, protection against a bad start, transparency, true skill, large and small skill gaps, and when to use the variant.
+- **How we play here:** the expandable panel in the live view shows the prototype's format-specific rules: partner rotation or standings-based pairing, fairness and bye compensation, random rounds, the scoring rule with the configured target and unit, how the winner is decided, and the group and schedule line.
+- All texts are translated into the 11 supported languages (pt-BR, de, en, es, fr, it, nl, pl, ru, sv, ht); German uses Swiss spelling.

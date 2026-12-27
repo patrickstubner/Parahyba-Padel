@@ -209,7 +209,9 @@ export function generateRound(state: TournamentState, options: GenerateRoundOpti
     : plansForPool(state, nextRound, pool, maxCourts, groupId, {
         ...options,
         americanoVariant,
-        mexicanoOption,
+        // Pass only an explicit override: the resolved stored option would hide
+        // config.useElo, because the stored option of an Elo tournament is 'ranked'.
+        mexicanoOption: options.mexicanoOption,
       });
   if ('error' in planned && planned.error) {
     return planned.error;

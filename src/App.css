@@ -2661,3 +2661,97 @@ form .pp-label[for='login-email'] {
   background: rgba(255, 90, 90, 0.22);
   color: #FFB3B3;
 }
+
+/* Prototype-style variant info boxes (Mexicano logic and Americano variants). */
+.pp-variant-info-btn {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 155, 26, 0.7);
+  background: rgba(10, 31, 86, 0.8);
+  color: #FF9B1A;
+  font-weight: 900;
+  font-style: italic;
+  font-size: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pp-variant-info-close {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: transparent;
+  color: #E5F0FF;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+[data-algo-info],
+[data-am-info] {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+[data-algo-info-tabs] .pp-pill,
+[data-am-info-tabs] .pp-pill {
+  padding: 5px 10px;
+  font-size: 12px;
+  min-height: 32px;
+  white-space: normal;
+}
+
+[data-algo-compare-card],
+[data-am-compare-card] {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+[data-compare-badge] {
+  max-width: 100%;
+  white-space: normal !important;
+  text-align: right;
+}
+
+.pp-rules-panel {
+  margin-top: 10px;
+  font-size: 13px;
+  color: #E5F0FF;
+  line-height: 1.5;
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pp-rules-panel .pp-rules-meta {
+  color: #C9D8F5;
+}
+
+@media (max-width: 420px) {
+  [data-algo-info],
+  [data-am-info] {
+    padding: 8px 9px !important;
+  }
+
+  [data-algo-info-tabs] .pp-pill,
+  [data-am-info-tabs] .pp-pill {
+    padding: 5px 8px;
+    font-size: 11.5px;
+  }
+}
+
+/* Keep wide standings tables scrollable inside their card instead of widening the page. */
+.pp-stand-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+  -webkit-overflow-scrolling: touch;
+}

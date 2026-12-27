@@ -25,7 +25,10 @@ import {
   setCourtClosed,
   switchMexicanoOption,
   upcomingAmericanoSchedule,
+  teamAmericanoMeta,
+  isPlayedMatch,
 } from '../engine/index.ts';
+import { computeEloRatings } from '../engine/mexicano.ts';
 import { knockoutStageLabel } from './finalsLabels.ts';
 import type { Match, MixedPool, TournamentState } from '../engine/types.ts';
 import type { SubstitutionSource } from '../engine/index.ts';
@@ -36,7 +39,7 @@ import { nextPlayerId } from '../state/ids.ts';
 import { applyDraftValue, type ScoreDraft } from '../state/scoreDraft.ts';
 import type { StoredTournament, TournamentPhase } from '../state/storage.ts';
 import { applyMexicanoAlgo, type MexicanoAlgo } from '../state/templates.ts';
-import { AlgoChips, AlgoInfo, AmInfo, algoName, amName } from './InfoDialogs.tsx';
+import { AlgoChips, AlgoInfo, AmInfo, algoName, amName, type EloGroup } from './InfoDialogs.tsx';
 import { placePicker, ScorePicker, type ScorePickerState } from './ScorePicker.tsx';
 import { ScoreTriggerButton } from './ScoreTriggerButton.tsx';
 import { LateScoreConfirmDialog } from './LateScoreConfirmDialog.tsx';
@@ -69,6 +72,45 @@ interface LiveScreenProps {
   onToast: (message: string) => void;
   coOrganizersSlot?: ReactNode;
   photosSlot?: ReactNode;
+}
+
+
+function formatEventDate(iso: string): string {
+  const parts = iso.split('-');
+  return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : iso;
+}
+
+/** Maps the stored Mexicano option (plus the Elo flag) to the prototype's variant id. */
+function currentMexicanoAlgo(config: TournamentState['config']): MexicanoAlgo {
+  if (config.useElo) return 'elo';
+  if (config.mexicanoOption === 'rematch_avoidance') return 'rotation';
+  if (config.mexicanoOption === 'balanced') return 'swiss';
+  if (config.mexicanoOption === 'court_priority') return 'rei';
+  if (config.mexicanoOption === 'super8') return 'super8';
+  return 'classic';
+}
+
+
+/** Current Elo ratings per group (or for the whole field), sorted from highest to lowest. */
+function eloGroupsOf(state: TournamentState): EloGroup[] {
+  if (!state.matches.some((match) => isPlayedMatch(match))) {
+    return [];
+  }
+  const pools: Array<{ label: string; players: TournamentState['players'] }> =
+    state.groups.length > 0
+      ? state.groups.map((group) => ({ label: group.name, players: state.players.filter((player) => player.groupId === group.id) }))
+      : [{ label: '', players: state.players }];
+  return pools
+    .map((pool) => {
+      const ids = pool.players.map((player) => player.id);
+      const ratings = computeEloRatings(ids, state.matches);
+      const rows = pool.players
+        .filter((player) => player.active)
+        .map((player) => ({ id: player.id, name: player.name, rating: Math.round(ratings.get(player.id) ?? 1000) }))
+        .sort((a, b) => b.rating - a.rating || a.name.localeCompare(b.name));
+      return { label: pool.label, rows };
+    })
+    .filter((group) => group.rows.length > 0);
 }
 
 function playerName(state: TournamentState, playerId: string): string {
@@ -251,6 +293,10 @@ export function LiveScreen({
     }, ROUND_TRANSITION_MS);
   }
   const grouped = state.groups.length > 0;
+  const liveTeamMeta =
+    state.config.format === 'americano' && state.config.americanoVariant === 'team' && !grouped
+      ? teamAmericanoMeta(state.players.filter((player) => player.active).length, Math.max(1, state.courts.filter((court) => !court.closed).length), state.config.maxRounds)
+      : null;
   const openLeaving = leavingByGroup[OPEN_GROUP_KEY];
   const openOutgoing = openLeaving?.matches ?? null;
   const scoresEditable = !readOnly && phase === 'live';
@@ -1951,11 +1997,11 @@ export function LiveScreen({
       {phase === 'live' && !readOnly && state.config.format === 'mexicano' ? (
         <div data-algo-live="1" style={{ marginTop: 10, padding: '8px 10px', borderRadius: 12, border: '1px solid rgba(255,255,255,0.14)', background: 'rgba(7, 25, 71, 0.6)' }}>
           <div style={{ fontSize: 12, fontWeight: 800, color: '#FF9B1A', marginBottom: 6 }}>
-            {copy.mexicanoLogic}: {algoName(copy, state.config.useElo ? 'elo' : state.config.mexicanoOption === 'rematch_avoidance' ? 'rotation' : state.config.mexicanoOption === 'balanced' ? 'swiss' : state.config.mexicanoOption === 'court_priority' ? 'rei' : state.config.mexicanoOption === 'super8' ? 'super8' : 'classic')} · {copy.appliesNextRound}
+            {copy.mexicanoLogic}: {algoName(copy, currentMexicanoAlgo(state.config))} · {copy.appliesNextRound}
           </div>
           <AlgoChips
             copy={copy}
-            value={state.config.useElo ? 'elo' : state.config.mexicanoOption === 'rematch_avoidance' ? 'rotation' : state.config.mexicanoOption === 'balanced' ? 'swiss' : state.config.mexicanoOption === 'court_priority' ? 'rei' : state.config.mexicanoOption === 'super8' ? 'super8' : 'classic'}
+            value={currentMexicanoAlgo(state.config)}
             onChange={(algo: MexicanoAlgo) => {
               const mapped = applyMexicanoAlgo(
                 {
@@ -1991,17 +2037,32 @@ export function LiveScreen({
             }}
             onInfo={() => setAlgoInfo((open) => !open)}
           />
-          {algoInfo ? <AlgoInfo copy={copy} current="classic" onClose={() => setAlgoInfo(false)} /> : null}
+          {algoInfo ? <AlgoInfo copy={copy} current={currentMexicanoAlgo(state.config)} eloGroups={eloGroupsOf(state)} onClose={() => setAlgoInfo(false)} /> : null}
         </div>
       ) : null}
 
       {phase === 'live' && !readOnly && state.config.format === 'americano' ? (
         <div data-am-live="1" style={{ marginTop: 10, padding: '8px 10px', borderRadius: 12, border: '1px solid rgba(255,255,255,0.14)' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <div style={{ fontSize: 12, fontWeight: 800, color: '#FF9B1A' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <div style={{ fontSize: 12, fontWeight: 800, color: '#FF9B1A', minWidth: 0 }}>
               {copy.americanoVariant}: {amName(copy, state.config.americanoVariant)}
+              {liveTeamMeta && liveTeamMeta.teams >= 2 ? (
+                <span data-am-live-schedule="1" style={{ color: liveTeamMeta.isPartial ? '#FF9B1A' : '#D8F028', marginLeft: 8 }}>
+                  {'· ' +
+                    (liveTeamMeta.isPartial
+                      ? `${copy.partialPlan}${liveTeamMeta.plannedRounds}${copy.ofWord}${liveTeamMeta.fullRounds}`
+                      : `${copy.fullRound}${liveTeamMeta.fullRounds}`)}
+                </span>
+              ) : null}
             </div>
-            <button type="button" className="pp-pill" onClick={() => setAmInfo((open) => !open)}>
+            <button
+              type="button"
+              className="pp-pill pp-variant-info-btn"
+              data-am-info-btn="live"
+              aria-label={copy.viAmInfoExplain}
+              title={copy.viAmInfoExplain}
+              onClick={() => setAmInfo((open) => !open)}
+            >
               i
             </button>
           </div>
@@ -2137,7 +2198,36 @@ export function LiveScreen({
           </span>
           <span style={{ color: '#D8F028' }}>{modeOpen ? '▲' : '▼'}</span>
         </button>
-        {modeOpen ? <div className="pp-hint">{targetLabel}</div> : null}
+        {modeOpen ? (
+          <div className="pp-rules-panel" data-how-we-play="1">
+            {state.config.format === 'americano' ? <div>{copy.rulesAmPartners}</div> : null}
+            {state.config.format === 'mexicano' ? (
+              <>
+                <div>{copy.rulesMexRecalc}</div>
+                <div>{copy.rulesMexCourts}</div>
+                <div>{copy.rulesMexFairness}</div>
+                <div>{copy.rulesMexRandom.replace('Random', copy.randomBadge)}</div>
+              </>
+            ) : null}
+            <div>
+              {(state.config.scoreMode === 'total' ? copy.rulesScoreTotal : copy.rulesScoreTarget)
+                .replace('{target}', String(state.config.targetValue))
+                .replace('{unit}', unit)}{' '}
+              {state.config.scoreUnit === 'points' ? copy.rulesPointBall : copy.rulesGameCount} {copy.rulesBothPlayers}
+            </div>
+            <div>
+              {(state.config.format === 'americano' ? copy.rulesAmWinner : copy.rulesMexWinner).replace('{unit}', unit)}
+            </div>
+            <div className="pp-rules-meta">
+              {(grouped ? state.groups.map((group) => group.name).join(', ') : copy.openGroupsHint) +
+                ' · ' +
+                formatEventDate(tournament.eventDate) +
+                (tournament.startTime ? ' · ' + tournament.startTime + 'h' : '') +
+                (tournament.endTime ? copy.scheduleUntil + tournament.endTime + 'h' : '')}
+            </div>
+            {grouped ? <div className="pp-rules-meta">{copy.rulesGroupsOnly}</div> : null}
+          </div>
+        ) : null}
       </section>
 
       {renderRoster()}
