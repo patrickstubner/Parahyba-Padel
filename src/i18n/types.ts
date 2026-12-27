@@ -720,6 +720,16 @@ export interface CopyBundle {
   catchUpNoSitOuts: string;
   catchUpFitsEnd: string;
   catchUpAfterEnd: string;
+  rosterEditAction: string;
+  rosterEditClose: string;
+  renamePlayerLabel: string;
+  renamePlayerPlaceholder: string;
+  renamePlayerSave: string;
+  renameEmptyName: string;
+  renameDuplicateName: string;
+  renameTooLong: string;
+  renameFailed: string;
+  playerRenamedToast: string;
   viCurrentlySelected: string;
   viHowPaired: string;
   viHowPairedScored: string;

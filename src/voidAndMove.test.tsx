@@ -143,6 +143,7 @@ describe('voiding matches and moving players between groups', () => {
     const entry = document.querySelector('[data-roster-entry]') as HTMLElement;
     const key = entry.getAttribute('data-roster-entry')!;
     const player = before.players.find((p) => p.id === key)!;
+    fireEvent.click(entry.querySelector('[data-edit-player-btn]')!);
     fireEvent.click(entry.querySelector('[data-move-group-btn]')!);
     const checkbox = document.querySelector('[data-move-void-old="' + key + '"]') as HTMLInputElement;
     expect(checkbox.checked).toBe(true);
@@ -171,6 +172,7 @@ describe('voiding matches and moving players between groups', () => {
     if (!small) return;
     const entry = document.querySelector('[data-roster-group="' + small.id + '"] [data-roster-entry]') as HTMLElement;
     const key = entry.getAttribute('data-roster-entry')!;
+    fireEvent.click(entry.querySelector('[data-edit-player-btn]')!);
     fireEvent.click(entry.querySelector('[data-move-group-btn]')!);
     fireEvent.click(document.querySelector('[data-move-confirm="' + key + '"]')!);
     expect(screen.getByText(pt.groupMoveTooFewPlayers)).toBeInTheDocument();

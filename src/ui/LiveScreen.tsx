@@ -16,6 +16,7 @@ import {
   recalculateCurrentRound,
   moveMatchCourt,
   movePlayerToGroup,
+  renamePlayer,
   substitutePlayer,
   substitutionCandidates,
   replacedRecordOf,
@@ -389,6 +390,11 @@ export function LiveScreen({
     };
   }, [hasDisabledMexicano]);
   const [subError, setSubError] = useState<string | null>(null);
+  /** Roster entry whose inline edit panel is open (only one at a time). */
+  const [editFor, setEditFor] = useState<string | null>(null);
+  /** Draft names in the rename inputs of the open edit panel, keyed by player id. */
+  const [renameDrafts, setRenameDrafts] = useState<Record<string, string>>({});
+  const [renameError, setRenameError] = useState<{ playerId: string; message: string } | null>(null);
 
   function toggleVoid(match: Match) {
     const voided = match.voided === true;
@@ -510,6 +516,7 @@ export function LiveScreen({
     onTournament({ ...tournament, engine: result.value.state }, cleaned);
     setMoveFor(null);
     setSubFor(null);
+    setEditFor(null);
     onToast((present ? copy.playerEnabledToast : copy.playerDisabledToast).replace('{name}', label));
   }
 
@@ -557,6 +564,7 @@ export function LiveScreen({
     const names = memberIds.map((id) => playerName(state, id)).join(' / ');
     onToast(copy.playerMovedToast.replace('{name}', names).replace('{group}', groupName));
     setMoveFor(null);
+    setEditFor(null);
   }
 
   const mixedMode = state.config.format === 'americano' && state.config.americanoVariant === 'mixed';
@@ -618,6 +626,7 @@ export function LiveScreen({
     onToast(message);
     setSubDone({ key, substituteId: result.value.substitutePlayerId, message, overlap: result.value.overlapWarning });
     setSubFor(null);
+    setEditFor(null);
   }
 
   function renderSubstitutePanel(key: string, ids: string[]) {
@@ -770,6 +779,119 @@ export function LiveScreen({
     );
   }
 
+  function openEdit(key: string, ids: string[]) {
+    setMoveFor(null);
+    setSubFor(null);
+    setRenameError(null);
+    if (editFor === key) {
+      setEditFor(null);
+      return;
+    }
+    const drafts: Record<string, string> = {};
+    for (const id of ids) {
+      drafts[id] = playerName(state, id);
+    }
+    setRenameDrafts(drafts);
+    setEditFor(key);
+  }
+
+  function saveRename(playerId: string) {
+    const draft = renameDrafts[playerId] ?? '';
+    const result = renamePlayer(state, playerId, draft);
+    if (!result.ok) {
+      const code = result.error.code;
+      setRenameError({
+        playerId,
+        message:
+          code === 'EMPTY_NAME'
+            ? copy.renameEmptyName
+            : code === 'DUPLICATE_NAME'
+              ? copy.renameDuplicateName
+              : code === 'NAME_TOO_LONG'
+                ? copy.renameTooLong
+                : copy.renameFailed,
+      });
+      return;
+    }
+    setRenameError(null);
+    if (!result.changed) {
+      setEditFor(null);
+      return;
+    }
+    const previous = playerName(state, playerId);
+    onTournament({ ...tournament, engine: result.value });
+    setEditFor(null);
+    onToast(copy.playerRenamedToast.replace('{old}', previous).replace('{name}', draft.trim()));
+  }
+
+  function renderRenameFields(key: string, ids: string[]) {
+    return (
+      <div className="pp-rename-section" data-rename-section={key}>
+        {ids.map((id) => {
+          const current = playerName(state, id);
+          const draft = renameDrafts[id] ?? current;
+          const inputId = 'pp-rename-' + key + '-' + id;
+          const error = renameError && renameError.playerId === id ? renameError.message : null;
+          return (
+            <div key={id} className="pp-rename-field">
+              <label className="pp-hint" htmlFor={inputId}>
+                {ids.length > 1 ? copy.renamePlayerLabel + ': ' + current : copy.renamePlayerLabel}
+              </label>
+              <div className="pp-rename-row">
+                <input
+                  id={inputId}
+                  className="pp-input"
+                  type="text"
+                  maxLength={80}
+                  data-rename-input={id}
+                  value={draft}
+                  placeholder={copy.renamePlayerPlaceholder}
+                  aria-invalid={error ? true : undefined}
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    setRenameDrafts((drafts) => ({ ...drafts, [id]: value }));
+                    if (renameError?.playerId === id) {
+                      setRenameError(null);
+                    }
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') {
+                      event.preventDefault();
+                      saveRename(id);
+                    }
+                  }}
+                />
+                <button type="button" className="pp-btn pp-past-save pp-rename-save" data-rename-save={id} onClick={() => saveRename(id)}>
+                  {copy.renamePlayerSave}
+                </button>
+              </div>
+              {error ? (
+                <div className="pp-sub-error" role="alert" data-rename-error={id}>
+                  {error}
+                </div>
+              ) : null}
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
+
+  function renderEditButton(key: string, ids: string[]) {
+    const open = editFor === key;
+    return (
+      <button
+        type="button"
+        className={'pp-pill pp-edit-btn' + (open ? ' is-open' : '')}
+        data-edit-player-btn={key}
+        aria-expanded={open}
+        onClick={() => openEdit(key, ids)}
+      >
+        {open ? copy.rosterEditClose : '✏️ ' + copy.rosterEditAction}
+      </button>
+    );
+  }
+
   function renderRosterEntry(entry: { key: string; ids: string[]; label: string }, groupId: string | null) {
     const replaced = entry.ids.map((id) => ({ id, name: replacedNameOf(id) })).filter((item) => item.name !== null);
     return (
@@ -783,54 +905,66 @@ export function LiveScreen({
               </span>
             ))}
           </span>
-          <span className="pp-roster-actions">
-            {canMoveGroups && groupId !== null ? (
+          <span className="pp-roster-actions">{renderEditButton(entry.key, entry.ids)}</span>
+        </div>
+        {editFor === entry.key ? (
+          <div className="pp-edit-panel" data-edit-panel={entry.key}>
+            {renderRenameFields(entry.key, entry.ids)}
+            <div className="pp-edit-actions">
+              {canMoveGroups && groupId !== null ? (
+                <button
+                  type="button"
+                  className="pp-pill"
+                  data-move-group-btn={entry.key}
+                  aria-expanded={moveFor === entry.key}
+                  onClick={() => {
+                    setSubFor(null);
+                    openMove(entry.key, entry.ids, groupId);
+                  }}
+                >
+                  {'⇄ ' + copy.moveGroupAction}
+                </button>
+              ) : null}
               <button
                 type="button"
                 className="pp-pill"
-                data-move-group-btn={entry.key}
-                aria-expanded={moveFor === entry.key}
-                onClick={() => {
-                  setSubFor(null);
-                  openMove(entry.key, entry.ids, groupId);
-                }}
+                data-disable-player-btn={entry.key}
+                onClick={() => togglePresence(entry.ids[0]!, entry.label, false)}
               >
-                {'⇄ ' + copy.moveGroupAction}
+                {'⏸ ' + copy.presenceDisableAction}
               </button>
-            ) : null}
-            <button
-              type="button"
-              className="pp-pill"
-              data-disable-player-btn={entry.key}
-              onClick={() => togglePresence(entry.ids[0]!, entry.label, false)}
-            >
-              {'⏸ ' + copy.presenceDisableAction}
-            </button>
-            <button
-              type="button"
-              className="pp-pill"
-              data-sub-btn={entry.key}
-              aria-expanded={subFor === entry.key}
-              onClick={() => openSubstitute(entry.key, entry.ids)}
-            >
-              {'⛑ ' + copy.substituteAction}
-            </button>
-          </span>
-        </div>
+              <button
+                type="button"
+                className="pp-pill"
+                data-sub-btn={entry.key}
+                aria-expanded={subFor === entry.key}
+                onClick={() => openSubstitute(entry.key, entry.ids)}
+              >
+                {'⛑ ' + copy.substituteAction}
+              </button>
+            </div>
+            {subFor === entry.key ? renderSubstitutePanel(entry.key, entry.ids) : null}
+            {moveFor === entry.key && canMoveGroups ? renderMovePanel(entry.key, entry.ids, groupId) : null}
+          </div>
+        ) : null}
         {subDone && (subDone.key === entry.key || entry.ids.includes(subDone.substituteId)) ? (
           <div className="pp-sub-status" role="status" data-sub-status={entry.key}>
             {subDone.message}
             {subDone.overlap ? ' ' + copy.substituteOverlapWarning : ''}
           </div>
         ) : null}
-        {subFor === entry.key ? renderSubstitutePanel(entry.key, entry.ids) : null}
-        {moveFor === entry.key && canMoveGroups ? (
-          <div className="pp-move-panel" data-move-panel={entry.key}>
+      </div>
+    );
+  }
+
+  function renderMovePanel(key: string, ids: string[], groupId: string | null) {
+    return (
+          <div className="pp-move-panel" data-move-panel={key}>
             <label className="pp-move-target">
               <span className="pp-hint">{copy.moveGroupTarget}</span>
               <select
                 className="pp-select"
-                data-move-target={entry.key}
+                data-move-target={key}
                 value={moveTarget}
                 aria-label={copy.moveGroupTarget}
                 onChange={(event) => setMoveTarget(event.target.value)}
@@ -847,23 +981,21 @@ export function LiveScreen({
             <label className="pp-move-void">
               <input
                 type="checkbox"
-                data-move-void-old={entry.key}
+                data-move-void-old={key}
                 checked={voidOldMatches}
                 onChange={(event) => setVoidOldMatches(event.target.checked)}
               />
               <span>{copy.voidOldGroupMatches}</span>
             </label>
             <div className="pp-past-actions">
-              <button type="button" className="pp-pill" data-move-cancel={entry.key} onClick={() => setMoveFor(null)}>
+              <button type="button" className="pp-pill" data-move-cancel={key} onClick={() => setMoveFor(null)}>
                 {copy.cancelMoveGroup}
               </button>
-              <button type="button" className="pp-btn pp-past-save" data-move-confirm={entry.key} onClick={() => confirmMove(entry.ids[0]!, entry.ids)}>
+              <button type="button" className="pp-btn pp-past-save" data-move-confirm={key} onClick={() => confirmMove(ids[0]!, ids)}>
                 {copy.confirmMoveGroup}
               </button>
             </div>
           </div>
-        ) : null}
-      </div>
     );
   }
 
@@ -962,18 +1094,24 @@ export function LiveScreen({
                         <div key={entry.key} className="pp-roster-row pp-absent-row" data-absent-entry={entry.key}>
                           <div className="pp-roster-line">
                             <span className="pp-roster-name pp-absent-name">{entry.label}</span>
-                            <span className="pp-roster-actions">
-                              <button
-                                type="button"
-                                className="pp-pill pp-enable-btn"
-                                data-enable-player-btn={entry.key}
-                                onClick={() => togglePresence(entry.ids[0]!, entry.label, true)}
-                              >
-                                {'▶ ' + copy.presenceEnableAction}
-                              </button>
-                            </span>
+                            <span className="pp-roster-actions">{renderEditButton(entry.key, entry.ids)}</span>
                           </div>
                           {renderMexicanoCatchUp(entry.ids[0]!)}
+                          {editFor === entry.key ? (
+                            <div className="pp-edit-panel" data-edit-panel={entry.key}>
+                              {renderRenameFields(entry.key, entry.ids)}
+                              <div className="pp-edit-actions">
+                                <button
+                                  type="button"
+                                  className="pp-pill pp-enable-btn"
+                                  data-enable-player-btn={entry.key}
+                                  onClick={() => togglePresence(entry.ids[0]!, entry.label, true)}
+                                >
+                                  {'▶ ' + copy.presenceEnableAction}
+                                </button>
+                              </div>
+                            </div>
+                          ) : null}
                         </div>
                       ))}
                     </div>

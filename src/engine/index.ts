@@ -5,6 +5,8 @@ export { computeGroupStandings, computeGroupTeamStandings } from './standings.ts
 export { validateTournamentInput, eligiblePlayers, openCourts } from './validation.ts';
 export { validateScorePair, validateTargetValue, isPlayedMatch, isVoidedMatch, isSettledMatch, drawsPossible } from './scoring.ts';
 export { movePlayerToGroup } from './moveGroup.ts';
+export { renamePlayer, MAX_PLAYER_NAME_LENGTH } from './renamePlayer.ts';
+export type { RenamePlayerError, RenamePlayerErrorCode, RenamePlayerResult } from './renamePlayer.ts';
 export type { MovePlayerOptions, MovePlayerResult } from './moveGroup.ts';
 export { createRng, shuffle } from './rng.ts';
 export { byeCompensationPoints, isMexicanoAlgoInput, normalizeMexicanoOption, pairingModeFor } from './options.ts';

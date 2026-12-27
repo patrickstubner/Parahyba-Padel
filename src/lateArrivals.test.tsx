@@ -59,6 +59,7 @@ describe('late arrivals organizer UI & live Mexicano catch-up', () => {
 
     const firstRow = document.querySelector('[data-roster-entry]') as HTMLElement;
     const key = firstRow.getAttribute('data-roster-entry')!;
+    fireEvent.click(firstRow.querySelector('[data-edit-player-btn]')!);
     fireEvent.click(firstRow.querySelector('[data-disable-player-btn]')!);
 
     // Player moves to the "Not yet arrived" subsection and Round 1 is recalculated without them.
@@ -74,6 +75,7 @@ describe('late arrivals organizer UI & live Mexicano catch-up', () => {
     expect(catchUpBox!.getAttribute('data-catchup-status')).toBe('already_caught_up');
 
     // Re-enable the player via "Arrived" button.
+    fireEvent.click(absentRow.querySelector('[data-edit-player-btn]')!);
     fireEvent.click(absentRow.querySelector(`[data-enable-player-btn="${key}"]`)!);
     expect(document.querySelector(`[data-absent-entry="${key}"]`)).toBeNull();
     const afterEnable = savedEngine();
@@ -86,6 +88,7 @@ describe('late arrivals organizer UI & live Mexicano catch-up', () => {
 
     const firstRow = document.querySelector('[data-roster-entry]') as HTMLElement;
     const key = firstRow.getAttribute('data-roster-entry')!;
+    fireEvent.click(firstRow.querySelector('[data-edit-player-btn]')!);
     fireEvent.click(firstRow.querySelector('[data-sub-btn]')!);
     fireEvent.change(document.querySelector(`[data-sub-name="${key}"]`)!, { target: { value: 'Reserva Maria' } });
     fireEvent.click(document.querySelector(`[data-sub-confirm="${key}"]`)!);
