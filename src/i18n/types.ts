@@ -912,6 +912,15 @@ export interface CopyBundle {
   flyerDateMissing: string;
   flyerGenerating: string;
   flyerError: string;
+  flyerTemplateLabel: string;
+  flyerTemplateClassic: string;
+  flyerTemplateAngled: string;
+  flyerTemplateCourt: string;
+  flyerTemplateCoastal: string;
+  flyerDateLabel: string;
+  flyerTimeLabel: string;
+  flyerVenueLabel: string;
+  flyerFormatLabel: string;
   groupColorFor: string;
   groupColorEmerald: string;
   groupColorSky: string;

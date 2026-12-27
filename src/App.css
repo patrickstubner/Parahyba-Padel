@@ -3097,6 +3097,124 @@ form .pp-label[for='login-email'] {
   }
 }
 
+/* Flyer template picker (v0.10.0). */
+.pp-flyer-templates {
+  margin-top: 12px;
+  min-width: 0;
+}
+
+.pp-flyer-template-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.pp-flyer-template {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(201, 216, 245, 0.35);
+  background: rgba(10, 31, 86, 0.6);
+  color: #ffffff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pp-flyer-template.is-selected {
+  border-color: #f78812;
+  box-shadow: 0 0 0 2px rgba(247, 136, 18, 0.45);
+  background: rgba(247, 136, 18, 0.16);
+}
+
+.pp-flyer-template:focus-visible {
+  outline: 3px solid #d8f028;
+  outline-offset: 2px;
+}
+
+.pp-flyer-template-name {
+  min-width: 0;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+
+@media (max-width: 359px) {
+  .pp-flyer-template {
+    gap: 6px;
+    padding: 6px;
+    font-size: 13px;
+  }
+
+  .pp-flyer-template-swatch {
+    width: 22px;
+    height: 36px;
+  }
+}
+
+.pp-flyer-template-swatch {
+  flex: 0 0 auto;
+  width: 26px;
+  height: 40px;
+  border-radius: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  position: relative;
+  overflow: hidden;
+}
+
+.pp-flyer-template-swatch[data-flyer-swatch='classic'] {
+  background: linear-gradient(180deg, #040e2b, #0b2563);
+  border-top: 3px solid #f78812;
+}
+
+.pp-flyer-template-swatch[data-flyer-swatch='angled'] {
+  background: linear-gradient(160deg, #0a1c55, #030a26);
+}
+
+.pp-flyer-template-swatch[data-flyer-swatch='angled']::after {
+  content: '';
+  position: absolute;
+  left: -4px;
+  right: -4px;
+  top: 14px;
+  height: 9px;
+  background: #f78812;
+  transform: rotate(-8deg);
+  box-shadow: 0 11px 0 -3px #d8f028;
+}
+
+.pp-flyer-template-swatch[data-flyer-swatch='court'] {
+  background: linear-gradient(180deg, #03102f 0 30%, #0b3a8c 30%);
+  border-left: 3px solid #d8f028;
+}
+
+.pp-flyer-template-swatch[data-flyer-swatch='coastal'] {
+  background: linear-gradient(180deg, #fff8ea 0 70%, #0b7fb3 70%);
+}
+
+.pp-flyer-template-swatch[data-flyer-swatch='coastal']::after {
+  content: '';
+  position: absolute;
+  right: 3px;
+  top: 3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ffc23d;
+}
+
+@media (min-width: 520px) {
+  .pp-flyer-template-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
 /* Group colors and colored group badges (v0.9.0). Colors are resolved only from the palette allowlist via data-group-color. */
 .pp-group-badge {
   display: inline-block;

@@ -3,7 +3,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CopyBundle, Locale } from '../i18n.ts';
 import { howWePlayRules } from '../lib/howWePlay.ts';
 import {
+  FLYER_TEMPLATE_IDS,
   flyerFileName,
+  loadSavedFlyerTemplate,
+  saveFlyerTemplate,
+  type FlyerTemplateId,
   formatFlyerDate,
   formatFlyerTime,
   renderFlyerPng,
@@ -48,6 +52,12 @@ export function flyerContentFromDraft(copy: CopyBundle, locale: Locale, draft: S
     scanHint: copy.flyerScanHint,
     footer: copy.flyerFooter,
     brand: 'PARAHYBA PADEL',
+    labels: {
+      date: copy.flyerDateLabel,
+      time: copy.flyerTimeLabel,
+      venue: copy.flyerVenueLabel,
+      format: copy.flyerFormatLabel,
+    },
   };
 }
 
@@ -85,6 +95,7 @@ export function FlyerGeneratorCard({ copy, locale, draft }: FlyerGeneratorCardPr
   const [blob, setBlob] = useState<Blob | null>(null);
   const [failed, setFailed] = useState(false);
   const [shareState, setShareState] = useState<ShareState>('idle');
+  const [template, setTemplate] = useState<FlyerTemplateId>(() => loadSavedFlyerTemplate());
   const renderSeq = useRef(0);
 
   const linkCheck = validateFlyerLink(link);
@@ -98,7 +109,7 @@ export function FlyerGeneratorCard({ copy, locale, draft }: FlyerGeneratorCardPr
     }
     const seq = ++renderSeq.current;
     const timer = window.setTimeout(() => {
-      renderFlyerPng(content)
+      renderFlyerPng(content, template)
         .then((png) => {
           if (seq !== renderSeq.current) {
             return;
@@ -122,7 +133,7 @@ export function FlyerGeneratorCard({ copy, locale, draft }: FlyerGeneratorCardPr
     return () => window.clearTimeout(timer);
     // contentKey captures every value that changes the rendered flyer.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, contentKey]);
+  }, [open, contentKey, template]);
 
   useEffect(() => {
     return () => {
@@ -137,6 +148,18 @@ export function FlyerGeneratorCard({ copy, locale, draft }: FlyerGeneratorCardPr
       });
     };
   }, []);
+
+  function chooseTemplate(next: FlyerTemplateId) {
+    setTemplate(next);
+    saveFlyerTemplate(next);
+  }
+
+  const templateNames: Record<FlyerTemplateId, string> = {
+    classic: copy.flyerTemplateClassic,
+    angled: copy.flyerTemplateAngled,
+    court: copy.flyerTemplateCourt,
+    coastal: copy.flyerTemplateCoastal,
+  };
 
   const fileName = flyerFileName(draft.title.trim() || copy.flyerUntitled);
 
@@ -212,6 +235,27 @@ export function FlyerGeneratorCard({ copy, locale, draft }: FlyerGeneratorCardPr
                   {copy.flyerLinkInvalid}
                 </div>
               ) : null}
+              <div className="pp-flyer-templates" role="radiogroup" aria-labelledby="pp-flyer-template-label" data-flyer-templates="1">
+                <div className="pp-label" id="pp-flyer-template-label">
+                  {copy.flyerTemplateLabel}
+                </div>
+                <div className="pp-flyer-template-grid">
+                  {FLYER_TEMPLATE_IDS.map((id) => (
+                    <button
+                      key={id}
+                      type="button"
+                      role="radio"
+                      aria-checked={id === template}
+                      className={id === template ? 'pp-flyer-template is-selected' : 'pp-flyer-template'}
+                      data-flyer-template={id}
+                      onClick={() => chooseTemplate(id)}
+                    >
+                      <span className="pp-flyer-template-swatch" data-flyer-swatch={id} aria-hidden="true" />
+                      <span className="pp-flyer-template-name">{templateNames[id]}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
               <dl className="pp-flyer-facts" data-flyer-facts="1">
                 <dt>{copy.tournamentName}</dt>
                 <dd>{content.title}</dd>
