@@ -50,11 +50,58 @@ interface MatchRow {
   score_a: number | null;
   score_b: number | null;
   status: string;
+  voided: number;
+  stage: string | null;
+  placement_rank: number | null;
 }
 
 interface RoundRow {
   group_id: string | null;
   round_number: number;
+  pairing_mode: string;
+}
+
+const KNOCKOUT_STAGES = new Set([
+  'round_of_32',
+  'round_of_16',
+  'quarterfinal',
+  'semifinal',
+  'third_place',
+  'final',
+  'placement',
+]);
+
+function unscopeId(tournamentId: string, rawId: string): string {
+  const prefix = `${tournamentId}__`;
+  return rawId.startsWith(prefix) && rawId.length > prefix.length ? rawId.slice(prefix.length) : rawId;
+}
+
+function unscopeNullableId(tournamentId: string, rawId: string | null): string | null {
+  return rawId === null ? null : unscopeId(tournamentId, rawId);
+}
+
+function deriveFormatDetails(format: string, rounds: RoundRow[]): {
+  americanoVariant?: 'team' | 'individual' | 'mixed';
+  mexicanoOption?: 'ranked' | 'random' | 'rematch_avoidance' | 'balanced' | 'court_priority' | 'super8';
+  useElo?: boolean;
+} {
+  const mode = rounds[0]?.pairing_mode ?? '';
+  if (format === 'americano') {
+    if (mode === 'americano_individual') return { americanoVariant: 'individual' };
+    if (mode === 'americano_mixed') return { americanoVariant: 'mixed' };
+    if (mode === 'americano_team') return { americanoVariant: 'team' };
+    return {};
+  }
+  if (format === 'mexicano') {
+    if (mode === 'mexicano_elo') return { mexicanoOption: 'ranked', useElo: true };
+    if (mode === 'mexicano_random') return { mexicanoOption: 'random' };
+    if (mode === 'mexicano_rematch_avoidance') return { mexicanoOption: 'rematch_avoidance' };
+    if (mode === 'mexicano_balanced') return { mexicanoOption: 'balanced' };
+    if (mode === 'mexicano_court_priority') return { mexicanoOption: 'court_priority' };
+    if (mode === 'mexicano_super8') return { mexicanoOption: 'super8' };
+    if (mode === 'mexicano_ranked') return { mexicanoOption: 'ranked' };
+  }
+  return {};
 }
 
 function jsonWithEtag(body: unknown, status: number, etag: string | null, cacheControl: string): Response {
@@ -132,22 +179,24 @@ export async function loadPublicTournament(
     ),
     queryAll<MatchRow>(
       db,
-      `SELECT id, group_id, round_number, court_number, team_a_p1, team_a_p2, team_b_p1, team_b_p2, score_a, score_b, status
+      `SELECT id, group_id, round_number, court_number, team_a_p1, team_a_p2, team_b_p1, team_b_p2, score_a, score_b, status, voided, stage, placement_rank
        FROM matches WHERE tournament_id = ? ORDER BY round_number ASC, court_number ASC`,
       [tournament.id],
     ),
-    queryAll<RoundRow>(db, 'SELECT group_id, round_number FROM rounds WHERE tournament_id = ?', [tournament.id]),
+    queryAll<RoundRow>(db, 'SELECT group_id, round_number, pairing_mode FROM rounds WHERE tournament_id = ? ORDER BY round_number DESC', [tournament.id]),
   ]);
 
   const groupRounds: Record<string, number> = { '': 0 };
   for (const round of rounds) {
-    const key = round.group_id ?? '';
+    const key = unscopeNullableId(tournament.id, round.group_id) ?? '';
     groupRounds[key] = Math.max(groupRounds[key] ?? 0, round.round_number);
   }
   for (const match of matches) {
-    const key = match.group_id ?? '';
+    const key = unscopeNullableId(tournament.id, match.group_id) ?? '';
     groupRounds[key] = Math.max(groupRounds[key] ?? 0, match.round_number);
   }
+
+  const formatDetails = deriveFormatDetails(tournament.format, rounds);
 
   return {
     slug: tournament.slug,
@@ -160,9 +209,10 @@ export async function loadPublicTournament(
     scoreUnit: tournament.score_unit === 'points' ? 'points' : 'games',
     scoreMode: tournament.score_mode === 'target' ? 'target' : 'total',
     targetValue: tournament.target_value,
+    ...formatDetails,
     startTime: tournament.start_time,
     endTime: tournament.end_time,
-    groups: groups.map((group) => ({ id: group.id, name: group.name })),
+    groups: groups.map((group) => ({ id: unscopeId(tournament.id, group.id), name: group.name })),
     courts: courts.map((court) => {
       const checked = validateLivestreamUrl(court.livestream_url);
       return {
@@ -172,23 +222,35 @@ export async function loadPublicTournament(
       };
     }),
     players: players.map((player) => ({
-      id: player.id,
+      id: unscopeId(tournament.id, player.id),
       name: player.name,
-      groupId: player.group_id,
+      groupId: unscopeNullableId(tournament.id, player.group_id),
       active: player.active === 1,
       joinedFromRound: player.joined_from_round,
     })),
-    matches: matches.map((match) => ({
-      id: match.id,
-      groupId: match.group_id,
-      roundNumber: match.round_number,
-      courtNumber: match.court_number,
-      teamA: [match.team_a_p1, match.team_a_p2],
-      teamB: [match.team_b_p1, match.team_b_p2],
-      scoreA: match.score_a,
-      scoreB: match.score_b,
-      status: match.status === 'live' || match.status === 'done' ? match.status : 'scheduled',
-    })),
+    matches: matches.map((match) => {
+      const mapped: Record<string, unknown> = {
+        id: unscopeId(tournament.id, match.id),
+        groupId: unscopeNullableId(tournament.id, match.group_id),
+        roundNumber: match.round_number,
+        courtNumber: match.court_number,
+        teamA: [unscopeId(tournament.id, match.team_a_p1), unscopeId(tournament.id, match.team_a_p2)],
+        teamB: [unscopeId(tournament.id, match.team_b_p1), unscopeId(tournament.id, match.team_b_p2)],
+        scoreA: match.score_a,
+        scoreB: match.score_b,
+        status: match.status === 'live' || match.status === 'done' ? match.status : 'scheduled',
+      };
+      if (match.voided === 1) {
+        mapped.voided = true;
+      }
+      if (match.stage && KNOCKOUT_STAGES.has(match.stage)) {
+        mapped.stage = match.stage;
+      }
+      if (typeof match.placement_rank === 'number' && Number.isInteger(match.placement_rank) && match.placement_rank >= 1) {
+        mapped.placementRank = match.placement_rank;
+      }
+      return mapped;
+    }),
     groupRounds,
   };
 }

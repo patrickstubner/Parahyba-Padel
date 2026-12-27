@@ -13,7 +13,7 @@ export const BACKEND_META_KEY = 'syncBackend';
 export interface PendingMutation {
   id: string;
   tournamentId: string;
-  kind: 'session-upsert';
+  kind: 'session-upsert' | 'tournament-snapshot';
   revision: number;
   createdAt: number;
   updatedAt: number;
@@ -175,7 +175,7 @@ function isPendingMutation(value: unknown): value is PendingMutation {
     typeof item.id === 'string' &&
     item.id.length > 0 &&
     typeof item.tournamentId === 'string' &&
-    item.kind === 'session-upsert' &&
+    (item.kind === 'session-upsert' || item.kind === 'tournament-snapshot') &&
     typeof item.revision === 'number' &&
     typeof item.createdAt === 'number' &&
     typeof item.updatedAt === 'number' &&

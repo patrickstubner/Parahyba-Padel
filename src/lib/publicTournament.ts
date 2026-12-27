@@ -1,6 +1,16 @@
-import type { Match, MatchStatus, TournamentState } from '../engine/types.ts';
+import type { KnockoutStage, Match, MatchStatus, TournamentState } from '../engine/types.ts';
 import type { StoredTournament, TournamentPhase } from '../state/storage.ts';
 import { isValidId, isValidSlug } from '../../functions/lib/validation.ts';
+
+const KNOCKOUT_STAGES = new Set<KnockoutStage>([
+  'round_of_32',
+  'round_of_16',
+  'quarterfinal',
+  'semifinal',
+  'third_place',
+  'final',
+  'placement',
+]);
 
 export interface PublicTournamentPayload {
   slug: string;
@@ -30,6 +40,9 @@ export interface PublicTournamentPayload {
     scoreA: number | null;
     scoreB: number | null;
     status: MatchStatus;
+    voided?: boolean;
+    stage?: KnockoutStage;
+    placementRank?: number;
   }>;
   groupRounds: Record<string, number>;
 }
@@ -44,6 +57,10 @@ function isTeamPair(value: unknown): value is [string, string] {
 
 function isMatchStatus(value: unknown): value is MatchStatus {
   return value === 'scheduled' || value === 'live' || value === 'done';
+}
+
+function isKnockoutStage(value: unknown): value is KnockoutStage {
+  return typeof value === 'string' && KNOCKOUT_STAGES.has(value as KnockoutStage);
 }
 
 export function parsePublicTournament(value: unknown): PublicTournamentPayload | null {
@@ -133,19 +150,27 @@ export function parsePublicTournament(value: unknown): PublicTournamentPayload |
     ) {
       return [];
     }
-    return [
-      {
-        id: match.id,
-        groupId: match.groupId,
-        roundNumber: match.roundNumber,
-        courtNumber: match.courtNumber,
-        teamA: match.teamA,
-        teamB: match.teamB,
-        scoreA: match.scoreA,
-        scoreB: match.scoreB,
-        status: match.status,
-      },
-    ];
+    const entry: PublicTournamentPayload['matches'][number] = {
+      id: match.id,
+      groupId: match.groupId,
+      roundNumber: match.roundNumber,
+      courtNumber: match.courtNumber,
+      teamA: match.teamA,
+      teamB: match.teamB,
+      scoreA: match.scoreA,
+      scoreB: match.scoreB,
+      status: match.status,
+    };
+    if (match.voided === true) {
+      entry.voided = true;
+    }
+    if (isKnockoutStage(match.stage)) {
+      entry.stage = match.stage;
+    }
+    if (typeof match.placementRank === 'number' && Number.isInteger(match.placementRank) && match.placementRank >= 1) {
+      entry.placementRank = match.placementRank;
+    }
+    return [entry];
   });
   if (matches.length !== value.matches.length) {
     return null;

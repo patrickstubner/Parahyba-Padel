@@ -24,7 +24,7 @@ import { signLiveSyncPublish } from './liveSyncAuth.ts';
 import { scheduleLiveSyncPublish } from './liveSyncPublish.ts';
 import { requireOrganizerSession, type OrganizerRow } from './organizers.ts';
 import { sessionTtlSeconds } from './session.ts';
-import { isNonEmptyString, isValidId, isValidSlug } from './validation.ts';
+import { isIntegerInRange, isNonEmptyString, isValidId, isValidSlug, validateLivestreamUrl } from './validation.ts';
 import type { D1Database, Env, PagesContext } from '../types.ts';
 
 const TITLE_MAX = 120;
@@ -434,4 +434,629 @@ export async function handleAdminDeleteTournament(context: PagesContext, now = n
     return unauthorized();
   }
   return deleteTournamentRow(context.env, id, true);
+}
+
+const MAX_SNAPSHOT_BYTES = 512 * 1024;
+const NAME_MAX = 80;
+const TIME_MAX = 16;
+
+const ALLOWED_PAIRING_MODES = new Set([
+  'americano_team',
+  'americano_individual',
+  'americano_mixed',
+  'mexicano_ranked',
+  'mexicano_random',
+  'mexicano_rematch_avoidance',
+  'mexicano_balanced',
+  'mexicano_court_priority',
+  'mexicano_super8',
+  'mexicano_elo',
+]);
+
+const ALLOWED_KNOCKOUT_STAGES = new Set([
+  'round_of_32',
+  'round_of_16',
+  'quarterfinal',
+  'semifinal',
+  'third_place',
+  'final',
+  'placement',
+]);
+
+interface SnapshotTournamentRow {
+  id: string;
+  slug: string;
+  is_test: number;
+  is_private_test: number;
+  created_by_email: string | null;
+  created_by_organizer_id: string | null;
+  version: number;
+  revision: number;
+  status: string;
+  private_view_key: string | null;
+}
+
+interface ParsedSnapshot {
+  id: string | null;
+  title: string;
+  eventDate: string;
+  format: 'americano' | 'mexicano';
+  status: TournamentStatus;
+  scoreUnit: 'games' | 'points';
+  scoreMode: 'total' | 'target';
+  targetValue: number;
+  startTime: string | null;
+  endTime: string | null;
+  revision: number;
+  pairingMode: string;
+  isTest: boolean;
+  isPrivateTest: boolean;
+  groups: Array<{ id: string; name: string; courtCount: number }>;
+  courts: Array<{ number: number; name: string; livestreamUrl: string | null }>;
+  players: Array<{ id: string; name: string; groupId: string | null; active: boolean; joinedFromRound: number }>;
+  rounds: Array<{ groupId: string | null; roundNumber: number; pairingMode: string }>;
+  matches: Array<{
+    id: string;
+    groupId: string | null;
+    roundNumber: number;
+    courtNumber: number;
+    teamA: [string, string];
+    teamB: [string, string];
+    scoreA: number | null;
+    scoreB: number | null;
+    status: 'scheduled' | 'live' | 'done';
+    voided: boolean;
+    stage: string | null;
+    placementRank: number | null;
+  }>;
+}
+
+function scopedChildId(tournamentId: string, rawId: string): string {
+  return `${tournamentId}__${rawId}`;
+}
+
+function sanitizeShortName(value: unknown, maxLen = NAME_MAX): string | null {
+  if (!isNonEmptyString(value)) {
+    return null;
+  }
+  const trimmed = value.trim().replace(/\s+/g, ' ');
+  return trimmed.length >= 1 && trimmed.length <= maxLen ? trimmed : null;
+}
+
+function sanitizeOptionalTime(value: unknown): string | null | undefined {
+  if (value === undefined || value === null || value === '') {
+    return null;
+  }
+  if (typeof value !== 'string') {
+    return undefined;
+  }
+  const trimmed = value.trim();
+  if (trimmed.length === 0) {
+    return null;
+  }
+  return trimmed.length <= TIME_MAX ? trimmed : undefined;
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function parseSnapshotBody(body: Record<string, unknown>): ParsedSnapshot | null {
+  const title = sanitizeTitle(body.title);
+  if (!title) {
+    return null;
+  }
+  if (typeof body.eventDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(body.eventDate)) {
+    return null;
+  }
+  if (body.format !== 'americano' && body.format !== 'mexicano') {
+    return null;
+  }
+  if (body.status !== 'draft' && body.status !== 'live' && body.status !== 'completed' && body.status !== 'archived') {
+    return null;
+  }
+  const scoreUnit = body.scoreUnit === undefined ? 'games' : body.scoreUnit;
+  if (scoreUnit !== 'games' && scoreUnit !== 'points') {
+    return null;
+  }
+  const scoreMode = body.scoreMode === undefined ? 'total' : body.scoreMode;
+  if (scoreMode !== 'total' && scoreMode !== 'target') {
+    return null;
+  }
+  const targetValue = body.targetValue === undefined ? 6 : body.targetValue;
+  if (!isIntegerInRange(targetValue, 1, 99)) {
+    return null;
+  }
+  const startTime = sanitizeOptionalTime(body.startTime);
+  const endTime = sanitizeOptionalTime(body.endTime);
+  if (startTime === undefined || endTime === undefined) {
+    return null;
+  }
+  const revision = body.revision === undefined ? 0 : body.revision;
+  if (!isIntegerInRange(revision, 0, 1_000_000)) {
+    return null;
+  }
+  const defaultPairingMode = body.format === 'mexicano' ? 'mexicano_ranked' : 'americano_team';
+  const pairingMode = body.pairingMode === undefined ? defaultPairingMode : body.pairingMode;
+  if (typeof pairingMode !== 'string' || !ALLOWED_PAIRING_MODES.has(pairingMode)) {
+    return null;
+  }
+  const id = body.id === undefined || body.id === null ? null : isValidId(body.id) ? body.id : undefined;
+  if (id === undefined) {
+    return null;
+  }
+
+  if (!Array.isArray(body.groups) || !Array.isArray(body.courts) || !Array.isArray(body.players) || !Array.isArray(body.matches)) {
+    return null;
+  }
+  if (body.groups.length > 32 || body.courts.length > 32 || body.players.length > 256 || body.matches.length > 2000) {
+    return null;
+  }
+
+  const groups: ParsedSnapshot['groups'] = [];
+  const groupIds = new Set<string>();
+  for (const raw of body.groups) {
+    if (!isPlainObject(raw) || !isValidId(raw.id) || groupIds.has(raw.id)) {
+      return null;
+    }
+    const name = sanitizeShortName(raw.name);
+    if (!name) {
+      return null;
+    }
+    const courtCount = raw.courtCount === undefined ? 2 : raw.courtCount;
+    if (!isIntegerInRange(courtCount, 1, 32)) {
+      return null;
+    }
+    groupIds.add(raw.id);
+    groups.push({ id: raw.id, name, courtCount });
+  }
+
+  const courts: ParsedSnapshot['courts'] = [];
+  const courtNumbers = new Set<number>();
+  for (const raw of body.courts) {
+    if (!isPlainObject(raw) || !isIntegerInRange(raw.number, 1, 32) || courtNumbers.has(raw.number)) {
+      return null;
+    }
+    const name = sanitizeShortName(raw.name);
+    if (!name) {
+      return null;
+    }
+    const checkedUrl = validateLivestreamUrl(raw.livestreamUrl);
+    if (!checkedUrl.ok) {
+      return null;
+    }
+    courtNumbers.add(raw.number);
+    courts.push({ number: raw.number, name, livestreamUrl: checkedUrl.url });
+  }
+
+  const players: ParsedSnapshot['players'] = [];
+  const playerIds = new Set<string>();
+  for (const raw of body.players) {
+    if (!isPlainObject(raw) || !isValidId(raw.id) || playerIds.has(raw.id)) {
+      return null;
+    }
+    const name = sanitizeShortName(raw.name);
+    if (!name) {
+      return null;
+    }
+    const groupId = raw.groupId === undefined || raw.groupId === null ? null : raw.groupId;
+    if (groupId !== null && (typeof groupId !== 'string' || !groupIds.has(groupId))) {
+      return null;
+    }
+    if (typeof raw.active !== 'boolean') {
+      return null;
+    }
+    const joinedFromRound = raw.joinedFromRound === undefined ? 1 : raw.joinedFromRound;
+    if (!isIntegerInRange(joinedFromRound, 1, 999)) {
+      return null;
+    }
+    playerIds.add(raw.id);
+    players.push({ id: raw.id, name, groupId, active: raw.active, joinedFromRound });
+  }
+
+  const matches: ParsedSnapshot['matches'] = [];
+  const matchIds = new Set<string>();
+  for (const raw of body.matches) {
+    if (!isPlainObject(raw) || !isValidId(raw.id) || matchIds.has(raw.id)) {
+      return null;
+    }
+    const groupId = raw.groupId === undefined || raw.groupId === null ? null : raw.groupId;
+    if (groupId !== null && (typeof groupId !== 'string' || !groupIds.has(groupId))) {
+      return null;
+    }
+    if (!isIntegerInRange(raw.roundNumber, 1, 999) || !isIntegerInRange(raw.courtNumber, 1, 32)) {
+      return null;
+    }
+    if (
+      !Array.isArray(raw.teamA) ||
+      raw.teamA.length !== 2 ||
+      !isValidId(raw.teamA[0]) ||
+      !isValidId(raw.teamA[1]) ||
+      !Array.isArray(raw.teamB) ||
+      raw.teamB.length !== 2 ||
+      !isValidId(raw.teamB[0]) ||
+      !isValidId(raw.teamB[1])
+    ) {
+      return null;
+    }
+    const scoreA = raw.scoreA === undefined ? null : raw.scoreA;
+    const scoreB = raw.scoreB === undefined ? null : raw.scoreB;
+    if ((scoreA !== null && !isIntegerInRange(scoreA, 0, 999)) || (scoreB !== null && !isIntegerInRange(scoreB, 0, 999))) {
+      return null;
+    }
+    if (raw.status !== 'scheduled' && raw.status !== 'live' && raw.status !== 'done') {
+      return null;
+    }
+    const voided = raw.voided === true;
+    const stage = raw.stage === undefined || raw.stage === null ? null : raw.stage;
+    if (stage !== null && (typeof stage !== 'string' || !ALLOWED_KNOCKOUT_STAGES.has(stage))) {
+      return null;
+    }
+    const placementRank = raw.placementRank === undefined || raw.placementRank === null ? null : raw.placementRank;
+    if (placementRank !== null && !isIntegerInRange(placementRank, 1, 64)) {
+      return null;
+    }
+    matchIds.add(raw.id);
+    matches.push({
+      id: raw.id,
+      groupId,
+      roundNumber: raw.roundNumber,
+      courtNumber: raw.courtNumber,
+      teamA: [raw.teamA[0], raw.teamA[1]],
+      teamB: [raw.teamB[0], raw.teamB[1]],
+      scoreA,
+      scoreB,
+      status: raw.status,
+      voided,
+      stage,
+      placementRank,
+    });
+  }
+
+  const roundMap = new Map<string, { groupId: string | null; roundNumber: number; pairingMode: string }>();
+  if (Array.isArray(body.rounds)) {
+    if (body.rounds.length > 200) {
+      return null;
+    }
+    for (const raw of body.rounds) {
+      if (!isPlainObject(raw) || !isIntegerInRange(raw.roundNumber, 1, 999)) {
+        return null;
+      }
+      const groupId = raw.groupId === undefined || raw.groupId === null ? null : raw.groupId;
+      if (groupId !== null && (typeof groupId !== 'string' || !groupIds.has(groupId))) {
+        return null;
+      }
+      const mode = raw.pairingMode === undefined ? pairingMode : raw.pairingMode;
+      if (typeof mode !== 'string' || !ALLOWED_PAIRING_MODES.has(mode)) {
+        return null;
+      }
+      roundMap.set(`${groupId ?? ''}:${raw.roundNumber}`, { groupId, roundNumber: raw.roundNumber, pairingMode: mode });
+    }
+  }
+  if (isPlainObject(body.groupRounds)) {
+    for (const [key, value] of Object.entries(body.groupRounds)) {
+      if (key !== '' && !groupIds.has(key)) {
+        continue;
+      }
+      if (!isIntegerInRange(value, 0, 999)) {
+        return null;
+      }
+      if (value >= 1) {
+        const groupId = key === '' ? null : key;
+        for (let r = 1; r <= value; r += 1) {
+          const mapKey = `${groupId ?? ''}:${r}`;
+          if (!roundMap.has(mapKey)) {
+            roundMap.set(mapKey, { groupId, roundNumber: r, pairingMode });
+          }
+        }
+      }
+    }
+  }
+  for (const match of matches) {
+    const mapKey = `${match.groupId ?? ''}:${match.roundNumber}`;
+    if (!roundMap.has(mapKey)) {
+      roundMap.set(mapKey, { groupId: match.groupId, roundNumber: match.roundNumber, pairingMode });
+    }
+  }
+  if (roundMap.size > 200) {
+    return null;
+  }
+
+  return {
+    id,
+    title,
+    eventDate: body.eventDate,
+    format: body.format,
+    status: body.status,
+    scoreUnit,
+    scoreMode,
+    targetValue,
+    startTime,
+    endTime,
+    revision,
+    pairingMode,
+    isTest: body.isTest === true,
+    isPrivateTest: body.isPrivateTest === true,
+    groups,
+    courts,
+    players,
+    rounds: [...roundMap.values()],
+    matches,
+  };
+}
+
+export async function handlePublishTournamentSnapshot(context: PagesContext, now = new Date()): Promise<Response> {
+  const originError = requireSameOrigin(context.request);
+  if (originError) {
+    return originError;
+  }
+  const rawSlug = context.params?.slug;
+  const slug = typeof rawSlug === 'string' ? rawSlug.trim().toLowerCase() : '';
+  if (!isValidSlug(slug)) {
+    return badRequest();
+  }
+  if (!context.env.DB) {
+    return unavailable();
+  }
+
+  // Authenticate before reading any tournament row or payload.
+  const admin = await isSuperAdminSession(context.env, context.request, now);
+  const organizer = admin ? null : await requireOrganizerSession(context.env, context.request, now);
+  if (!admin && organizer instanceof Response) {
+    return organizer;
+  }
+  const signedInEmail = await readSignedInEmail(context.env, context.request, now);
+  const scopedTournamentId = await readScopedOrganizerTournamentId(context.env, context.request, now);
+
+  const limited = await enforceRateLimit(context.env, context.request, 'tournament-snapshot', 300, 3600, nowSeconds(now));
+  if (limited) {
+    return limited;
+  }
+
+  const contentType = context.request.headers.get('Content-Type') ?? '';
+  if (!contentType.toLowerCase().includes('application/json')) {
+    return badRequest();
+  }
+  let rawText: string;
+  try {
+    rawText = await context.request.text();
+  } catch {
+    return badRequest();
+  }
+  if (new TextEncoder().encode(rawText).byteLength > MAX_SNAPSHOT_BYTES) {
+    return jsonResponse({ error: 'payload_too_large' }, 413);
+  }
+  let parsedJson: unknown;
+  try {
+    parsedJson = JSON.parse(rawText);
+  } catch {
+    return badRequest();
+  }
+  if (!isPlainObject(parsedJson)) {
+    return badRequest();
+  }
+  const snapshot = parseSnapshotBody(parsedJson);
+  if (!snapshot) {
+    return badRequest();
+  }
+
+  const db = context.env.DB;
+  const existing = await queryFirst<SnapshotTournamentRow>(
+    db,
+    `SELECT id, slug, is_test, is_private_test, created_by_email, created_by_organizer_id, version, revision, status, private_view_key
+     FROM tournaments WHERE slug = ?`,
+    [slug],
+  );
+
+  const actorName = admin
+    ? 'super-admin'
+    : organizer && !(organizer instanceof Response)
+      ? organizer.organizer.name
+      : 'organizer';
+  const nowStamp = nowIso(now);
+
+  let tournamentId: string;
+  let nextVersion: number;
+  let createdPrivateViewKey: string | null = null;
+  const statements: Array<{ sql: string; params: unknown[] }> = [];
+
+  if (existing) {
+    if (existing.is_private_test === 1) {
+      const allowedPrivate =
+        isCreator(existing, signedInEmail) || (scopedTournamentId !== null && scopedTournamentId === existing.id);
+      if (!allowedPrivate) {
+        return forbidden();
+      }
+    } else if (existing.is_test === 1) {
+      if (!admin) {
+        return forbidden();
+      }
+    } else if (!admin) {
+      const org = organizer && !(organizer instanceof Response) ? organizer : null;
+      const allowed =
+        org !== null &&
+        (org.tournament.id === existing.id ||
+          (org.organizer.role === 'owner' && existing.created_by_organizer_id === org.organizer.id) ||
+          (signedInEmail !== null && isCreator(existing, signedInEmail)));
+      if (!allowed) {
+        return forbidden();
+      }
+    }
+
+    tournamentId = existing.id;
+    nextVersion = existing.version + 1;
+    const nextRevision = Math.max(existing.revision, snapshot.revision);
+    statements.push({
+      sql: `UPDATE tournaments
+            SET title = ?, event_date = ?, format = ?, score_unit = ?, score_mode = ?, target_value = ?,
+                start_time = ?, end_time = ?, status = ?, version = ?, revision = ?
+            WHERE id = ?`,
+      params: [
+        snapshot.title,
+        snapshot.eventDate,
+        snapshot.format,
+        snapshot.scoreUnit,
+        snapshot.scoreMode,
+        snapshot.targetValue,
+        snapshot.startTime,
+        snapshot.endTime,
+        snapshot.status,
+        nextVersion,
+        nextRevision,
+        tournamentId,
+      ],
+    });
+  } else {
+    if (!admin && (!organizer || organizer instanceof Response || organizer.organizer.role !== 'owner')) {
+      return forbidden();
+    }
+    const wantsPrivateTest = snapshot.isPrivateTest;
+    if (wantsPrivateTest && !signedInEmail) {
+      return forbidden();
+    }
+    const isTest = admin && snapshot.isTest && !wantsPrivateTest ? 1 : 0;
+    tournamentId = snapshot.id ?? slug;
+    nextVersion = 1;
+    const createdByOrganizerId = !admin && organizer && !(organizer instanceof Response) ? organizer.organizer.id : null;
+    createdPrivateViewKey = wantsPrivateTest ? generatePrivateViewKey() : null;
+
+    statements.push({
+      sql: `INSERT INTO tournaments (
+              id, slug, created_by, title, event_date, format, score_unit, score_mode, target_value,
+              start_time, end_time, status, version, revision, is_test, created_at,
+              created_by_organizer_id, is_private_test, created_by_email, private_view_key
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      params: [
+        tournamentId,
+        slug,
+        actorName,
+        snapshot.title,
+        snapshot.eventDate,
+        snapshot.format,
+        snapshot.scoreUnit,
+        snapshot.scoreMode,
+        snapshot.targetValue,
+        snapshot.startTime,
+        snapshot.endTime,
+        snapshot.status,
+        nextVersion,
+        snapshot.revision,
+        isTest,
+        nowStamp,
+        createdByOrganizerId,
+        wantsPrivateTest ? 1 : 0,
+        wantsPrivateTest ? signedInEmail : signedInEmail,
+        createdPrivateViewKey,
+      ],
+    });
+    if (!wantsPrivateTest && isTest === 0) {
+      const ownerId = randomId('org');
+      const ttl = sessionTtlSeconds(context.env);
+      statements.push({
+        sql: `INSERT INTO tournament_organizers (id, tournament_id, role, name, status, session_expires_at, session_version)
+              VALUES (?, ?, 'owner', ?, 'active', ?, 0)`,
+        params: [ownerId, tournamentId, actorName, addSeconds(now, ttl)],
+      });
+    }
+  }
+
+  // Replace child tables atomically in FK-safe order.
+  statements.push(
+    { sql: 'DELETE FROM matches WHERE tournament_id = ?', params: [tournamentId] },
+    { sql: 'DELETE FROM rounds WHERE tournament_id = ?', params: [tournamentId] },
+    { sql: 'DELETE FROM players WHERE tournament_id = ?', params: [tournamentId] },
+    { sql: 'DELETE FROM courts WHERE tournament_id = ?', params: [tournamentId] },
+    { sql: 'DELETE FROM groups WHERE tournament_id = ?', params: [tournamentId] },
+  );
+
+  for (const group of snapshot.groups) {
+    statements.push({
+      sql: 'INSERT INTO groups (id, tournament_id, name, court_count) VALUES (?, ?, ?, ?)',
+      params: [scopedChildId(tournamentId, group.id), tournamentId, group.name, group.courtCount],
+    });
+  }
+
+  for (const court of snapshot.courts) {
+    statements.push({
+      sql: 'INSERT INTO courts (id, tournament_id, position, name, livestream_url) VALUES (?, ?, ?, ?, ?)',
+      params: [scopedChildId(tournamentId, `court_${court.number}`), tournamentId, court.number, court.name, court.livestreamUrl],
+    });
+  }
+
+  for (const player of snapshot.players) {
+    statements.push({
+      sql: 'INSERT INTO players (id, tournament_id, group_id, name, active, joined_from_round) VALUES (?, ?, ?, ?, ?, ?)',
+      params: [
+        scopedChildId(tournamentId, player.id),
+        tournamentId,
+        player.groupId ? scopedChildId(tournamentId, player.groupId) : null,
+        player.name,
+        player.active ? 1 : 0,
+        player.joinedFromRound,
+      ],
+    });
+  }
+
+  for (const round of snapshot.rounds) {
+    const roundKey = `round_${round.groupId ?? 'open'}_${round.roundNumber}`;
+    statements.push({
+      sql: 'INSERT INTO rounds (id, tournament_id, group_id, round_number, pairing_mode, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+      params: [
+        scopedChildId(tournamentId, roundKey),
+        tournamentId,
+        round.groupId ? scopedChildId(tournamentId, round.groupId) : null,
+        round.roundNumber,
+        round.pairingMode,
+        nowStamp,
+      ],
+    });
+  }
+
+  for (const match of snapshot.matches) {
+    statements.push({
+      sql: `INSERT INTO matches (
+              id, tournament_id, group_id, round_number, court_number,
+              team_a_p1, team_a_p2, team_b_p1, team_b_p2,
+              score_a, score_b, status, revision, updated_at, updated_by,
+              voided, stage, placement_rank
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      params: [
+        scopedChildId(tournamentId, match.id),
+        tournamentId,
+        match.groupId ? scopedChildId(tournamentId, match.groupId) : null,
+        match.roundNumber,
+        match.courtNumber,
+        scopedChildId(tournamentId, match.teamA[0]),
+        scopedChildId(tournamentId, match.teamA[1]),
+        scopedChildId(tournamentId, match.teamB[0]),
+        scopedChildId(tournamentId, match.teamB[1]),
+        match.scoreA,
+        match.scoreB,
+        match.status,
+        snapshot.revision,
+        nowStamp,
+        actorName,
+        match.voided ? 1 : 0,
+        match.stage,
+        match.placementRank,
+      ],
+    });
+  }
+
+  try {
+    await executeBatch(db, statements);
+  } catch {
+    return unavailable();
+  }
+
+  await scheduleLiveSyncPublish(context, slug);
+
+  return jsonResponse({
+    ok: true,
+    slug,
+    status: snapshot.status,
+    version: nextVersion,
+    updatedAt: nowStamp,
+    ...(createdPrivateViewKey ? { privateViewKey: createdPrivateViewKey } : {}),
+  });
 }
