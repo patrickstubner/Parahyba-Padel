@@ -888,4 +888,8 @@ export const it: CopyBundle = {
   rulesMexRandom: "L’organizzatore può inserire ogni tanto singoli turni casuali per variare gli abbinamenti. Questi turni sono contrassegnati con «Random», poi si prosegue di nuovo secondo la classifica.",
   rulesMexWinner: "Alla fine vince chi ha più {unit} in totale. In caso di parità contano la differenza punti e poi le vittorie.",
   rulesGroupsOnly: "Si gioca solo all’interno di ciascun gruppo e ogni gruppo ha la propria classifica.",
+  rulesRandomName: "Casuale",
+  rulesRandomHow1: "1. In ogni turno giocano prima i giocatori con meno partite giocate finora (equità), e tra loro partner e avversari su ogni campo vengono sorteggiati a caso.",
+  rulesRandomHow2: "2. I risultati non influenzano gli abbinamenti successivi: partner e avversari vengono sorteggiati di nuovo a caso in ogni turno.",
+  rulesEloHidden: "Il rating resta nascosto: non viene mostrato nella classifica live e serve solo, in background, a comporre gli abbinamenti.",
 };

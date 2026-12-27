@@ -888,4 +888,8 @@ export const es: CopyBundle = {
   rulesMexRandom: "El organizador puede intercalar de vez en cuando rondas aleatorias para variar los emparejamientos. Esas rondas se marcan con «Random» y después se sigue de nuevo según la clasificación.",
   rulesMexWinner: "Al final gana quien tenga más {unit} en total. En caso de empate cuentan la diferencia de puntos y después las victorias.",
   rulesGroupsOnly: "Solo se juega dentro de cada grupo y cada grupo tiene su propia clasificación.",
+  rulesRandomName: "Aleatorio",
+  rulesRandomHow1: "1. En cada ronda entran primero los jugadores con menos partidos jugados hasta ahora (equidad), y entre ellos las parejas y los rivales de cada pista se sortean al azar.",
+  rulesRandomHow2: "2. Los resultados no influyen en los siguientes emparejamientos: las parejas y los rivales se sortean de nuevo al azar en cada ronda.",
+  rulesEloHidden: "El rating permanece oculto: no se muestra en la tabla en vivo y solo se usa en segundo plano para formar los emparejamientos.",
 };

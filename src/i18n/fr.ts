@@ -888,4 +888,8 @@ export const fr: CopyBundle = {
   rulesMexRandom: "L’organisateur peut intercaler de temps en temps des tours aléatoires pour varier les appariements. Ces tours sont marqués « Random », puis on continue à nouveau selon le classement.",
   rulesMexWinner: "À la fin, celui qui a le plus de {unit} au total gagne. En cas d’égalité, la différence de points compte, puis les victoires.",
   rulesGroupsOnly: "On ne joue qu’au sein de chaque groupe, et chaque groupe a son propre classement.",
+  rulesRandomName: "Aléatoire",
+  rulesRandomHow1: "1. À chaque tour, les joueurs ayant joué le moins de matchs jusqu’ici passent en premier (équité), et parmi eux les partenaires et adversaires de chaque terrain sont tirés au sort.",
+  rulesRandomHow2: "2. Les résultats n’influencent pas les paires suivantes : partenaires et adversaires sont tirés au sort à nouveau à chaque tour.",
+  rulesEloHidden: "Le rating reste caché : il n’apparaît pas dans le classement en direct et sert uniquement, en arrière-plan, à composer les paires.",
 };

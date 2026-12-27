@@ -888,4 +888,8 @@ export const sv: CopyBundle = {
   rulesMexRandom: "Arrangören kan då och då lägga in enstaka slumprundor för att luckra upp lottningen. Sådana rundor är markerade med «Random», därefter fortsätter det efter tabellen igen.",
   rulesMexWinner: "I slutet vinner den som totalt har flest {unit}. Vid lika räknas poängskillnaden och därefter vinsterna.",
   rulesGroupsOnly: "Man spelar bara inom respektive grupp, och varje grupp har sin egen tabell.",
+  rulesRandomName: "Slumpmässig",
+  rulesRandomHow1: "1. I varje rond spelar först de spelare som hittills har spelat minst antal matcher (rättvisa), och bland dem lottas partner och motståndare på varje bana slumpmässigt.",
+  rulesRandomHow2: "2. Resultaten påverkar inte nästa par: partner och motståndare lottas på nytt slumpmässigt i varje rond.",
+  rulesEloHidden: "Ratingen förblir dold: den visas inte i livetabellen och används i bakgrunden bara för att sätta ihop paren.",
 };

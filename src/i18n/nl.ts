@@ -888,4 +888,8 @@ export const nl: CopyBundle = {
   rulesMexRandom: "De organisator kan tussendoor af en toe willekeurige rondes invoegen om de indelingen losser te maken. Zulke rondes zijn gemarkeerd met «Random», daarna gaat het weer verder volgens de stand.",
   rulesMexWinner: "Aan het eind wint wie in totaal de meeste {unit} heeft. Bij gelijke stand tellen het puntenverschil en daarna de overwinningen.",
   rulesGroupsOnly: "Er wordt alleen binnen de eigen groep gespeeld en elke groep heeft haar eigen stand.",
+  rulesRandomName: "Willekeurig",
+  rulesRandomHow1: "1. In elke ronde zijn eerst de spelers met tot nu toe de minste wedstrijden aan de beurt (eerlijkheid), en onder hen worden partners en tegenstanders op elke baan willekeurig geloot.",
+  rulesRandomHow2: "2. De uitslagen hebben geen invloed op de volgende indelingen: partners en tegenstanders worden in elke ronde opnieuw willekeurig geloot.",
+  rulesEloHidden: "De rating blijft verborgen: hij wordt niet in de live stand getoond en dient op de achtergrond alleen om de indelingen samen te stellen.",
 };

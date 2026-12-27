@@ -2826,6 +2826,11 @@ form .pp-label[for='login-email'] {
   overflow-wrap: anywhere;
 }
 
+.pp-rules-panel .pp-rules-variant {
+  font-weight: 800;
+  color: #FF9B1A;
+}
+
 .pp-rules-panel .pp-rules-meta {
   color: #C9D8F5;
 }

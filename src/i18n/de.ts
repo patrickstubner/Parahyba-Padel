@@ -888,4 +888,8 @@ export const de: CopyBundle = {
   rulesMexRandom: "Der Organisator kann zwischendurch einzelne Zufallsrunden einstreuen, um die Paarungen aufzulockern. Solche Runden sind mit «Random» markiert, danach geht es wieder nach Rangliste weiter.",
   rulesMexWinner: "Am Ende gewinnt, wer insgesamt die meisten {unit} hat. Bei Gleichstand zählen Punktedifferenz und danach Siege.",
   rulesGroupsOnly: "Es wird nur innerhalb der jeweiligen Gruppe gespielt, jede Gruppe hat ihre eigene Tabelle.",
+  rulesRandomName: "Zufällig",
+  rulesRandomHow1: "1. In jeder Runde kommen zuerst die Spieler mit den bisher wenigsten Spielen dran (Fairness), und unter ihnen werden Partner und Gegner auf jedem Platz zufällig ausgelost.",
+  rulesRandomHow2: "2. Die Ergebnisse haben keinen Einfluss auf die nächsten Paarungen: Partner und Gegner werden in jeder Runde neu zufällig ausgelost.",
+  rulesEloHidden: "Das Rating bleibt versteckt: Es wird in der Live-Tabelle nicht angezeigt und dient im Hintergrund nur dazu, die Paarungen zusammenzustellen.",
 };

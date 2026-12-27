@@ -8,6 +8,9 @@ All notable changes to Parahyba Padel are documented in this file.
 - "Install app" in the hamburger menu is now functional instead of showing a "Coming soon" notice. When the browser provides an install prompt (Chrome and Edge on desktop and Android), the entry opens the browser's install dialog directly. Otherwise it opens a dedicated "Install app" page with a "Back to tournament" button and short instructions: on iPhone and iPad "Share" and then "Add to Home Screen", in other browsers the browser menu option "Install app" or "Add to Home screen". The instructions are available in all 11 languages.
 - The "Install app" menu entry is hidden completely when the app already runs as an installed app (standalone display mode, iOS home-screen mode, or after installation), and an open install page closes in that case.
 
+### Fixed
+- "How we play here" explains the active tournament variant: the expandable card in the live view (organizer and spectator) previously described only classic ranked Mexicano or rotating-partner Americano. It now shows the format and the active variant in its heading (for example `Mexicano · Swiss mix`) and explains that variant's pairing rules with the same texts as the variant info dialogs: Mexicano ranked (Classic), balanced (Swiss mix), rematch avoidance (Partner rotation), court priority (Rei da Quadra), Super 8 and random, the hidden Elo rating when Elo pairing is enabled, and Americano Team, Individual and Mixed / 2 pools. The dynamic scoring, winner, group and schedule lines are unchanged.
+
 ## [0.6.1] — 2026-12-27
 
 ### Fixed

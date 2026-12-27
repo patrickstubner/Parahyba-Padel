@@ -888,4 +888,8 @@ export const ht: CopyBundle = {
   rulesMexRandom: "Òganizatè a ka mete detanzantan kèk wonn o aza pou chanje pè yo. Wonn sa yo make ak «Random», apre sa yo kontinye ankò selon klasman an.",
   rulesMexWinner: "Nan fen a, moun ki gen plis {unit} an total genyen. Si gen egalite, diferans pwen konte, apre sa viktwa yo.",
   rulesGroupsOnly: "Yo jwe sèlman andedan chak gwoup, epi chak gwoup gen pwòp klasman li.",
+  rulesRandomName: "O aza",
+  rulesRandomHow1: "1. Nan chak wonn, jwè ki jwe mwens match jiska kounye a jwe an premye (jistis), epi pami yo patnè ak advèsè sou chak teren chwazi o aza.",
+  rulesRandomHow2: "2. Rezilta yo pa gen enfliyans sou pwochen ekip yo: patnè ak advèsè yo chwazi o aza ankò nan chak wonn.",
+  rulesEloHidden: "Rating la rete kache: li pa parèt nan tablo an dirèk la, epi li sèvi sèlman an aryèplan pou fè ekip yo.",
 };
