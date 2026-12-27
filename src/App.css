@@ -3337,13 +3337,170 @@ form .pp-label[for='login-email'] {
 .pp-group-badge[data-group-color="red"], .pp-group-dot[data-group-color="red"], .pp-group-swatch[data-group-color="red"], .pp-group-color-btn-swatch[data-group-color="red"] { background: #FF6B6B; }
 .pp-group-badge[data-group-color="red"] { color: #2A0707; }
 
-/* Narrow screens: the group name keeps the first line; color, order and remove buttons share the second line. */
-@media (max-width: 520px) {
+/* Setup group rows: checkbox, name, color and order buttons always share one single line. */
+.pp-group-row {
+  flex-wrap: wrap;
+}
+
+.pp-group-row > input[type='checkbox'] {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+}
+
+.pp-group-row > .pp-input {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+@media (max-width: 480px) {
   .pp-group-row {
-    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  .pp-group-row > input[type='checkbox'] {
+    width: 18px;
+    height: 18px;
   }
 
   .pp-group-row > .pp-input {
-    flex: 1 1 calc(100% - 40px);
+    padding-left: 8px;
+    padding-right: 8px;
   }
+
+  .pp-group-row .pp-group-color-btn,
+  .pp-group-row .pp-group-order-btn {
+    width: 32px;
+    height: 32px;
+  }
+
+  .pp-group-row .pp-group-order {
+    gap: 4px;
+  }
+}
+
+@media (max-width: 359px) {
+  .pp-group-row {
+    gap: 4px;
+  }
+
+  .pp-group-row > .pp-input {
+    padding-left: 6px;
+    padding-right: 6px;
+    font-size: 13px;
+  }
+}
+
+/* The open swatch panel goes below the whole setup row, so the controls stay on their single line. */
+.pp-group-row > input[type='checkbox'] {
+  order: 1;
+}
+
+.pp-group-row > .pp-input {
+  order: 2;
+}
+
+.pp-group-row .pp-group-color-btn {
+  order: 3;
+}
+
+.pp-group-row .pp-group-order {
+  order: 4;
+}
+
+.pp-group-row .pp-group-swatches {
+  order: 5;
+}
+
+/* Group deactivation: reassign the players of the group before it is deactivated. */
+.pp-group-deactivate-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  background: rgba(2, 8, 28, 0.72);
+}
+
+.pp-group-deactivate-dialog {
+  width: 100%;
+  max-width: 420px;
+  max-height: calc(100vh - 24px);
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 16px;
+  border-radius: 14px;
+  background: #051338;
+  border: 2px solid #f78812;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+  color: #ffffff;
+}
+
+.pp-group-deactivate-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.pp-group-deactivate-head h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 900;
+  color: #ff9b1a;
+  overflow-wrap: anywhere;
+}
+
+.pp-group-deactivate-close {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+}
+
+.pp-group-deactivate-dialog p {
+  margin: 0 0 12px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.pp-group-deactivate-bulk {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 10px;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.pp-group-deactivate-list {
+  list-style: none;
+  margin: 0 0 14px;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.pp-group-deactivate-player {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.pp-group-deactivate-name {
+  font-size: 14px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.pp-group-deactivate-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
 }

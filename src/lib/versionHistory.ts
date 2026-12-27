@@ -19,6 +19,102 @@ export interface ChangelogEntry {
 /** Shipped product milestones for the real app, newest first. */
 export const VERSION_HISTORY: ChangelogEntry[] = [
   {
+    "id": "setup-group-row-reassign",
+    "version": "0.11.0",
+    "date": "27.12.2026",
+    "kind": "feature",
+    "text": {
+      "pt-BR": {
+        "title": "Grupos em uma linha e remanejamento ao desativar",
+        "items": [
+          "Na configuração, cada grupo fica em uma única linha, mesmo em celulares estreitos: caixa de seleção, nome, cor e as setas para cima e para baixo. O botão × para remover grupos foi retirado; para não usar um grupo, basta desmarcar a caixa.",
+          "Ao desmarcar um grupo sem jogadores, ele é desativado na hora. Se houver jogadores no grupo, abre-se uma janela que lista cada jogador afetado com a escolha de outro grupo ativo ou \"Nenhum grupo\".",
+          "\"Nenhum grupo\" é a opção padrão. Quando há outros grupos ativos, \"Mover todos para\" define o destino de todos os jogadores de uma vez. Só \"Remanejar e desativar\" aplica as mudanças; \"Cancelar\", o botão de fechar, o fundo ou Escape mantêm o grupo ativo e os jogadores como estavam."
+        ]
+      },
+      "de": {
+        "title": "Gruppen in einer Zeile und Umteilung beim Deaktivieren",
+        "items": [
+          "Im Setup steht jede Gruppe auch auf schmalen Handys in einer einzigen Zeile: Checkbox, Name, Farbe und die Pfeile nach oben und unten. Der ×-Button zum Entfernen von Gruppen ist weg; eine Gruppe wird einfach über die Checkbox deaktiviert.",
+          "Wird eine Gruppe ohne Spieler abgehakt, ist sie sofort deaktiviert. Hat die Gruppe Spieler, öffnet sich ein Dialog, der jeden betroffenen Spieler auflistet, mit der Wahl einer anderen aktiven Gruppe oder \"Keine Gruppe\".",
+          "\"Keine Gruppe\" ist die Vorauswahl. Gibt es weitere aktive Gruppen, setzt \"Alle verschieben nach\" das Ziel für alle Spieler auf einmal. Erst \"Umteilen & deaktivieren\" übernimmt die Änderungen; \"Abbrechen\", der Schliessen-Button, der Hintergrund oder Escape lassen die Gruppe aktiv und die Spieler unverändert."
+        ]
+      },
+      "en": {
+        "title": "Single-row groups and reassignment on deactivation",
+        "items": [
+          "In setup, each group now fits on one single line even on narrow phones: checkbox, name, color and the move-up and move-down arrows. The × button for removing groups is gone; unchecking a group is enough to leave it out.",
+          "Unchecking a group without players deactivates it right away. If the group has players, a dialog lists every affected player with a choice of another active group or \"No group\".",
+          "\"No group\" is the default. When other active groups exist, \"Move all to\" sets the target for all players at once. Only \"Reassign & deactivate\" applies the changes; \"Cancel\", the close button, the backdrop or Escape keep the group active and all players unchanged."
+        ]
+      },
+      "es": {
+        "title": "Grupos en una línea y reasignación al desactivar",
+        "items": [
+          "En la configuración, cada grupo cabe en una sola línea incluso en móviles estrechos: casilla, nombre, color y las flechas arriba y abajo. Se quitó el botón × para eliminar grupos; basta con desmarcar la casilla para no usar un grupo.",
+          "Al desmarcar un grupo sin jugadores, se desactiva al momento. Si el grupo tiene jugadores, se abre un diálogo que enumera a cada jugador afectado con la opción de otro grupo activo o \"Sin grupo\".",
+          "\"Sin grupo\" es la opción predeterminada. Si hay otros grupos activos, \"Mover todos a\" fija el destino de todos los jugadores a la vez. Solo \"Reasignar y desactivar\" aplica los cambios; \"Cancelar\", el botón de cerrar, el fondo o Escape mantienen el grupo activo y los jugadores sin cambios."
+        ]
+      },
+      "fr": {
+        "title": "Groupes sur une ligne et réaffectation à la désactivation",
+        "items": [
+          "Dans la configuration, chaque groupe tient sur une seule ligne, même sur les petits téléphones : case à cocher, nom, couleur et flèches haut et bas. Le bouton × de suppression des groupes a été retiré ; il suffit de décocher la case pour ne pas utiliser un groupe.",
+          "Décocher un groupe sans joueurs le désactive immédiatement. Si le groupe contient des joueurs, une fenêtre liste chaque joueur concerné avec le choix d'un autre groupe actif ou de \"Aucun groupe\".",
+          "\"Aucun groupe\" est le choix par défaut. S'il existe d'autres groupes actifs, \"Déplacer tous vers\" définit la destination de tous les joueurs en une fois. Seul \"Réaffecter et désactiver\" applique les changements ; \"Annuler\", le bouton de fermeture, l'arrière-plan ou Échap laissent le groupe actif et les joueurs inchangés."
+        ]
+      },
+      "it": {
+        "title": "Gruppi su una riga e riassegnazione alla disattivazione",
+        "items": [
+          "Nella configurazione ogni gruppo sta su una sola riga anche sui telefoni stretti: casella, nome, colore e frecce su e giù. Il pulsante × per rimuovere i gruppi è stato tolto; per non usare un gruppo basta togliere la spunta.",
+          "Togliendo la spunta a un gruppo senza giocatori, il gruppo viene disattivato subito. Se il gruppo ha giocatori, si apre una finestra che elenca ogni giocatore interessato con la scelta di un altro gruppo attivo o di \"Nessun gruppo\".",
+          "\"Nessun gruppo\" è la scelta predefinita. Se ci sono altri gruppi attivi, \"Sposta tutti in\" imposta la destinazione di tutti i giocatori in una volta. Solo \"Riassegna e disattiva\" applica le modifiche; \"Annulla\", il pulsante di chiusura, lo sfondo o Esc lasciano il gruppo attivo e i giocatori invariati."
+        ]
+      },
+      "nl": {
+        "title": "Groepen op één regel en herverdelen bij deactiveren",
+        "items": [
+          "In de setup staat elke groep ook op smalle telefoons op één regel: selectievakje, naam, kleur en de pijlen omhoog en omlaag. De ×-knop om groepen te verwijderen is weg; een groep uitvinken is genoeg om hem niet te gebruiken.",
+          "Een groep zonder spelers uitvinken deactiveert hem meteen. Heeft de groep spelers, dan opent een venster met elke betrokken speler en de keuze voor een andere actieve groep of \"Geen groep\".",
+          "\"Geen groep\" is de standaardkeuze. Zijn er andere actieve groepen, dan stelt \"Alles verplaatsen naar\" het doel voor alle spelers tegelijk in. Alleen \"Herverdelen en deactiveren\" past de wijzigingen toe; \"Annuleren\", de sluitknop, de achtergrond of Escape laten de groep actief en de spelers ongewijzigd."
+        ]
+      },
+      "pl": {
+        "title": "Grupy w jednym wierszu i przenoszenie przy dezaktywacji",
+        "items": [
+          "W konfiguracji każda grupa mieści się w jednym wierszu nawet na wąskich telefonach: pole wyboru, nazwa, kolor oraz strzałki w górę i w dół. Przycisk × do usuwania grup został usunięty; aby nie używać grupy, wystarczy ją odznaczyć.",
+          "Odznaczenie grupy bez graczy dezaktywuje ją od razu. Jeśli w grupie są gracze, otwiera się okno z listą wszystkich zainteresowanych graczy i wyborem innej aktywnej grupy lub opcji \"Bez grupy\".",
+          "\"Bez grupy\" jest wyborem domyślnym. Gdy są inne aktywne grupy, \"Przenieś wszystkich do\" ustawia cel dla wszystkich graczy naraz. Zmiany wprowadza dopiero \"Przenieś i dezaktywuj\"; \"Anuluj\", przycisk zamknięcia, tło lub Escape pozostawiają grupę aktywną, a graczy bez zmian."
+        ]
+      },
+      "ru": {
+        "title": "Группы в одну строку и перераспределение при деактивации",
+        "items": [
+          "В настройке каждая группа помещается в одну строку даже на узких телефонах: флажок, название, цвет и стрелки вверх и вниз. Кнопка × для удаления групп убрана; чтобы не использовать группу, достаточно снять флажок.",
+          "Если снять флажок с группы без игроков, она деактивируется сразу. Если в группе есть игроки, открывается окно со списком всех затронутых игроков и выбором другой активной группы или варианта \"Без группы\".",
+          "\"Без группы\" выбрано по умолчанию. Если есть другие активные группы, \"Переместить всех в\" задаёт цель для всех игроков сразу. Изменения применяются только кнопкой \"Переместить и деактивировать\"; \"Отмена\", кнопка закрытия, фон или Escape оставляют группу активной, а игроков без изменений."
+        ]
+      },
+      "sv": {
+        "title": "Grupper på en rad och omfördelning vid inaktivering",
+        "items": [
+          "I inställningarna ryms varje grupp på en enda rad även på smala mobiler: kryssruta, namn, färg och pilarna upp och ner. ×-knappen för att ta bort grupper är borttagen; det räcker att avmarkera en grupp för att den inte ska användas.",
+          "Om en grupp utan spelare avmarkeras inaktiveras den direkt. Om gruppen har spelare öppnas en dialog som listar varje berörd spelare med valet av en annan aktiv grupp eller \"Ingen grupp\".",
+          "\"Ingen grupp\" är förvalt. Om det finns andra aktiva grupper anger \"Flytta alla till\" målet för alla spelare på en gång. Bara \"Flytta och inaktivera\" genomför ändringarna; \"Avbryt\", stängknappen, bakgrunden eller Escape lämnar gruppen aktiv och spelarna oförändrade."
+        ]
+      },
+      "ht": {
+        "title": "Gwoup sou yon sèl liy ak repatisyon lè w dezaktive",
+        "items": [
+          "Nan konfigirasyon an, chak gwoup rete sou yon sèl liy menm sou telefòn ki etwat: kaz, non, koulè ak flèch anwo ak anba. Bouton × pou retire gwoup yo pa la ankò; pou pa itilize yon gwoup, li sifi pou dekoche l.",
+          "Lè w dekoche yon gwoup ki pa gen jwè, li dezaktive touswit. Si gwoup la gen jwè, yon fenèt ouvri ki montre chak jwè ki konsène ak chwa yon lòt gwoup aktif oswa \"Pa gen gwoup\".",
+          "\"Pa gen gwoup\" se chwa pa defo a. Si gen lòt gwoup aktif, \"Deplase tout nan\" fikse destinasyon tout jwè yo an menm tan. Se sèlman \"Repati epi dezaktive\" ki aplike chanjman yo; \"Anile\", bouton fèmen an, fon an oswa Escape kite gwoup la aktif ak jwè yo jan yo te ye."
+        ]
+      }
+    }
+  },
+  {
     "id": "flyer-templates",
     "version": "0.10.0",
     "date": "27.12.2026",

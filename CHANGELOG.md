@@ -4,6 +4,18 @@ All notable changes to Parahyba Padel are documented in this file.
 
 ## [Unreleased]
 
+## [0.11.0] — 2026-12-27
+
+### Changed
+- Setup group rows: each group in the setup group list now stays on one single line at every screen width, including 320 px and 390 px phones: checkbox, group name, color button and the move-up and move-down arrows. On screens up to 480 px the gaps and icon buttons are more compact, and the name input shrinks as needed.
+- The × button that removed a group from the setup group list was removed. Unchecking a group leaves it out, groups can be renamed freely, and extra groups are added with "+ Group".
+
+### Added
+- Reassignment dialog when deactivating a group: unchecking a group without players deactivates it immediately. If one or more players are assigned to the group, the group stays active and an accessible modal dialog (`role="dialog"`, `aria-modal="true"`, focus kept inside, Escape closes) names the group and lists every affected player.
+- Each listed player has a dropdown with the remaining active groups plus "No group", which is the default, so groups can be deactivated one after another. When at least one other active group exists, a "Move all to" dropdown sets the target for all listed players at once.
+- "Reassign & deactivate" moves each player to the chosen group (or leaves the player without a group) and deactivates the group in one state update through the new pure helper `deactivateGroupWithReassignment`. Targets that are not another active group fall back to no group. "Cancel", the close button, a click on the backdrop and Escape abort without changing the group or any player.
+- All new texts are available in all 11 languages.
+
 ## [0.10.0] — 2026-12-27
 
 ### Added
