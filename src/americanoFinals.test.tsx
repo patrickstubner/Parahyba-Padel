@@ -22,7 +22,7 @@ function makeStoredTournament(engine: TournamentState): StoredTournament {
     id: 't-1',
     slug: 'parahyba-open',
     title: 'Parahyba Open',
-    eventDate: '2026-12-26',
+    eventDate: '2099-12-31',
     completedAt: null,
     livestreams: {},
     engine,
