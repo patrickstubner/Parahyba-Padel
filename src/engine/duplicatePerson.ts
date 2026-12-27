@@ -133,3 +133,53 @@ export function avoidDuplicatePersonsInKnockout(plans: CourtPlan[]): CourtPlan[]
   }
   return next;
 }
+
+function sameUnit(a: readonly string[], b: readonly string[]): boolean {
+  return a.length === b.length && a.every((id) => b.includes(id));
+}
+
+function unitIndex(units: ReadonlyArray<readonly string[]>, unit: readonly string[]): number {
+  return units.findIndex((candidate) => sameUnit(candidate, unit));
+}
+
+/**
+ * Initial knockout round repair for conflicts that swapping cannot resolve (for example a
+ * single-match `final_only` final). The lower-ranked side of a conflicting match is replaced by
+ * the next-best ranked pair from the standings that is not already in this round and does not
+ * share a person with the opposing side. Returns null when no such replacement exists.
+ */
+export function replaceConflictingKnockoutSeeds(
+  plans: CourtPlan[],
+  rankedPairs: ReadonlyArray<[string, string]>,
+): CourtPlan[] | null {
+  const next = plans.map((plan) => ({ ...plan }));
+  for (let guard = 0; guard < next.length + 1; guard += 1) {
+    const badIndex = next.findIndex((plan) => hasDuplicatePerson(planPlayers(plan)));
+    if (badIndex < 0) {
+      return next;
+    }
+    const bad = next[badIndex]!;
+    const indexA = unitIndex(rankedPairs, bad.teamA);
+    const indexB = unitIndex(rankedPairs, bad.teamB);
+    if (indexA < 0 || indexB < 0) {
+      return null;
+    }
+    const lowerSide: 'teamA' | 'teamB' = indexA > indexB ? 'teamA' : 'teamB';
+    const higher = lowerSide === 'teamA' ? bad.teamB : bad.teamA;
+    const lowerIndex = Math.max(indexA, indexB);
+    const used = next.flatMap((plan) => [plan.teamA, plan.teamB]);
+    let replacement: [string, string] | null = null;
+    for (let i = lowerIndex + 1; i < rankedPairs.length; i += 1) {
+      const candidate = rankedPairs[i]!;
+      if (used.some((unit) => sameUnit(unit, candidate))) continue;
+      if (sharesPerson(candidate, higher) || hasDuplicatePerson(candidate)) continue;
+      replacement = candidate;
+      break;
+    }
+    if (!replacement) {
+      return null;
+    }
+    next[badIndex] = { ...bad, [lowerSide]: replacement };
+  }
+  return plansHaveDuplicatePerson(next) ? null : next;
+}

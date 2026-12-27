@@ -1,13 +1,14 @@
 import { describe, expect, it } from '@rstest/core';
 import {
   applyScore,
-  computeTeamStandings,
   currentHolderOf,
   generateAllGroupRounds,
   generateRound,
   movePlayerToGroup,
   personOf,
   replacedRecordOf,
+  finalsStatus,
+  computeTeamStandings,
   substitutePlayer,
   substitutionCandidates,
   upcomingAmericanoSchedule,
@@ -202,5 +203,69 @@ describe('substitution regression: same person never twice in one match', () => 
     const moved = movePlayerToGroup(sub.state, 'b3', 'gA');
     expect(moved.ok).toBe(false);
     if (!moved.ok) expect(moved.error.code).toBe('GROUP_MOVE_INVALID');
+  });
+});
+
+describe('substitution regression: final_only knockout', () => {
+  function teamFinalOnly(count: number): TournamentState {
+    const created = mustCreate({
+      format: 'americano',
+      americanoVariant: 'team',
+      courtCount: 4,
+      players: makePlayers(count),
+      finalsEnabled: true,
+      finalsMode: 'final_only',
+    });
+    const gen = generateRound(created);
+    if (!gen.ok) throw new Error(gen.error.message);
+    return gen.value.state;
+  }
+
+  /** Plays group rounds, scoring so that the teams containing the given persons rank highest. */
+  function playGroupPhase(state: TournamentState, favoured: string[]): TournamentState {
+    for (let guard = 0; guard < 30; guard += 1) {
+      const status = finalsStatus(state, null);
+      if (status.canAdvanceToFinals || status.inFinals) return state;
+      const round = state.groupRounds[''] ?? 0;
+      for (const m of state.matches.filter((x) => x.roundNumber === round && x.stage === undefined)) {
+        const aFav = m.teamA.some((id) => favoured.includes(personOf(id)));
+        const bFav = m.teamB.some((id) => favoured.includes(personOf(id)));
+        const [sa, sb] = aFav && !bFav ? [6, 0] : bFav && !aFav ? [0, 6] : [4, 2];
+        const r = applyScore(state, m.id, sa, sb);
+        if (!r.ok) throw new Error(r.error.message);
+        state = r.value;
+      }
+      state = next(state);
+    }
+    throw new Error('group phase did not finish');
+  }
+
+  it('final_only: replaces the lower finalist with the next-ranked team when both finalists share a person', () => {
+    let state = teamFinalOnly(8);
+    const sub = mustSub(state, 'p1', { kind: 'other_team', playerId: 'p5' });
+    state = playGroupPhase(sub.state, ['p5']);
+    if (!state.matches.some((m) => m.stage === 'final')) state = next(state);
+    const standings = computeTeamStandings(state);
+    const top = standings.slice(0, 2).flatMap((r) => r.playerIds).map(personOf);
+    expect(top.filter((p) => p === 'p5').length).toBe(2);
+    const final = state.matches.find((m) => m.stage === 'final')!;
+    expect(final).toBeDefined();
+    const persons = ids(final).map(personOf);
+    expect(new Set(persons).size).toBe(persons.length);
+    const first = standings[0]!.playerIds;
+    expect([...final.teamA, ...final.teamB].some((id) => first.includes(id))).toBe(true);
+    const third = standings[2]!.playerIds;
+    for (const id of third) expect(ids(final)).toContain(id);
+  });
+
+  it('final_only: rejects cleanly when no alternative team exists', () => {
+    let state = scoreRound(teamFinalOnly(4));
+    const sub = mustSub(state, 'p1', { kind: 'other_team', playerId: 'p3' });
+    state = playGroupPhase(sub.state, []);
+    expect(finalsStatus(state, null).canAdvanceToFinals).toBe(true);
+    const gen = generateRound(state);
+    expect(gen.ok).toBe(false);
+    if (!gen.ok) expect(gen.error.code).toBe('SUBSTITUTION_CONFLICT');
+    expect(state.matches.some((m) => m.stage === 'final')).toBe(false);
   });
 });

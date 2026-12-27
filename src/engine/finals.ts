@@ -172,7 +172,7 @@ export function americanoGroupRounds(state: TournamentState, groupId: string | n
  * - Team Americano: fixed teams ordered by group-phase team standings (#1, #2, ...).
  * - Individual / Mixed Americano: ranked players paired sequentially (#1&#2 = Seed 1, #3&#4 = Seed 2, ...).
  */
-function seededPairsForFinals(state: TournamentState, groupId: string | null): Array<[string, string]> {
+export function seededPairsForFinals(state: TournamentState, groupId: string | null): Array<[string, string]> {
   if (state.config.americanoVariant === 'team') {
     return computeGroupTeamStandings(state, groupId).map((row) => row.playerIds);
   }

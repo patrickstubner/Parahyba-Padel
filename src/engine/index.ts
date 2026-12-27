@@ -19,6 +19,7 @@ export {
   loserOf,
   minTeamsForFinalsMode,
   planNextFinalsRound,
+  seededPairsForFinals,
   resolveGroupFinalsConfig,
   upcomingAmericanoSchedule,
   winnerOf,
