@@ -4,6 +4,16 @@ All notable changes to Parahyba Padel are documented in this file.
 
 ## [Unreleased]
 
+## [0.13.3] — 2026-12-27
+
+### Changed
+- **Smart photo compression to about 300 KB:** `src/photos/compress.ts` now optimizes tournament photos towards about 300 KB (soft bound 350 KB) at up to 1600 px on the longest edge (previously up to 4096 px at WebP quality 0.95), with high-quality canvas smoothing (`imageSmoothingQuality = 'high'`).
+- **Gentle path for small sources:** Sources of 300 KB or less keep their resolution up to 1600 px and are encoded at quality 0.92, stepping down through 0.88, 0.84 and 0.80 only while the result exceeds 350 KB. The canvas re-encode still strips the original EXIF data and keeps the WebP-only contract.
+- **Adaptive path for larger sources:** Larger sources start at 1600 px with qualities 0.82, 0.76, 0.70 and 0.64 and stop at the first result of at most 350 KB; if none fits, 1280 px is tried at 0.76, 0.70 and 0.64. If nothing reaches 350 KB, the smallest result is kept.
+- **5 MB upload limit restored:** `MAX_UPLOAD_BYTES` and backend `MAX_PHOTO_BYTES` return from 10 MB to 5 MB. If the smallest result is still above 5 MB, last-resort qualities 0.6 and 0.5 are tried, and the photo is rejected with `compressed_too_large` if it is still above 5 MB.
+- **Backend edge limit aligned:** `MAX_PHOTO_EDGE` in `functions/lib/photos.ts` returns from 4096 to 1600. URL, MIME, auth and rate-limit checks are unchanged.
+- **Updated hints:** The gallery, compression, system status and "too large after compression" messages in all 11 languages, `docs/CONCEPT.md` and `STATUS.md` describe the new target.
+
 ## [0.13.2] — 2026-12-27
 
 ### Changed

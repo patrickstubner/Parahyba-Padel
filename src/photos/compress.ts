@@ -3,21 +3,31 @@ import { readPhotoExif, type PhotoExif } from './exif.ts';
 
 export const ACCEPTED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
 export const MAX_RAW_BYTES = 20 * 1024 * 1024;
-export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+/** Hard safety cap for the uploaded WebP (kept in sync with MAX_PHOTO_BYTES on the backend). */
+export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 export const MAX_SOURCE_PIXELS = 80_000_000;
 export const MAX_SOURCE_EDGE = 16_000;
-/**
- * Near-lossless visual quality since v0.13.2: max 4096 px on the longest edge, WebP quality 0.95.
- * 12 MP phone photos (for example 4032 x 3024) are kept at their native resolution.
- */
-export const MAX_EDGE = 4096;
-export const WEBP_QUALITY = 0.95;
-/**
- * Gentle fallback steps used only when the 0.95 encode is larger than MAX_UPLOAD_BYTES.
- * Each step lowers quality only as far as needed to fit under the 10 MB upload limit
- * (Cloudinary Free tier allows up to 10 MB per image).
- */
-export const WEBP_FALLBACK_QUALITIES = [0.92, 0.88, 0.84, 0.78] as const;
+/** Largest edge kept for uploads since v0.13.3 (kept in sync with MAX_PHOTO_EDGE on the backend). */
+export const MAX_EDGE = 1600;
+/** Smaller edge tried when a detailed photo stays above the soft target at MAX_EDGE. */
+export const FALLBACK_EDGE = 1280;
+/** Approximate target size per photo (about 300 KB). */
+export const TARGET_BYTES = 300 * 1024;
+/** Soft upper bound for photos whose source is larger than SMALL_SOURCE_BYTES. */
+export const TARGET_SOFT_MAX_BYTES = 350 * 1024;
+/** Sources up to this size take the gentle path and are not compressed towards the target. */
+export const SMALL_SOURCE_BYTES = 300 * 1024;
+/** Soft upper bound for the gentle path, so an already small photo is not bloated much. */
+export const SMALL_SOFT_MAX_BYTES = 350 * 1024;
+
+/** Gentle path: high quality first, then small steps only if the result exceeds SMALL_SOFT_MAX_BYTES. */
+export const SMALL_QUALITIES = [0.92, 0.88, 0.84, 0.8] as const;
+/** Adaptive path at MAX_EDGE: start high and step down gently while above TARGET_SOFT_MAX_BYTES. */
+export const LARGE_QUALITIES = [0.82, 0.76, 0.7, 0.64] as const;
+/** Adaptive path at FALLBACK_EDGE for very detailed photos. */
+export const FALLBACK_EDGE_QUALITIES = [0.76, 0.7, 0.64] as const;
+/** Last resort when even the lowest step stays above MAX_UPLOAD_BYTES. */
+export const HARD_LIMIT_QUALITIES = [0.6, 0.5] as const;
 
 export type PhotoPrepareError =
   | 'unsupported_type'
@@ -99,6 +109,108 @@ function canvasToBlob(canvas: HTMLCanvasElement, type: string, quality: number):
   return new Promise((resolve) => canvas.toBlob((b) => resolve(b), type, quality));
 }
 
+interface Rendered {
+  canvas: HTMLCanvasElement;
+  width: number;
+  height: number;
+}
+
+/** Draws the decoded photo scaled to maxEdge with high-quality smoothing (this drops all original metadata). */
+function renderAt(source: CanvasImageSource, ow: number, oh: number, maxEdge: number): Rendered {
+  const { width, height } = scaledSize(ow, oh, maxEdge);
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new PhotoPrepareFailure('encode_failed');
+  // High-quality smoothing keeps faces and fine details crisp when downscaling.
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(source, 0, 0, width, height);
+  return { canvas, width, height };
+}
+
+async function encodeWebp(canvas: HTMLCanvasElement, quality: number): Promise<Blob> {
+  const blob = await canvasToBlob(canvas, 'image/webp', quality);
+  if (!blob || blob.type !== 'image/webp') throw new PhotoPrepareFailure('encode_failed');
+  return blob;
+}
+
+interface Candidate {
+  blob: Blob;
+  width: number;
+  height: number;
+}
+
+/**
+ * Encodes the rendered photo at each quality in order and stops at the first result
+ * that is at most softMax bytes. Returns that result, or the smallest result seen.
+ */
+async function encodeTowards(
+  rendered: Rendered,
+  qualities: readonly number[],
+  softMax: number,
+): Promise<{ fit: Candidate | null; smallest: Candidate }> {
+  let smallest: Candidate | null = null;
+  for (const quality of qualities) {
+    const blob = await encodeWebp(rendered.canvas, quality);
+    const candidate = { blob, width: rendered.width, height: rendered.height };
+    if (!smallest || blob.size < smallest.blob.size) smallest = candidate;
+    if (blob.size <= softMax) return { fit: candidate, smallest };
+  }
+  return { fit: null, smallest: smallest as Candidate };
+}
+
+/**
+ * Smart target of about 300 KB (v0.13.3):
+ * - Sources up to 300 KB keep their resolution (up to 1600 px) and are encoded gently at 0.92,
+ *   stepping down only if the WebP exceeds 350 KB.
+ * - Larger sources start at 1600 px / 0.82 and step down through 0.76, 0.70 and 0.64 while above
+ *   350 KB; if still above, 1280 px is tried at 0.76, 0.70 and 0.64.
+ * - If nothing reaches the soft bound, the smallest result is used, as long as it is within 5 MB.
+ */
+async function compressTowardsTarget(
+  source: CanvasImageSource,
+  ow: number,
+  oh: number,
+  sourceBytes: number,
+): Promise<Candidate> {
+  const gentle = sourceBytes <= SMALL_SOURCE_BYTES;
+  const base = renderAt(source, ow, oh, MAX_EDGE);
+  let result: Candidate;
+
+  if (gentle) {
+    const attempt = await encodeTowards(base, SMALL_QUALITIES, SMALL_SOFT_MAX_BYTES);
+    result = attempt.fit ?? attempt.smallest;
+  } else {
+    const first = await encodeTowards(base, LARGE_QUALITIES, TARGET_SOFT_MAX_BYTES);
+    if (first.fit) {
+      result = first.fit;
+    } else {
+      let smallest = first.smallest;
+      const longest = Math.max(base.width, base.height);
+      if (longest > FALLBACK_EDGE) {
+        const smaller = renderAt(source, ow, oh, FALLBACK_EDGE);
+        const second = await encodeTowards(smaller, FALLBACK_EDGE_QUALITIES, TARGET_SOFT_MAX_BYTES);
+        if (second.fit) return second.fit;
+        if (second.smallest.blob.size < smallest.blob.size) smallest = second.smallest;
+      }
+      result = smallest;
+    }
+  }
+
+  if (result.blob.size > MAX_UPLOAD_BYTES) {
+    const rendered =
+      Math.max(result.width, result.height) === Math.max(base.width, base.height)
+        ? base
+        : renderAt(source, ow, oh, FALLBACK_EDGE);
+    const last = await encodeTowards(rendered, HARD_LIMIT_QUALITIES, MAX_UPLOAD_BYTES);
+    if (!last.fit) throw new PhotoPrepareFailure('compressed_too_large');
+    result = last.fit;
+  }
+  return result;
+}
+
 /** Reads EXIF first, then re-encodes to WebP on a canvas (which drops all original metadata). */
 export async function preparePhotoForUpload(file: File): Promise<PreparedPhoto> {
   const head = new Uint8Array(await file.slice(0, 16).arrayBuffer());
@@ -120,38 +232,14 @@ export async function preparePhotoForUpload(file: File): Promise<PreparedPhoto> 
     if (ow > MAX_SOURCE_EDGE || oh > MAX_SOURCE_EDGE || ow * oh > MAX_SOURCE_PIXELS) {
       throw new PhotoPrepareFailure('dimensions_too_large');
     }
-    const { width, height } = scaledSize(ow, oh);
-    const canvas = document.createElement('canvas');
-    canvas.width = width;
-    canvas.height = height;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) throw new PhotoPrepareFailure('encode_failed');
-    // High-quality smoothing keeps faces and fine details crisp when downscaling.
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(decoded.source, 0, 0, width, height);
-    let blob = await canvasToBlob(canvas, 'image/webp', WEBP_QUALITY);
-    if (!blob || blob.type !== 'image/webp') throw new PhotoPrepareFailure('encode_failed');
-    if (blob.size > MAX_UPLOAD_BYTES) {
-      let fitted: Blob | null = null;
-      for (const quality of WEBP_FALLBACK_QUALITIES) {
-        const next = await canvasToBlob(canvas, 'image/webp', quality);
-        if (!next || next.type !== 'image/webp') throw new PhotoPrepareFailure('encode_failed');
-        if (next.size <= MAX_UPLOAD_BYTES) {
-          fitted = next;
-          break;
-        }
-      }
-      if (!fitted) throw new PhotoPrepareFailure('compressed_too_large');
-      blob = fitted;
-    }
+    const chosen = await compressTowardsTarget(decoded.source, ow, oh, file.size);
     return {
-      blob,
+      blob: chosen.blob,
       mimeType: 'image/webp',
-      width,
-      height,
+      width: chosen.width,
+      height: chosen.height,
       originalBytes: file.size,
-      compressedBytes: blob.size,
+      compressedBytes: chosen.blob.size,
       exif,
     };
   } finally {

@@ -315,28 +315,30 @@ describe('photo API: D1 CRUD, GPS privacy, and test filtering', () => {
     expect((sqlite.prepare('SELECT COUNT(*) AS n FROM photos').get() as { n: number }).n).toBe(1);
   });
 
-  it('accepts 4096 px photos (MAX_PHOTO_EDGE) and rejects anything larger', async () => {
+  it('accepts 1600 px photos (MAX_PHOTO_EDGE) and rejects anything larger', async () => {
     const { env, org } = await setup();
     await createTournament(env, org, 'club-edge');
-    expect(MAX_PHOTO_EDGE).toBe(4096);
-    const tooWide = await createPhoto(env, 'club-edge', org, 'club-edge', PID_A, { width: 4097, height: 3072 });
+    expect(MAX_PHOTO_EDGE).toBe(1600);
+    const tooWide = await createPhoto(env, 'club-edge', org, 'club-edge', PID_A, { width: 1601, height: 1200 });
     expect(tooWide.status).toBe(400);
     expect(await tooWide.json()).toEqual({ error: 'invalid_photo_metadata' });
-    const tooTall = await createPhoto(env, 'club-edge', org, 'club-edge', PID_A, { width: 3072, height: 4097 });
+    const tooTall = await createPhoto(env, 'club-edge', org, 'club-edge', PID_A, { width: 1200, height: 1601 });
     expect(tooTall.status).toBe(400);
-    const native12mp = await createPhoto(env, 'club-edge', org, 'club-edge', PID_A, { width: 4032, height: 3024, bytes: 4_200_000 });
-    expect(native12mp.status).toBe(201);
-    const ok = await createPhoto(env, 'club-edge', org, 'club-edge', PID_B, { width: 4096, height: 3072, bytes: 5_400_000 });
+    const previousLimit = await createPhoto(env, 'club-edge', org, 'club-edge', PID_A, { width: 2048, height: 1536, bytes: 300_000 });
+    expect(previousLimit.status).toBe(400);
+    const fallbackEdge = await createPhoto(env, 'club-edge', org, 'club-edge', PID_A, { width: 1280, height: 960, bytes: 290_000 });
+    expect(fallbackEdge.status).toBe(201);
+    const ok = await createPhoto(env, 'club-edge', org, 'club-edge', PID_B, { width: 1600, height: 1200, bytes: 310_000 });
     expect(ok.status).toBe(201);
   });
 
-  it('accepts photos up to 10 MB (MAX_PHOTO_BYTES) and rejects anything larger', async () => {
+  it('accepts photos up to 5 MB (MAX_PHOTO_BYTES) and rejects anything larger', async () => {
     const { env, org } = await setup();
     await createTournament(env, org, 'club-bytes');
-    expect(MAX_PHOTO_BYTES).toBe(10 * 1024 * 1024);
-    const atLimit = await createPhoto(env, 'club-bytes', org, 'club-bytes', PID_A, { width: 4032, height: 3024, bytes: 10 * 1024 * 1024 });
+    expect(MAX_PHOTO_BYTES).toBe(5 * 1024 * 1024);
+    const atLimit = await createPhoto(env, 'club-bytes', org, 'club-bytes', PID_A, { width: 1600, height: 1200, bytes: 5 * 1024 * 1024 });
     expect(atLimit.status).toBe(201);
-    const overLimit = await createPhoto(env, 'club-bytes', org, 'club-bytes', PID_B, { width: 4032, height: 3024, bytes: 10 * 1024 * 1024 + 1 });
+    const overLimit = await createPhoto(env, 'club-bytes', org, 'club-bytes', PID_B, { width: 1600, height: 1200, bytes: 5 * 1024 * 1024 + 1 });
     expect(overLimit.status).toBe(400);
     expect(await overLimit.json()).toEqual({ error: 'invalid_photo_metadata' });
   });
