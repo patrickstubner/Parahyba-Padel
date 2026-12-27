@@ -308,7 +308,13 @@ export function LiveScreen({
     setPastEdit(null);
     const groupId = grouped ? match.groupId : null;
     const currentIsKnockout = currentMatches(applied.value, groupId).some((item) => item.stage !== undefined);
-    if (currentIsKnockout && match.roundNumber < currentRound(applied.value, groupId)) {
+    const laterKnockoutUnplayed =
+      match.stage === undefined &&
+      currentMatches(state, groupId).every((item) => (item.scoreA ?? 0) === 0 && (item.scoreB ?? 0) === 0) &&
+      applied.value.matches
+        .filter((item) => (grouped ? item.groupId === groupId : item.groupId === null) && item.roundNumber > match.roundNumber && item.stage !== undefined)
+        .every((item) => (item.scoreA ?? 0) === 0 && (item.scoreB ?? 0) === 0);
+    if (currentIsKnockout && match.roundNumber < currentRound(applied.value, groupId) && (match.stage !== undefined || laterKnockoutUnplayed)) {
       // The engine already rebuilt the unplayed later final round, so no keep/recalculate choice is offered.
       setRecalcPrompt(null);
       const before = currentMatches(state, groupId).map((item) => item.id + ':' + item.teamA.join('|') + ':' + item.teamB.join('|')).join(';');

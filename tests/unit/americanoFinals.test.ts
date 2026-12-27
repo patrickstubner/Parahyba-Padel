@@ -14,7 +14,7 @@ import {
   recalculateCurrentRound,
   upcomingAmericanoSchedule,
 } from '../../src/engine/index.ts';
-import type { AmericanoFinalsMode, TournamentState } from '../../src/engine/types.ts';
+import type { AmericanoFinalsMode, Match, TournamentState } from '../../src/engine/types.ts';
 
 function makePlayers(count: number): Array<{ id: string; name: string }> {
   return Array.from({ length: count }, (_, index) => ({
@@ -530,5 +530,98 @@ describe('Knockout corrections stay consistent (PR #48 review)', () => {
     const resetFinal = applyScore(played, s.finalMatches[0]!.id, 0, 0);
     expect(resetFinal.ok).toBe(false);
     if (!resetFinal.ok) expect(resetFinal.error.code).toBe('KNOCKOUT_RESET_NOT_ALLOWED');
+  });
+});
+
+describe('Group-phase corrections before an unplayed first final round', () => {
+  it('rebuilds the unplayed first final round after editing Group Round 1 of a 3-round group phase', () => {
+    const initial = mustOk(
+      createTournament({
+        format: 'americano',
+        americanoVariant: 'team',
+        finalsEnabled: true,
+        finalsMode: 'semifinals_final',
+        players: makePlayers(8),
+        courtCount: 2,
+        scoreMode: 'target',
+        targetValue: 6,
+        maxRounds: 3,
+      }),
+    );
+    let state = initial;
+    const groupRounds: Match[][] = [];
+    for (let r = 1; r <= 3; r += 1) {
+      const gen = mustOk(generateRound(state));
+      state = gen.state;
+      groupRounds.push(gen.round.matches);
+      for (const [idx, match] of gen.round.matches.entries()) {
+        state = mustOk(applyScore(state, match.id, 6, Math.min(4, idx + r - 1)));
+      }
+    }
+    const sf = mustOk(generateRound(state));
+    state = sf.state;
+    expect(sf.round.matches.every((m) => m.stage === 'semifinal')).toBe(true);
+    const seedsBefore = computeTeamStandings(state).map((row) => row.playerId);
+    const sfBefore = sf.round.matches.map((m) => [m.teamA, m.teamB]);
+
+    // Flip every Group Round 1 result so the group standings change.
+    const round1 = groupRounds[0]!;
+    for (const match of round1) {
+      const current = state.matches.find((m) => m.id === match.id)!;
+      state = mustOk(applyScore(state, match.id, current.scoreB ?? 0, current.scoreA ?? 0));
+    }
+    const seedsAfter = computeTeamStandings(state).map((row) => row.playerId);
+    expect(seedsAfter).not.toEqual(seedsBefore);
+
+    const sfAfter = state.matches.filter((m) => m.roundNumber === sf.round.roundNumber);
+    expect(sfAfter).toHaveLength(2);
+    expect(sfAfter.every((m) => m.stage === 'semifinal' && (m.scoreA ?? 0) === 0 && (m.scoreB ?? 0) === 0)).toBe(true);
+    expect(sfAfter.map((m) => [m.teamA, m.teamB])).not.toEqual(sfBefore);
+
+    // The rebuilt semifinals must match the new group seeds: #1 vs #4 and #2 vs #3.
+    const rows = computeTeamStandings(state);
+    const keyOf = (team: [string, string]) => (team[0] < team[1] ? team[0] + '|' + team[1] : team[1] + '|' + team[0]);
+    const pairs = sfAfter.map((m) => [keyOf(m.teamA), keyOf(m.teamB)].sort().join(' vs ')).sort();
+    const expected = [
+      [rows[0]!.playerId, rows[3]!.playerId].sort().join(' vs '),
+      [rows[1]!.playerId, rows[2]!.playerId].sort().join(' vs '),
+    ].sort();
+    expect(pairs).toEqual(expected);
+
+    // Later group rounds keep their played scores.
+    for (const round of groupRounds.slice(1)) {
+      for (const match of round) {
+        const stored = state.matches.find((m) => m.id === match.id)!;
+        expect(stored.scoreA).toBe(match.id === round[0]!.id ? 6 : 6);
+        expect((stored.scoreA ?? 0) + (stored.scoreB ?? 0)).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('does not rebuild a later knockout round that already has scores after a group-phase edit', () => {
+    const initial = mustOk(
+      createTournament({
+        format: 'americano',
+        americanoVariant: 'team',
+        finalsEnabled: true,
+        finalsMode: 'semifinals_final',
+        players: makePlayers(8),
+        courtCount: 2,
+        scoreMode: 'target',
+        targetValue: 6,
+        maxRounds: 3,
+      }),
+    );
+    let state = runGroupPhase(initial, 3);
+    const sf = mustOk(generateRound(state));
+    state = scoreRound(sf.state, sf.round.roundNumber, 'teamA');
+    const fin = mustOk(generateRound(state));
+    state = fin.state;
+    const before = state.matches.filter((m) => m.stage !== undefined);
+    const round1 = state.matches.filter((m) => m.roundNumber === 1 && m.stage === undefined);
+    for (const match of round1) {
+      state = mustOk(applyScore(state, match.id, match.scoreB ?? 0, match.scoreA ?? 0));
+    }
+    expect(state.matches.filter((m) => m.stage !== undefined)).toEqual(before);
   });
 });

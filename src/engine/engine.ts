@@ -348,6 +348,7 @@ export function applyScore(
   const isPastRound = match.roundNumber < currentRound;
   const groupMatches = state.matches.filter((item) => belongsToGroup(item, groupId));
   const laterMatches = groupMatches.filter((item) => item.roundNumber > match.roundNumber);
+  const laterKnockoutMatches = laterMatches.filter((item) => item.stage !== undefined);
   const currentMatches = groupMatches.filter((item) => item.roundNumber === currentRound);
   const currentIsKnockout = currentMatches.some((item) => item.stage !== undefined);
 
@@ -380,8 +381,8 @@ export function applyScore(
   if (
     isPastRound &&
     currentIsKnockout &&
-    laterMatches.length > 0 &&
-    laterMatches.every((item) => isZeroScore(item.scoreA, item.scoreB)) &&
+    laterKnockoutMatches.length > 0 &&
+    laterKnockoutMatches.every((item) => isZeroScore(item.scoreA, item.scoreB)) &&
     state.status !== 'completed'
   ) {
     const rebuilt = recalculateCurrentRound(updated, groupId);
