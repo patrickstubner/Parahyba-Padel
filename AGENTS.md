@@ -22,6 +22,11 @@ pnpm audit --audit-level=high
 - **All 11 app languages together:** Whenever UI copy is added, changed, or removed, update all 11 languages in `src/i18n/` (`pt-BR`, `de`, `en`, `es`, `fr`, `it`, `nl`, `pl`, `ru`, `sv`, `ht`) in the same change, with 100% key and placeholder parity and no empty values; use Swiss `ss` (never `ß`) in `de`, and never write "Super Admin" in any UI string.
 - The archived reference files under `prototype/` preserve the original DE/PT Canvas phase as historical artifacts.
 
+### App Version & Version History
+- Whenever a pull request ships user-visible features or notable fixes, bump the `version` in `package.json` (the single source of `APP_VERSION` in `src/version.ts`).
+- In the same pull request, prepend a matching entry to `VERSION_HISTORY` in `src/lib/versionHistory.ts` (newest first, same version number, date as `DD.MM.YYYY`, `kind: 'feature' | 'tech'`), with the title and items translated into all 11 supported languages (`pt-BR`, `de`, `en`, `es`, `fr`, `it`, `nl`, `pl`, `ru`, `sv`, `ht`). Use Swiss `ss` (never `ß`) in `de`, and never write "Super Admin" in version history text.
+- Also add a matching version section to `CHANGELOG.md` (English). `VERSION_HISTORY[0].version` must always equal `APP_VERSION`; `src/versionHistory.test.ts` checks this and the 11-language coverage.
+
 ### Prototype Boundary
 - `prototype/` (`v0.9.12`, `prototype/proto-v0.9.12.tsx`) is the **binding UI/UX source of truth**. Port its visual design, layout, copy, and interaction patterns 1:1 into `src/`. Do not invent a simplified or alternative UI.
 - `prototype/` stays read-only. Never import from `prototype/` in `src/` or `tests/`, never include it in `tsconfig.json`, ESLint, or production builds, and do not modify archived prototype snapshots.

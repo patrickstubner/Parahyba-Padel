@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { App } from './App.tsx';
 import { COPY } from './i18n.ts';
 import { APP_VERSION } from './version.ts';
-import { VERSION_HISTORY } from './lib/versionHistory.ts';
+import { VERSION_HISTORY, changelogText } from './lib/versionHistory.ts';
 import { SystemStatusPage } from './ui/SystemStatusPage.tsx';
 
 function openMenu() {
@@ -27,7 +27,7 @@ describe('system status and version history UI', () => {
     expect(screen.getByText(COPY['pt-BR'].versionsPageTitle)).toBeInTheDocument();
     expect(screen.getByText(`${COPY['pt-BR'].versionsCurrentPrefix}${APP_VERSION}`)).toBeInTheDocument();
     expect(document.querySelector('[data-changelog-page="1"]')).not.toBeNull();
-    expect(screen.getByText(VERSION_HISTORY[0]?.titlePt ?? '')).toBeInTheDocument();
+    expect(screen.getByText(changelogText(VERSION_HISTORY[0]!, 'pt-BR').title)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: `← ${COPY['pt-BR'].versionsBack}` }));
     expect(screen.getByText('CONFIGURAR TORNEIO')).toBeInTheDocument();
   });
@@ -111,6 +111,6 @@ describe('system status and version history UI', () => {
     expect(screen.getByText(COPY.de.versionsPageTitle)).toBeInTheDocument();
     const text = document.body.textContent ?? '';
     expect(text.includes('\u00df')).toBe(false);
-    expect(VERSION_HISTORY.some((entry) => /[äöüÄÖÜ]/.test(entry.titleDe + entry.itemsDe.join('')))).toBe(true);
+    expect(VERSION_HISTORY.some((entry) => /[äöüÄÖÜ]/.test((() => { const t = changelogText(entry, 'de'); return t.title + t.items.join(''); })()))).toBe(true);
   });
 });

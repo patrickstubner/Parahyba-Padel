@@ -1,178 +1,2439 @@
 import type { Locale } from '../i18n.ts';
+
 export type ChangelogKind = 'feature' | 'tech';
+
+export interface ChangelogText {
+  title: string;
+  items: string[];
+}
 
 export interface ChangelogEntry {
   id: string;
   version: string;
   date: string;
   kind: ChangelogKind;
-  titleDe: string;
-  titlePt: string;
-  itemsDe: string[];
-  itemsPt: string[];
-  /** English text, also used for every language other than de and pt-BR. */
-  titleEn: string;
-  itemsEn: string[];
+  /** Title and items in every supported app language. */
+  text: Record<Locale, ChangelogText>;
 }
 
 /** Shipped product milestones for the real app, newest first. */
 export const VERSION_HISTORY: ChangelogEntry[] = [
   {
-    id: 'live-sync',
-    version: '0.1.0',
-    date: '25.12.2026',
-    kind: 'feature',
-    titleDe: 'Live-Sync für Zuschauer und Club-TV',
-    titlePt: 'Sincronização ao vivo para espectadores e TV do clube',
-    itemsDe: [
-      'Zuschauer- und TV-Ansichten aktualisieren sich per WebSocket, sobald der Organisator Resultate speichert.',
-      'Faellt die Live-Verbindung aus oder ist der Worker noch nicht bereit, bleibt die sparsame ETag-Abfrage aktiv. Die 15-Sekunden-Countdown-Anzeige entfaellt.',
-    ],
-    itemsPt: [
-      'As visões de espectador e TV atualizam por WebSocket assim que o organizador salva placares.',
-      'Se a conexão ao vivo cair ou o Worker ainda não estiver publicado, a consulta ETag econômica continua. O temporizador de 15 segundos sai da tela.',
-    ],
-    titleEn: "Live sync for spectators and club TV",
-    itemsEn: [
-      "Spectator and TV views update via WebSocket as soon as the organizer saves scores.",
-      "If the live connection drops or the Worker is not deployed yet, the economical ETag polling stays active. The 15-second countdown display is gone.",
-    ],
+    id: "variant-explanations",
+    version: "0.5.0",
+    date: "27.12.2026",
+    kind: "feature",
+    text: {
+      "pt-BR": {
+        title: "Explicações detalhadas das variantes de Mexicano e Americano",
+        items: [
+          "As janelas de informação do Mexicano e do Americano têm uma aba por variante e uma aba de comparação, com o funcionamento do pareamento, um exemplo curto, pontos fortes, pontos fracos e uma nota sobre diferenças de nível.",
+          "O painel «Como se joga aqui» mostra as regras detalhadas do formato escolhido, e a janela do Mexicano pode mostrar o rating Elo atual por grupo.",
+          "Correção: um torneio Rating-Elo mantém o pareamento por Elo ao gerar a rodada 1, e a tabela de classificação rola dentro do próprio cartão em celulares estreitos.",
+        ],
+      },
+      "de": {
+        title: "Ausführliche Erklärungen der Mexicano- und Americano-Varianten",
+        items: [
+          "Die Info-Dialoge für Mexicano und Americano haben einen Tab pro Variante und einen Vergleichs-Tab mit Ablauf der Paarung, kurzem Beispiel, Stärken, Schwächen und einem Hinweis zu Niveauunterschieden.",
+          "Das Live-Panel «So wird hier gespielt» zeigt die ausführlichen Regeln des gewählten Formats, und der Mexicano-Dialog kann die aktuellen Elo-Werte pro Gruppe anzeigen.",
+          "Korrektur: Ein Rating-Elo-Turnier behält die Elo-Paarung beim Erzeugen von Runde 1, und die Tabelle scrollt auf schmalen Handys innerhalb ihrer Karte.",
+        ],
+      },
+      "en": {
+        title: "Detailed Mexicano and Americano variant explanations",
+        items: [
+          "The Mexicano and Americano info dialogs have one tab per variant plus a comparison tab, showing how pairing works, a short example, strengths, weaknesses and a note on skill gaps.",
+          "The live «How we play here» panel shows the detailed rules of the chosen format, and the Mexicano dialog can show the current Elo ratings per group.",
+          "Fix: a Rating-Elo tournament keeps Elo pairing when round 1 is generated, and the standings table scrolls inside its card on narrow phones.",
+        ],
+      },
+      "es": {
+        title: "Explicaciones detalladas de las variantes de Mexicano y Americano",
+        items: [
+          "Las ventanas de información de Mexicano y Americano tienen una pestaña por variante y una pestaña de comparación, con cómo funciona el emparejamiento, un ejemplo breve, ventajas, desventajas y una nota sobre diferencias de nivel.",
+          "El panel en vivo «Cómo se juega aquí» muestra las reglas detalladas del formato elegido, y la ventana de Mexicano puede mostrar la puntuación Elo actual por grupo.",
+          "Corrección: un torneo Rating-Elo conserva el emparejamiento por Elo al generar la ronda 1, y la tabla de clasificación se desplaza dentro de su tarjeta en móviles estrechos.",
+        ],
+      },
+      "fr": {
+        title: "Explications détaillées des variantes Mexicano et Americano",
+        items: [
+          "Les fenêtres d'information Mexicano et Americano ont un onglet par variante et un onglet de comparaison, avec le fonctionnement des appariements, un court exemple, les points forts, les points faibles et une remarque sur les écarts de niveau.",
+          "Le panneau en direct « Comment on joue ici » affiche les règles détaillées du format choisi, et la fenêtre Mexicano peut afficher les classements Elo actuels par groupe.",
+          "Correction : un tournoi Rating-Elo conserve l'appariement Elo lors de la génération de la ronde 1, et le classement défile dans sa propre carte sur les petits téléphones.",
+        ],
+      },
+      "it": {
+        title: "Spiegazioni dettagliate delle varianti Mexicano e Americano",
+        items: [
+          "Le finestre informative di Mexicano e Americano hanno una scheda per variante e una scheda di confronto, con il funzionamento degli abbinamenti, un breve esempio, punti di forza, punti deboli e una nota sulle differenze di livello.",
+          "Il pannello live «Come si gioca qui» mostra le regole dettagliate del formato scelto, e la finestra Mexicano può mostrare i rating Elo attuali per gruppo.",
+          "Correzione: un torneo Rating-Elo mantiene l'abbinamento Elo quando viene generato il turno 1, e la classifica scorre dentro la propria scheda sui telefoni stretti.",
+        ],
+      },
+      "nl": {
+        title: "Uitgebreide uitleg van de Mexicano- en Americano-varianten",
+        items: [
+          "De infovensters van Mexicano en Americano hebben een tabblad per variant en een vergelijkingstabblad, met hoe de koppeling werkt, een kort voorbeeld, sterke en zwakke punten en een opmerking over niveauverschillen.",
+          "Het livepaneel «Zo wordt hier gespeeld» toont de uitgebreide regels van het gekozen format, en het Mexicano-venster kan de huidige Elo-ratings per groep tonen.",
+          "Correctie: een Rating-Elo-toernooi behoudt de Elo-koppeling bij het maken van ronde 1, en de stand schuift op smalle telefoons binnen de eigen kaart.",
+        ],
+      },
+      "pl": {
+        title: "Szczegółowe wyjaśnienia wariantów Mexicano i Americano",
+        items: [
+          "Okna informacyjne Mexicano i Americano mają kartę dla każdego wariantu oraz kartę porównania, z opisem doboru par, krótkim przykładem, zaletami, wadami i uwagą o różnicach poziomu.",
+          "Panel na żywo «Jak się tu gra» pokazuje szczegółowe zasady wybranego formatu, a okno Mexicano może pokazać aktualne rankingi Elo w każdej grupie.",
+          "Poprawka: turniej Rating-Elo zachowuje dobór par według Elo przy generowaniu rundy 1, a tabela klasyfikacji przewija się wewnątrz swojej karty na wąskich telefonach.",
+        ],
+      },
+      "ru": {
+        title: "Подробные объяснения вариантов Mexicano и Americano",
+        items: [
+          "В окнах информации Mexicano и Americano есть вкладка для каждого варианта и вкладка сравнения: как составляются пары, короткий пример, сильные и слабые стороны и примечание о разнице в уровне.",
+          "Панель «Как здесь играют» во время турнира показывает подробные правила выбранного формата, а окно Mexicano может показать текущие рейтинги Elo по группам.",
+          "Исправление: турнир Rating-Elo сохраняет составление пар по Elo при создании раунда 1, а таблица результатов на узких телефонах прокручивается внутри своей карточки.",
+        ],
+      },
+      "sv": {
+        title: "Utförliga förklaringar av Mexicano- och Americano-varianterna",
+        items: [
+          "Informationsrutorna för Mexicano och Americano har en flik per variant och en jämförelseflik, med hur parningen fungerar, ett kort exempel, styrkor, svagheter och en notering om nivåskillnader.",
+          "Livepanelen «Så spelar vi här» visar de utförliga reglerna för det valda formatet, och Mexicano-rutan kan visa aktuella Elo-ratingar per grupp.",
+          "Rättning: en Rating-Elo-turnering behåller Elo-parningen när rond 1 skapas, och tabellen rullar inom sitt eget kort på smala mobiler.",
+        ],
+      },
+      "ht": {
+        title: "Eksplikasyon detaye sou varyant Mexicano ak Americano",
+        items: [
+          "Fenèt enfòmasyon Mexicano ak Americano yo gen yon onglè pou chak varyant ak yon onglè konparezon, ki montre kijan yo fè pè yo, yon ti egzanp, pwen fò, pwen fèb ak yon nòt sou diferans nivo.",
+          "Panno an dirèk «Kijan yo jwe isit la» montre règ detaye fòma yo chwazi a, epi fenèt Mexicano a ka montre klasman Elo aktyèl pou chak gwoup.",
+          "Koreksyon: yon tounwa Rating-Elo kenbe fason fè pè selon Elo lè wonn 1 kreye, epi tablo klasman an deplase anndan pwòp kat li sou telefòn ki etwat.",
+        ],
+      },
+    },
   },
   {
-    id: 'organizer-invites',
-    version: '0.1.0',
-    date: '25.12.2026',
-    kind: 'feature',
-    titleDe: 'Organisatoren per Einmal-Link und QR-Code einladen',
-    titlePt: 'Convidar organizadores por link único e código QR',
-    itemsDe: [
-      'Persönliche Einmal-Links (24 Std.) und Live-QR-Codes (15 Min.) für Haupt-Organisator und Co-Organisatoren, ohne Pflicht-E-Mail.',
-      'Das Token steht nur hinter «#». Öffnen zeigt zuerst «Als Organisator anmelden?»; erst «Zugang aktivieren» löst den Link einmalig ein und setzt ein signiertes HttpOnly-Cookie.',
-      'Teilen per WhatsApp, E-Mail oder Kopieren. QR-Codes werden lokal erzeugt. Widerrufen und «Neuer Link» gelten für offene und aktive Zugänge.',
-    ],
-    itemsPt: [
-      'Links únicos pessoais (24 h) e códigos QR ao vivo (15 min) para o organizador principal e co-organizadores, sem e-mail obrigatório.',
-      'O token fica só depois de «#». Abrir mostra primeiro «Entrar como organizador?»; só «Ativar acesso» usa o link uma vez e grava um cookie HttpOnly assinado.',
-      'Compartilhar por WhatsApp, e-mail ou cópia. Os códigos QR são gerados localmente. Revogar e «Novo link» valem para acessos abertos e ativos.',
-    ],
-    titleEn: "Invite organizers via one-time link and QR code",
-    itemsEn: [
-      "Personal one-time links (24 h) and live QR codes (15 min) for the main organizer and co-organizers, without a required email.",
-      "The token is only placed after «#». Opening first shows «Sign in as organizer?»; only «Activate access» redeems the link once and sets a signed HttpOnly cookie.",
-      "Share via WhatsApp, email or copy. QR codes are generated locally. Revoke and «New link» apply to open and active access.",
-    ],
+    id: "late-arrivals",
+    version: "0.5.0",
+    date: "27.12.2026",
+    kind: "feature",
+    text: {
+      "pt-BR": {
+        title: "Desativar temporariamente jogadores atrasados",
+        items: [
+          "O organizador pode desativar temporariamente jogadores ou duplas fixas que ainda não chegaram e reativá-los quando chegarem. Só as partidas ainda não jogadas são recalculadas.",
+          "O Americano inteligente antecipa partidas prontas enquanto alguém está ausente e prioriza as partidas adiadas quando a pessoa volta.",
+          "Antes de reativar, o Mexicano mostra uma previsão de recuperação ao vivo: rodadas e horários aproximados até o jogador atrasado recuperar.",
+        ],
+      },
+      "de": {
+        title: "Verspätete Spieler vorübergehend deaktivieren",
+        items: [
+          "Der Organisator kann Spieler oder feste Teams, die noch nicht da sind, vorübergehend deaktivieren und bei Ankunft wieder aktivieren. Nur die noch nicht gespielten Partien werden neu berechnet.",
+          "Smart Americano zieht bereite Partien vor, solange jemand fehlt, und bevorzugt zurückgestellte Partien nach der Rückkehr.",
+          "Vor dem Reaktivieren zeigt Mexicano eine Live-Aufholprognose: Runden und ungefähre Uhrzeiten, bis der verspätete Spieler aufgeholt hat.",
+        ],
+      },
+      "en": {
+        title: "Temporarily disable late arrivals",
+        items: [
+          "Organizers can temporarily disable players or fixed teams that have not arrived yet and re-enable them when they arrive. Only the remaining unplayed matches are recalculated.",
+          "Smart Americano brings ready matches forward while someone is absent and prioritizes deferred matches after they return.",
+          "Before re-enabling, Mexicano shows a live catch-up estimate: rounds and approximate clock times until the late player has caught up.",
+        ],
+      },
+      "es": {
+        title: "Desactivar temporalmente a los jugadores que llegan tarde",
+        items: [
+          "El organizador puede desactivar temporalmente a jugadores o parejas fijas que aún no han llegado y reactivarlos cuando lleguen. Solo se recalculan los partidos que faltan por jugar.",
+          "El Americano inteligente adelanta partidos listos mientras alguien está ausente y da prioridad a los partidos aplazados cuando la persona vuelve.",
+          "Antes de reactivar, Mexicano muestra una estimación de recuperación en vivo: rondas y horas aproximadas hasta que el jugador rezagado se ponga al día.",
+        ],
+      },
+      "fr": {
+        title: "Désactiver temporairement les retardataires",
+        items: [
+          "L'organisateur peut désactiver temporairement les joueurs ou équipes fixes qui ne sont pas encore arrivés et les réactiver à leur arrivée. Seuls les matchs restant à jouer sont recalculés.",
+          "L'Americano intelligent avance les matchs prêts pendant une absence et donne la priorité aux matchs reportés au retour du joueur.",
+          "Avant la réactivation, le Mexicano affiche une estimation de rattrapage en direct : rondes et heures approximatives jusqu'à ce que le retardataire ait rattrapé son retard.",
+        ],
+      },
+      "it": {
+        title: "Disattivare temporaneamente i ritardatari",
+        items: [
+          "L'organizzatore può disattivare temporaneamente giocatori o coppie fisse non ancora arrivati e riattivarli al loro arrivo. Vengono ricalcolate solo le partite ancora da giocare.",
+          "L'Americano intelligente anticipa le partite pronte mentre qualcuno è assente e dà priorità alle partite rinviate al suo ritorno.",
+          "Prima della riattivazione, il Mexicano mostra una stima di recupero live: turni e orari approssimativi finché il giocatore in ritardo non ha recuperato.",
+        ],
+      },
+      "nl": {
+        title: "Laatkomers tijdelijk uitschakelen",
+        items: [
+          "De organisator kan spelers of vaste teams die er nog niet zijn tijdelijk uitschakelen en bij aankomst weer inschakelen. Alleen de nog niet gespeelde wedstrijden worden herberekend.",
+          "Slimme Americano haalt speelklare wedstrijden naar voren zolang iemand ontbreekt en geeft uitgestelde wedstrijden voorrang na terugkeer.",
+          "Voor het weer inschakelen toont Mexicano een live inhaalschatting: rondes en geschatte tijden tot de laatkomer is bijgebeend.",
+        ],
+      },
+      "pl": {
+        title: "Tymczasowe wyłączanie spóźnionych graczy",
+        items: [
+          "Organizator może tymczasowo wyłączyć graczy lub stałe pary, którzy jeszcze nie dotarli, i włączyć ich ponownie po przybyciu. Przeliczane są tylko pozostałe nierozegrane mecze.",
+          "Inteligentny Americano przesuwa do przodu gotowe mecze, gdy kogoś brakuje, a po powrocie gracza daje pierwszeństwo meczom odłożonym.",
+          "Przed ponownym włączeniem Mexicano pokazuje na żywo prognozę nadrobienia: liczbę rund i przybliżone godziny, aż spóźniony gracz nadrobi zaległości.",
+        ],
+      },
+      "ru": {
+        title: "Временное отключение опоздавших игроков",
+        items: [
+          "Организатор может временно отключить игроков или постоянные пары, которые ещё не пришли, и снова включить их по прибытии. Пересчитываются только оставшиеся несыгранные матчи.",
+          "Умный Americano переносит вперёд готовые матчи, пока кого-то нет, а после возвращения отдаёт приоритет отложенным матчам.",
+          "Перед повторным включением Mexicano показывает прогноз наверстывания в реальном времени: число раундов и примерное время, пока опоздавший игрок не догонит остальных.",
+        ],
+      },
+      "sv": {
+        title: "Inaktivera senkomna spelare tillfälligt",
+        items: [
+          "Organisatören kan tillfälligt inaktivera spelare eller fasta lag som ännu inte har kommit och aktivera dem igen när de kommer. Endast återstående ospelade matcher räknas om.",
+          "Smart Americano flyttar fram spelbara matcher medan någon saknas och prioriterar uppskjutna matcher när personen är tillbaka.",
+          "Innan återaktivering visar Mexicano en liveprognos för upphämtning: antal ronder och ungefärliga klockslag tills den senkomna spelaren har kommit i kapp.",
+        ],
+      },
+      "ht": {
+        title: "Dezaktive tanporèman jwè ki an reta",
+        items: [
+          "Òganizatè a ka dezaktive tanporèman jwè oswa ekip fiks ki poko rive epi aktive yo ankò lè yo rive. Se sèlman match ki poko jwe yo ki rekalkile.",
+          "Americano entelijan an avanse match ki pare pandan yon moun pa la, epi li bay match ki te ranvwaye yo priyorite lè moun nan tounen.",
+          "Anvan yo aktive l ankò, Mexicano montre yon estimasyon ratrapaj an dirèk: kantite wonn ak lè apwoksimatif jiskaske jwè ki an reta a ratrape.",
+        ],
+      },
+    },
   },
   {
-    id: 'system-status',
-    version: '0.1.0',
-    date: '25.12.2026',
-    kind: 'feature',
-    titleDe: 'Systemstatus / Limits & Versionshistorie',
-    titlePt: 'Estado do sistema / Limites e histórico de versões',
-    itemsDe: [
-      'Eigene Seite «Systemstatus / Limits» mit Gratis-Limits für Cloudflare D1, Workers und Cloudinary, Ampel-Frühwarnung und Reset-Zeit in der lokalen Browser-Zeit inklusive Zeitzone.',
-      'Jede Warnung hat direkte https-Links zu den offiziellen Limit-Seiten. Ohne Functions zeigt die App lokale Browser-Speicherwerte und die Referenz-Limits ohne Fehlermeldung.',
-      'Die Versionsanzeige unten im Menü öffnet die Versionshistorie mit Unterscheidung zwischen neuen Funktionen und technischen Updates.',
-    ],
-    itemsPt: [
-      'Página própria «Estado do sistema / Limites» com limites gratuitos do Cloudflare D1, Workers e Cloudinary, semáforo de alerta antecipado e horário de reset no fuso local do navegador.',
-      'Cada alerta tem links https diretos para as páginas oficiais de limites. Sem Functions, o app mostra o armazenamento local do navegador e os limites de referência, sem mensagem de erro.',
-      'A versão no fim do menu abre o histórico de versões, distinguindo novidades de atualizações técnicas.',
-    ],
-    titleEn: "System status / Limits & version history",
-    itemsEn: [
-      "Dedicated «System status / Limits» page with free limits for Cloudflare D1, Workers and Cloudinary, traffic-light early warning and reset time in the local browser time including time zone.",
-      "Every warning has direct https links to the official limit pages. Without Functions, the app shows local browser storage values and the reference limits without an error message.",
-      "The version display at the bottom of the menu opens the version history, distinguishing new features from technical updates.",
-    ],
+    id: "injury-substitution",
+    version: "0.5.0",
+    date: "27.12.2026",
+    kind: "feature",
+    text: {
+      "pt-BR": {
+        title: "Substituir jogador lesionado durante o torneio",
+        items: [
+          "O organizador pode substituir um jogador lesionado ou que desistiu. O substituto assume todas as partidas ainda não jogadas; partidas com resultado ou anuladas mantêm os jogadores e placares originais.",
+          "O substituto pode ser um jogador novo que chega, um jogador inativo ou um jogador ativo de outra dupla ou grupo.",
+          "No Americano por equipes, o substituto mantém a vaga da dupla fixa e os pontos já conquistados.",
+        ],
+      },
+      "de": {
+        title: "Verletzte Spieler während des Turniers ersetzen",
+        items: [
+          "Der Organisator kann einen verletzten oder ausgeschiedenen Spieler ersetzen. Der Ersatz übernimmt alle noch nicht gespielten Partien; gespielte oder annullierte Partien behalten ihre ursprünglichen Spieler und Resultate.",
+          "Als Ersatz kommen ein neu dazugekommener Spieler, ein inaktiver Spieler oder ein aktiver Spieler aus einem anderen Team oder einer anderen Gruppe in Frage.",
+          "Im Team-Americano behält der Ersatz den Platz des festen Teams und dessen bisherige Punkte.",
+        ],
+      },
+      "en": {
+        title: "Substitute an injured player during the tournament",
+        items: [
+          "Organizers can replace an injured or withdrawn player. The substitute takes over all unplayed matches; scored or voided matches keep their original players and scores.",
+          "The replacement can be a new walk-in player, an inactive player, or an active player from another team or group.",
+          "In Team Americano the substitute keeps the fixed team slot and its earlier points.",
+        ],
+      },
+      "es": {
+        title: "Sustituir a un jugador lesionado durante el torneo",
+        items: [
+          "El organizador puede sustituir a un jugador lesionado o retirado. El sustituto asume todos los partidos aún no jugados; los partidos con resultado o anulados conservan sus jugadores y marcadores originales.",
+          "El sustituto puede ser un jugador nuevo que llega, un jugador inactivo o un jugador activo de otra pareja o grupo.",
+          "En el Americano por equipos, el sustituto conserva el puesto de la pareja fija y sus puntos anteriores.",
+        ],
+      },
+      "fr": {
+        title: "Remplacer un joueur blessé pendant le tournoi",
+        items: [
+          "L'organisateur peut remplacer un joueur blessé ou qui abandonne. Le remplaçant reprend tous les matchs restant à jouer ; les matchs joués ou annulés conservent leurs joueurs et scores d'origine.",
+          "Le remplaçant peut être un nouveau joueur arrivé sur place, un joueur inactif ou un joueur actif d'une autre équipe ou d'un autre groupe.",
+          "En Americano par équipes, le remplaçant conserve la place de l'équipe fixe et ses points déjà acquis.",
+        ],
+      },
+      "it": {
+        title: "Sostituire un giocatore infortunato durante il torneo",
+        items: [
+          "L'organizzatore può sostituire un giocatore infortunato o ritirato. Il sostituto prende tutte le partite ancora da giocare; le partite giocate o annullate mantengono i giocatori e i risultati originali.",
+          "Il sostituto può essere un nuovo giocatore arrivato sul posto, un giocatore inattivo o un giocatore attivo di un'altra coppia o di un altro gruppo.",
+          "Nell'Americano a squadre il sostituto mantiene il posto della coppia fissa e i punti già ottenuti.",
+        ],
+      },
+      "nl": {
+        title: "Geblesseerde speler tijdens het toernooi vervangen",
+        items: [
+          "De organisator kan een geblesseerde of teruggetrokken speler vervangen. De vervanger neemt alle nog niet gespeelde wedstrijden over; gespeelde of ongeldig verklaarde wedstrijden houden hun oorspronkelijke spelers en scores.",
+          "De vervanger kan een nieuwe speler zijn die langskomt, een inactieve speler of een actieve speler uit een ander team of een andere groep.",
+          "In team-Americano houdt de vervanger de plek van het vaste team en de eerder behaalde punten.",
+        ],
+      },
+      "pl": {
+        title: "Zmiana kontuzjowanego gracza w trakcie turnieju",
+        items: [
+          "Organizator może zastąpić gracza kontuzjowanego lub wycofanego. Zmiennik przejmuje wszystkie nierozegrane mecze; mecze rozegrane lub unieważnione zachowują pierwotnych graczy i wyniki.",
+          "Zmiennikiem może być nowy gracz, który przyszedł na miejsce, gracz nieaktywny albo aktywny gracz z innej pary lub grupy.",
+          "W Americano drużynowym zmiennik zachowuje miejsce stałej pary i jej dotychczasowe punkty.",
+        ],
+      },
+      "ru": {
+        title: "Замена травмированного игрока во время турнира",
+        items: [
+          "Организатор может заменить травмированного или выбывшего игрока. Заменяющий играет все оставшиеся несыгранные матчи; сыгранные или аннулированные матчи сохраняют исходных игроков и счёт.",
+          "Заменой может стать новый игрок, пришедший на месте, неактивный игрок или активный игрок из другой пары или группы.",
+          "В командном Americano заменяющий сохраняет место постоянной пары и её ранее набранные очки.",
+        ],
+      },
+      "sv": {
+        title: "Byt ut en skadad spelare under turneringen",
+        items: [
+          "Organisatören kan ersätta en skadad eller avhoppad spelare. Ersättaren tar över alla ospelade matcher; spelade eller ogiltigförklarade matcher behåller sina ursprungliga spelare och resultat.",
+          "Ersättaren kan vara en ny spelare som dyker upp, en inaktiv spelare eller en aktiv spelare från ett annat lag eller en annan grupp.",
+          "I lag-Americano behåller ersättaren det fasta lagets plats och dess tidigare poäng.",
+        ],
+      },
+      "ht": {
+        title: "Ranplase yon jwè ki blese pandan tounwa a",
+        items: [
+          "Òganizatè a ka ranplase yon jwè ki blese oswa ki retire. Ranplasan an pran tout match ki poko jwe; match ki gen rezilta oswa ki anile kenbe jwè ak eskò orijinal yo.",
+          "Ranplasan an ka yon nouvo jwè ki rive, yon jwè ki pa aktif, oswa yon jwè aktif ki soti nan yon lòt ekip oswa gwoup.",
+          "Nan Americano an ekip, ranplasan an kenbe plas ekip fiks la ak pwen li te deja genyen yo.",
+        ],
+      },
+    },
   },
   {
-    id: 'spectator-tv',
-    version: '0.1.0',
-    date: '25.12.2026',
-    kind: 'feature',
-    titleDe: 'Zuschaueransicht & Club-TV-Modus',
-    titlePt: 'Visão de espectador e modo TV do clube',
-    itemsDe: [
-      'Öffentliche Nur-Lesen-Route /t/<slug> mit Live-Stand, Rundenplan und Spielerfilter ohne Gross-/Kleinschreibung und Akzente.',
-      '16:9 Club-TV-Modus unter dem aktuellen Turnier, ungefiltert, mit Live-Verbindung und ETag-Fallback.',
-    ],
-    itemsPt: [
-      'Rota pública somente leitura /t/<slug> com classificação ao vivo, tabela de rodadas e filtro de jogadores sem diferenciar maiúsculas, minúsculas ou acentos.',
-      'Modo TV 16:9 do clube junto ao torneio atual, sem filtro, com conexão ao vivo e fallback ETag.',
-    ],
-    titleEn: "Spectator view & club TV mode",
-    itemsEn: [
-      "Public read-only route /t/<slug> with live standings, round schedule and player filter ignoring case and accents.",
-      "16:9 club TV mode next to the current tournament, unfiltered, with live connection and ETag fallback.",
-    ],
+    id: "void-and-group-moves",
+    version: "0.5.0",
+    date: "27.12.2026",
+    kind: "feature",
+    text: {
+      "pt-BR": {
+        title: "Anular partidas e mudar jogadores de grupo durante o torneio",
+        items: [
+          "O organizador pode anular uma partida e restaurá-la depois. Uma partida anulada mantém o placar, mas deixa de contar para a classificação.",
+          "Jogadores ou duplas fixas podem mudar de grupo com o torneio em andamento; o calendário e a classificação são recalculados.",
+          "A mudança é recusada se deixar um grupo com menos de 4 jogadores ativos.",
+        ],
+      },
+      "de": {
+        title: "Partien annullieren und Gruppen während des Turniers wechseln",
+        items: [
+          "Der Organisator kann eine Partie annullieren und später wiederherstellen. Eine annullierte Partie behält ihr Resultat, zählt aber nicht mehr für die Tabelle.",
+          "Spieler oder feste Teams können bei laufendem Turnier in eine andere Gruppe wechseln; Spielplan und Tabelle werden neu berechnet.",
+          "Ein Wechsel wird abgelehnt, wenn eine Gruppe dadurch weniger als 4 aktive Spieler hätte.",
+        ],
+      },
+      "en": {
+        title: "Void matches and move groups during the tournament",
+        items: [
+          "Organizers can void a match and restore it later. A voided match keeps its score but no longer counts for the standings.",
+          "Players or fixed teams can move to another group while the tournament is running; the schedule and standings are recalculated.",
+          "A move is rejected if it would leave a group with fewer than 4 active players.",
+        ],
+      },
+      "es": {
+        title: "Anular partidos y cambiar de grupo durante el torneo",
+        items: [
+          "El organizador puede anular un partido y restaurarlo después. Un partido anulado conserva su marcador, pero deja de contar para la clasificación.",
+          "Los jugadores o parejas fijas pueden cambiar de grupo con el torneo en marcha; el calendario y la clasificación se recalculan.",
+          "El cambio se rechaza si dejaría un grupo con menos de 4 jugadores activos.",
+        ],
+      },
+      "fr": {
+        title: "Annuler des matchs et changer de groupe pendant le tournoi",
+        items: [
+          "L'organisateur peut annuler un match et le rétablir plus tard. Un match annulé conserve son score, mais ne compte plus pour le classement.",
+          "Des joueurs ou équipes fixes peuvent changer de groupe pendant le tournoi ; le programme et le classement sont recalculés.",
+          "Un changement est refusé s'il laisserait un groupe avec moins de 4 joueurs actifs.",
+        ],
+      },
+      "it": {
+        title: "Annullare partite e cambiare gruppo durante il torneo",
+        items: [
+          "L'organizzatore può annullare una partita e ripristinarla in seguito. Una partita annullata mantiene il risultato, ma non conta più per la classifica.",
+          "Giocatori o coppie fisse possono passare a un altro gruppo a torneo in corso; calendario e classifica vengono ricalcolati.",
+          "Il cambio viene rifiutato se lascerebbe un gruppo con meno di 4 giocatori attivi.",
+        ],
+      },
+      "nl": {
+        title: "Wedstrijden ongeldig verklaren en van groep wisselen tijdens het toernooi",
+        items: [
+          "De organisator kan een wedstrijd ongeldig verklaren en later herstellen. Een ongeldige wedstrijd houdt zijn score, maar telt niet meer mee voor de stand.",
+          "Spelers of vaste teams kunnen tijdens het toernooi naar een andere groep; het schema en de stand worden herberekend.",
+          "Een wissel wordt geweigerd als een groep daardoor minder dan 4 actieve spelers zou hebben.",
+        ],
+      },
+      "pl": {
+        title: "Unieważnianie meczów i zmiana grupy w trakcie turnieju",
+        items: [
+          "Organizator może unieważnić mecz i później go przywrócić. Unieważniony mecz zachowuje wynik, ale nie liczy się już do klasyfikacji.",
+          "Gracze lub stałe pary mogą przejść do innej grupy w trakcie turnieju; harmonogram i klasyfikacja są przeliczane.",
+          "Zmiana zostaje odrzucona, jeśli w grupie zostałoby mniej niż 4 aktywnych graczy.",
+        ],
+      },
+      "ru": {
+        title: "Аннулирование матчей и смена группы во время турнира",
+        items: [
+          "Организатор может аннулировать матч и позже восстановить его. Аннулированный матч сохраняет счёт, но больше не учитывается в таблице.",
+          "Игроки или постоянные пары могут перейти в другую группу во время турнира; расписание и таблица пересчитываются.",
+          "Переход отклоняется, если после него в группе осталось бы меньше 4 активных игроков.",
+        ],
+      },
+      "sv": {
+        title: "Ogiltigförklara matcher och byta grupp under turneringen",
+        items: [
+          "Organisatören kan ogiltigförklara en match och återställa den senare. En ogiltigförklarad match behåller sitt resultat men räknas inte längre i tabellen.",
+          "Spelare eller fasta lag kan byta till en annan grupp medan turneringen pågår; schema och tabell räknas om.",
+          "Ett byte nekas om en grupp då skulle få färre än 4 aktiva spelare.",
+        ],
+      },
+      "ht": {
+        title: "Anile match ak chanje gwoup pandan tounwa a",
+        items: [
+          "Òganizatè a ka anile yon match epi retabli li pita. Yon match ki anile kenbe eskò li, men li pa konte ankò nan klasman an.",
+          "Jwè oswa ekip fiks ka chanje pou yon lòt gwoup pandan tounwa a ap dewoule; pwogram nan ak klasman an rekalkile.",
+          "Chanjman an refize si li ta kite yon gwoup ak mwens pase 4 jwè aktif.",
+        ],
+      },
+    },
   },
   {
-    id: 'setup-live',
-    version: '0.1.0',
-    date: '25.12.2026',
-    kind: 'feature',
-    titleDe: 'Turnier-Setup & Live-Spieltag',
-    titlePt: 'Configuração do torneio e dia de jogos ao vivo',
-    itemsDe: [
-      'Mobile-first Organisator-Oberfläche mit kompaktem Header, Sprachwahl pt-BR/de, Vorlagen, Spielerkarten, Resultateingabe und Live-Tabelle.',
-      'Oberfläche folgt dem validierten Prototyp v0.9.12 für Layout, Farben und Bedienung.',
-    ],
-    itemsPt: [
-      'Interface mobile-first do organizador com cabeçalho compacto, idioma pt-BR/de, modelos, cartões de jogadores, lançamento de placar e classificação ao vivo.',
-      'A interface segue o protótipo validado v0.9.12 em layout, cores e uso.',
-    ],
-    titleEn: "Tournament setup & live match day",
-    itemsEn: [
-      "Mobile-first organizer interface with compact header, language selection, templates, player cards, score entry and live standings.",
-      "The interface follows the validated prototype v0.9.12 for layout, colors and operation.",
-    ],
+    id: "per-group-finals",
+    version: "0.4.0",
+    date: "27.12.2026",
+    kind: "feature",
+    text: {
+      "pt-BR": {
+        title: "Finais de Americano por grupo e horários estimados",
+        items: [
+          "Cada grupo pode disputar opcionalmente suas próprias finais de Americano, inclusive com oitavas de final (rodada de 32). As finais ficam desativadas por padrão.",
+          "Os calendários do Americano mostram horários aproximados e dinâmicos de início das próximas partidas.",
+        ],
+      },
+      "de": {
+        title: "Americano-Finals pro Gruppe und geschätzte Startzeiten",
+        items: [
+          "Jede Gruppe kann optional eigene Americano-Finals spielen, auch mit Sechzehntelfinal (Runde der 32). Die Finals sind standardmässig aus.",
+          "Americano-Spielpläne zeigen dynamische, ungefähre Startzeiten der nächsten Partien.",
+        ],
+      },
+      "en": {
+        title: "Americano finals per group and estimated start times",
+        items: [
+          "Each group can optionally play its own Americano finals, including a Round of 32. Finals stay off by default.",
+          "Americano schedules show dynamic approximate start times for upcoming matches.",
+        ],
+      },
+      "es": {
+        title: "Finales de Americano por grupo y horas de inicio estimadas",
+        items: [
+          "Cada grupo puede jugar opcionalmente sus propias finales de Americano, incluso con dieciseisavos de final (ronda de 32). Las finales están desactivadas por defecto.",
+          "Los calendarios de Americano muestran horas aproximadas y dinámicas de inicio de los próximos partidos.",
+        ],
+      },
+      "fr": {
+        title: "Finales Americano par groupe et heures de début estimées",
+        items: [
+          "Chaque groupe peut, en option, jouer ses propres finales Americano, y compris un seizième de finale (tour de 32). Les finales sont désactivées par défaut.",
+          "Les programmes Americano affichent des heures de début approximatives et dynamiques pour les prochains matchs.",
+        ],
+      },
+      "it": {
+        title: "Finali Americano per gruppo e orari di inizio stimati",
+        items: [
+          "Ogni gruppo può, facoltativamente, giocare le proprie finali Americano, anche con i sedicesimi di finale (turno dei 32). Le finali sono disattivate per impostazione predefinita.",
+          "I calendari Americano mostrano orari di inizio approssimativi e dinamici per le prossime partite.",
+        ],
+      },
+      "nl": {
+        title: "Americano-finales per groep en geschatte starttijden",
+        items: [
+          "Elke groep kan optioneel eigen Americano-finales spelen, ook met een zestiende finale (ronde van 32). Finales staan standaard uit.",
+          "Americano-schema’s tonen dynamische, geschatte starttijden van komende wedstrijden.",
+        ],
+      },
+      "pl": {
+        title: "Finały Americano w każdej grupie i szacowane godziny rozpoczęcia",
+        items: [
+          "Każda grupa może opcjonalnie rozegrać własne finały Americano, także z 1/16 finału (runda 32). Finały są domyślnie wyłączone.",
+          "Harmonogramy Americano pokazują dynamiczne, przybliżone godziny rozpoczęcia nadchodzących meczów.",
+        ],
+      },
+      "ru": {
+        title: "Финалы Americano в каждой группе и расчётное время начала",
+        items: [
+          "Каждая группа может по желанию провести собственные финалы Americano, в том числе с 1/16 финала (раунд 32). По умолчанию финалы выключены.",
+          "В расписании Americano показывается динамическое примерное время начала предстоящих матчей.",
+        ],
+      },
+      "sv": {
+        title: "Americano-finaler per grupp och beräknade starttider",
+        items: [
+          "Varje grupp kan välja att spela egna Americano-finaler, även med sextondelsfinal (omgång med 32). Finalerna är avstängda som standard.",
+          "Americano-scheman visar dynamiska, ungefärliga starttider för kommande matcher.",
+        ],
+      },
+      "ht": {
+        title: "Final Americano pou chak gwoup ak lè kòmansman estime",
+        items: [
+          "Chak gwoup ka chwazi jwe pwòp final Americano li, menm ak setyèm de final (wonn 32). Final yo dezaktive pa defo.",
+          "Pwogram Americano yo montre lè kòmansman apwoksimatif ak dinamik pou pwochen match yo.",
+        ],
+      },
+    },
   },
   {
-    id: 'engine',
-    version: '0.1.0',
-    date: '25.12.2026',
-    kind: 'feature',
-    titleDe: 'Americano- & Mexicano-Engine',
-    titlePt: 'Motor Americano e Mexicano',
-    itemsDe: [
-      'Reine TypeScript-Engine für Americano (Team-Standard, Einzel, Mixed) und Mexicano mit sechs Paarungsoptionen, flexiblem Scoring, Nachzüglern und Pausenausgleich.',
-    ],
-    itemsPt: [
-      'Motor TypeScript puro para Americano (padrão em duplas, individual, misto) e Mexicano com seis opções de pareamento, placar flexível, inscrição tardia e compensação de pausa.',
-    ],
-    titleEn: "Americano & Mexicano engine",
-    itemsEn: [
-      "Pure TypeScript engine for Americano (team default, individual, mixed) and Mexicano with six pairing options, flexible scoring, late entries and break compensation.",
-    ],
+    id: "americano-schedule-filter",
+    version: "0.4.0",
+    date: "26.12.2026",
+    kind: "feature",
+    text: {
+      "pt-BR": {
+        title: "Filtro do calendário por jogador e TV mais legível",
+        items: [
+          "No Americano, cada jogador pode filtrar o calendário para ver só as próprias próximas partidas.",
+          "A tela da TV ficou mais legível e ganhou destaque para as fases finais.",
+        ],
+      },
+      "de": {
+        title: "Spielplanfilter pro Spieler und besser lesbares TV",
+        items: [
+          "Im Americano kann jeder Spieler den Spielplan filtern und nur die eigenen nächsten Partien sehen.",
+          "Die TV-Ansicht ist besser lesbar und hebt die Finalphasen hervor.",
+        ],
+      },
+      "en": {
+        title: "Player schedule filter and easier-to-read TV",
+        items: [
+          "In Americano, each player can filter the schedule to see only their own upcoming matches.",
+          "The TV screen is easier to read and highlights the final stages.",
+        ],
+      },
+      "es": {
+        title: "Filtro del calendario por jugador y TV más legible",
+        items: [
+          "En Americano, cada jugador puede filtrar el calendario para ver solo sus propios próximos partidos.",
+          "La pantalla de TV es más legible y destaca las fases finales.",
+        ],
+      },
+      "fr": {
+        title: "Filtre du programme par joueur et TV plus lisible",
+        items: [
+          "En Americano, chaque joueur peut filtrer le programme pour ne voir que ses propres prochains matchs.",
+          "L'écran TV est plus lisible et met en avant les phases finales.",
+        ],
+      },
+      "it": {
+        title: "Filtro del calendario per giocatore e TV più leggibile",
+        items: [
+          "Nell'Americano ogni giocatore può filtrare il calendario per vedere solo le proprie prossime partite.",
+          "Lo schermo TV è più leggibile e mette in evidenza le fasi finali.",
+        ],
+      },
+      "nl": {
+        title: "Schemafilter per speler en beter leesbare tv",
+        items: [
+          "In Americano kan elke speler het schema filteren om alleen de eigen komende wedstrijden te zien.",
+          "Het tv-scherm is beter leesbaar en licht de finalefasen uit.",
+        ],
+      },
+      "pl": {
+        title: "Filtr harmonogramu dla gracza i czytelniejszy ekran TV",
+        items: [
+          "W Americano każdy gracz może przefiltrować harmonogram, aby zobaczyć tylko własne nadchodzące mecze.",
+          "Ekran TV jest czytelniejszy i wyróżnia fazy finałowe.",
+        ],
+      },
+      "ru": {
+        title: "Фильтр расписания по игроку и более читаемый ТВ-экран",
+        items: [
+          "В Americano каждый игрок может отфильтровать расписание и видеть только свои предстоящие матчи.",
+          "ТВ-экран стал читабельнее и выделяет финальные стадии.",
+        ],
+      },
+      "sv": {
+        title: "Schemafilter per spelare och mer lättläst tv",
+        items: [
+          "I Americano kan varje spelare filtrera schemat för att bara se sina egna kommande matcher.",
+          "Tv-skärmen är mer lättläst och lyfter fram finalfaserna.",
+        ],
+      },
+      "ht": {
+        title: "Filtè pwogram pa jwè ak TV ki pi fasil pou li",
+        items: [
+          "Nan Americano, chak jwè ka filtre pwogram nan pou wè sèlman pwòp pwochen match li yo.",
+          "Ekran TV a pi fasil pou li epi li mete faz final yo an vedèt.",
+        ],
+      },
+    },
   },
   {
-    id: 'bootstrap',
-    version: '0.1.0',
-    date: '25.12.2026',
-    kind: 'tech',
-    titleDe: 'Repository-Grundlage & Sicherheitsheader',
-    titlePt: 'Base do repositório e cabeçalhos de segurança',
-    itemsDe: [
-      'Öffentliches Repository mit Rsbuild, React 19, TypeScript, Cloudflare Pages/D1-Grundlage, /api/health und Sicherheitsheadern.',
-    ],
-    itemsPt: [
-      'Repositório público com Rsbuild, React 19, TypeScript, base Cloudflare Pages/D1, /api/health e cabeçalhos de segurança.',
-    ],
-    titleEn: "Repository foundation & security headers",
-    itemsEn: [
-      "Public repository with Rsbuild, React 19, TypeScript, Cloudflare Pages/D1 foundation, /api/health and security headers.",
-    ],
+    id: "ui-declutter",
+    version: "0.4.0",
+    date: "26.12.2026",
+    kind: "feature",
+    text: {
+      "pt-BR": {
+        title: "Interface mais limpa e lançamento de placar mais simples",
+        items: [
+          "A interface com sessão iniciada ficou menos carregada.",
+          "Lançar um placar ficou mais simples, sem os botões de mais e menos.",
+        ],
+      },
+      "de": {
+        title: "Aufgeräumte Oberfläche und einfachere Resultateingabe",
+        items: [
+          "Die Oberfläche nach dem Anmelden ist weniger überladen.",
+          "Ein Resultat lässt sich einfacher eingeben, ohne die Plus- und Minus-Tasten.",
+        ],
+      },
+      "en": {
+        title: "Cleaner interface and simpler score entry",
+        items: [
+          "The signed-in interface is less crowded.",
+          "Entering a score is simpler, without the plus and minus buttons.",
+        ],
+      },
+      "es": {
+        title: "Interfaz más despejada y registro de resultados más sencillo",
+        items: [
+          "La interfaz con la sesión iniciada está menos cargada.",
+          "Registrar un resultado es más sencillo, sin los botones de más y menos.",
+        ],
+      },
+      "fr": {
+        title: "Interface plus épurée et saisie des scores simplifiée",
+        items: [
+          "L'interface une fois connecté est moins chargée.",
+          "La saisie d'un score est plus simple, sans les boutons plus et moins.",
+        ],
+      },
+      "it": {
+        title: "Interfaccia più ordinata e inserimento dei risultati più semplice",
+        items: [
+          "L'interfaccia dopo l'accesso è meno sovraccarica.",
+          "Inserire un risultato è più semplice, senza i pulsanti più e meno.",
+        ],
+      },
+      "nl": {
+        title: "Overzichtelijkere interface en eenvoudigere score-invoer",
+        items: [
+          "De interface na het aanmelden is minder druk.",
+          "Een score invoeren is eenvoudiger, zonder de plus- en minknoppen.",
+        ],
+      },
+      "pl": {
+        title: "Przejrzystszy interfejs i prostsze wpisywanie wyników",
+        items: [
+          "Interfejs po zalogowaniu jest mniej przeładowany.",
+          "Wpisywanie wyniku jest prostsze, bez przycisków plus i minus.",
+        ],
+      },
+      "ru": {
+        title: "Более чистый интерфейс и упрощённый ввод счёта",
+        items: [
+          "Интерфейс после входа стал менее перегруженным.",
+          "Вводить счёт стало проще, без кнопок «плюс» и «минус».",
+        ],
+      },
+      "sv": {
+        title: "Renare gränssnitt och enklare resultatinmatning",
+        items: [
+          "Gränssnittet efter inloggning är mindre överlastat.",
+          "Det är enklare att mata in ett resultat, utan plus- och minusknapparna.",
+        ],
+      },
+      "ht": {
+        title: "Entèfas ki pi pwòp ak antre eskò ki pi senp",
+        items: [
+          "Entèfas la lè ou konekte mwens chaje.",
+          "Antre yon eskò pi senp, san bouton plis ak mwens yo.",
+        ],
+      },
+    },
+  },
+  {
+    id: "eleven-languages",
+    version: "0.4.0",
+    date: "26.12.2026",
+    kind: "feature",
+    text: {
+      "pt-BR": {
+        title: "App em 11 idiomas",
+        items: [
+          "A interface está disponível em 11 idiomas, com 18 bandeiras de clubes no menu de idiomas.",
+          "Se o idioma do navegador não for suportado, o app inicia em inglês.",
+        ],
+      },
+      "de": {
+        title: "App in 11 Sprachen",
+        items: [
+          "Die Oberfläche ist in 11 Sprachen verfügbar, mit 18 Club-Flaggen im Sprachmenü.",
+          "Wird die Browsersprache nicht unterstützt, startet die App auf Englisch.",
+        ],
+      },
+      "en": {
+        title: "App in 11 languages",
+        items: [
+          "The interface is available in 11 languages, with 18 club flags in the language menu.",
+          "If the browser language is not supported, the app starts in English.",
+        ],
+      },
+      "es": {
+        title: "App en 11 idiomas",
+        items: [
+          "La interfaz está disponible en 11 idiomas, con 18 banderas de clubes en el menú de idiomas.",
+          "Si el idioma del navegador no es compatible, la app se inicia en inglés.",
+        ],
+      },
+      "fr": {
+        title: "Application en 11 langues",
+        items: [
+          "L'interface est disponible en 11 langues, avec 18 drapeaux de clubs dans le menu des langues.",
+          "Si la langue du navigateur n'est pas prise en charge, l'application démarre en anglais.",
+        ],
+      },
+      "it": {
+        title: "App in 11 lingue",
+        items: [
+          "L'interfaccia è disponibile in 11 lingue, con 18 bandiere dei club nel menu delle lingue.",
+          "Se la lingua del browser non è supportata, l'app si avvia in inglese.",
+        ],
+      },
+      "nl": {
+        title: "App in 11 talen",
+        items: [
+          "De interface is beschikbaar in 11 talen, met 18 clubvlaggen in het taalmenu.",
+          "Als de browsertaal niet wordt ondersteund, start de app in het Engels.",
+        ],
+      },
+      "pl": {
+        title: "Aplikacja w 11 językach",
+        items: [
+          "Interfejs jest dostępny w 11 językach, z 18 flagami klubowymi w menu języków.",
+          "Jeśli język przeglądarki nie jest obsługiwany, aplikacja uruchamia się po angielsku.",
+        ],
+      },
+      "ru": {
+        title: "Приложение на 11 языках",
+        items: [
+          "Интерфейс доступен на 11 языках, в меню языков — 18 флагов клубов.",
+          "Если язык браузера не поддерживается, приложение запускается на английском.",
+        ],
+      },
+      "sv": {
+        title: "Appen på 11 språk",
+        items: [
+          "Gränssnittet finns på 11 språk, med 18 klubbflaggor i språkmenyn.",
+          "Om webbläsarens språk inte stöds startar appen på engelska.",
+        ],
+      },
+      "ht": {
+        title: "App la an 11 lang",
+        items: [
+          "Entèfas la disponib an 11 lang, ak 18 drapo klib nan meni lang yo.",
+          "Si lang navigatè a pa sipòte, app la kòmanse an angle.",
+        ],
+      },
+    },
+  },
+  {
+    id: "edit-past-scores",
+    version: "0.4.0",
+    date: "26.12.2026",
+    kind: "feature",
+    text: {
+      "pt-BR": {
+        title: "Corrigir placares de rodadas anteriores",
+        items: [
+          "O organizador pode corrigir o placar de uma rodada anterior.",
+          "É possível escolher se a rodada seguinte deve ser recalculada.",
+        ],
+      },
+      "de": {
+        title: "Resultate früherer Runden korrigieren",
+        items: [
+          "Der Organisator kann das Resultat einer früheren Runde korrigieren.",
+          "Dabei lässt sich wählen, ob die folgende Runde neu berechnet wird.",
+        ],
+      },
+      "en": {
+        title: "Edit scores of past rounds",
+        items: [
+          "Organizers can correct the score of an earlier round.",
+          "They can choose whether the following round is recalculated.",
+        ],
+      },
+      "es": {
+        title: "Corregir resultados de rondas anteriores",
+        items: [
+          "El organizador puede corregir el resultado de una ronda anterior.",
+          "Se puede elegir si la ronda siguiente se recalcula.",
+        ],
+      },
+      "fr": {
+        title: "Corriger les scores des rondes précédentes",
+        items: [
+          "L'organisateur peut corriger le score d'une ronde précédente.",
+          "Il peut choisir si la ronde suivante est recalculée.",
+        ],
+      },
+      "it": {
+        title: "Correggere i risultati dei turni precedenti",
+        items: [
+          "L'organizzatore può correggere il risultato di un turno precedente.",
+          "Si può scegliere se ricalcolare il turno successivo.",
+        ],
+      },
+      "nl": {
+        title: "Scores van eerdere rondes aanpassen",
+        items: [
+          "De organisator kan de score van een eerdere ronde corrigeren.",
+          "Daarbij kan worden gekozen of de volgende ronde opnieuw wordt berekend.",
+        ],
+      },
+      "pl": {
+        title: "Poprawianie wyników wcześniejszych rund",
+        items: [
+          "Organizator może poprawić wynik wcześniejszej rundy.",
+          "Można wybrać, czy następna runda ma zostać przeliczona.",
+        ],
+      },
+      "ru": {
+        title: "Исправление счёта прошлых раундов",
+        items: [
+          "Организатор может исправить счёт предыдущего раунда.",
+          "При этом можно выбрать, пересчитывать ли следующий раунд.",
+        ],
+      },
+      "sv": {
+        title: "Ändra resultat från tidigare ronder",
+        items: [
+          "Organisatören kan rätta resultatet från en tidigare rond.",
+          "Det går att välja om nästa rond ska räknas om.",
+        ],
+      },
+      "ht": {
+        title: "Korije eskò wonn anvan yo",
+        items: [
+          "Òganizatè a ka korije eskò yon wonn anvan.",
+          "Li ka chwazi si pwochen wonn nan dwe rekalkile.",
+        ],
+      },
+    },
+  },
+  {
+    id: "form-spacing-live-publish",
+    version: "0.4.0",
+    date: "26.12.2026",
+    kind: "tech",
+    text: {
+      "pt-BR": {
+        title: "Espaçamento mais claro nos formulários e publicação para a sincronização ao vivo",
+        items: [
+          "Login, redefinição de senha e gestão de usuários têm um espaço claro entre campos e botões, e os campos de convite ficam empilhados em celulares estreitos. Depois de criar um torneio, o estado atual é enviado para a sincronização ao vivo.",
+        ],
+      },
+      "de": {
+        title: "Klarere Abstände in Formularen und Übertragung an den Live-Sync",
+        items: [
+          "Anmeldung, Passwort-Zurücksetzen und Benutzerverwaltung haben einen klaren Abstand zwischen Feldern und Schaltflächen, und die Einladungsfelder stehen auf schmalen Handys untereinander. Nach dem Erstellen eines Turniers wird der aktuelle Stand an den Live-Sync übertragen.",
+        ],
+      },
+      "en": {
+        title: "Clearer spacing in forms and live-sync publishing",
+        items: [
+          "Login, password reset and user management have a clear gap between fields and buttons, and invite fields stack on narrow phones. After a tournament is created, the current state is sent to the live sync.",
+        ],
+      },
+      "es": {
+        title: "Espaciado más claro en formularios y envío a la sincronización en vivo",
+        items: [
+          "El inicio de sesión, el restablecimiento de contraseña y la gestión de usuarios tienen una separación clara entre campos y botones, y los campos de invitación se apilan en móviles estrechos. Tras crear un torneo, el estado actual se envía a la sincronización en vivo.",
+        ],
+      },
+      "fr": {
+        title: "Espacement plus clair dans les formulaires et envoi vers la synchronisation en direct",
+        items: [
+          "La connexion, la réinitialisation du mot de passe et la gestion des utilisateurs ont un espace net entre les champs et les boutons, et les champs d'invitation s'empilent sur les petits téléphones. Après la création d'un tournoi, l'état actuel est envoyé à la synchronisation en direct.",
+        ],
+      },
+      "it": {
+        title: "Spaziatura più chiara nei moduli e invio alla sincronizzazione live",
+        items: [
+          "Accesso, reimpostazione della password e gestione utenti hanno uno spazio netto tra campi e pulsanti, e i campi di invito si impilano sui telefoni stretti. Dopo la creazione di un torneo, lo stato attuale viene inviato alla sincronizzazione live.",
+        ],
+      },
+      "nl": {
+        title: "Duidelijkere afstand in formulieren en verzending naar de livesynchronisatie",
+        items: [
+          "Aanmelden, wachtwoord herstellen en gebruikersbeheer hebben een duidelijke ruimte tussen velden en knoppen, en uitnodigingsvelden staan op smalle telefoons onder elkaar. Na het aanmaken van een toernooi wordt de huidige stand naar de livesynchronisatie gestuurd.",
+        ],
+      },
+      "pl": {
+        title: "Czytelniejsze odstępy w formularzach i wysyłanie do synchronizacji na żywo",
+        items: [
+          "Logowanie, resetowanie hasła i zarządzanie użytkownikami mają wyraźny odstęp między polami a przyciskami, a pola zaproszeń układają się jedno pod drugim na wąskich telefonach. Po utworzeniu turnieju bieżący stan jest wysyłany do synchronizacji na żywo.",
+        ],
+      },
+      "ru": {
+        title: "Более понятные отступы в формах и передача данных для синхронизации",
+        items: [
+          "На экранах входа, сброса пароля и управления пользователями между полями и кнопками есть чёткий отступ, а поля приглашения на узких телефонах располагаются друг под другом. После создания турнира текущее состояние передаётся для синхронизации в реальном времени.",
+        ],
+      },
+      "sv": {
+        title: "Tydligare avstånd i formulär och överföring till livesynken",
+        items: [
+          "Inloggning, återställning av lösenord och användarhantering har ett tydligt avstånd mellan fält och knappar, och inbjudningsfälten staplas på smala mobiler. När en turnering har skapats skickas det aktuella läget till livesynken.",
+        ],
+      },
+      "ht": {
+        title: "Espas ki pi klè nan fòm yo ak voye done pou senkronizasyon an dirèk",
+        items: [
+          "Koneksyon, reyajiste modpas ak jesyon itilizatè gen yon espas klè ant chan ak bouton, epi chan envitasyon yo mete youn anba lòt sou telefòn ki etwat. Apre yo kreye yon tounwa, eta aktyèl la voye bay senkronizasyon an dirèk la.",
+        ],
+      },
+    },
+  },
+  {
+    id: "tournament-photos",
+    version: "0.3.0",
+    date: "26.12.2026",
+    kind: "feature",
+    text: {
+      "pt-BR": {
+        title: "Fotos do torneio",
+        items: [
+          "O organizador pode enviar fotos do torneio, comprimidas em WebP no próprio aparelho.",
+          "Os dados de localização (GPS) ficam ocultos por padrão. Uma galeria mostra as fotos, com aviso de privacidade.",
+        ],
+      },
+      "de": {
+        title: "Turnierfotos",
+        items: [
+          "Der Organisator kann Turnierfotos hochladen, die direkt auf dem Gerät als WebP komprimiert werden.",
+          "Standortdaten (GPS) bleiben standardmässig verborgen. Eine Galerie zeigt die Fotos mit Datenschutzhinweis.",
+        ],
+      },
+      "en": {
+        title: "Tournament photos",
+        items: [
+          "Organizers can upload tournament photos, compressed to WebP on the device.",
+          "Location data (GPS) stays hidden by default. A gallery shows the photos, with a privacy notice.",
+        ],
+      },
+      "es": {
+        title: "Fotos del torneo",
+        items: [
+          "El organizador puede subir fotos del torneo, comprimidas en WebP en el propio dispositivo.",
+          "Los datos de ubicación (GPS) permanecen ocultos por defecto. Una galería muestra las fotos, con un aviso de privacidad.",
+        ],
+      },
+      "fr": {
+        title: "Photos du tournoi",
+        items: [
+          "L'organisateur peut téléverser des photos du tournoi, compressées en WebP sur l'appareil.",
+          "Les données de localisation (GPS) restent masquées par défaut. Une galerie affiche les photos, avec un avis de confidentialité.",
+        ],
+      },
+      "it": {
+        title: "Foto del torneo",
+        items: [
+          "L'organizzatore può caricare foto del torneo, compresse in WebP sul dispositivo.",
+          "I dati di posizione (GPS) restano nascosti per impostazione predefinita. Una galleria mostra le foto, con un avviso sulla privacy.",
+        ],
+      },
+      "nl": {
+        title: "Toernooifoto’s",
+        items: [
+          "De organisator kan toernooifoto’s uploaden, die op het apparaat naar WebP worden gecomprimeerd.",
+          "Locatiegegevens (gps) blijven standaard verborgen. Een galerij toont de foto’s, met een privacyverklaring.",
+        ],
+      },
+      "pl": {
+        title: "Zdjęcia z turnieju",
+        items: [
+          "Organizator może przesyłać zdjęcia z turnieju, kompresowane do formatu WebP na urządzeniu.",
+          "Dane lokalizacji (GPS) są domyślnie ukryte. Galeria pokazuje zdjęcia wraz z informacją o prywatności.",
+        ],
+      },
+      "ru": {
+        title: "Фотографии турнира",
+        items: [
+          "Организатор может загружать фотографии турнира, которые сжимаются в WebP прямо на устройстве.",
+          "Данные о местоположении (GPS) по умолчанию скрыты. Галерея показывает фотографии с уведомлением о конфиденциальности.",
+        ],
+      },
+      "sv": {
+        title: "Turneringsfoton",
+        items: [
+          "Organisatören kan ladda upp turneringsfoton som komprimeras till WebP på enheten.",
+          "Platsdata (GPS) är dold som standard. Ett galleri visar fotona, med ett integritetsmeddelande.",
+        ],
+      },
+      "ht": {
+        title: "Foto tounwa",
+        items: [
+          "Òganizatè a ka voye foto tounwa, ki konprese an WebP sou aparèy la.",
+          "Done kote (GPS) rete kache pa defo. Yon galri montre foto yo, ak yon avi sou vi prive.",
+        ],
+      },
+    },
+  },
+  {
+    id: "setup-validation",
+    version: "0.3.0",
+    date: "26.12.2026",
+    kind: "feature",
+    text: {
+      "pt-BR": {
+        title: "Avisos de validação perto da ação",
+        items: [
+          "O botão de preparar o torneio continua clicável e verifica a configuração.",
+          "O primeiro campo inválido é destacado e trazido para a tela, e o aviso sobre um torneio existente fica logo acima do botão.",
+        ],
+      },
+      "de": {
+        title: "Prüfhinweise direkt bei der Aktion",
+        items: [
+          "Die Schaltfläche zum Vorbereiten des Turniers bleibt anklickbar und prüft die Eingaben.",
+          "Das erste ungültige Feld wird hervorgehoben und in den sichtbaren Bereich gescrollt, und der Hinweis zu einem bestehenden Turnier steht direkt über der Schaltfläche.",
+        ],
+      },
+      "en": {
+        title: "Setup checks next to the action",
+        items: [
+          "The prepare-tournament button stays clickable and checks the setup.",
+          "The first invalid field is highlighted and scrolled into view, and the notice about an existing tournament sits directly above the button.",
+        ],
+      },
+      "es": {
+        title: "Avisos de validación junto a la acción",
+        items: [
+          "El botón para preparar el torneo sigue siendo pulsable y comprueba la configuración.",
+          "El primer campo no válido se resalta y se desplaza a la vista, y el aviso sobre un torneo existente aparece justo encima del botón.",
+        ],
+      },
+      "fr": {
+        title: "Contrôles de saisie près de l’action",
+        items: [
+          "Le bouton de préparation du tournoi reste cliquable et vérifie la configuration.",
+          "Le premier champ non valide est mis en évidence et amené à l'écran, et l'avis concernant un tournoi existant se trouve juste au-dessus du bouton.",
+        ],
+      },
+      "it": {
+        title: "Avvisi di convalida vicino all’azione",
+        items: [
+          "Il pulsante per preparare il torneo resta cliccabile e controlla la configurazione.",
+          "Il primo campo non valido viene evidenziato e portato sullo schermo, e l'avviso su un torneo esistente si trova subito sopra il pulsante.",
+        ],
+      },
+      "nl": {
+        title: "Controlemeldingen direct bij de actie",
+        items: [
+          "De knop om het toernooi voor te bereiden blijft klikbaar en controleert de instellingen.",
+          "Het eerste ongeldige veld wordt gemarkeerd en in beeld gescrold, en de melding over een bestaand toernooi staat direct boven de knop.",
+        ],
+      },
+      "pl": {
+        title: "Komunikaty walidacji przy akcji",
+        items: [
+          "Przycisk przygotowania turnieju pozostaje klikalny i sprawdza ustawienia.",
+          "Pierwsze nieprawidłowe pole zostaje wyróżnione i przewinięte do widoku, a komunikat o istniejącym turnieju znajduje się bezpośrednio nad przyciskiem.",
+        ],
+      },
+      "ru": {
+        title: "Подсказки проверки рядом с действием",
+        items: [
+          "Кнопка подготовки турнира остаётся активной и проверяет настройки.",
+          "Первое неверно заполненное поле выделяется и прокручивается в видимую область, а уведомление о существующем турнире находится прямо над кнопкой.",
+        ],
+      },
+      "sv": {
+        title: "Kontrollmeddelanden nära åtgärden",
+        items: [
+          "Knappen för att förbereda turneringen går fortfarande att trycka på och kontrollerar inställningarna.",
+          "Det första ogiltiga fältet markeras och rullas fram, och meddelandet om en befintlig turnering står direkt ovanför knappen.",
+        ],
+      },
+      "ht": {
+        title: "Avi validasyon toupre aksyon an",
+        items: [
+          "Bouton pou prepare tounwa a toujou ka klike epi li verifye konfigirasyon an.",
+          "Premye chan ki pa valab la make epi li vin parèt sou ekran an, epi avi sou yon tounwa ki deja egziste a chita dirèkteman anwo bouton an.",
+        ],
+      },
+    },
+  },
+  {
+    id: "narrow-phone-layout",
+    version: "0.3.0",
+    date: "26.12.2026",
+    kind: "feature",
+    text: {
+      "pt-BR": {
+        title: "Layout para celulares estreitos",
+        items: [
+          "A meta de pontuação pode ser apagada durante a digitação, e trocar o modo de pontuação aplica valores padrão adequados.",
+          "Configuração, jogo ao vivo e gestão de usuários cabem em celulares de 320 a 390 px.",
+        ],
+      },
+      "de": {
+        title: "Layout für schmale Handys",
+        items: [
+          "Das Punkteziel lässt sich beim Tippen leeren, und beim Wechsel des Wertungsmodus gelten passende Standardwerte.",
+          "Setup, Live-Ansicht und Benutzerverwaltung passen auf Handys von 320 bis 390 px.",
+        ],
+      },
+      "en": {
+        title: "Layout for narrow phones",
+        items: [
+          "The scoring target can be cleared while typing, and switching the scoring mode applies suitable defaults.",
+          "Setup, live view and user management fit phones from 320 to 390 px.",
+        ],
+      },
+      "es": {
+        title: "Diseño para móviles estrechos",
+        items: [
+          "El objetivo de puntuación se puede borrar mientras se escribe, y al cambiar el modo de puntuación se aplican valores predeterminados adecuados.",
+          "La configuración, la vista en vivo y la gestión de usuarios caben en móviles de 320 a 390 px.",
+        ],
+      },
+      "fr": {
+        title: "Mise en page pour petits téléphones",
+        items: [
+          "L'objectif de score peut être effacé pendant la saisie, et le changement de mode de score applique des valeurs par défaut adaptées.",
+          "La configuration, la vue en direct et la gestion des utilisateurs tiennent sur des téléphones de 320 à 390 px.",
+        ],
+      },
+      "it": {
+        title: "Layout per telefoni stretti",
+        items: [
+          "L'obiettivo di punteggio può essere cancellato durante la digitazione, e il cambio della modalità di punteggio applica valori predefiniti adatti.",
+          "Configurazione, vista live e gestione utenti entrano su telefoni da 320 a 390 px.",
+        ],
+      },
+      "nl": {
+        title: "Indeling voor smalle telefoons",
+        items: [
+          "Het scoredoel kan tijdens het typen worden gewist, en bij het wisselen van scoremodus gelden passende standaardwaarden.",
+          "Instellingen, liveweergave en gebruikersbeheer passen op telefoons van 320 tot 390 px.",
+        ],
+      },
+      "pl": {
+        title: "Układ dla wąskich telefonów",
+        items: [
+          "Cel punktowy można wyczyścić podczas wpisywania, a zmiana trybu punktacji ustawia odpowiednie wartości domyślne.",
+          "Konfiguracja, widok na żywo i zarządzanie użytkownikami mieszczą się na telefonach o szerokości od 320 do 390 px.",
+        ],
+      },
+      "ru": {
+        title: "Компоновка для узких телефонов",
+        items: [
+          "Целевое значение очков можно очистить во время ввода, а при смене режима подсчёта подставляются подходящие значения по умолчанию.",
+          "Настройка, экран турнира и управление пользователями помещаются на телефонах шириной от 320 до 390 px.",
+        ],
+      },
+      "sv": {
+        title: "Layout för smala mobiler",
+        items: [
+          "Poängmålet kan tömmas medan man skriver, och när poängläget byts används lämpliga standardvärden.",
+          "Inställningar, livevy och användarhantering får plats på mobiler från 320 till 390 px.",
+        ],
+      },
+      "ht": {
+        title: "Dispozisyon pou telefòn ki etwat",
+        items: [
+          "Objektif pwen an ka efase pandan w ap tape, epi lè ou chanje mòd nòt la, valè pa defo ki apwopriye yo aplike.",
+          "Konfigirasyon, vi an dirèk ak jesyon itilizatè antre sou telefòn ant 320 ak 390 px.",
+        ],
+      },
+    },
+  },
+  {
+    id: "group-round-animation",
+    version: "0.3.0",
+    date: "26.12.2026",
+    kind: "feature",
+    text: {
+      "pt-BR": {
+        title: "Animação de rodada por grupo",
+        items: [
+          "Só o grupo que avança mostra a animação para a próxima rodada, agora mais lenta e visível.",
+          "Soltar o dedo depois de abrir o seletor de placar não escolhe mais um número por engano.",
+        ],
+      },
+      "de": {
+        title: "Rundenanimation pro Gruppe",
+        items: [
+          "Nur die Gruppe, die weiterrückt, zeigt die Animation zur nächsten Runde, jetzt langsamer und deutlicher.",
+          "Das Loslassen des Fingers nach dem Öffnen der Resultatauswahl wählt nicht mehr versehentlich eine Zahl.",
+        ],
+      },
+      "en": {
+        title: "Round animation per group",
+        items: [
+          "Only the group that advances animates to the next round, now more slowly and visibly.",
+          "Lifting the finger after opening the score picker no longer selects a number by accident.",
+        ],
+      },
+      "es": {
+        title: "Animación de ronda por grupo",
+        items: [
+          "Solo el grupo que avanza muestra la animación hacia la siguiente ronda, ahora más lenta y visible.",
+          "Levantar el dedo después de abrir el selector de resultado ya no elige un número por accidente.",
+        ],
+      },
+      "fr": {
+        title: "Animation de ronde par groupe",
+        items: [
+          "Seul le groupe qui avance affiche l'animation vers la ronde suivante, désormais plus lente et plus visible.",
+          "Relâcher le doigt après avoir ouvert le sélecteur de score ne choisit plus un nombre par accident.",
+        ],
+      },
+      "it": {
+        title: "Animazione del turno per gruppo",
+        items: [
+          "Solo il gruppo che avanza mostra l'animazione verso il turno successivo, ora più lenta e visibile.",
+          "Sollevare il dito dopo aver aperto il selettore del risultato non sceglie più un numero per sbaglio.",
+        ],
+      },
+      "nl": {
+        title: "Rondeanimatie per groep",
+        items: [
+          "Alleen de groep die doorgaat toont de animatie naar de volgende ronde, nu langzamer en duidelijker.",
+          "Het optillen van de vinger na het openen van de scorekiezer kiest niet meer per ongeluk een getal.",
+        ],
+      },
+      "pl": {
+        title: "Animacja rundy dla każdej grupy",
+        items: [
+          "Tylko grupa, która przechodzi dalej, pokazuje animację przejścia do następnej rundy, teraz wolniejszą i wyraźniejszą.",
+          "Podniesienie palca po otwarciu wyboru wyniku nie wybiera już przypadkowo liczby.",
+        ],
+      },
+      "ru": {
+        title: "Анимация раунда для каждой группы",
+        items: [
+          "Анимацию перехода к следующему раунду показывает только та группа, которая переходит дальше; теперь она медленнее и заметнее.",
+          "Если отпустить палец после открытия выбора счёта, число больше не выбирается случайно.",
+        ],
+      },
+      "sv": {
+        title: "Rondanimation per grupp",
+        items: [
+          "Bara den grupp som går vidare visar animationen till nästa rond, nu långsammare och tydligare.",
+          "Att lyfta fingret efter att ha öppnat resultatväljaren väljer inte längre ett tal av misstag.",
+        ],
+      },
+      "ht": {
+        title: "Animasyon wonn pou chak gwoup",
+        items: [
+          "Se sèlman gwoup ki avanse a ki montre animasyon pou pwochen wonn nan, kounye a pi dousman e pi vizib.",
+          "Leve dwèt la apre yo louvri chwa eskò a pa chwazi yon chif pa aksidan ankò.",
+        ],
+      },
+    },
+  },
+  {
+    id: "score-scroll-guard",
+    version: "0.3.0",
+    date: "26.12.2026",
+    kind: "feature",
+    text: {
+      "pt-BR": {
+        title: "Proteção do placar ao rolar a tela",
+        items: [
+          "Em telas sensíveis ao toque, o campo de placar só abre depois de um toque prolongado, para que rolar a lista não altere um resultado.",
+          "Alterar um resultado depois do dia do torneio pede uma confirmação extra.",
+        ],
+      },
+      "de": {
+        title: "Schutz der Resultate beim Scrollen",
+        items: [
+          "Auf Touch-Geräten öffnet sich ein Resultatfeld erst nach kurzem Gedrückthalten, damit Scrollen in der Liste kein Resultat verändert.",
+          "Das Ändern eines Resultats nach dem Turniertag verlangt eine zusätzliche Bestätigung.",
+        ],
+      },
+      "en": {
+        title: "Score protection while scrolling",
+        items: [
+          "On touch devices, a score field opens only after a short press and hold, so scrolling the list no longer changes a result.",
+          "Changing a result after the tournament day asks for an extra confirmation.",
+        ],
+      },
+      "es": {
+        title: "Protección del resultado al desplazarse",
+        items: [
+          "En dispositivos táctiles, el campo de resultado solo se abre tras mantener pulsado un momento, para que desplazarse por la lista no cambie un resultado.",
+          "Cambiar un resultado después del día del torneo pide una confirmación adicional.",
+        ],
+      },
+      "fr": {
+        title: "Protection des scores pendant le défilement",
+        items: [
+          "Sur les appareils tactiles, un champ de score ne s'ouvre qu'après un appui prolongé, afin que le défilement de la liste ne modifie pas un résultat.",
+          "Modifier un résultat après le jour du tournoi demande une confirmation supplémentaire.",
+        ],
+      },
+      "it": {
+        title: "Protezione dei risultati durante lo scorrimento",
+        items: [
+          "Sui dispositivi touch un campo risultato si apre solo dopo una breve pressione prolungata, così scorrere l'elenco non modifica un risultato.",
+          "Modificare un risultato dopo il giorno del torneo richiede una conferma aggiuntiva.",
+        ],
+      },
+      "nl": {
+        title: "Scorebescherming tijdens scrollen",
+        items: [
+          "Op touchscreens opent een scoreveld pas na kort ingedrukt houden, zodat scrollen door de lijst geen resultaat verandert.",
+          "Een resultaat wijzigen na de toernooidag vraagt om een extra bevestiging.",
+        ],
+      },
+      "pl": {
+        title: "Ochrona wyników podczas przewijania",
+        items: [
+          "Na urządzeniach dotykowych pole wyniku otwiera się dopiero po krótkim przytrzymaniu, aby przewijanie listy nie zmieniało wyniku.",
+          "Zmiana wyniku po dniu turnieju wymaga dodatkowego potwierdzenia.",
+        ],
+      },
+      "ru": {
+        title: "Защита счёта при прокрутке",
+        items: [
+          "На сенсорных устройствах поле счёта открывается только после короткого удержания, чтобы прокрутка списка не меняла результат.",
+          "Изменение результата после дня турнира требует дополнительного подтверждения.",
+        ],
+      },
+      "sv": {
+        title: "Skydd av resultat vid rullning",
+        items: [
+          "På pekskärmar öppnas ett resultatfält först efter en kort tryckning och hållning, så att rullning i listan inte ändrar ett resultat.",
+          "Att ändra ett resultat efter turneringsdagen kräver en extra bekräftelse.",
+        ],
+      },
+      "ht": {
+        title: "Pwoteksyon eskò pandan w ap fè lis la deplase",
+        items: [
+          "Sou aparèy taktil, yon chan eskò louvri sèlman apre yon ti peze ki kenbe, pou deplase lis la pa chanje yon rezilta.",
+          "Chanje yon rezilta apre jou tounwa a mande yon konfimasyon anplis.",
+        ],
+      },
+    },
+  },
+  {
+    id: "private-test-tournaments",
+    version: "0.3.0",
+    date: "26.12.2026",
+    kind: "feature",
+    text: {
+      "pt-BR": {
+        title: "Torneios de teste privados",
+        items: [
+          "Um torneio de teste pode ficar visível apenas para quem o criou.",
+          "Quem criou ainda pode convidar co-organizadores e compartilhar um link secreto de espectador. Torneios de teste privados aparecem com o selo «Teste».",
+        ],
+      },
+      "de": {
+        title: "Private Testturniere",
+        items: [
+          "Ein Testturnier kann nur für die Person sichtbar bleiben, die es erstellt hat.",
+          "Diese Person kann weiterhin Co-Organisatoren einladen und einen geheimen Zuschauerlink teilen. Private Testturniere sind mit dem Abzeichen «Test» markiert.",
+        ],
+      },
+      "en": {
+        title: "Private test tournaments",
+        items: [
+          "A test tournament can stay visible only to the person who created it.",
+          "The creator can still invite co-organizers and share a secret spectator link. Private test tournaments are marked with a «Test» badge.",
+        ],
+      },
+      "es": {
+        title: "Torneos de prueba privados",
+        items: [
+          "Un torneo de prueba puede quedar visible solo para quien lo creó.",
+          "Quien lo creó puede seguir invitando a coorganizadores y compartir un enlace secreto de espectador. Los torneos de prueba privados llevan la insignia «Prueba».",
+        ],
+      },
+      "fr": {
+        title: "Tournois de test privés",
+        items: [
+          "Un tournoi de test peut rester visible uniquement pour la personne qui l'a créé.",
+          "Cette personne peut toujours inviter des co-organisateurs et partager un lien spectateur secret. Les tournois de test privés portent le badge « Test ».",
+        ],
+      },
+      "it": {
+        title: "Tornei di prova privati",
+        items: [
+          "Un torneo di prova può restare visibile solo a chi lo ha creato.",
+          "Chi lo ha creato può comunque invitare co-organizzatori e condividere un link spettatore segreto. I tornei di prova privati sono contrassegnati dal badge «Test».",
+        ],
+      },
+      "nl": {
+        title: "Privé testtoernooien",
+        items: [
+          "Een testtoernooi kan alleen zichtbaar blijven voor wie het heeft aangemaakt.",
+          "De maker kan nog steeds medeorganisatoren uitnodigen en een geheime toeschouwerslink delen. Privé testtoernooien zijn gemarkeerd met het label «Test».",
+        ],
+      },
+      "pl": {
+        title: "Prywatne turnieje testowe",
+        items: [
+          "Turniej testowy może być widoczny tylko dla osoby, która go utworzyła.",
+          "Twórca nadal może zapraszać współorganizatorów i udostępniać tajny link dla widzów. Prywatne turnieje testowe są oznaczone etykietą «Test».",
+        ],
+      },
+      "ru": {
+        title: "Приватные тестовые турниры",
+        items: [
+          "Тестовый турнир может быть виден только тому, кто его создал.",
+          "Создатель по-прежнему может приглашать соорганизаторов и делиться секретной ссылкой для зрителей. Приватные тестовые турниры отмечены значком «Тест».",
+        ],
+      },
+      "sv": {
+        title: "Privata testturneringar",
+        items: [
+          "En testturnering kan vara synlig bara för den som skapade den.",
+          "Skaparen kan fortfarande bjuda in medorganisatörer och dela en hemlig åskådarlänk. Privata testturneringar är märkta med märket «Test».",
+        ],
+      },
+      "ht": {
+        title: "Tounwa tès prive",
+        items: [
+          "Yon tounwa tès ka rete vizib sèlman pou moun ki kreye l la.",
+          "Moun ki kreye l la ka toujou envite ko-òganizatè epi pataje yon lyen espektatè sekrè. Tounwa tès prive yo make ak badj «Tès».",
+        ],
+      },
+    },
+  },
+  {
+    id: "user-management",
+    version: "0.3.0",
+    date: "26.12.2026",
+    kind: "feature",
+    text: {
+      "pt-BR": {
+        title: "Gestão de usuários e redefinição de senha",
+        items: [
+          "Administradores podem gerenciar contas de usuário e o status delas.",
+          "Um link de redefinição de senha de uso único vale por 60 minutos.",
+        ],
+      },
+      "de": {
+        title: "Benutzerverwaltung und Passwort-Zurücksetzen",
+        items: [
+          "Administratoren können Benutzerkonten und deren Status verwalten.",
+          "Ein Einmal-Link zum Zurücksetzen des Passworts ist 60 Minuten gültig.",
+        ],
+      },
+      "en": {
+        title: "User management and password reset",
+        items: [
+          "Admins can manage user accounts and their status.",
+          "A one-time password reset link is valid for 60 minutes.",
+        ],
+      },
+      "es": {
+        title: "Gestión de usuarios y restablecimiento de contraseña",
+        items: [
+          "Los administradores pueden gestionar las cuentas de usuario y su estado.",
+          "Un enlace de un solo uso para restablecer la contraseña es válido durante 60 minutos.",
+        ],
+      },
+      "fr": {
+        title: "Gestion des utilisateurs et réinitialisation du mot de passe",
+        items: [
+          "Les administrateurs peuvent gérer les comptes utilisateurs et leur statut.",
+          "Un lien à usage unique de réinitialisation du mot de passe est valable 60 minutes.",
+        ],
+      },
+      "it": {
+        title: "Gestione utenti e reimpostazione della password",
+        items: [
+          "Gli amministratori possono gestire gli account utente e il loro stato.",
+          "Un link monouso per reimpostare la password è valido per 60 minuti.",
+        ],
+      },
+      "nl": {
+        title: "Gebruikersbeheer en wachtwoord herstellen",
+        items: [
+          "Beheerders kunnen gebruikersaccounts en hun status beheren.",
+          "Een eenmalige link om het wachtwoord te herstellen is 60 minuten geldig.",
+        ],
+      },
+      "pl": {
+        title: "Zarządzanie użytkownikami i resetowanie hasła",
+        items: [
+          "Administratorzy mogą zarządzać kontami użytkowników i ich statusem.",
+          "Jednorazowy link do resetowania hasła jest ważny przez 60 minut.",
+        ],
+      },
+      "ru": {
+        title: "Управление пользователями и сброс пароля",
+        items: [
+          "Администраторы могут управлять учётными записями пользователей и их статусом.",
+          "Одноразовая ссылка для сброса пароля действует 60 минут.",
+        ],
+      },
+      "sv": {
+        title: "Användarhantering och återställning av lösenord",
+        items: [
+          "Administratörer kan hantera användarkonton och deras status.",
+          "En engångslänk för att återställa lösenordet gäller i 60 minuter.",
+        ],
+      },
+      "ht": {
+        title: "Jesyon itilizatè ak reyajiste modpas",
+        items: [
+          "Administratè yo ka jere kont itilizatè ak estati yo.",
+          "Yon lyen yon sèl fwa pou reyajiste modpas la valab pandan 60 minit.",
+        ],
+      },
+    },
+  },
+  {
+    id: "email-password-login",
+    version: "0.3.0",
+    date: "26.12.2026",
+    kind: "feature",
+    text: {
+      "pt-BR": {
+        title: "Login neutro com e-mail e senha",
+        items: [
+          "O login agora usa e-mail e senha, com um botão para mostrar ou ocultar a senha.",
+          "Um selo compacto no cabeçalho mostra quem está conectado.",
+        ],
+      },
+      "de": {
+        title: "Neutrale Anmeldung mit E-Mail und Passwort",
+        items: [
+          "Die Anmeldung erfolgt jetzt mit E-Mail und Passwort, mit einer Schaltfläche zum Ein- und Ausblenden des Passworts.",
+          "Ein kompaktes Abzeichen im Kopfbereich zeigt, wer angemeldet ist.",
+        ],
+      },
+      "en": {
+        title: "Neutral email and password login",
+        items: [
+          "Sign-in now uses email and password, with a button to show or hide the password.",
+          "A compact badge in the header shows who is signed in.",
+        ],
+      },
+      "es": {
+        title: "Inicio de sesión neutro con correo y contraseña",
+        items: [
+          "El inicio de sesión ahora usa correo y contraseña, con un botón para mostrar u ocultar la contraseña.",
+          "Una insignia compacta en el encabezado muestra quién ha iniciado sesión.",
+        ],
+      },
+      "fr": {
+        title: "Connexion neutre par e-mail et mot de passe",
+        items: [
+          "La connexion se fait désormais par e-mail et mot de passe, avec un bouton pour afficher ou masquer le mot de passe.",
+          "Un badge compact dans l'en-tête indique qui est connecté.",
+        ],
+      },
+      "it": {
+        title: "Accesso neutro con e-mail e password",
+        items: [
+          "L'accesso ora avviene con e-mail e password, con un pulsante per mostrare o nascondere la password.",
+          "Un badge compatto nell'intestazione mostra chi ha effettuato l'accesso.",
+        ],
+      },
+      "nl": {
+        title: "Neutrale aanmelding met e-mail en wachtwoord",
+        items: [
+          "Aanmelden gebeurt nu met e-mail en wachtwoord, met een knop om het wachtwoord te tonen of te verbergen.",
+          "Een compact label in de kop toont wie is aangemeld.",
+        ],
+      },
+      "pl": {
+        title: "Neutralne logowanie adresem e-mail i hasłem",
+        items: [
+          "Logowanie odbywa się teraz za pomocą adresu e-mail i hasła, z przyciskiem do pokazywania lub ukrywania hasła.",
+          "Kompaktowa plakietka w nagłówku pokazuje, kto jest zalogowany.",
+        ],
+      },
+      "ru": {
+        title: "Нейтральный вход по эл. почте и паролю",
+        items: [
+          "Вход теперь выполняется по адресу эл. почты и паролю, с кнопкой показа или скрытия пароля.",
+          "Компактный значок в шапке показывает, кто вошёл в систему.",
+        ],
+      },
+      "sv": {
+        title: "Neutral inloggning med e-post och lösenord",
+        items: [
+          "Inloggning sker nu med e-post och lösenord, med en knapp för att visa eller dölja lösenordet.",
+          "Ett kompakt märke i sidhuvudet visar vem som är inloggad.",
+        ],
+      },
+      "ht": {
+        title: "Koneksyon net ak imèl ak modpas",
+        items: [
+          "Kounye a koneksyon an fèt ak imèl ak modpas, ak yon bouton pou montre oswa kache modpas la.",
+          "Yon ti badj nan antèt la montre kiyès ki konekte.",
+        ],
+      },
+    },
+  },
+  {
+    id: "tournament-overview",
+    version: "0.2.0",
+    date: "25.12.2026",
+    kind: "feature",
+    text: {
+      "pt-BR": {
+        title: "Visão geral dos torneios e isolamento dos torneios de teste",
+        items: [
+          "A entrada de torneios no menu abre uma visão geral para listar, abrir, criar e excluir torneios locais ou salvos no servidor, com confirmação antes de excluir.",
+          "Os torneios de teste ficam separados dos torneios reais nas visões de organizador, espectador e sincronização ao vivo.",
+        ],
+      },
+      "de": {
+        title: "Turnierübersicht und Trennung der Testturniere",
+        items: [
+          "Der Turnier-Eintrag im Menü öffnet eine Übersicht zum Auflisten, Öffnen, Erstellen und Löschen lokaler oder auf dem Server gespeicherter Turniere, mit Bestätigung vor dem Löschen.",
+          "Testturniere bleiben in Organisator-, Zuschauer- und Live-Sync-Ansichten von echten Turnieren getrennt.",
+        ],
+      },
+      "en": {
+        title: "Tournament overview and test-tournament isolation",
+        items: [
+          "The tournaments menu entry opens an overview for listing, opening, creating and deleting local or server-saved tournaments, with confirmation before deletion.",
+          "Test tournaments stay separate from real tournaments in organizer, spectator and live-sync views.",
+        ],
+      },
+      "es": {
+        title: "Resumen de torneos y aislamiento de los torneos de prueba",
+        items: [
+          "La entrada de torneos del menú abre un resumen para listar, abrir, crear y eliminar torneos locales o guardados en el servidor, con confirmación antes de eliminar.",
+          "Los torneos de prueba se mantienen separados de los torneos reales en las vistas de organizador, espectador y sincronización en vivo.",
+        ],
+      },
+      "fr": {
+        title: "Vue d’ensemble des tournois et isolation des tournois de test",
+        items: [
+          "L'entrée tournois du menu ouvre une vue d'ensemble pour lister, ouvrir, créer et supprimer des tournois locaux ou enregistrés sur le serveur, avec confirmation avant suppression.",
+          "Les tournois de test restent séparés des vrais tournois dans les vues organisateur, spectateur et synchronisation en direct.",
+        ],
+      },
+      "it": {
+        title: "Panoramica dei tornei e isolamento dei tornei di prova",
+        items: [
+          "La voce tornei del menu apre una panoramica per elencare, aprire, creare ed eliminare tornei locali o salvati sul server, con conferma prima dell'eliminazione.",
+          "I tornei di prova restano separati dai tornei reali nelle viste organizzatore, spettatore e sincronizzazione live.",
+        ],
+      },
+      "nl": {
+        title: "Toernooioverzicht en afscherming van testtoernooien",
+        items: [
+          "Het menu-item voor toernooien opent een overzicht om lokale of op de server opgeslagen toernooien te tonen, openen, aanmaken en verwijderen, met bevestiging voor het verwijderen.",
+          "Testtoernooien blijven gescheiden van echte toernooien in de weergaven voor organisator, toeschouwer en livesynchronisatie.",
+        ],
+      },
+      "pl": {
+        title: "Przegląd turniejów i izolacja turniejów testowych",
+        items: [
+          "Pozycja turniejów w menu otwiera przegląd do wyświetlania, otwierania, tworzenia i usuwania turniejów lokalnych lub zapisanych na serwerze, z potwierdzeniem przed usunięciem.",
+          "Turnieje testowe pozostają oddzielone od prawdziwych turniejów w widokach organizatora, widzów i synchronizacji na żywo.",
+        ],
+      },
+      "ru": {
+        title: "Обзор турниров и изоляция тестовых турниров",
+        items: [
+          "Пункт меню с турнирами открывает обзор, где можно просматривать, открывать, создавать и удалять локальные или сохранённые на сервере турниры, с подтверждением перед удалением.",
+          "Тестовые турниры отделены от настоящих в представлениях организатора, зрителей и синхронизации в реальном времени.",
+        ],
+      },
+      "sv": {
+        title: "Turneringsöversikt och avskiljning av testturneringar",
+        items: [
+          "Menyposten för turneringar öppnar en översikt för att lista, öppna, skapa och ta bort lokala eller serverlagrade turneringar, med bekräftelse före borttagning.",
+          "Testturneringar hålls åtskilda från riktiga turneringar i organisatörs-, åskådar- och livesynkvyer.",
+        ],
+      },
+      "ht": {
+        title: "Apèsi tounwa ak separasyon tounwa tès yo",
+        items: [
+          "Antre tounwa nan meni an louvri yon apèsi pou montre, louvri, kreye ak efase tounwa lokal oswa tounwa ki anrejistre sou sèvè a, ak konfimasyon anvan efase.",
+          "Tounwa tès yo rete separe ak vrè tounwa yo nan vi òganizatè, espektatè ak senkronizasyon an dirèk.",
+        ],
+      },
+    },
+  },
+  {
+    id: "offline-pwa",
+    version: "0.2.0",
+    date: "25.12.2026",
+    kind: "feature",
+    text: {
+      "pt-BR": {
+        title: "App instalável que funciona offline",
+        items: [
+          "O app pode ser instalado e continua funcionando sem internet: a interface fica em cache, e os dados são salvos no IndexedDB.",
+          "Alterações feitas offline entram em uma fila de sincronização e são enviadas quando a conexão volta. Um aviso mostra o estado da conexão.",
+        ],
+      },
+      "de": {
+        title: "Installierbare App mit Offline-Betrieb",
+        items: [
+          "Die App lässt sich installieren und funktioniert ohne Internet weiter: Die Oberfläche wird zwischengespeichert, die Daten liegen in IndexedDB.",
+          "Offline vorgenommene Änderungen kommen in eine Sync-Warteschlange und werden bei Rückkehr der Verbindung gesendet. Ein Hinweis zeigt den Verbindungsstatus.",
+        ],
+      },
+      "en": {
+        title: "Installable app that works offline",
+        items: [
+          "The app can be installed and keeps working without internet: the interface is cached, and data is stored in IndexedDB.",
+          "Changes made offline go into a sync queue and are sent when the connection returns. A banner shows the connection status.",
+        ],
+      },
+      "es": {
+        title: "App instalable que funciona sin conexión",
+        items: [
+          "La app se puede instalar y sigue funcionando sin internet: la interfaz se guarda en caché y los datos se almacenan en IndexedDB.",
+          "Los cambios hechos sin conexión pasan a una cola de sincronización y se envían cuando vuelve la conexión. Un aviso muestra el estado de la conexión.",
+        ],
+      },
+      "fr": {
+        title: "Application installable fonctionnant hors ligne",
+        items: [
+          "L'application peut être installée et continue de fonctionner sans internet : l'interface est mise en cache et les données sont stockées dans IndexedDB.",
+          "Les modifications faites hors ligne sont placées dans une file de synchronisation et envoyées au retour de la connexion. Un bandeau indique l'état de la connexion.",
+        ],
+      },
+      "it": {
+        title: "App installabile che funziona offline",
+        items: [
+          "L'app può essere installata e continua a funzionare senza internet: l'interfaccia viene salvata nella cache e i dati sono memorizzati in IndexedDB.",
+          "Le modifiche fatte offline finiscono in una coda di sincronizzazione e vengono inviate quando torna la connessione. Un avviso mostra lo stato della connessione.",
+        ],
+      },
+      "nl": {
+        title: "Installeerbare app die offline werkt",
+        items: [
+          "De app kan worden geïnstalleerd en blijft zonder internet werken: de interface wordt in de cache bewaard en gegevens staan in IndexedDB.",
+          "Offline gemaakte wijzigingen komen in een synchronisatiewachtrij en worden verzonden zodra de verbinding terug is. Een melding toont de verbindingsstatus.",
+        ],
+      },
+      "pl": {
+        title: "Instalowalna aplikacja działająca offline",
+        items: [
+          "Aplikację można zainstalować i działa ona dalej bez internetu: interfejs jest zapisywany w pamięci podręcznej, a dane w IndexedDB.",
+          "Zmiany wprowadzone offline trafiają do kolejki synchronizacji i są wysyłane po powrocie połączenia. Komunikat pokazuje stan połączenia.",
+        ],
+      },
+      "ru": {
+        title: "Устанавливаемое приложение с работой без интернета",
+        items: [
+          "Приложение можно установить, и оно продолжает работать без интернета: интерфейс сохраняется в кэше, а данные — в IndexedDB.",
+          "Изменения, сделанные без сети, попадают в очередь синхронизации и отправляются при восстановлении соединения. Баннер показывает состояние соединения.",
+        ],
+      },
+      "sv": {
+        title: "Installerbar app som fungerar offline",
+        items: [
+          "Appen kan installeras och fortsätter att fungera utan internet: gränssnittet sparas i cache och data lagras i IndexedDB.",
+          "Ändringar som görs offline hamnar i en synkroniseringskö och skickas när anslutningen kommer tillbaka. En banner visar anslutningsstatus.",
+        ],
+      },
+      "ht": {
+        title: "App ki ka enstale epi ki mache san entènèt",
+        items: [
+          "App la ka enstale epi li kontinye mache san entènèt: entèfas la sere nan kach, epi done yo sere nan IndexedDB.",
+          "Chanjman ki fèt san entènèt antre nan yon keu senkronizasyon epi yo voye lè koneksyon an tounen. Yon banyè montre eta koneksyon an.",
+        ],
+      },
+    },
+  },
+  {
+    id: "ocr-player-import",
+    version: "0.2.0",
+    date: "25.12.2026",
+    kind: "feature",
+    text: {
+      "pt-BR": {
+        title: "Importar jogadores de fotos e capturas de tela",
+        items: [
+          "Os nomes dos jogadores podem ser lidos de uma foto ou captura de tela diretamente no aparelho, com reconhecimento de texto.",
+          "Os nomes reconhecidos aparecem em uma lista editável, sem duplicados, antes de serem adicionados ao torneio.",
+        ],
+      },
+      "de": {
+        title: "Spieler aus Fotos und Screenshots importieren",
+        items: [
+          "Spielernamen lassen sich direkt auf dem Gerät per Texterkennung aus einem Foto oder Screenshot lesen.",
+          "Die erkannten Namen erscheinen vor dem Übernehmen in einer bearbeitbaren Liste ohne Duplikate.",
+        ],
+      },
+      "en": {
+        title: "Import players from photos and screenshots",
+        items: [
+          "Player names can be read from a photo or screenshot directly on the device, using text recognition.",
+          "Recognized names appear in an editable list without duplicates before they are added to the tournament.",
+        ],
+      },
+      "es": {
+        title: "Importar jugadores desde fotos y capturas de pantalla",
+        items: [
+          "Los nombres de los jugadores se pueden leer de una foto o captura de pantalla directamente en el dispositivo, mediante reconocimiento de texto.",
+          "Los nombres reconocidos aparecen en una lista editable, sin duplicados, antes de añadirlos al torneo.",
+        ],
+      },
+      "fr": {
+        title: "Importer des joueurs depuis des photos et captures d’écran",
+        items: [
+          "Les noms des joueurs peuvent être lus à partir d'une photo ou d'une capture d'écran directement sur l'appareil, par reconnaissance de texte.",
+          "Les noms reconnus apparaissent dans une liste modifiable, sans doublons, avant d'être ajoutés au tournoi.",
+        ],
+      },
+      "it": {
+        title: "Importare giocatori da foto e screenshot",
+        items: [
+          "I nomi dei giocatori possono essere letti da una foto o da uno screenshot direttamente sul dispositivo, tramite riconoscimento del testo.",
+          "I nomi riconosciuti compaiono in un elenco modificabile, senza duplicati, prima di essere aggiunti al torneo.",
+        ],
+      },
+      "nl": {
+        title: "Spelers importeren uit foto’s en schermafbeeldingen",
+        items: [
+          "Spelersnamen kunnen met tekstherkenning direct op het apparaat uit een foto of schermafbeelding worden gelezen.",
+          "De herkende namen verschijnen in een bewerkbare lijst zonder duplicaten voordat ze aan het toernooi worden toegevoegd.",
+        ],
+      },
+      "pl": {
+        title: "Import graczy ze zdjęć i zrzutów ekranu",
+        items: [
+          "Nazwiska graczy można odczytać ze zdjęcia lub zrzutu ekranu bezpośrednio na urządzeniu za pomocą rozpoznawania tekstu.",
+          "Rozpoznane nazwiska pojawiają się na edytowalnej liście bez duplikatów, zanim zostaną dodane do turnieju.",
+        ],
+      },
+      "ru": {
+        title: "Импорт игроков из фотографий и снимков экрана",
+        items: [
+          "Имена игроков можно распознать по фотографии или снимку экрана прямо на устройстве с помощью распознавания текста.",
+          "Распознанные имена появляются в редактируемом списке без дубликатов, прежде чем попасть в турнир.",
+        ],
+      },
+      "sv": {
+        title: "Importera spelare från foton och skärmbilder",
+        items: [
+          "Spelarnamn kan läsas från ett foto eller en skärmbild direkt på enheten med textigenkänning.",
+          "De igenkända namnen visas i en redigerbar lista utan dubbletter innan de läggs till i turneringen.",
+        ],
+      },
+      "ht": {
+        title: "Enpòte jwè apati foto ak kapti ekran",
+        items: [
+          "Non jwè yo ka li apati yon foto oswa yon kapti ekran dirèkteman sou aparèy la, ak rekonesans tèks.",
+          "Non yo rekonèt yo parèt nan yon lis ki ka modifye, san doub, anvan yo ajoute yo nan tounwa a.",
+        ],
+      },
+    },
+  },
+  {
+    id: "live-sync",
+    version: "0.1.0",
+    date: "25.12.2026",
+    kind: "feature",
+    text: {
+      "pt-BR": {
+        title: "Sincronização ao vivo para espectadores e TV do clube",
+        items: [
+          "As visões de espectador e TV atualizam por WebSocket assim que o organizador salva placares.",
+          "Se a conexão ao vivo cair ou o Worker ainda não estiver publicado, a consulta ETag econômica continua. O temporizador de 15 segundos sai da tela.",
+        ],
+      },
+      "de": {
+        title: "Live-Sync für Zuschauer und Club-TV",
+        items: [
+          "Zuschauer- und TV-Ansichten aktualisieren sich per WebSocket, sobald der Organisator Resultate speichert.",
+          "Faellt die Live-Verbindung aus oder ist der Worker noch nicht bereit, bleibt die sparsame ETag-Abfrage aktiv. Die 15-Sekunden-Countdown-Anzeige entfaellt.",
+        ],
+      },
+      "en": {
+        title: "Live sync for spectators and club TV",
+        items: [
+          "Spectator and TV views update via WebSocket as soon as the organizer saves scores.",
+          "If the live connection drops or the Worker is not deployed yet, the economical ETag polling stays active. The 15-second countdown display is gone.",
+        ],
+      },
+      "es": {
+        title: "Sincronización en vivo para espectadores y TV del club",
+        items: [
+          "Las vistas de espectador y TV se actualizan por WebSocket en cuanto el organizador guarda los resultados.",
+          "Si la conexión en vivo se cae o el Worker aún no está publicado, sigue activa la consulta ETag económica. La cuenta regresiva de 15 segundos desaparece de la pantalla.",
+        ],
+      },
+      "fr": {
+        title: "Synchronisation en direct pour les spectateurs et la TV du club",
+        items: [
+          "Les vues spectateur et TV se mettent à jour par WebSocket dès que l'organisateur enregistre les scores.",
+          "Si la connexion en direct est coupée ou si le Worker n'est pas encore déployé, l'interrogation ETag économique reste active. Le compte à rebours de 15 secondes disparaît de l'écran.",
+        ],
+      },
+      "it": {
+        title: "Sincronizzazione live per spettatori e TV del club",
+        items: [
+          "Le viste spettatore e TV si aggiornano via WebSocket appena l'organizzatore salva i risultati.",
+          "Se la connessione live cade o il Worker non è ancora pubblicato, resta attivo il polling ETag economico. Il conto alla rovescia di 15 secondi non viene più mostrato.",
+        ],
+      },
+      "nl": {
+        title: "Livesynchronisatie voor toeschouwers en club-tv",
+        items: [
+          "Toeschouwers- en tv-weergaven worden via WebSocket bijgewerkt zodra de organisator scores opslaat.",
+          "Valt de liveverbinding weg of is de Worker nog niet gepubliceerd, dan blijft de zuinige ETag-controle actief. De aftelweergave van 15 seconden verdwijnt.",
+        ],
+      },
+      "pl": {
+        title: "Synchronizacja na żywo dla widzów i TV klubu",
+        items: [
+          "Widoki dla widzów i TV aktualizują się przez WebSocket, gdy tylko organizator zapisze wyniki.",
+          "Jeśli połączenie na żywo zostanie przerwane lub Worker nie jest jeszcze wdrożony, nadal działa oszczędne odpytywanie ETag. Odliczanie 15 sekund znika z ekranu.",
+        ],
+      },
+      "ru": {
+        title: "Синхронизация в реальном времени для зрителей и клубного ТВ",
+        items: [
+          "Экраны для зрителей и ТВ обновляются через WebSocket, как только организатор сохраняет счёт.",
+          "Если соединение прерывается или Worker ещё не развёрнут, продолжает работать экономный опрос ETag. Обратный отсчёт 15 секунд больше не отображается.",
+        ],
+      },
+      "sv": {
+        title: "Livesynk för åskådare och klubb-tv",
+        items: [
+          "Åskådar- och tv-vyer uppdateras via WebSocket så snart organisatören sparar resultat.",
+          "Om liveanslutningen bryts eller Workern ännu inte är publicerad fortsätter den sparsamma ETag-kontrollen. Nedräkningen på 15 sekunder visas inte längre.",
+        ],
+      },
+      "ht": {
+        title: "Senkronizasyon an dirèk pou espektatè ak TV klib la",
+        items: [
+          "Vi espektatè ak TV yo mete ajou pa WebSocket kou òganizatè a anrejistre eskò yo.",
+          "Si koneksyon an dirèk la koupe oswa Worker la poko pibliye, verifikasyon ETag ki ekonomize a rete aktif. Kont a rebò 15 segonn lan disparèt sou ekran an.",
+        ],
+      },
+    },
+  },
+  {
+    id: "organizer-invites",
+    version: "0.1.0",
+    date: "25.12.2026",
+    kind: "feature",
+    text: {
+      "pt-BR": {
+        title: "Convidar organizadores por link único e código QR",
+        items: [
+          "Links únicos pessoais (24 h) e códigos QR ao vivo (15 min) para o organizador principal e co-organizadores, sem e-mail obrigatório.",
+          "O token fica só depois de «#». Abrir mostra primeiro «Entrar como organizador?»; só «Ativar acesso» usa o link uma vez e grava um cookie HttpOnly assinado.",
+          "Compartilhar por WhatsApp, e-mail ou cópia. Os códigos QR são gerados localmente. Revogar e «Novo link» valem para acessos abertos e ativos.",
+        ],
+      },
+      "de": {
+        title: "Organisatoren per Einmal-Link und QR-Code einladen",
+        items: [
+          "Persönliche Einmal-Links (24 Std.) und Live-QR-Codes (15 Min.) für Haupt-Organisator und Co-Organisatoren, ohne Pflicht-E-Mail.",
+          "Das Token steht nur hinter «#». Öffnen zeigt zuerst «Als Organisator anmelden?»; erst «Zugang aktivieren» löst den Link einmalig ein und setzt ein signiertes HttpOnly-Cookie.",
+          "Teilen per WhatsApp, E-Mail oder Kopieren. QR-Codes werden lokal erzeugt. Widerrufen und «Neuer Link» gelten für offene und aktive Zugänge.",
+        ],
+      },
+      "en": {
+        title: "Invite organizers via one-time link and QR code",
+        items: [
+          "Personal one-time links (24 h) and live QR codes (15 min) for the main organizer and co-organizers, without a required email.",
+          "The token is only placed after «#». Opening first shows «Sign in as organizer?»; only «Activate access» redeems the link once and sets a signed HttpOnly cookie.",
+          "Share via WhatsApp, email or copy. QR codes are generated locally. Revoke and «New link» apply to open and active access.",
+        ],
+      },
+      "es": {
+        title: "Invitar a organizadores con enlace de un solo uso y código QR",
+        items: [
+          "Enlaces personales de un solo uso (24 h) y códigos QR en vivo (15 min) para el organizador principal y los coorganizadores, sin correo electrónico obligatorio.",
+          "El token solo va detrás de «#». Al abrirlo aparece primero «¿Entrar como organizador?»; solo «Activar acceso» usa el enlace una vez y crea una cookie HttpOnly firmada.",
+          "Compartir por WhatsApp, correo o copia. Los códigos QR se generan localmente. Revocar y «Nuevo enlace» valen para accesos abiertos y activos.",
+        ],
+      },
+      "fr": {
+        title: "Inviter des organisateurs par lien à usage unique et QR code",
+        items: [
+          "Liens personnels à usage unique (24 h) et QR codes en direct (15 min) pour l'organisateur principal et les co-organisateurs, sans e-mail obligatoire.",
+          "Le jeton se trouve uniquement après « # ». L'ouverture affiche d'abord « Se connecter comme organisateur ? » ; seul « Activer l'accès » utilise le lien une fois et crée un cookie HttpOnly signé.",
+          "Partage par WhatsApp, e-mail ou copie. Les QR codes sont générés localement. Révoquer et « Nouveau lien » s'appliquent aux accès ouverts et actifs.",
+        ],
+      },
+      "it": {
+        title: "Invitare gli organizzatori con link monouso e codice QR",
+        items: [
+          "Link personali monouso (24 h) e codici QR live (15 min) per l'organizzatore principale e i co-organizzatori, senza e-mail obbligatoria.",
+          "Il token si trova solo dopo «#». All'apertura compare prima «Accedere come organizzatore?»; solo «Attiva accesso» usa il link una volta e imposta un cookie HttpOnly firmato.",
+          "Condivisione via WhatsApp, e-mail o copia. I codici QR vengono generati localmente. Revoca e «Nuovo link» valgono per accessi aperti e attivi.",
+        ],
+      },
+      "nl": {
+        title: "Organisatoren uitnodigen met een eenmalige link en QR-code",
+        items: [
+          "Persoonlijke eenmalige links (24 uur) en live QR-codes (15 min) voor de hoofdorganisator en medeorganisatoren, zonder verplichte e-mail.",
+          "Het token staat alleen achter «#». Bij openen verschijnt eerst «Aanmelden als organisator?»; pas «Toegang activeren» gebruikt de link één keer en zet een ondertekende HttpOnly-cookie.",
+          "Delen via WhatsApp, e-mail of kopiëren. QR-codes worden lokaal gemaakt. Intrekken en «Nieuwe link» gelden voor open en actieve toegangen.",
+        ],
+      },
+      "pl": {
+        title: "Zapraszanie organizatorów jednorazowym linkiem i kodem QR",
+        items: [
+          "Osobiste jednorazowe linki (24 godz.) i kody QR na żywo (15 min) dla głównego organizatora i współorganizatorów, bez obowiązkowego adresu e-mail.",
+          "Token znajduje się tylko za «#». Po otwarciu najpierw pojawia się «Zalogować się jako organizator?»; dopiero «Aktywuj dostęp» wykorzystuje link jeden raz i ustawia podpisane ciasteczko HttpOnly.",
+          "Udostępnianie przez WhatsApp, e-mail lub kopiowanie. Kody QR są generowane lokalnie. Unieważnienie i «Nowy link» dotyczą otwartych i aktywnych dostępów.",
+        ],
+      },
+      "ru": {
+        title: "Приглашение организаторов по одноразовой ссылке и QR-коду",
+        items: [
+          "Персональные одноразовые ссылки (24 ч) и QR-коды с ограниченным сроком (15 мин) для главного организатора и соорганизаторов, без обязательного адреса эл. почты.",
+          "Токен находится только после «#». При открытии сначала появляется «Войти как организатор?»; только «Активировать доступ» использует ссылку один раз и устанавливает подписанный cookie HttpOnly.",
+          "Поделиться через WhatsApp, эл. почту или копирование. QR-коды создаются локально. Отзыв и «Новая ссылка» действуют для открытых и активных доступов.",
+        ],
+      },
+      "sv": {
+        title: "Bjud in organisatörer med engångslänk och QR-kod",
+        items: [
+          "Personliga engångslänkar (24 h) och QR-koder med kort giltighet (15 min) för huvudorganisatören och medorganisatörer, utan krav på e-post.",
+          "Token finns bara efter «#». När länken öppnas visas först «Logga in som organisatör?»; först «Aktivera åtkomst» använder länken en gång och sätter en signerad HttpOnly-cookie.",
+          "Dela via WhatsApp, e-post eller kopiering. QR-koder skapas lokalt. Återkalla och «Ny länk» gäller öppna och aktiva åtkomster.",
+        ],
+      },
+      "ht": {
+        title: "Envite òganizatè ak yon lyen yon sèl fwa ak yon kòd QR",
+        items: [
+          "Lyen pèsonèl yon sèl fwa (24 è) ak kòd QR an dirèk (15 min) pou òganizatè prensipal la ak ko-òganizatè yo, san imèl obligatwa.",
+          "Token an sèlman apre «#». Lè yo louvri li, «Konekte kòm òganizatè?» parèt an premye; se sèlman «Aktive aksè» ki itilize lyen an yon sèl fwa epi mete yon bonbon HttpOnly siyen.",
+          "Pataje pa WhatsApp, imèl oswa kopye. Kòd QR yo kreye lokalman. Anile ak «Nouvo lyen» valab pou aksè ki ouvè ak aksè ki aktif.",
+        ],
+      },
+    },
+  },
+  {
+    id: "system-status",
+    version: "0.1.0",
+    date: "25.12.2026",
+    kind: "feature",
+    text: {
+      "pt-BR": {
+        title: "Estado do sistema / Limites e histórico de versões",
+        items: [
+          "Página própria «Estado do sistema / Limites» com limites gratuitos do Cloudflare D1, Workers e Cloudinary, semáforo de alerta antecipado e horário de reset no fuso local do navegador.",
+          "Cada alerta tem links https diretos para as páginas oficiais de limites. Sem Functions, o app mostra o armazenamento local do navegador e os limites de referência, sem mensagem de erro.",
+          "A versão no fim do menu abre o histórico de versões, distinguindo novidades de atualizações técnicas.",
+        ],
+      },
+      "de": {
+        title: "Systemstatus / Limits & Versionshistorie",
+        items: [
+          "Eigene Seite «Systemstatus / Limits» mit Gratis-Limits für Cloudflare D1, Workers und Cloudinary, Ampel-Frühwarnung und Reset-Zeit in der lokalen Browser-Zeit inklusive Zeitzone.",
+          "Jede Warnung hat direkte https-Links zu den offiziellen Limit-Seiten. Ohne Functions zeigt die App lokale Browser-Speicherwerte und die Referenz-Limits ohne Fehlermeldung.",
+          "Die Versionsanzeige unten im Menü öffnet die Versionshistorie mit Unterscheidung zwischen neuen Funktionen und technischen Updates.",
+        ],
+      },
+      "en": {
+        title: "System status / Limits & version history",
+        items: [
+          "Dedicated «System status / Limits» page with free limits for Cloudflare D1, Workers and Cloudinary, traffic-light early warning and reset time in the local browser time including time zone.",
+          "Every warning has direct https links to the official limit pages. Without Functions, the app shows local browser storage values and the reference limits without an error message.",
+          "The version display at the bottom of the menu opens the version history, distinguishing new features from technical updates.",
+        ],
+      },
+      "es": {
+        title: "Estado del sistema / Límites e historial de versiones",
+        items: [
+          "Página propia «Estado del sistema / Límites» con los límites gratuitos de Cloudflare D1, Workers y Cloudinary, semáforo de alerta temprana y hora de reinicio en la hora local del navegador, incluida la zona horaria.",
+          "Cada alerta tiene enlaces https directos a las páginas oficiales de límites. Sin Functions, la app muestra el almacenamiento local del navegador y los límites de referencia, sin mensaje de error.",
+          "La versión al final del menú abre el historial de versiones, que distingue novedades de actualizaciones técnicas.",
+        ],
+      },
+      "fr": {
+        title: "État du système / Limites et historique des versions",
+        items: [
+          "Page dédiée « État du système / Limites » avec les limites gratuites de Cloudflare D1, Workers et Cloudinary, un feu tricolore d'alerte précoce et l'heure de réinitialisation dans l'heure locale du navigateur, fuseau horaire compris.",
+          "Chaque alerte comporte des liens https directs vers les pages officielles des limites. Sans Functions, l'application affiche le stockage local du navigateur et les limites de référence, sans message d'erreur.",
+          "La version en bas du menu ouvre l'historique des versions, qui distingue les nouveautés des mises à jour techniques.",
+        ],
+      },
+      "it": {
+        title: "Stato del sistema / Limiti e cronologia versioni",
+        items: [
+          "Pagina dedicata «Stato del sistema / Limiti» con i limiti gratuiti di Cloudflare D1, Workers e Cloudinary, semaforo di preallarme e orario di reset nell'ora locale del browser, fuso orario incluso.",
+          "Ogni avviso ha link https diretti alle pagine ufficiali dei limiti. Senza Functions, l'app mostra la memoria locale del browser e i limiti di riferimento, senza messaggi di errore.",
+          "La versione in fondo al menu apre la cronologia delle versioni, che distingue le novità dagli aggiornamenti tecnici.",
+        ],
+      },
+      "nl": {
+        title: "Systeemstatus / Limieten en versiegeschiedenis",
+        items: [
+          "Eigen pagina «Systeemstatus / Limieten» met de gratis limieten van Cloudflare D1, Workers en Cloudinary, een stoplicht als vroege waarschuwing en de resettijd in de lokale browsertijd inclusief tijdzone.",
+          "Elke waarschuwing heeft directe https-links naar de officiële limietpagina’s. Zonder Functions toont de app de lokale browseropslag en de referentielimieten, zonder foutmelding.",
+          "De versie onderaan het menu opent de versiegeschiedenis, die nieuwe functies onderscheidt van technische updates.",
+        ],
+      },
+      "pl": {
+        title: "Stan systemu / Limity i historia wersji",
+        items: [
+          "Osobna strona «Stan systemu / Limity» z bezpłatnymi limitami Cloudflare D1, Workers i Cloudinary, sygnalizacją wczesnego ostrzegania oraz czasem resetu w lokalnym czasie przeglądarki wraz ze strefą czasową.",
+          "Każde ostrzeżenie ma bezpośrednie linki https do oficjalnych stron limitów. Bez Functions aplikacja pokazuje lokalną pamięć przeglądarki i limity referencyjne, bez komunikatu o błędzie.",
+          "Wersja na dole menu otwiera historię wersji, która odróżnia nowości od aktualizacji technicznych.",
+        ],
+      },
+      "ru": {
+        title: "Состояние системы / Лимиты и история версий",
+        items: [
+          "Отдельная страница «Состояние системы / Лимиты» с бесплатными лимитами Cloudflare D1, Workers и Cloudinary, светофором раннего предупреждения и временем сброса по местному времени браузера с указанием часового пояса.",
+          "У каждого предупреждения есть прямые https-ссылки на официальные страницы лимитов. Без Functions приложение показывает локальное хранилище браузера и справочные лимиты без сообщения об ошибке.",
+          "Версия внизу меню открывает историю версий, где новые функции отделены от технических обновлений.",
+        ],
+      },
+      "sv": {
+        title: "Systemstatus / Gränser och versionshistorik",
+        items: [
+          "Egen sida «Systemstatus / Gränser» med gratisgränserna för Cloudflare D1, Workers och Cloudinary, trafikljus för tidig varning och återställningstid i webbläsarens lokala tid inklusive tidszon.",
+          "Varje varning har direkta https-länkar till de officiella gränssidorna. Utan Functions visar appen webbläsarens lokala lagring och referensgränserna, utan felmeddelande.",
+          "Versionen längst ned i menyn öppnar versionshistoriken, som skiljer nya funktioner från tekniska uppdateringar.",
+        ],
+      },
+      "ht": {
+        title: "Eta sistèm / Limit ak istwa vèsyon",
+        items: [
+          "Paj apa «Eta sistèm / Limit» ak limit gratis Cloudflare D1, Workers ak Cloudinary, limyè avètisman bonè ak lè reset nan lè lokal navigatè a ansanm ak zòn lè a.",
+          "Chak avètisman gen lyen https dirèk pou paj limit ofisyèl yo. San Functions, app la montre espas lokal navigatè a ak limit referans yo, san mesaj erè.",
+          "Vèsyon an anba meni an louvri istwa vèsyon yo, ki fè diferans ant nouvote ak mizajou teknik.",
+        ],
+      },
+    },
+  },
+  {
+    id: "spectator-tv",
+    version: "0.1.0",
+    date: "25.12.2026",
+    kind: "feature",
+    text: {
+      "pt-BR": {
+        title: "Visão de espectador e modo TV do clube",
+        items: [
+          "Rota pública somente leitura /t/<slug> com classificação ao vivo, tabela de rodadas e filtro de jogadores sem diferenciar maiúsculas, minúsculas ou acentos.",
+          "Modo TV 16:9 do clube junto ao torneio atual, sem filtro, com conexão ao vivo e fallback ETag.",
+        ],
+      },
+      "de": {
+        title: "Zuschaueransicht & Club-TV-Modus",
+        items: [
+          "Öffentliche Nur-Lesen-Route /t/<slug> mit Live-Stand, Rundenplan und Spielerfilter ohne Gross-/Kleinschreibung und Akzente.",
+          "16:9 Club-TV-Modus unter dem aktuellen Turnier, ungefiltert, mit Live-Verbindung und ETag-Fallback.",
+        ],
+      },
+      "en": {
+        title: "Spectator view & club TV mode",
+        items: [
+          "Public read-only route /t/<slug> with live standings, round schedule and player filter ignoring case and accents.",
+          "16:9 club TV mode next to the current tournament, unfiltered, with live connection and ETag fallback.",
+        ],
+      },
+      "es": {
+        title: "Vista de espectador y modo TV del club",
+        items: [
+          "Ruta pública de solo lectura /t/<slug> con clasificación en vivo, calendario de rondas y filtro de jugadores que ignora mayúsculas, minúsculas y acentos.",
+          "Modo TV 16:9 del club junto al torneo actual, sin filtro, con conexión en vivo y respaldo ETag.",
+        ],
+      },
+      "fr": {
+        title: "Vue spectateur et mode TV du club",
+        items: [
+          "Route publique en lecture seule /t/<slug> avec classement en direct, programme des rondes et filtre de joueurs insensible à la casse et aux accents.",
+          "Mode TV 16:9 du club à côté du tournoi en cours, sans filtre, avec connexion en direct et repli ETag.",
+        ],
+      },
+      "it": {
+        title: "Vista spettatore e modalità TV del club",
+        items: [
+          "Percorso pubblico in sola lettura /t/<slug> con classifica live, calendario dei turni e filtro giocatori che ignora maiuscole, minuscole e accenti.",
+          "Modalità TV 16:9 del club accanto al torneo corrente, senza filtro, con connessione live e fallback ETag.",
+        ],
+      },
+      "nl": {
+        title: "Toeschouwersweergave en club-tv-modus",
+        items: [
+          "Openbare alleen-lezenroute /t/<slug> met live stand, rondeschema en spelersfilter dat geen onderscheid maakt tussen hoofdletters, kleine letters en accenten.",
+          "16:9 club-tv-modus bij het huidige toernooi, zonder filter, met liveverbinding en ETag-terugval.",
+        ],
+      },
+      "pl": {
+        title: "Widok dla widzów i tryb TV klubu",
+        items: [
+          "Publiczna trasa tylko do odczytu /t/<slug> z klasyfikacją na żywo, harmonogramem rund i filtrem graczy bez rozróżniania wielkości liter i akcentów.",
+          "Tryb TV 16:9 klubu przy bieżącym turnieju, bez filtra, z połączeniem na żywo i awaryjnym odpytywaniem ETag.",
+        ],
+      },
+      "ru": {
+        title: "Экран для зрителей и режим клубного ТВ",
+        items: [
+          "Публичный маршрут только для чтения /t/<slug> с таблицей в реальном времени, расписанием раундов и фильтром игроков без учёта регистра и диакритики.",
+          "Режим клубного ТВ 16:9 рядом с текущим турниром, без фильтра, с соединением в реальном времени и резервным опросом ETag.",
+        ],
+      },
+      "sv": {
+        title: "Åskådarvy och klubbens tv-läge",
+        items: [
+          "Publik skrivskyddad adress /t/<slug> med ställning i realtid, rondschema och spelarfilter som bortser från stora och små bokstäver och accenter.",
+          "Klubbens tv-läge i 16:9 vid den aktuella turneringen, utan filter, med liveanslutning och ETag-reserv.",
+        ],
+      },
+      "ht": {
+        title: "Vi espektatè ak mòd TV klib la",
+        items: [
+          "Wout piblik pou lekti sèlman /t/<slug> ak klasman an dirèk, pwogram wonn yo ak filtè jwè ki pa fè diferans ant gwo lèt, ti lèt ak aksan.",
+          "Mòd TV 16:9 klib la bò kote tounwa aktyèl la, san filtè, ak koneksyon an dirèk ak ETag kòm sekou.",
+        ],
+      },
+    },
+  },
+  {
+    id: "setup-live",
+    version: "0.1.0",
+    date: "25.12.2026",
+    kind: "feature",
+    text: {
+      "pt-BR": {
+        title: "Configuração do torneio e dia de jogos ao vivo",
+        items: [
+          "Interface mobile-first do organizador com cabeçalho compacto, idioma pt-BR/de, modelos, cartões de jogadores, lançamento de placar e classificação ao vivo.",
+          "A interface segue o protótipo validado v0.9.12 em layout, cores e uso.",
+        ],
+      },
+      "de": {
+        title: "Turnier-Setup & Live-Spieltag",
+        items: [
+          "Mobile-first Organisator-Oberfläche mit kompaktem Header, Sprachwahl pt-BR/de, Vorlagen, Spielerkarten, Resultateingabe und Live-Tabelle.",
+          "Oberfläche folgt dem validierten Prototyp v0.9.12 für Layout, Farben und Bedienung.",
+        ],
+      },
+      "en": {
+        title: "Tournament setup & live match day",
+        items: [
+          "Mobile-first organizer interface with compact header, language selection, templates, player cards, score entry and live standings.",
+          "The interface follows the validated prototype v0.9.12 for layout, colors and operation.",
+        ],
+      },
+      "es": {
+        title: "Configuración del torneo y jornada en vivo",
+        items: [
+          "Interfaz del organizador pensada primero para el móvil, con encabezado compacto, selección de idioma, plantillas, tarjetas de jugadores, registro de resultados y clasificación en vivo.",
+          "La interfaz sigue el prototipo validado v0.9.12 en diseño, colores y manejo.",
+        ],
+      },
+      "fr": {
+        title: "Configuration du tournoi et journée en direct",
+        items: [
+          "Interface organisateur mobile d'abord, avec en-tête compact, choix de la langue, modèles, cartes de joueurs, saisie des scores et classement en direct.",
+          "L'interface suit le prototype validé v0.9.12 pour la mise en page, les couleurs et l'utilisation.",
+        ],
+      },
+      "it": {
+        title: "Configurazione del torneo e giornata live",
+        items: [
+          "Interfaccia organizzatore mobile-first con intestazione compatta, scelta della lingua, modelli, schede dei giocatori, inserimento dei risultati e classifica live.",
+          "L'interfaccia segue il prototipo convalidato v0.9.12 per layout, colori e utilizzo.",
+        ],
+      },
+      "nl": {
+        title: "Toernooi-instelling en live speeldag",
+        items: [
+          "Mobile-first organisatorinterface met compacte kop, taalkeuze, sjablonen, spelerskaarten, score-invoer en live stand.",
+          "De interface volgt het gevalideerde prototype v0.9.12 qua indeling, kleuren en bediening.",
+        ],
+      },
+      "pl": {
+        title: "Konfiguracja turnieju i dzień meczowy na żywo",
+        items: [
+          "Interfejs organizatora mobile-first z kompaktowym nagłówkiem, wyborem języka, szablonami, kartami graczy, wpisywaniem wyników i klasyfikacją na żywo.",
+          "Interfejs odwzorowuje zweryfikowany prototyp v0.9.12 pod względem układu, kolorów i obsługi.",
+        ],
+      },
+      "ru": {
+        title: "Настройка турнира и игровой день в реальном времени",
+        items: [
+          "Интерфейс организатора, рассчитанный прежде всего на смартфон: компактная шапка, выбор языка, шаблоны, карточки игроков, ввод счёта и таблица в реальном времени.",
+          "Интерфейс повторяет проверенный прототип v0.9.12 по компоновке, цветам и управлению.",
+        ],
+      },
+      "sv": {
+        title: "Turneringsinställning och livespeldag",
+        items: [
+          "Mobilanpassat organisatörsgränssnitt med kompakt sidhuvud, språkval, mallar, spelarkort, resultatinmatning och ställning i realtid.",
+          "Gränssnittet följer den validerade prototypen v0.9.12 vad gäller layout, färger och användning.",
+        ],
+      },
+      "ht": {
+        title: "Konfigirasyon tounwa ak jou match an dirèk",
+        items: [
+          "Entèfas òganizatè ki fèt pou telefòn an premye, ak yon antèt konpak, chwa lang, modèl, kat jwè, antre eskò ak klasman an dirèk.",
+          "Entèfas la swiv pwototip valide v0.9.12 la pou dispozisyon, koulè ak itilizasyon.",
+        ],
+      },
+    },
+  },
+  {
+    id: "engine",
+    version: "0.1.0",
+    date: "25.12.2026",
+    kind: "feature",
+    text: {
+      "pt-BR": {
+        title: "Motor Americano e Mexicano",
+        items: [
+          "Motor TypeScript puro para Americano (padrão em duplas, individual, misto) e Mexicano com seis opções de pareamento, placar flexível, inscrição tardia e compensação de pausa.",
+        ],
+      },
+      "de": {
+        title: "Americano- & Mexicano-Engine",
+        items: [
+          "Reine TypeScript-Engine für Americano (Team-Standard, Einzel, Mixed) und Mexicano mit sechs Paarungsoptionen, flexiblem Scoring, Nachzüglern und Pausenausgleich.",
+        ],
+      },
+      "en": {
+        title: "Americano & Mexicano engine",
+        items: [
+          "Pure TypeScript engine for Americano (team default, individual, mixed) and Mexicano with six pairing options, flexible scoring, late entries and break compensation.",
+        ],
+      },
+      "es": {
+        title: "Motor Americano y Mexicano",
+        items: [
+          "Motor en TypeScript puro para Americano (por equipos por defecto, individual, mixto) y Mexicano con seis opciones de emparejamiento, puntuación flexible, llegadas tardías y compensación de descansos.",
+        ],
+      },
+      "fr": {
+        title: "Moteur Americano et Mexicano",
+        items: [
+          "Moteur en TypeScript pur pour l'Americano (par équipes par défaut, individuel, mixte) et le Mexicano avec six options d'appariement, un score flexible, les arrivées tardives et la compensation des pauses.",
+        ],
+      },
+      "it": {
+        title: "Motore Americano e Mexicano",
+        items: [
+          "Motore in TypeScript puro per Americano (a squadre predefinito, individuale, misto) e Mexicano con sei opzioni di abbinamento, punteggio flessibile, arrivi tardivi e compensazione delle pause.",
+        ],
+      },
+      "nl": {
+        title: "Americano- en Mexicano-engine",
+        items: [
+          "Pure TypeScript-engine voor Americano (teams standaard, individueel, gemengd) en Mexicano met zes koppelingsopties, flexibele score, laatkomers en pauzecompensatie.",
+        ],
+      },
+      "pl": {
+        title: "Silnik Americano i Mexicano",
+        items: [
+          "Silnik w czystym TypeScripcie dla Americano (domyślnie drużynowy, indywidualny, mieszany) i Mexicano z sześcioma opcjami doboru par, elastyczną punktacją, spóźnionymi graczami i wyrównaniem pauz.",
+        ],
+      },
+      "ru": {
+        title: "Движок Americano и Mexicano",
+        items: [
+          "Движок на чистом TypeScript для Americano (по умолчанию командный, индивидуальный, смешанный) и Mexicano с шестью вариантами составления пар, гибким подсчётом очков, опоздавшими игроками и компенсацией пауз.",
+        ],
+      },
+      "sv": {
+        title: "Motor för Americano och Mexicano",
+        items: [
+          "Motor i ren TypeScript för Americano (lag som standard, individuell, mixed) och Mexicano med sex parningsalternativ, flexibel poängräkning, senkomna spelare och kompensation för pauser.",
+        ],
+      },
+      "ht": {
+        title: "Motè Americano ak Mexicano",
+        items: [
+          "Motè an TypeScript pi pou Americano (an ekip pa defo, endividyèl, miks) ak Mexicano ak sis opsyon pou fè pè, nòt fleksib, jwè ki rive an reta ak konpansasyon poz.",
+        ],
+      },
+    },
+  },
+  {
+    id: "bootstrap",
+    version: "0.1.0",
+    date: "25.12.2026",
+    kind: "tech",
+    text: {
+      "pt-BR": {
+        title: "Base do repositório e cabeçalhos de segurança",
+        items: [
+          "Repositório público com Rsbuild, React 19, TypeScript, base Cloudflare Pages/D1, /api/health e cabeçalhos de segurança.",
+        ],
+      },
+      "de": {
+        title: "Repository-Grundlage & Sicherheitsheader",
+        items: [
+          "Öffentliches Repository mit Rsbuild, React 19, TypeScript, Cloudflare Pages/D1-Grundlage, /api/health und Sicherheitsheadern.",
+        ],
+      },
+      "en": {
+        title: "Repository foundation & security headers",
+        items: [
+          "Public repository with Rsbuild, React 19, TypeScript, Cloudflare Pages/D1 foundation, /api/health and security headers.",
+        ],
+      },
+      "es": {
+        title: "Base del repositorio y cabeceras de seguridad",
+        items: [
+          "Repositorio público con Rsbuild, React 19, TypeScript, base de Cloudflare Pages/D1, /api/health y cabeceras de seguridad.",
+        ],
+      },
+      "fr": {
+        title: "Base du dépôt et en-têtes de sécurité",
+        items: [
+          "Dépôt public avec Rsbuild, React 19, TypeScript, base Cloudflare Pages/D1, /api/health et en-têtes de sécurité.",
+        ],
+      },
+      "it": {
+        title: "Base del repository e header di sicurezza",
+        items: [
+          "Repository pubblico con Rsbuild, React 19, TypeScript, base Cloudflare Pages/D1, /api/health e header di sicurezza.",
+        ],
+      },
+      "nl": {
+        title: "Basis van de repository en beveiligingsheaders",
+        items: [
+          "Openbare repository met Rsbuild, React 19, TypeScript, basis voor Cloudflare Pages/D1, /api/health en beveiligingsheaders.",
+        ],
+      },
+      "pl": {
+        title: "Podstawa repozytorium i nagłówki bezpieczeństwa",
+        items: [
+          "Publiczne repozytorium z Rsbuild, React 19, TypeScript, podstawą Cloudflare Pages/D1, /api/health i nagłówkami bezpieczeństwa.",
+        ],
+      },
+      "ru": {
+        title: "Основа репозитория и заголовки безопасности",
+        items: [
+          "Публичный репозиторий с Rsbuild, React 19, TypeScript, основой Cloudflare Pages/D1, /api/health и заголовками безопасности.",
+        ],
+      },
+      "sv": {
+        title: "Grund för kodförrådet och säkerhetsrubriker",
+        items: [
+          "Publikt kodförråd med Rsbuild, React 19, TypeScript, grund för Cloudflare Pages/D1, /api/health och säkerhetsrubriker.",
+        ],
+      },
+      "ht": {
+        title: "Baz depo a ak antèt sekirite",
+        items: [
+          "Depo piblik ak Rsbuild, React 19, TypeScript, baz Cloudflare Pages/D1, /api/health ak antèt sekirite.",
+        ],
+      },
+    },
   },
 ];
 
 /** Title and items of a changelog entry in the active language. */
-export function changelogText(entry: ChangelogEntry, locale: Locale): { title: string; items: string[] } {
-  if (locale === 'de') {
-    return { title: entry.titleDe, items: entry.itemsDe };
-  }
-  if (locale === 'pt-BR') {
-    return { title: entry.titlePt, items: entry.itemsPt };
-  }
-  return { title: entry.titleEn, items: entry.itemsEn };
+export function changelogText(entry: ChangelogEntry, locale: Locale): ChangelogText {
+  return entry.text[locale] ?? entry.text.en;
 }
