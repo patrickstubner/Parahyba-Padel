@@ -5,8 +5,8 @@
 export const GROUP_COLOR_IDS = [
   'emerald',
   'sky',
-  'amber',
   'violet',
+  'amber',
   'rose',
   'cyan',
   'lime',

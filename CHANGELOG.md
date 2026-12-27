@@ -4,6 +4,19 @@ All notable changes to Parahyba Padel are documented in this file.
 
 ## [Unreleased]
 
+## [0.13.5] — 2026-12-27
+
+### Fixed
+- **Import recall for emoji-decorated player lines:** `src/lib/gripoImport.ts` no longer skips a line just because it contains an emoji. Leading and trailing emojis, keycap numbers ("1️⃣"), regional-indicator flags ("Otávio🇧🇪"), ZWJ sequences and decorative bullets are stripped before a line is classified, so "🎾 Viktor", "Ana 🎾", "🔥 Bruno", "👤 Carla" and "14- SERGIO 🍷" are recognized as players. Only emoji-only lines are skipped as decoration.
+- **Status notes and OCR timestamps:** Trailing parenthetical notes such as "(confirmada)" or "(pago)" are removed from player names, and a trailing message time that OCR puts on the same line ("24-Beto 11:03") is stripped. Numbered items without a space after the separator ("19-Caio") keep working.
+- **"Nível intermediário." as a group:** Harmless trailing punctuation (".") is stripped from short group headings, and "Nível <category>" / "Categoria <category>" headings are normalized to the built-in category ("Intermediário"), so they match the Setup group. Non-category levels such as "Nível 2" stay unchanged. Chat prose, greetings, prices ("R$ 35,00 + um brinquedo:") and list titles still do not become groups.
+
+### Changed
+- **Group color palette order:** Purple (`violet`, `#B197FC`) and yellow (`amber`, `#FCC419`) swapped places, so the palette order is emerald, sky, violet, amber, ... The third default group (Avançado) is now purple when it has no saved color.
+- **Duplicate yellow replaced:** The gold swatch (`gold`, third from last, `#F5C542`), which looked almost identical to the yellow, is now orange (`#FD7E14`) and labeled "Orange" in all 11 languages. The palette id `gold` is kept so saved groups and published snapshots stay valid.
+- **Import card title:** `gripoImportTitle` is now "Importar Gripo / WhatsApp" (and the matching phrasing in all 11 languages).
+- Version history updated in all 11 languages; new recall tests in `src/gripoImport.test.tsx`.
+
 ## [0.13.4] — 2026-12-27
 
 ### Fixed
