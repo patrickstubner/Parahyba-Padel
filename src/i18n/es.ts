@@ -888,4 +888,6 @@ export const es: CopyBundle = {
   rulesMexRandom: "El organizador puede intercalar de vez en cuando rondas aleatorias para variar los emparejamientos. Esas rondas se marcan con «Random» y después se sigue de nuevo según la clasificación.",
   rulesMexWinner: "Al final gana quien tenga más {unit} en total. En caso de empate cuentan la diferencia de puntos y después las victorias.",
   rulesGroupsOnly: "Solo se juega dentro de cada grupo y cada grupo tiene su propia clasificación.",
+  moveGroupUp: "Subir el grupo {name}",
+  moveGroupDown: "Bajar el grupo {name}",
 };

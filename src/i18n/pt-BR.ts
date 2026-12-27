@@ -888,4 +888,6 @@ export const ptBR: CopyBundle = {
   rulesMexRandom: "O organizador pode inserir rodadas aleatórias no meio do torneio para variar os confrontos. Essas rodadas são marcadas com «Aleatória» e, depois delas, segue-se novamente pela classificação.",
   rulesMexWinner: "No final, vence quem tiver mais {unit} no total. Em caso de empate, contam o saldo e depois as vitórias.",
   rulesGroupsOnly: "Joga-se apenas dentro de cada grupo, e cada grupo tem sua própria classificação.",
+  moveGroupUp: "Mover o grupo {name} para cima",
+  moveGroupDown: "Mover o grupo {name} para baixo",
 };

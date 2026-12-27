@@ -14,6 +14,14 @@ All notable changes to Parahyba Padel are documented in this file.
 ### Added
 - Login hint: a subtle note below the email + password login form explains that additional organizers can also join with a one-time link or QR code shared by an organizer, translated into all 11 languages.
 
+## [0.6.2] — 2026-12-27
+
+### Fixed
+- Stale live-sync group order on spectator links: the live-sync Durable Object replays its cached snapshot to every new spectator socket, and that cache is only rewritten by a publish. After the group setup-order fix, a room cached before that fix (for example `t1798320806766` at version 12) still replayed the old alphabetical group order with the same version, and the browser let this equal-version WebSocket update overwrite the fresh `GET /api/t/:slug` result. The Pages WebSocket proxy (`/ws/t/:slug`) now re-publishes the current D1 snapshot to the room before forwarding the upgrade, so the replayed snapshot matches the HTTP response (best-effort; a failed refresh never blocks the socket). In the browser, a WebSocket snapshot whose version equals the version already applied no longer replaces it, while newer WebSocket versions still apply and an HTTP snapshot of the same version can still correct a stale socket snapshot that arrived first. The companion Worker `parahyba-padel-live-sync` is unchanged and does not need a redeploy.
+
+### Added
+- Manual group reordering: the group list in setup and the organizer section "Players and groups" on the live screen show move-up and move-down buttons for each group (disabled at the first and last position, with accessible labels naming the group). The new order is stored in the setup draft or the tournament state, published with the tournament snapshot, and used by live standings, group filters, past rounds, TV mode and spectators.
+
 ## [0.6.1] — 2026-12-27
 
 ### Fixed

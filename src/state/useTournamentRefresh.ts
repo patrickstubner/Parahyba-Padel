@@ -72,8 +72,17 @@ export function useTournamentRefresh({
       onLocalRef.current(session);
     };
 
-    const applySnapshot = (payload: PublicTournamentPayload, etag: string) => {
+    const applySnapshot = (payload: PublicTournamentPayload, etag: string, source: 'http' | 'ws' = 'http') => {
       if (payload.version < lastVersionRef.current) {
+        return;
+      }
+      // A WebSocket update that repeats the version already applied never replaces it.
+      // Every published change bumps the tournament version, so an equal-version socket
+      // snapshot can only be a replay of the cached Durable Object state, which may predate
+      // a server-side representation change (for example the group setup order). The HTTP
+      // snapshot is read fresh from D1 and stays authoritative for that version, while a
+      // socket snapshot may still fill in a version that HTTP has not delivered yet.
+      if (source === 'ws' && payload.version === lastVersionRef.current) {
         return;
       }
       lastVersionRef.current = payload.version;
@@ -219,7 +228,7 @@ export function useTournamentRefresh({
           }
           return;
         }
-        applySnapshot(update.snapshot, `"${update.version}"`);
+        applySnapshot(update.snapshot, `"${update.version}"`, 'ws');
       };
       socket.onerror = () => {
         // Fail quietly; onclose starts fallback polling and jittered reconnect.

@@ -888,4 +888,6 @@ export const it: CopyBundle = {
   rulesMexRandom: "L’organizzatore può inserire ogni tanto singoli turni casuali per variare gli abbinamenti. Questi turni sono contrassegnati con «Random», poi si prosegue di nuovo secondo la classifica.",
   rulesMexWinner: "Alla fine vince chi ha più {unit} in totale. In caso di parità contano la differenza punti e poi le vittorie.",
   rulesGroupsOnly: "Si gioca solo all’interno di ciascun gruppo e ogni gruppo ha la propria classifica.",
+  moveGroupUp: "Sposta su il gruppo {name}",
+  moveGroupDown: "Sposta giù il gruppo {name}",
 };

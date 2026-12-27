@@ -9,6 +9,7 @@ import {
 } from '../../lib/privateTest.ts';
 import { signLiveSyncPublish } from '../../lib/liveSyncAuth.ts';
 import { jsonResponse } from '../../lib/headers.ts';
+import { publishLiveSyncSnapshot } from '../../lib/liveSyncPublish.ts';
 import { isValidSlug } from '../../lib/validation.ts';
 import type { PagesContext } from '../../types.ts';
 
@@ -88,6 +89,12 @@ export async function onRequestGet(context: PagesContext): Promise<Response> {
       forwardHeaders.set(PRIVATE_TEST_SIGNATURE_HEADER, signature);
     }
   }
+  // The Durable Object replays its cached snapshot to every new spectator socket. That cache
+  // is only rewritten when a publish happens, so it can lag behind D1 after a server-side
+  // representation change that does not bump the version (for example the group order).
+  // Re-publishing the current D1 state before the upgrade keeps the replayed snapshot
+  // identical to GET /api/t/:slug. Best-effort: failures never block the socket.
+  await publishLiveSyncSnapshot(context.env, slug);
   try {
     // The Worker authorizes via the signed access marker, so never forward the raw view key.
     const forwardUrl = new URL(context.request.url);
