@@ -3000,3 +3000,99 @@ form .pp-label[for='login-email'] {
     position: relative;
   }
 }
+
+/* Tournament flyer generator (setup) */
+.pp-flyer-summary {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  list-style-position: inside;
+}
+
+.pp-flyer-summary .pp-section-title {
+  display: inline;
+}
+
+.pp-flyer-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 300px);
+  gap: 18px;
+  align-items: start;
+  margin-top: 12px;
+}
+
+.pp-flyer-controls {
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.pp-flyer-facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 12px;
+  margin: 12px 0 4px;
+  font-size: 14px;
+}
+
+.pp-flyer-facts dt {
+  color: #c9d8f5;
+  font-weight: 700;
+}
+
+.pp-flyer-facts dd {
+  margin: 0;
+  color: #ffffff;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.pp-flyer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.pp-flyer-share {
+  border: 1.5px solid #d8f028;
+  color: #d8f028;
+}
+
+.pp-flyer-preview-wrap {
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+}
+
+.pp-flyer-preview {
+  display: block;
+  width: 100%;
+  max-width: 300px;
+  height: auto;
+  aspect-ratio: 9 / 16;
+  border-radius: 14px;
+  border: 1.5px solid #f78812;
+  background: #051338;
+}
+
+.pp-flyer-preview-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #c9d8f5;
+  font-size: 14px;
+  text-align: center;
+  padding: 12px;
+}
+
+@media (max-width: 760px) {
+  .pp-flyer-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pp-flyer-preview {
+    max-width: 260px;
+  }
+}

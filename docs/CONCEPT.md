@@ -694,3 +694,13 @@ The visual appearance takes over the two Parahyba Padel flyers directly: deep na
 - With two or three groups on screens wider than 700 px, the filter is a row of horizontal pills.
 - With more than three groups, or on screens up to 700 px wide, the filter switches to a compact layout: a direct "All groups" button plus a dropdown for choosing a single group (placeholder "Choose group"). The button is highlighted while all groups are shown, and the dropdown is highlighted while one group is selected. Choosing the placeholder in the dropdown also returns to all groups. The switch between pills and compact layout is done with CSS media queries; both control sets are always in the DOM and stay in sync.
 - A knockout stage badge is shown next to the group filter when a knockout stage is live. Tournaments with at most one group have no group filter; they show the knockout stage badge and, for random rounds, the random badge in a small badge row only when one of them applies.
+
+## Tournament flyer generator (v0.8.0)
+
+- Tournament setup shows a collapsible "Tournament flyer" card between the tournament settings and the participants section, so the main setup flow stays uncluttered. It works before any players are added.
+- The flyer is a 9:16 PNG (1080 x 1920) for Instagram Stories, WhatsApp status or email, rendered fully in the browser with HTML5 Canvas. No data is uploaded and no new dependency is added; the QR code uses the existing local QR encoder.
+- Content comes from setup: tournament name (localized placeholder when empty), date and start time localized for the active UI language (plus the end time when set), format and active variant (same label as the "How we play here" card), and the active groups as chips.
+- Design: deep navy background with subtle padel court lines, the club emblem from `/icons/icon-512.png`, a bold auto-wrapped title, an orange date/time pill, a lime format badge, orange-outlined group chips, and a subtle "Parahyba Padel" footer.
+- Optional info or registration link (WhatsApp group, Gripo, Instagram or club URL): only absolute `http://` or `https://` links with a host and without credentials are accepted. Other schemes such as `javascript:`, `data:`, `blob:` or `file:` are rejected. A valid link adds a white QR card with a scan hint and the short display link.
+- The card shows a live scaled preview (blob URL, compatible with the CSP `img-src blob:`), a "Download PNG" button (`parahyba-padel-<tournament-slug>-flyer.png`) and a "Share" button that appears only when `navigator.canShare({ files })` allows sharing PNG files through the Web Share API.
+- Scope: single-day tournaments first; multi-day tournaments may follow later.

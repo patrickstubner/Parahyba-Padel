@@ -1,0 +1,258 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { CopyBundle, Locale } from '../i18n.ts';
+import { howWePlayRules } from '../lib/howWePlay.ts';
+import {
+  flyerFileName,
+  formatFlyerDate,
+  formatFlyerTime,
+  renderFlyerPng,
+  validateFlyerLink,
+  type FlyerContent,
+} from '../lib/flyerGenerator.ts';
+import { activeGroups } from '../state/draftOps.ts';
+import { mexicanoAlgoToOption, type SetupDraft } from '../state/templates.ts';
+
+interface FlyerGeneratorCardProps {
+  copy: CopyBundle;
+  locale: Locale;
+  draft: SetupDraft;
+}
+
+type ShareState = 'idle' | 'unsupported' | 'failed';
+
+/** Builds the localized flyer texts from the current setup draft (players are not required). */
+export function flyerContentFromDraft(copy: CopyBundle, locale: Locale, draft: SetupDraft, link: string): FlyerContent {
+  const checked = validateFlyerLink(link);
+  const rules = howWePlayRules(copy, {
+    format: draft.format,
+    americanoVariant: draft.americanoVariant,
+    mexicanoOption: draft.mexicanoAlgo ? mexicanoAlgoToOption(draft.mexicanoAlgo) : draft.mexicanoOption,
+    useElo: draft.mexicanoAlgo ? draft.mexicanoAlgo === 'elo' : draft.useElo,
+  });
+  const dateText = formatFlyerDate(draft.eventDate, locale) || copy.flyerDateMissing;
+  const timeText = formatFlyerTime(draft.startTime, draft.endTime, locale);
+  return {
+    title: draft.title.trim() || copy.flyerUntitled,
+    dateText,
+    timeText,
+    formatText: rules.title,
+    groups: activeGroups(draft).map((group) => group.name),
+    groupsHeading: copy.flyerGroupsHeading,
+    link: checked.status === 'valid' ? { url: checked.url, display: checked.display } : null,
+    scanHint: copy.flyerScanHint,
+    footer: copy.flyerFooter,
+    brand: 'PARAHYBA PADEL',
+  };
+}
+
+function canShareFiles(file: File): boolean {
+  if (typeof navigator === 'undefined' || typeof navigator.share !== 'function') {
+    return false;
+  }
+  if (typeof navigator.canShare !== 'function') {
+    return false;
+  }
+  try {
+    return navigator.canShare({ files: [file] });
+  } catch {
+    return false;
+  }
+}
+
+function downloadBlob(blob: Blob, fileName: string): void {
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = fileName;
+  anchor.rel = 'noopener';
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+/** Collapsible setup card: live 9:16 flyer preview with PNG download and Web Share. */
+export function FlyerGeneratorCard({ copy, locale, draft }: FlyerGeneratorCardProps) {
+  const [open, setOpen] = useState(false);
+  const [link, setLink] = useState('');
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [blob, setBlob] = useState<Blob | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [shareState, setShareState] = useState<ShareState>('idle');
+  const renderSeq = useRef(0);
+
+  const linkCheck = validateFlyerLink(link);
+  const linkInvalid = linkCheck.status === 'invalid';
+  const content = useMemo(() => flyerContentFromDraft(copy, locale, draft, link), [copy, locale, draft, link]);
+  const contentKey = JSON.stringify(content);
+
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+    const seq = ++renderSeq.current;
+    const timer = window.setTimeout(() => {
+      renderFlyerPng(content)
+        .then((png) => {
+          if (seq !== renderSeq.current) {
+            return;
+          }
+          const url = URL.createObjectURL(png);
+          setBlob(png);
+          setFailed(false);
+          setPreviewUrl((previous) => {
+            if (previous) {
+              URL.revokeObjectURL(previous);
+            }
+            return url;
+          });
+        })
+        .catch(() => {
+          if (seq === renderSeq.current) {
+            setFailed(true);
+          }
+        });
+    }, 120);
+    return () => window.clearTimeout(timer);
+    // contentKey captures every value that changes the rendered flyer.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, contentKey]);
+
+  useEffect(() => {
+    return () => {
+      // Invalidate any render still in flight when the card unmounts.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+      renderSeq.current++;
+      setPreviewUrl((previous) => {
+        if (previous) {
+          URL.revokeObjectURL(previous);
+        }
+        return null;
+      });
+    };
+  }, []);
+
+  const fileName = flyerFileName(draft.title.trim() || copy.flyerUntitled);
+
+  const shareSupported = blob !== null && canShareFiles(new File([blob], fileName, { type: 'image/png' }));
+
+  function handleDownload() {
+    if (blob) {
+      downloadBlob(blob, fileName);
+    }
+  }
+
+  async function handleShare() {
+    if (!blob) {
+      return;
+    }
+    const file = new File([blob], fileName, { type: 'image/png' });
+    if (!canShareFiles(file)) {
+      setShareState('unsupported');
+      return;
+    }
+    try {
+      await navigator.share({ files: [file], title: content.title, text: [content.title, content.dateText].filter(Boolean).join(' · ') });
+      setShareState('idle');
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') {
+        return;
+      }
+      setShareState('failed');
+    }
+  }
+
+  return (
+    <section className="pp-card pp-flyer-card" data-flyer-card="1">
+      <details
+        className="pp-flyer-details"
+        open={open}
+        onToggle={(event) => setOpen((event.currentTarget as HTMLDetailsElement).open)}
+      >
+        <summary className="pp-flyer-summary" data-flyer-toggle="1">
+          <span className="pp-section-title" style={{ margin: 0 }}>
+            {copy.flyerTitle}
+          </span>
+        </summary>
+        <div className="pp-flyer-body">
+          <p className="pp-hint" style={{ marginTop: 10 }}>
+            {copy.flyerLead}
+          </p>
+          <div className="pp-flyer-layout">
+            <div className="pp-flyer-controls">
+              <label className="pp-label" htmlFor="pp-flyer-link">
+                {copy.flyerLinkLabel}
+              </label>
+              <input
+                id="pp-flyer-link"
+                className={linkInvalid ? 'pp-input is-invalid' : 'pp-input'}
+                type="url"
+                inputMode="url"
+                autoComplete="off"
+                spellCheck={false}
+                maxLength={600}
+                value={link}
+                placeholder={copy.flyerLinkPlaceholder}
+                aria-invalid={linkInvalid}
+                aria-describedby={linkInvalid ? 'pp-flyer-link-error' : 'pp-flyer-link-hint'}
+                data-flyer-link="1"
+                onChange={(event) => setLink(event.target.value)}
+              />
+              <div className="pp-hint" id="pp-flyer-link-hint" style={{ marginTop: 6 }}>
+                {copy.flyerLinkHint}
+              </div>
+              {linkInvalid ? (
+                <div className="pp-alert" id="pp-flyer-link-error" role="alert" data-flyer-link-error="1">
+                  {copy.flyerLinkInvalid}
+                </div>
+              ) : null}
+              <dl className="pp-flyer-facts" data-flyer-facts="1">
+                <dt>{copy.tournamentName}</dt>
+                <dd>{content.title}</dd>
+                <dt>{copy.dateCalendar}</dt>
+                <dd>{[content.dateText, content.timeText].filter(Boolean).join(' · ')}</dd>
+                <dt>{copy.formatLabel}</dt>
+                <dd>{content.formatText}</dd>
+                {content.groups.length > 0 ? (
+                  <>
+                    <dt>{copy.flyerGroupsHeading}</dt>
+                    <dd>{content.groups.join(', ')}</dd>
+                  </>
+                ) : null}
+              </dl>
+              <div className="pp-flyer-actions">
+                <button type="button" className="pp-btn" data-flyer-download="1" disabled={!blob} onClick={handleDownload}>
+                  {copy.flyerDownload}
+                </button>
+                {shareSupported ? (
+                  <button type="button" className="pp-pill pp-flyer-share" data-flyer-share="1" onClick={() => void handleShare()}>
+                    {copy.flyerShare}
+                  </button>
+                ) : null}
+              </div>
+              {shareState !== 'idle' ? (
+                <div className="pp-hint" role="status" data-flyer-share-note="1">
+                  {shareState === 'unsupported' ? copy.flyerShareUnsupported : copy.flyerShareFailed}
+                </div>
+              ) : null}
+              {failed ? (
+                <div className="pp-alert" role="alert" data-flyer-error="1">
+                  {copy.flyerError}
+                </div>
+              ) : null}
+            </div>
+            <div className="pp-flyer-preview-wrap">
+              {previewUrl ? (
+                <img className="pp-flyer-preview" src={previewUrl} alt={copy.flyerPreviewAlt} data-flyer-preview="1" width={1080} height={1920} />
+              ) : (
+                <div className="pp-flyer-preview pp-flyer-preview-empty" data-flyer-preview-empty="1" aria-live="polite">
+                  {failed ? copy.flyerError : copy.flyerGenerating}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </details>
+    </section>
+  );
+}

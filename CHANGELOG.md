@@ -4,6 +4,13 @@ All notable changes to Parahyba Padel are documented in this file.
 
 ## [Unreleased]
 
+## [0.8.0] — 2026-12-27
+
+### Added
+- Tournament flyer generator: tournament setup has a new collapsible "Tournament flyer" card that creates a 9:16 (1080 x 1920) PNG flyer in the Parahyba Padel club style (deep navy background with subtle court lines, club emblem, orange and lime accents) for Instagram Stories, WhatsApp status or email. It uses the tournament name (with a localized placeholder when empty), the date and start time localized for the active interface language (plus the end time when set), the format with its active variant (the same label as the "How we play here" card), and the active groups from setup as chips. It works before any players are added.
+- Optional info or registration link: the organizer can paste a WhatsApp group, Gripo, Instagram or club link. Only absolute `http://` or `https://` links without credentials are accepted; other schemes such as `javascript:` or `data:` are rejected with a hint. A valid link adds a locally generated QR code and the short display link to the flyer.
+- The card shows a live scaled preview, a "Download PNG" button (`parahyba-padel-<tournament-slug>-flyer.png`) and, when the browser supports sharing files, a "Share" button that uses the Web Share API. Everything is generated in the browser; nothing is uploaded. All texts are available in all 11 languages.
+
 ## [0.7.0] — 2026-12-27
 
 ### Changed
