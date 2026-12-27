@@ -888,6 +888,10 @@ export const pl: CopyBundle = {
   rulesMexRandom: "Organizator może od czasu do czasu wstawić pojedyncze rundy losowe, aby urozmaicić pary. Takie rundy są oznaczone jako «Random», a potem gra toczy się znów według tabeli.",
   rulesMexWinner: "Na koniec wygrywa ten, kto ma łącznie najwięcej {unit}. Przy remisie liczy się różnica punktów, a potem zwycięstwa.",
   rulesGroupsOnly: "Gra toczy się tylko w obrębie danej grupy, a każda grupa ma własną tabelę.",
+  rulesRandomName: "Losowy",
+  rulesRandomHow1: "1. W każdej rundzie jako pierwsi grają zawodnicy z najmniejszą liczbą rozegranych dotąd meczów (sprawiedliwość), a spośród nich partnerzy i przeciwnicy na każdym korcie są losowani.",
+  rulesRandomHow2: "2. Wyniki nie wpływają na kolejne pary: partnerzy i przeciwnicy są losowani na nowo w każdej rundzie.",
+  rulesEloHidden: "Ranking pozostaje ukryty: nie jest pokazywany w tabeli na żywo i służy w tle wyłącznie do układania par.",
   moveGroupUp: "Przenieś grupę {name} w górę",
   moveGroupDown: "Przenieś grupę {name} w dół",
 };

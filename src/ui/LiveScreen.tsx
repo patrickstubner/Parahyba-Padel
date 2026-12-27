@@ -41,6 +41,7 @@ import { moveItemById } from '../state/draftOps.ts';
 import { applyDraftValue, type ScoreDraft } from '../state/scoreDraft.ts';
 import type { StoredTournament, TournamentPhase } from '../state/storage.ts';
 import { applyMexicanoAlgo, type MexicanoAlgo } from '../state/templates.ts';
+import { howWePlayRules } from '../lib/howWePlay.ts';
 import { AlgoChips, AlgoInfo, AmInfo, algoName, amName, type EloGroup } from './InfoDialogs.tsx';
 import { placePicker, ScorePicker, type ScorePickerState } from './ScorePicker.tsx';
 import { ScoreTriggerButton } from './ScoreTriggerButton.tsx';
@@ -345,6 +346,7 @@ export function LiveScreen({
     );
   }
   const unit = state.config.scoreUnit === 'points' ? copy.points : copy.gamesUnit;
+  const howWePlay = howWePlayRules(copy, state.config);
   const targetLabel =
     (state.config.scoreMode === 'total' ? copy.totalPrefix : copy.untilPrefix) +
     state.config.targetValue +
@@ -2466,21 +2468,20 @@ export function LiveScreen({
       <section className="pp-card">
         <button type="button" className="pp-section-toggle" onClick={() => setModeOpen((open) => !open)}>
           <span style={{ color: '#FF9B1A' }}>
-            ⓘ {copy.howWePlay}: {state.config.format === 'americano' ? 'Americano' : 'Mexicano'}
+            ⓘ {copy.howWePlay}: {howWePlay.title}
           </span>
           <span style={{ color: '#D8F028' }}>{modeOpen ? '▲' : '▼'}</span>
         </button>
         {modeOpen ? (
-          <div className="pp-rules-panel" data-how-we-play="1">
-            {state.config.format === 'americano' ? <div>{copy.rulesAmPartners}</div> : null}
-            {state.config.format === 'mexicano' ? (
-              <>
-                <div>{copy.rulesMexRecalc}</div>
-                <div>{copy.rulesMexCourts}</div>
-                <div>{copy.rulesMexFairness}</div>
-                <div>{copy.rulesMexRandom.replace('Random', copy.randomBadge)}</div>
-              </>
-            ) : null}
+          <div className="pp-rules-panel" data-how-we-play="1" data-how-we-play-variant={howWePlay.variant}>
+            <div className="pp-rules-variant" data-how-we-play-title="1">
+              {howWePlay.title}
+            </div>
+            {howWePlay.lines.map((line, index) => (
+              <div key={index} data-how-we-play-line="1">
+                {line}
+              </div>
+            ))}
             <div>
               {(state.config.scoreMode === 'total' ? copy.rulesScoreTotal : copy.rulesScoreTarget)
                 .replace('{target}', String(state.config.targetValue))

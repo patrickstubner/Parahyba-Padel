@@ -888,6 +888,10 @@ export const en: CopyBundle = {
   rulesMexRandom: "The organizer can occasionally insert individual random rounds to loosen up the pairings. Such rounds are marked \"Random\"; afterwards play continues by standings again.",
   rulesMexWinner: "At the end, whoever has the most {unit} in total wins. In case of a tie, the point difference counts and then the wins.",
   rulesGroupsOnly: "Play takes place only within each group, and each group has its own standings.",
+  rulesRandomName: "Random",
+  rulesRandomHow1: "1. Every round, the players with the fewest games played go first (fairness), and among them the partners and opponents on each court are drawn at random.",
+  rulesRandomHow2: "2. The results do not influence the next pairings: partners and opponents are drawn anew at random in every round.",
+  rulesEloHidden: "The rating stays hidden: it is not shown in the live standings and is only used in the background to put the pairings together.",
   moveGroupUp: "Move group {name} up",
   moveGroupDown: "Move group {name} down",
 };

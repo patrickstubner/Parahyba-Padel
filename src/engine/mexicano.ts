@@ -591,6 +591,21 @@ export function planMexicano(args: {
   if (random || option === 'random') {
     return planRandomMexicano(pool, standings, maxCourts, rng);
   }
+  if (useElo) {
+    // Rating-Elo keeps the stored option (usually 'ranked', possibly 'court_priority' or
+    // 'balanced' after a live switch), so it must be handled before those early returns.
+    const { active, playedOf, rankOf } = selectActive(pool, standings, maxCourts);
+    if (!pool.some((player) => (playedOf.get(player) ?? 0) > 0)) {
+      return classicPlans(active, rankOf);
+    }
+    const elo = computeEloRatings(pool, history);
+    const pointsOf = pointsMap(standings);
+    const byElo = [...active].sort(
+      (a, b) => (elo.get(b) ?? 1000) - (elo.get(a) ?? 1000) || (pointsOf.get(b) ?? 0) - (pointsOf.get(a) ?? 0) || (a < b ? -1 : a > b ? 1 : 0),
+    );
+    const orderIdx = new Map(byElo.map((player, index) => [player, index]));
+    return planCourts('elo', byElo, orderIdx, buildHistoryCounts(pool, history), elo, 0);
+  }
   if (option === 'ranked') {
     return planRankedMexicano(pool, standings, maxCourts);
   }

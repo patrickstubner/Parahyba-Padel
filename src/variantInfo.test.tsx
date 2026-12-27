@@ -118,8 +118,9 @@ describe('prototype variant explanations', () => {
     fireEvent.click(screen.getByText(new RegExp(pt.howWePlay)));
     const rules = document.querySelector('[data-how-we-play="1"]') as HTMLElement;
     expect(rules).not.toBeNull();
-    expect(rules.textContent).toContain(pt.rulesMexRecalc);
-    expect(rules.textContent).toContain(pt.rulesMexCourts);
+    expect(rules.getAttribute('data-how-we-play-variant')).toBe('balanced');
+    expect(rules.textContent).toContain(pt.mexSwissHow2);
+    expect(rules.textContent).not.toContain(pt.mexClassicHow2);
     expect(rules.textContent).toContain(pt.rulesMexFairness);
     expect(rules.textContent).toContain(pt.rulesBothPlayers);
     expect(rules.textContent).not.toContain('{');
@@ -139,7 +140,9 @@ describe('prototype variant explanations', () => {
 
     fireEvent.click(screen.getByText(new RegExp(pt.howWePlay)));
     const rules = document.querySelector('[data-how-we-play="1"]') as HTMLElement;
-    expect(rules.textContent).toContain(pt.rulesAmPartners);
+    expect(rules.getAttribute('data-how-we-play-variant')).toBe('team');
+    expect(rules.textContent).toContain(pt.amTeamHow1);
+    expect(rules.textContent).not.toContain(pt.rulesAmPartners);
     expect(rules.textContent).not.toContain('{');
   });
 });

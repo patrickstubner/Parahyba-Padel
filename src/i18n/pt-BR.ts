@@ -888,6 +888,10 @@ export const ptBR: CopyBundle = {
   rulesMexRandom: "O organizador pode inserir rodadas aleatórias no meio do torneio para variar os confrontos. Essas rodadas são marcadas com «Aleatória» e, depois delas, segue-se novamente pela classificação.",
   rulesMexWinner: "No final, vence quem tiver mais {unit} no total. Em caso de empate, contam o saldo e depois as vitórias.",
   rulesGroupsOnly: "Joga-se apenas dentro de cada grupo, e cada grupo tem sua própria classificação.",
+  rulesRandomName: "Aleatório",
+  rulesRandomHow1: "1. Em cada rodada, entram primeiro os jogadores com menos jogos até agora (justiça), e entre eles os parceiros e adversários de cada quadra são sorteados aleatoriamente.",
+  rulesRandomHow2: "2. Os resultados não influenciam os próximos confrontos: parceiros e adversários são sorteados novamente em cada rodada.",
+  rulesEloHidden: "O rating fica oculto: ele não aparece na tabela ao vivo e serve, em segundo plano, apenas para montar os confrontos.",
   moveGroupUp: "Mover o grupo {name} para cima",
   moveGroupDown: "Mover o grupo {name} para baixo",
 };

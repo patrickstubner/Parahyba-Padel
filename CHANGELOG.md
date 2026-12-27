@@ -14,6 +14,10 @@ All notable changes to Parahyba Padel are documented in this file.
 ### Added
 - Login hint: a subtle note below the email + password login form explains that additional organizers can also join with a one-time link or QR code shared by an organizer, translated into all 11 languages.
 
+### Fixed
+- "How we play here" explains the active tournament variant: the expandable card in the live view (organizer and spectator) previously described only classic ranked Mexicano or rotating-partner Americano. It now shows the format and the active variant in its heading (for example `Mexicano · Swiss mix`) and explains that variant's pairing rules with the same texts as the variant info dialogs: Mexicano ranked (Classic), balanced (Swiss mix), rematch avoidance (Partner rotation), court priority (Rei da Quadra), Super 8 and random, the hidden Elo rating when Elo pairing is enabled, and Americano Team, Individual and Mixed / 2 pools. The dynamic scoring, winner, group and schedule lines are unchanged.
+- Rating-Elo pairing: Mexicano tournaments with Rating-Elo (`useElo: true`, stored option `ranked`) generated their next rounds with the classic standings-based ranked pairing, because `planMexicano` returned early for `ranked` and `court_priority` before reaching the Elo branch. Rating-Elo now pairs players by their hidden Elo rating (after the games-played fairness selection), including when the stored option is `court_priority` or `balanced` after a live switch to Rating-Elo. Super 8 and random pairings still ignore Elo, and round 1 still uses the classic starting pairing. The "How we play here" card already describes exactly this behavior.
+
 ## [0.6.2] — 2026-12-27
 
 ### Fixed
@@ -21,6 +25,8 @@ All notable changes to Parahyba Padel are documented in this file.
 
 ### Added
 - Manual group reordering: the group list in setup and the organizer section "Players and groups" on the live screen show move-up and move-down buttons for each group (disabled at the first and last position, with accessible labels naming the group). The new order is stored in the setup draft or the tournament state, published with the tournament snapshot, and used by live standings, group filters, past rounds, TV mode and spectators.
+
+### Fixed
 
 ## [0.6.1] — 2026-12-27
 
