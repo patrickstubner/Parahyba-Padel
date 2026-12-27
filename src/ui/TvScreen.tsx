@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { CopyBundle } from '../i18n.ts';
-import { computeStandings, computeTeamStandings, generateAllGroupRounds, generateRound } from '../engine/index.ts';
+import { computeStandings, computeTeamStandings, finalsStatus, generateAllGroupRounds, generateRound } from '../engine/index.ts';
+import { knockoutStageLabel } from './finalsLabels.ts';
 import type { Match, StandingRow, TournamentState } from '../engine/types.ts';
 import { OPEN_GROUP_KEY } from '../engine/types.ts';
 import { livestreamHref } from '../lib/livestream.ts';
@@ -49,6 +50,22 @@ export function TvScreen({ copy, tournament, liveSyncStatus }: TvScreenProps) {
     return true;
   });
 
+  const activeStage = useMemo(() => {
+    const stages = liveMatches.map((match) => match.stage).filter((stage): stage is NonNullable<Match['stage']> => stage !== undefined);
+    if (stages.length === 0) return null;
+    if (stages.includes('final')) return 'final';
+    if (stages.includes('semifinal')) return 'semifinal';
+    if (stages.includes('quarterfinal')) return 'quarterfinal';
+    if (stages.includes('round_of_16')) return 'round_of_16';
+    if (stages.includes('third_place')) return 'third_place';
+    return 'placement';
+  }, [liveMatches]);
+
+  const tvFinals = useMemo(
+    () => finalsStatus(state, grouped ? (groupFilter !== 'all' ? groupFilter : (state.groups[0]?.id ?? null)) : null),
+    [groupFilter, grouped, state],
+  );
+
   const standings = useMemo(() => {
     if (!grouped || groupFilter === 'all') {
       return rowsFor(state);
@@ -95,6 +112,11 @@ export function TvScreen({ copy, tournament, liveSyncStatus }: TvScreenProps) {
           <span style={{ width: 10, height: 10, borderRadius: 999, background: '#D8F028', display: 'inline-block' }} />
           <strong style={{ fontSize: 15, letterSpacing: '0.04em' }}>
             {copy.tvHeading} · {copy.roundLabel} {round || 1}
+            {activeStage ? (
+              <span className="pp-stage-pill" data-tv-stage-badge="1" style={{ marginLeft: 10 }}>
+                {'🏆 ' + knockoutStageLabel(copy, activeStage)}
+              </span>
+            ) : null}
             {tournament.randomRounds.includes(round) ? (
               <span className="pp-badge" style={{ marginLeft: 8 }}>
                 {'🎲 ' + copy.randomBadge}
@@ -185,8 +207,13 @@ export function TvScreen({ copy, tournament, liveSyncStatus }: TvScreenProps) {
               const court = state.courts.find((item) => item.number === match.courtNumber);
               return (
                 <div key={match.id} className="pp-match" style={{ padding: '14px 16px' }}>
-                  <div style={{ fontSize: 12, fontWeight: 900, color: '#FF9B1A', marginBottom: 6 }}>
-                    {(court?.name ?? `${copy.courtWord} ${match.courtNumber}`).toUpperCase()}
+                  <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 6, fontSize: 12, fontWeight: 900, color: '#FF9B1A', marginBottom: 6 }}>
+                    <span>{(court?.name ?? `${copy.courtWord} ${match.courtNumber}`).toUpperCase()}</span>
+                    {match.stage ? (
+                      <span className="pp-stage-pill" data-tv-match-stage={match.stage}>
+                        {knockoutStageLabel(copy, match.stage, match.placementRank)}
+                      </span>
+                    ) : null}
                     {stream ? (
                       <a className="pp-stream" href={stream} target="_blank" rel="noopener noreferrer" style={{ marginLeft: 8 }}>
                         {copy.liveShort}
@@ -224,6 +251,11 @@ export function TvScreen({ copy, tournament, liveSyncStatus }: TvScreenProps) {
             <div style={{ fontSize: 18, fontWeight: 900, fontStyle: 'italic', color: '#FF9B1A', marginBottom: 10 }}>
               {copy.tvNext} · {copy.roundLabel} {(round || 1) + 1}
             </div>
+            {preview.length === 0 && activeStage ? (
+              <div style={{ fontSize: 14, color: '#C9D8F5', fontWeight: 700, padding: '6px 2px' }}>
+                {tvFinals.finalsComplete ? copy.finalsCompleteNotice : copy.tvWaitingStageResults}
+              </div>
+            ) : null}
             {preview.map((match) => {
               const stream = livestreamHref(tournament.livestreams[String(match.courtNumber)]);
               const court = state.courts.find((item) => item.number === match.courtNumber);
@@ -246,6 +278,11 @@ export function TvScreen({ copy, tournament, liveSyncStatus }: TvScreenProps) {
                   <span style={{ background: '#D8F028', color: '#051338', fontWeight: 900, fontSize: 12, padding: '3px 9px', borderRadius: 999 }}>
                     {(court?.name ?? `${copy.courtWord} ${match.courtNumber}`).toUpperCase()}
                   </span>
+                  {match.stage ? (
+                    <span className="pp-stage-pill" data-tv-preview-stage={match.stage}>
+                      {knockoutStageLabel(copy, match.stage, match.placementRank)}
+                    </span>
+                  ) : null}
                   {stream ? (
                     <a className="pp-stream" href={stream} target="_blank" rel="noopener noreferrer">
                       {copy.liveShort}

@@ -1,26 +1,44 @@
 export { createTournament, generateRound, generateAllGroupRounds, applyScore, addLateJoiner, switchAmericanoVariant, switchMexicanoOption, setCourtClosed, finishTournament, reopenTournament, canRecalculateCurrentRound, recalculateCurrentRound, moveMatchCourt, computeStandings, computeTeamStandings, mergeGroups, renameGroup } from './engine.ts';
+export { computeGroupStandings, computeGroupTeamStandings } from './standings.ts';
 export { validateTournamentInput, eligiblePlayers, openCourts } from './validation.ts';
 export { validateScorePair, validateTargetValue, isPlayedMatch, drawsPossible } from './scoring.ts';
 export { createRng, shuffle } from './rng.ts';
 export { byeCompensationPoints, isMexicanoAlgoInput, normalizeMexicanoOption, pairingModeFor } from './options.ts';
 export { teamAmericanoMeta, planTeamAmericano, planIndividualAmericano, planMixedAmericano } from './americano.ts';
+export {
+  americanoGroupRounds,
+  effectiveFinalsMode,
+  finalsStatus,
+  isAmericanoFinalsMode,
+  isDecidedKnockoutMatch,
+  isKnockoutMatch,
+  loserOf,
+  minTeamsForFinalsMode,
+  planNextFinalsRound,
+  upcomingAmericanoSchedule,
+  winnerOf,
+} from './finals.ts';
+export type { FinalsStatus, FinalsPlanResult } from './finals.ts';
 export { planMexicano, planRankedMexicano, planRandomMexicano, planSuper8 } from './mexicano.ts';
 export { allocateCourts, assignCourtsByPriority, assignRankedCourts, priorityOrder } from './courts.ts';
 export { suggestedMergedName } from './groups.ts';
 export type { EngineError, EngineErrorCode, Result } from './errors.ts';
 export type {
+  AmericanoFinalsMode,
   AmericanoVariant,
   Court,
   CourtPlan,
   GenerateRoundOptions,
   GeneratedRound,
   Group,
+  KnockoutStage,
   Match,
   MexicanoAlgoInput,
   MexicanoOption,
   MixedPool,
   PairingMode,
   Player,
+  PlayerScheduledRound,
   ScoreMode,
   ScoreUnit,
   StandingRow,
@@ -32,6 +50,7 @@ export type {
   TournamentStatus,
 } from './types.ts';
 export {
+  AMERICANO_FINALS_MODES,
   DEFAULT_SEED,
   DEFAULT_TARGET,
   GROUP_NAME_SEPARATOR,

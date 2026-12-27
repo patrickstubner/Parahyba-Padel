@@ -1,4 +1,5 @@
 import { planIndividualAmericano, planMixedAmericano, planTeamAmericano } from './americano.ts';
+import { americanoGroupRounds, finalsStatus, planNextFinalsRound } from './finals.ts';
 import { assignCourtsByPriority, assignRankedCourts, allocateCourts, priorityOrder } from './courts.ts';
 import { err, ok, type Result } from './errors.ts';
 import { mergeGroups, renameGroup } from './groups.ts';
@@ -100,17 +101,25 @@ function buildMatches(
   roundNumber: number,
   assigned: Array<CourtPlan & { courtNumber: number }>,
 ): Match[] {
-  return assigned.map((plan) => ({
-    id: matchId(groupId, roundNumber, plan.courtNumber),
-    groupId,
-    roundNumber,
-    courtNumber: plan.courtNumber,
-    teamA: plan.teamA,
-    teamB: plan.teamB,
-    scoreA: null,
-    scoreB: null,
-    status: 'scheduled',
-  }));
+  const usedIds = new Set<string>();
+  return assigned.map((plan, index) => {
+    const baseId = matchId(groupId, roundNumber, plan.courtNumber);
+    const id = usedIds.has(baseId) ? `${baseId}-m${index + 1}` : baseId;
+    usedIds.add(id);
+    return {
+      id,
+      groupId,
+      roundNumber,
+      courtNumber: plan.courtNumber,
+      teamA: plan.teamA,
+      teamB: plan.teamB,
+      scoreA: null,
+      scoreB: null,
+      status: 'scheduled',
+      ...(plan.stage ? { stage: plan.stage } : {}),
+      ...(plan.placementRank !== undefined ? { placementRank: plan.placementRank } : {}),
+    };
+  });
 }
 
 export function generateRound(state: TournamentState, options: GenerateRoundOptions = {}): Result<{
@@ -133,7 +142,10 @@ export function generateRound(state: TournamentState, options: GenerateRoundOpti
     rawOption && !isEloAlgo(rawOption) ? (normalizeMexicanoOption(rawOption) ?? state.config.mexicanoOption) : state.config.mexicanoOption;
 
   const nextRound = currentRoundOf(state, groupId) + 1;
-  if (state.config.maxRounds !== null && nextRound > state.config.maxRounds) {
+  const finalsActive = state.config.format === 'americano' && state.config.finalsEnabled === true;
+  const groupPhaseRounds = finalsActive ? americanoGroupRounds(state, groupId) : 0;
+  const generatingFinals = finalsActive && groupPhaseRounds > 0 && nextRound > groupPhaseRounds;
+  if (!finalsActive && state.config.maxRounds !== null && nextRound > state.config.maxRounds) {
     return err('INVALID_STATE', 'maximum number of rounds reached');
   }
 
@@ -166,11 +178,34 @@ export function generateRound(state: TournamentState, options: GenerateRoundOpti
     return err('INVALID_COURT', 'no court is available for this group round');
   }
 
-  const planned = plansForPool(state, nextRound, pool, maxCourts, groupId, {
-    ...options,
-    americanoVariant,
-    mexicanoOption,
-  });
+  const planned = generatingFinals
+    ? (() => {
+        const ko = planNextFinalsRound(state, groupId);
+        if (ko.kind === 'pending_scores') {
+          return { error: err('INVALID_STATE', 'finish all matches in the current final stage first') } as const;
+        }
+        if (ko.kind === 'completed') {
+          return { error: err('INVALID_STATE', 'final rounds are already complete') } as const;
+        }
+        if (ko.kind === 'not_enough_teams') {
+          return { error: err('INVALID_PLAYER_COUNT', 'not enough teams for final rounds') } as const;
+        }
+        return {
+          plans: ko.plans,
+          random: false,
+          mexicanoOption,
+          americanoVariant,
+          useElo: state.config.useElo,
+        } as const;
+      })()
+    : plansForPool(state, nextRound, pool, maxCourts, groupId, {
+        ...options,
+        americanoVariant,
+        mexicanoOption,
+      });
+  if ('error' in planned && planned.error) {
+    return planned.error;
+  }
   if (planned.plans.length === 0) {
     return err('INVALID_STATE', 'could not build pairings for this round');
   }
@@ -178,8 +213,13 @@ export function generateRound(state: TournamentState, options: GenerateRoundOpti
   const preferred = groupId ? state.courtPriorities[groupId] : state.courtPriorities[OPEN_GROUP_KEY];
   const preferredOrder = priorityOrder(state.courts, preferred);
   const usableNumbers = new Set(usableCourts.map((court) => court.number));
-  const courtNumbers = preferredOrder.filter((court) => usableNumbers.has(court)).slice(0, planned.plans.length);
-  const assigned = assignRankedCourts(planned.plans, courtNumbers);
+  const availableCourtNumbers = preferredOrder.filter((court) => usableNumbers.has(court));
+  const assigned = generatingFinals
+    ? planned.plans.map((plan, index) => ({
+        ...plan,
+        courtNumber: availableCourtNumbers[index % availableCourtNumbers.length] ?? availableCourtNumbers[0] ?? 1,
+      }))
+    : assignRankedCourts(planned.plans, availableCourtNumbers.slice(0, planned.plans.length));
   let matches = buildMatches(groupId, nextRound, assigned);
 
   if (grouped && state.groups.length >= 2 && availableCourts.length > 1 && Object.keys(state.courtPriorities).length > 0) {
@@ -270,6 +310,18 @@ export function generateAllGroupRounds(
   return ok({ state: next, rounds });
 }
 
+function isZeroScore(scoreA: number | null, scoreB: number | null): boolean {
+  return (scoreA ?? 0) === 0 && (scoreB ?? 0) === 0;
+}
+
+/** Winning side of a decided match, or null while unplayed or tied. */
+function winningSide(scoreA: number | null, scoreB: number | null): 'A' | 'B' | null {
+  if (scoreA === null || scoreB === null || isZeroScore(scoreA, scoreB) || scoreA === scoreB) {
+    return null;
+  }
+  return scoreA > scoreB ? 'A' : 'B';
+}
+
 export function applyScore(
   state: TournamentState,
   matchIdValue: string,
@@ -284,19 +336,61 @@ export function applyScore(
   if (!scores.ok) {
     return scores;
   }
-  return ok({
+  const nextA = scores.value.scoreA;
+  const nextB = scores.value.scoreB;
+  const knockout = match.stage !== undefined;
+  if (knockout && nextA === nextB && nextA > 0) {
+    return err('KNOCKOUT_TIE_NOT_ALLOWED', 'knockout matches require a winner (no tie allowed)');
+  }
+
+  const groupId = state.groups.length === 0 ? null : match.groupId;
+  const currentRound = currentRoundOf(state, groupId);
+  const isPastRound = match.roundNumber < currentRound;
+  const groupMatches = state.matches.filter((item) => belongsToGroup(item, groupId));
+  const laterMatches = groupMatches.filter((item) => item.roundNumber > match.roundNumber);
+  const laterKnockoutMatches = laterMatches.filter((item) => item.stage !== undefined);
+  const currentMatches = groupMatches.filter((item) => item.roundNumber === currentRound);
+  const currentIsKnockout = currentMatches.some((item) => item.stage !== undefined);
+
+  if (knockout && nextA === 0 && nextB === 0) {
+    if (isPastRound || finalsStatus(state, groupId).finalsComplete) {
+      return err('KNOCKOUT_RESET_NOT_ALLOWED', 'a decided knockout match of a completed final stage cannot be reset to 0:0');
+    }
+  }
+
+  const winnerChanged = knockout && winningSide(match.scoreA, match.scoreB) !== winningSide(nextA, nextB);
+  if (knockout && isPastRound && winnerChanged && laterMatches.some((item) => !isZeroScore(item.scoreA, item.scoreB))) {
+    return err('KNOCKOUT_DOWNSTREAM_STARTED', 'the winner of this knockout match cannot change because a later final round already has scores');
+  }
+
+  const updated: TournamentState = {
     ...state,
     matches: state.matches.map((item) =>
       item.id === matchIdValue
         ? {
             ...item,
-            scoreA: scores.value.scoreA,
-            scoreB: scores.value.scoreB,
-            status: scores.value.scoreA === 0 && scores.value.scoreB === 0 ? 'scheduled' : 'done',
+            scoreA: nextA,
+            scoreB: nextB,
+            status: nextA === 0 && nextB === 0 ? 'scheduled' : 'done',
           }
         : item,
     ),
-  });
+  };
+
+  // Keep an unplayed later knockout round consistent with corrected earlier results.
+  if (
+    isPastRound &&
+    currentIsKnockout &&
+    laterKnockoutMatches.length > 0 &&
+    laterKnockoutMatches.every((item) => isZeroScore(item.scoreA, item.scoreB)) &&
+    state.status !== 'completed'
+  ) {
+    const rebuilt = recalculateCurrentRound(updated, groupId);
+    if (rebuilt.ok) {
+      return ok(rebuilt.value.state);
+    }
+  }
+  return ok(updated);
 }
 
 function belongsToGroup(match: Match, groupId: string | null): boolean {

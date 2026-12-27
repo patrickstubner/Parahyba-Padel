@@ -1,5 +1,5 @@
 import type { Locale } from '../i18n.ts';
-import type { AmericanoVariant, ScoreMode, ScoreUnit, TournamentFormat } from '../engine/types.ts';
+import type { AmericanoFinalsMode, AmericanoVariant, ScoreMode, ScoreUnit, TournamentFormat } from '../engine/types.ts';
 import { areStorageWritesEnabled } from './storageGate.ts';
 
 export type MexicanoAlgo = 'classic' | 'rotation' | 'swiss' | 'elo' | 'super8' | 'rei';
@@ -31,6 +31,8 @@ export interface SetupDraft {
   endTime: string;
   format: TournamentFormat;
   americanoVariant: AmericanoVariant;
+  finalsEnabled: boolean;
+  finalsMode: AmericanoFinalsMode;
   mexicanoAlgo: MexicanoAlgo;
   mexicanoOption: 'ranked' | 'random' | 'rematch_avoidance' | 'balanced' | 'court_priority' | 'super8';
   useElo: boolean;
@@ -96,6 +98,8 @@ export function emptyDraft(eventDate: string): SetupDraft {
     endTime: '',
     format: 'mexicano',
     americanoVariant: 'team',
+    finalsEnabled: false,
+    finalsMode: 'final_only',
     mexicanoAlgo: 'classic',
     mexicanoOption: 'ranked',
     useElo: false,

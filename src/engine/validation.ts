@@ -3,6 +3,7 @@ import { isNonEmptyName, isValidEngineId } from './ids.ts';
 import { isEloAlgo, normalizeMexicanoOption } from './options.ts';
 import { validateTargetValue } from './scoring.ts';
 import type {
+  AmericanoFinalsMode,
   AmericanoVariant,
   Court,
   MixedPool,
@@ -14,6 +15,7 @@ import type {
   TournamentState,
 } from './types.ts';
 import {
+  AMERICANO_FINALS_MODES,
   DEFAULT_SEED,
   DEFAULT_TARGET,
   MAX_COURTS,
@@ -69,6 +71,11 @@ export function validateTournamentInput(input: TournamentInput): Result<Tourname
   }
 
   const americanoVariant = input.americanoVariant ?? 'team';
+  const finalsEnabled = input.format === 'americano' && input.finalsEnabled === true;
+  const finalsMode: AmericanoFinalsMode = input.finalsMode ?? 'final_only';
+  if (!(AMERICANO_FINALS_MODES as readonly string[]).includes(finalsMode)) {
+    return err('INVALID_INPUT', 'invalid americano finals mode');
+  }
   if (!isAmericanoVariant(americanoVariant)) {
     return err('INVALID_INPUT', 'americano variant must be team, individual, or mixed');
   }
@@ -290,6 +297,8 @@ export function validateTournamentInput(input: TournamentInput): Result<Tourname
     config: {
       format: input.format,
       americanoVariant,
+      finalsEnabled,
+      finalsMode,
       mexicanoOption,
       useElo,
       scoreUnit,

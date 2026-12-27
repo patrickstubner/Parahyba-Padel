@@ -1,6 +1,7 @@
 import type { Locale } from '../i18n.ts';
 import { matchLocale } from '../i18n.ts';
 import { areStorageWritesEnabled } from './storageGate.ts';
+import { isAmericanoFinalsMode } from '../engine/index.ts';
 import type { TournamentState } from '../engine/types.ts';
 import type { ScoreDraft } from './scoreDraft.ts';
 import type { MexicanoAlgo, SetupCourt, SetupDraft, SetupGroup, SetupPlayer } from './templates.ts';
@@ -128,6 +129,8 @@ export function migrateDraft(value: unknown): unknown {
     startTime: typeof value.startTime === 'string' ? value.startTime : '16:30',
     endTime: typeof value.endTime === 'string' ? value.endTime : '',
     mexicanoAlgo: isMexicanoAlgo(value.mexicanoAlgo) ? value.mexicanoAlgo : algoFromOption(value.mexicanoOption),
+    finalsEnabled: typeof value.finalsEnabled === 'boolean' ? value.finalsEnabled : false,
+    finalsMode: isAmericanoFinalsMode(value.finalsMode) ? value.finalsMode : 'final_only',
     useElo: typeof value.useElo === 'boolean' ? value.useElo : false,
     maxRounds: typeof value.maxRounds === 'string' ? value.maxRounds : '',
     minPlayers: typeof value.minPlayers === 'string' ? value.minPlayers : '',
@@ -145,6 +148,8 @@ export function isSetupDraft(value: unknown): value is SetupDraft {
     typeof value.eventDate === 'string' &&
     (value.format === 'americano' || value.format === 'mexicano') &&
     (value.americanoVariant === 'team' || value.americanoVariant === 'individual' || value.americanoVariant === 'mixed') &&
+    typeof value.finalsEnabled === 'boolean' &&
+    isAmericanoFinalsMode(value.finalsMode) &&
     typeof value.mexicanoOption === 'string' &&
     (value.scoreUnit === 'games' || value.scoreUnit === 'points') &&
     (value.scoreMode === 'total' || value.scoreMode === 'target') &&

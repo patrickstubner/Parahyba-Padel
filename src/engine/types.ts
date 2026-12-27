@@ -1,5 +1,18 @@
 export type TournamentFormat = 'americano' | 'mexicano';
 export type AmericanoVariant = 'team' | 'individual' | 'mixed';
+export type AmericanoFinalsMode =
+  | 'final_only'
+  | 'all_placements'
+  | 'semifinals_final'
+  | 'quarterfinals_final'
+  | 'round_of_16_final';
+export type KnockoutStage =
+  | 'round_of_16'
+  | 'quarterfinal'
+  | 'semifinal'
+  | 'third_place'
+  | 'final'
+  | 'placement';
 export type ScoreUnit = 'games' | 'points';
 export type ScoreMode = 'total' | 'target';
 export type MatchStatus = 'scheduled' | 'live' | 'done';
@@ -69,11 +82,17 @@ export interface Match {
   scoreA: number | null;
   scoreB: number | null;
   status: MatchStatus;
+  /** Present on Americano knockout/placement matches. */
+  stage?: KnockoutStage;
+  /** For placement matches (e.g. 5th/6th), the higher rank contested (e.g. 5). */
+  placementRank?: number;
 }
 
 export interface CourtPlan {
   teamA: [string, string];
   teamB: [string, string];
+  stage?: KnockoutStage;
+  placementRank?: number;
 }
 
 export interface StandingRow {
@@ -98,6 +117,10 @@ export interface TeamStandingRow extends StandingRow {
 export interface TournamentConfig {
   format: TournamentFormat;
   americanoVariant: AmericanoVariant;
+  /** Optional Americano final rounds (off by default). */
+  finalsEnabled?: boolean;
+  /** Selected Americano knockout/placement format when finalsEnabled is true. */
+  finalsMode?: AmericanoFinalsMode;
   mexicanoOption: MexicanoOption;
   /** Prototype extra: Elo pairing, kept for Issue #5 UI parity. */
   useElo: boolean;
@@ -124,6 +147,8 @@ export interface TournamentState {
 export interface TournamentInput {
   format: TournamentFormat;
   americanoVariant?: AmericanoVariant;
+  finalsEnabled?: boolean;
+  finalsMode?: AmericanoFinalsMode;
   mexicanoOption?: MexicanoAlgoInput;
   scoreUnit?: ScoreUnit;
   scoreMode?: ScoreMode;
@@ -155,6 +180,23 @@ export interface GeneratedRound {
   matches: Match[];
   byes: string[];
 }
+
+export interface PlayerScheduledRound {
+  roundNumber: number;
+  groupId: string | null;
+  bye: boolean;
+  courtNumber: number | null;
+  partnerId: string | null;
+  opponentIds: [string, string] | null;
+}
+
+export const AMERICANO_FINALS_MODES: readonly AmericanoFinalsMode[] = [
+  'final_only',
+  'all_placements',
+  'semifinals_final',
+  'quarterfinals_final',
+  'round_of_16_final',
+];
 
 export const SUPER8_PLAYER_COUNT = 8;
 export const MIN_PLAYERS = 4;
