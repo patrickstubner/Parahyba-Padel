@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { App } from './App.tsx';
 import { COPY } from './i18n.ts';
-import { drawFlyer, type FlyerContent } from './lib/flyerGenerator.ts';
+import { drawFlyer, FLYER_TEMPLATE_IDS, type FlyerContent } from './lib/flyerGenerator.ts';
 
 const pt = COPY['pt-BR'];
 
@@ -35,7 +35,7 @@ function makeContext(canvas: HTMLCanvasElement) {
   };
   for (const name of [
     'fillRect', 'strokeRect', 'beginPath', 'closePath', 'moveTo', 'lineTo', 'arcTo', 'arc', 'fill', 'stroke', 'save', 'restore',
-    'translate', 'scale', 'clip', 'setTransform',
+    'translate', 'rotate', 'scale', 'clip', 'setTransform', 'setLineDash', 'quadraticCurveTo', 'bezierCurveTo', 'rect', 'ellipse',
   ]) {
     ctx[name] = () => undefined;
   }
@@ -135,15 +135,75 @@ describe('tournament flyer generator in setup', () => {
     expect(recorded.texts.join(' ').toLocaleUpperCase()).toContain(pt.flyerUntitled.toLocaleUpperCase());
   });
 
-  it('draws the active groups from setup', async () => {
-    render(<App />);
+  async function addGroups(names: string[]) {
     const groupInput = screen.getByLabelText(pt.newGroupName);
-    for (const name of ['Iniciante', 'Avançado']) {
+    for (const name of names) {
       fireEvent.change(groupInput, { target: { value: name } });
       fireEvent.click(screen.getByRole('button', { name: pt.addGroup }));
     }
+  }
+
+  function groupsToggle(): HTMLInputElement | null {
+    return document.querySelector('input[data-flyer-show-groups="1"]') as HTMLInputElement | null;
+  }
+
+  it('hides the groups toggle while the tournament has no active groups', async () => {
+    render(<App />);
     openFlyer();
     await previewImage();
+    expect(groupsToggle()).toBeNull();
+  });
+
+  it('leaves the active groups off the flyer by default (showGroups = false)', async () => {
+    render(<App />);
+    await addGroups(['Iniciante', 'Avançado']);
+    openFlyer();
+    await previewImage();
+    const toggle = groupsToggle();
+    expect(toggle).not.toBeNull();
+    expect(toggle?.checked).toBe(false);
+    expect(screen.getByLabelText(pt.flyerShowGroups)).toBe(toggle);
+    // The toggle sits directly below the template picker.
+    const picker = document.querySelector('[data-flyer-templates="1"]') as HTMLElement;
+    const label = document.querySelector('[data-flyer-groups-toggle="1"]') as HTMLElement;
+    expect(picker.compareDocumentPosition(label) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(recorded.texts).not.toContain('Iniciante');
+    expect(recorded.texts).not.toContain('Avançado');
+    expect(recorded.texts).not.toContain(pt.flyerGroupsHeading.toLocaleUpperCase());
+  });
+
+  it('draws the colored group badges after the groups toggle is switched on', async () => {
+    render(<App />);
+    await addGroups(['Iniciante', 'Avançado']);
+    openFlyer();
+    await previewImage();
+    const toggle = groupsToggle() as HTMLInputElement;
+    fireEvent.click(toggle);
+    expect(toggle.checked).toBe(true);
+    await waitFor(() => {
+      expect(recorded.texts).toContain('Iniciante');
+      expect(recorded.texts).toContain('Avançado');
+      expect(recorded.texts).toContain(pt.flyerGroupsHeading.toLocaleUpperCase());
+    });
+    recorded.texts = [];
+    fireEvent.click(toggle);
+    expect(toggle.checked).toBe(false);
+    await waitFor(() => {
+      expect(document.querySelector('img[data-flyer-preview="1"]')).not.toBeNull();
+    });
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    expect(recorded.texts.length).toBeGreaterThan(0);
+    expect(recorded.texts).not.toContain('Iniciante');
+    expect(recorded.texts).not.toContain(pt.flyerGroupsHeading.toLocaleUpperCase());
+  });
+
+  it('draws the active groups from setup when the groups toggle is on', async () => {
+    render(<App />);
+    await addGroups(['Iniciante', 'Avançado']);
+    openFlyer();
+    await previewImage();
+    fireEvent.click(groupsToggle() as HTMLInputElement);
     await waitFor(() => {
       expect(recorded.texts).toContain('Iniciante');
       expect(recorded.texts).toContain('Avançado');
@@ -246,5 +306,48 @@ describe('drawFlyer', () => {
     expect(recorded.texts).toContain('Intermediário');
     expect(recorded.texts).toContain('example.com/inscricao');
     expect(recorded.texts).toContain('Escaneie');
+  });
+});
+
+describe('optional groups on every flyer template', () => {
+  const withGroups: FlyerContent = {
+    title: 'Copa Parahyba',
+    dateText: 'domingo, 10 de janeiro de 2027',
+    timeText: '19:00',
+    formatText: 'Mexicano',
+    groups: ['Iniciante', 'Intermediário', 'Avançado'],
+    groupsHeading: 'Grupos',
+    link: { url: 'https://example.com/inscricao', display: 'example.com/inscricao' },
+    scanHint: 'Escaneie',
+    footer: 'Parahyba Padel',
+    brand: 'PARAHYBA PADEL',
+  };
+
+  function render(content: FlyerContent, template: string): string[] {
+    recorded.texts = [];
+    const canvas = document.createElement('canvas');
+    canvas.width = 1080;
+    canvas.height = 1920;
+    drawFlyer(makeContext(canvas), content, { template });
+    return [...recorded.texts];
+  }
+
+  it('draws no groups heading and no group badges when the group list is empty', () => {
+    for (const template of FLYER_TEMPLATE_IDS) {
+      const texts = render({ ...withGroups, groups: [], groupColors: [] }, template);
+      for (const group of withGroups.groups) {
+        expect(texts, template).not.toContain(group);
+      }
+      expect(texts, template).not.toContain('GRUPOS');
+      expect(texts.join(' '), template).toContain('19:00');
+    }
+  });
+
+  it('draws the group badges and heading when groups are passed', () => {
+    for (const template of FLYER_TEMPLATE_IDS) {
+      const texts = render(withGroups, template);
+      expect(texts, template).toContain('Intermediário');
+      expect(texts, template).toContain('GRUPOS');
+    }
   });
 });

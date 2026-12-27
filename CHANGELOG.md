@@ -4,6 +4,15 @@ All notable changes to Parahyba Padel are documented in this file.
 
 ## [Unreleased]
 
+## [0.12.1] — 2026-12-27
+
+### Added
+- Optional groups on the tournament flyer: when the tournament has active groups, the tournament flyer card shows a "Show groups on flyer" checkbox right below the template picker. It is off by default, so the flyer is created without the groups heading and without the colored group badges. Checking it draws the colored group badges exactly as in v0.12.0. Without groups, the date, time and format are spaced evenly above the QR card in all four templates. The label is available in all 11 languages.
+
+### Fixed
+- A court background photo that failed to load (for example because of a short network hiccup) is no longer cached as missing, so the next flyer render tries to load it again. Successful loads are still cached.
+- Removed a duplicate documentation comment above `drawFlyer`.
+
 ## [0.12.0] — 2026-12-27
 
 ### Changed

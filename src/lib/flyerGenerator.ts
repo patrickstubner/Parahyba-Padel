@@ -506,10 +506,6 @@ export interface DrawFlyerOptions {
 
 /**
  * Draws the flyer onto a 1080x1920 canvas context. Pure drawing: all texts are passed in already
- * localized, and the optional link must already be validated.
- */
-/**
- * Draws the flyer onto a 1080x1920 canvas context. Pure drawing: all texts are passed in already
  * localized, and the optional link must already be validated. Unknown templates fall back to 'classic'.
  */
 export function drawFlyer(ctx: Ctx, content: FlyerContent, options: DrawFlyerOptions = {}): void {
@@ -556,31 +552,41 @@ export const FLYER_BACKGROUND_SRC: Readonly<Record<FlyerTemplateId, string>> = {
 
 const backgroundPromises = new Map<string, Promise<HTMLImageElement | null>>();
 
-/** Loads a same-origin court background once; resolves null when it cannot be loaded. */
+/** Loads a same-origin court background once and caches successful loads; resolves null when it cannot be loaded. */
 export function loadFlyerBackground(template: unknown): Promise<HTMLImageElement | null> {
   const src = FLYER_BACKGROUND_SRC[sanitizeFlyerTemplate(template)];
   const cached = backgroundPromises.get(src);
   if (cached) {
     return cached;
   }
-  const promise = new Promise<HTMLImageElement | null>((resolve) => {
+  const pending: { promise?: Promise<HTMLImageElement | null> } = {};
+  const promise: Promise<HTMLImageElement | null> = new Promise<HTMLImageElement | null>((resolve) => {
     if (typeof Image === 'undefined') {
       resolve(null);
       return;
     }
     const image = new Image();
-    const timer = setTimeout(() => resolve(null), 4000);
+    const fail = () => {
+      clearTimeout(timer);
+      // Do not keep a failed load cached, so a transient network error can recover on the next render.
+      if (backgroundPromises.get(src) === pending.promise) {
+        backgroundPromises.delete(src);
+      }
+      resolve(null);
+    };
+    const timer = setTimeout(fail, 4000);
     image.onload = () => {
       clearTimeout(timer);
       resolve(image);
     };
-    image.onerror = () => {
-      clearTimeout(timer);
-      resolve(null);
-    };
+    image.onerror = fail;
     image.src = src;
   });
-  backgroundPromises.set(src, promise);
+  if (typeof Image !== 'undefined') {
+    // Cache the in-flight load so concurrent renders share it; failures remove themselves above.
+    pending.promise = promise;
+    backgroundPromises.set(src, promise);
+  }
   return promise;
 }
 
