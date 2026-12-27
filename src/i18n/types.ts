@@ -21,6 +21,15 @@ export interface CopyBundle {
   systemStatusDetail: string;
   installApp: string;
   installAppDetail: string;
+  installGuideLead: string;
+  installIosHeading: string;
+  installIosStep1: string;
+  installIosStep2: string;
+  installIosStep3: string;
+  installBrowserHeading: string;
+  installBrowserStep1: string;
+  installBrowserStep2: string;
+  installGuideIosHint: string;
   comingSoon: string;
   currentOpen: string;
   currentRunning: string;

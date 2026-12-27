@@ -24,6 +24,8 @@ import { useTournamentRefresh } from './state/useTournamentRefresh.ts';
 import type { ScoreDraft } from './state/scoreDraft.ts';
 import { Header } from './ui/Header.tsx';
 import { AppMenu, type AppPage } from './ui/AppMenu.tsx';
+import { InstallGuidePage } from './ui/InstallGuidePage.tsx';
+import { isIosDevice, promptPwaInstall, usePwaInstall } from './lib/usePwaInstall.ts';
 import { SetupScreen } from './ui/SetupScreen.tsx';
 import { LiveScreen } from './ui/LiveScreen.tsx';
 import { TvScreen } from './ui/TvScreen.tsx';
@@ -106,6 +108,11 @@ export function App() {
   const [viewerFilter, setViewerFilter] = useState('');
   const [remoteTournament, setRemoteTournament] = useState<StoredTournament | null>(null);
   const [appPage, setAppPage] = useState<AppPage | null>(null);
+  const pwaInstall = usePwaInstall();
+  // Once the app is installed, the install guide page is no longer needed and closes itself.
+  if (pwaInstall.installed && appPage === 'install') {
+    setAppPage(null);
+  }
   // Photo management opened from the system status page returns there; opened from the menu it returns to the main view.
   const [photosFromSystem, setPhotosFromSystem] = useState(false);
   const [isSuperAdmin, setIsSuperAdmin] = useState(false);
@@ -418,7 +425,7 @@ export function App() {
   }
 
   function openAppPage(page: AppPage) {
-    if (publicReadOnly && page !== 'versions' && page !== 'access') {
+    if (publicReadOnly && page !== 'versions' && page !== 'access' && page !== 'install') {
       return;
     }
     if (page === 'access' && !publicReadOnly) {
@@ -431,6 +438,18 @@ export function App() {
     setPhotosFromSystem(false);
     setAppPage(page);
     setMenuOpen(false);
+  }
+
+  async function handleInstallApp() {
+    setMenuOpen(false);
+    if (pwaInstall.canPrompt) {
+      const outcome = await promptPwaInstall();
+      if (outcome !== 'unavailable') {
+        // Accepted: the app is installed and the entry disappears. Dismissed: stay where the user was.
+        return;
+      }
+    }
+    openAppPage('install');
   }
 
   function closeAppPage() {
@@ -626,6 +645,8 @@ export function App() {
         ? copy.inviteOrganizer
         : appPage === 'access'
           ? copy.organizerAccess
+          : appPage === 'install'
+            ? copy.installApp
           : (appPage === 'admin' || adminRoute) && !loginSignedIn
             ? copy.adminTitle
       : tvOpen || session.view === 'live' || publicReadOnly
@@ -716,9 +737,9 @@ export function App() {
                   setRoute({ kind: 'admin' });
                 }
               }}
-              onSoon={(message) => {
-                showToast(message);
-                setMenuOpen(false);
+              installHidden={pwaInstall.installed}
+              onInstall={() => {
+                void handleInstallApp();
               }}
             />
           ) : null}
@@ -1041,6 +1062,10 @@ export function App() {
 
           {appPage === 'versions' ? (
             <VersionHistoryPage copy={copy} locale={session.locale} onBack={closeAppPage} />
+          ) : null}
+
+          {appPage === 'install' && !pwaInstall.installed && !resetActive && !inviteRoute ? (
+            <InstallGuidePage copy={copy} ios={isIosDevice()} onBack={closeAppPage} />
           ) : null}
 
           {appPage === 'invite' && !resetActive && !publicReadOnly && !inviteRoute ? (
