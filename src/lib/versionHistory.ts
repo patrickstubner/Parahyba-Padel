@@ -19,6 +19,91 @@ export interface ChangelogEntry {
 /** Shipped product milestones for the real app, newest first. */
 export const VERSION_HISTORY: ChangelogEntry[] = [
   {
+    id: "svg-language-flags",
+    version: "0.6.0",
+    date: "27.12.2026",
+    kind: "feature",
+    text: {
+      "pt-BR": {
+        title: "Bandeiras em SVG no menu de idiomas",
+        items: [
+          "As bandeiras do botão de idioma e da lista de idiomas agora são gráficos SVG nítidos, então aparecem corretamente também no Chrome, Edge e Firefox do Windows, onde antes surgiam apenas as letras DE, BR ou GB.",
+          "A lista de idiomas não mostra mais uma barra de rolagem horizontal no Windows.",
+        ],
+      },
+      "de": {
+        title: "SVG-Flaggen im Sprachmenü",
+        items: [
+          "Die Flaggen im Sprachknopf und in der Sprachliste sind jetzt scharfe SVG-Grafiken und erscheinen deshalb auch in Chrome, Edge und Firefox unter Windows korrekt, wo vorher nur die Buchstaben DE, BR oder GB zu sehen waren.",
+          "Die Sprachliste zeigt unter Windows keinen horizontalen Scrollbalken mehr.",
+        ],
+      },
+      "en": {
+        title: "SVG flags in the language menu",
+        items: [
+          "The flags on the language button and in the language list are now crisp SVG graphics, so they also show correctly in Chrome, Edge and Firefox on Windows, where previously only the letters DE, BR or GB appeared.",
+          "The language list no longer shows a horizontal scrollbar on Windows.",
+        ],
+      },
+      "es": {
+        title: "Banderas SVG en el menú de idiomas",
+        items: [
+          "Las banderas del botón de idioma y de la lista de idiomas ahora son gráficos SVG nítidos, por lo que también se ven correctamente en Chrome, Edge y Firefox en Windows, donde antes solo aparecían las letras DE, BR o GB.",
+          "La lista de idiomas ya no muestra una barra de desplazamiento horizontal en Windows.",
+        ],
+      },
+      "fr": {
+        title: "Drapeaux SVG dans le menu des langues",
+        items: [
+          "Les drapeaux du bouton de langue et de la liste des langues sont désormais des graphiques SVG nets ; ils s'affichent donc correctement aussi dans Chrome, Edge et Firefox sous Windows, où seules les lettres DE, BR ou GB apparaissaient auparavant.",
+          "La liste des langues n'affiche plus de barre de défilement horizontale sous Windows.",
+        ],
+      },
+      "it": {
+        title: "Bandiere SVG nel menu delle lingue",
+        items: [
+          "Le bandiere sul pulsante della lingua e nell'elenco delle lingue ora sono grafiche SVG nitide, quindi si vedono correttamente anche in Chrome, Edge e Firefox su Windows, dove prima comparivano solo le lettere DE, BR o GB.",
+          "L'elenco delle lingue non mostra più una barra di scorrimento orizzontale su Windows.",
+        ],
+      },
+      "nl": {
+        title: "SVG-vlaggen in het taalmenu",
+        items: [
+          "De vlaggen op de taalknop en in de talenlijst zijn nu scherpe SVG-afbeeldingen, zodat ze ook correct verschijnen in Chrome, Edge en Firefox op Windows, waar eerder alleen de letters DE, BR of GB stonden.",
+          "De talenlijst toont op Windows geen horizontale schuifbalk meer.",
+        ],
+      },
+      "pl": {
+        title: "Flagi SVG w menu języków",
+        items: [
+          "Flagi na przycisku języka i na liście języków są teraz ostrymi grafikami SVG, więc wyświetlają się poprawnie także w Chrome, Edge i Firefox w systemie Windows, gdzie wcześniej pojawiały się tylko litery DE, BR lub GB.",
+          "Lista języków nie pokazuje już poziomego paska przewijania w systemie Windows.",
+        ],
+      },
+      "ru": {
+        title: "SVG-флаги в меню языков",
+        items: [
+          "Флаги на кнопке языка и в списке языков теперь представляют собой чёткие SVG-изображения, поэтому они правильно отображаются и в Chrome, Edge и Firefox в Windows, где раньше были видны только буквы DE, BR или GB.",
+          "В списке языков в Windows больше не появляется горизонтальная полоса прокрутки.",
+        ],
+      },
+      "sv": {
+        title: "SVG-flaggor i språkmenyn",
+        items: [
+          "Flaggorna på språkknappen och i språklistan är nu skarpa SVG-bilder, så de visas korrekt även i Chrome, Edge och Firefox på Windows, där tidigare bara bokstäverna DE, BR eller GB syntes.",
+          "Språklistan visar inte längre en vågrät rullningslist på Windows.",
+        ],
+      },
+      "ht": {
+        title: "Drapo SVG nan meni lang yo",
+        items: [
+          "Drapo ki sou bouton lang lan ak nan lis lang yo se grafik SVG ki klè kounye a, kidonk yo parèt byen tou nan Chrome, Edge ak Firefox sou Windows, kote se sèlman lèt DE, BR oswa GB ki te parèt anvan.",
+          "Lis lang yo pa montre yon ba defile orizontal sou Windows ankò.",
+        ],
+      },
+    },
+  },
+  {
     id: "variant-explanations",
     version: "0.5.0",
     date: "27.12.2026",

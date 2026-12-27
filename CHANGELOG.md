@@ -7,6 +7,12 @@ All notable changes to Parahyba Padel are documented in this file.
 ### Added
 - Past rounds grouped by group: with more than one group, "Past rounds" shows the standings-style group filter pills (All plus each group) and lists each group's rounds under its group heading, for organizers and spectators.
 
+## [0.6.0] — 2026-12-27
+
+### Fixed
+- Language flags in the header language button and the language dropdown are now self-contained inline SVG graphics instead of Unicode emoji, so they render correctly in Chrome, Edge and Firefox on Windows, where country-flag emoji fall back to letter pairs such as DE, BR or GB.
+- The language dropdown no longer shows a horizontal scrollbar on Windows, where classic scrollbars take space inside the menu.
+
 ## [0.5.0] — 2026-12-27
 
 ### Added

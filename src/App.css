@@ -149,9 +149,14 @@ body,
   top: calc(100% + 6px);
   right: 0;
   z-index: 900;
-  min-width: 190px;
+  box-sizing: border-box;
+  /* Wide enough for the longest label plus checkmark, even when a classic
+     Windows scrollbar (~17 px) takes space inside the menu. */
+  min-width: 236px;
+  width: max-content;
   max-width: calc(100vw - 24px);
   max-height: min(70vh, 460px);
+  overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
   background: #0a1f56;
@@ -163,10 +168,18 @@ body,
   gap: 3px;
 }
 
+.pp-flag-icon {
+  display: block;
+  flex-shrink: 0;
+  border-radius: 2px;
+  overflow: hidden;
+}
+
 .pp-lang-option {
   display: flex;
   align-items: center;
   gap: 8px;
+  box-sizing: border-box;
   width: 100%;
   min-height: 38px;
   padding: 6px 9px;
