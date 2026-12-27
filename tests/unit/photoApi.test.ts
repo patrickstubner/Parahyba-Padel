@@ -10,7 +10,7 @@ import {
 } from '../../functions/api/t/[slug]/photos/[id].ts';
 import { onRequestGet as statusGet } from '../../functions/api/status.ts';
 import { resetCloudinaryUsageCache } from '../../functions/lib/status.ts';
-import { signCloudinaryParams, validateCloudinaryPhotoUrl } from '../../functions/lib/photos.ts';
+import { MAX_PHOTO_EDGE, signCloudinaryParams, validateCloudinaryPhotoUrl } from '../../functions/lib/photos.ts';
 import { hashPassword } from '../../functions/lib/password.ts';
 import { createMemoryD1 } from './helpers/sqlite-d1.ts';
 import type { Env, PagesContext } from '../../functions/types.ts';
@@ -313,6 +313,21 @@ describe('photo API: D1 CRUD, GPS privacy, and test filtering', () => {
     expect((await createPhoto(env, 'club-validate', org, id, PID_A)).status).toBe(201);
     expect((await createPhoto(env, 'club-validate', org, id, PID_A)).status).toBe(409);
     expect((sqlite.prepare('SELECT COUNT(*) AS n FROM photos').get() as { n: number }).n).toBe(1);
+  });
+
+  it('accepts 2048 px photos (MAX_PHOTO_EDGE) and rejects anything larger', async () => {
+    const { env, org } = await setup();
+    await createTournament(env, org, 'club-edge');
+    expect(MAX_PHOTO_EDGE).toBe(2048);
+    const tooWide = await createPhoto(env, 'club-edge', org, 'club-edge', PID_A, { width: 2049, height: 1536 });
+    expect(tooWide.status).toBe(400);
+    expect(await tooWide.json()).toEqual({ error: 'invalid_photo_metadata' });
+    const tooTall = await createPhoto(env, 'club-edge', org, 'club-edge', PID_A, { width: 1536, height: 2049 });
+    expect(tooTall.status).toBe(400);
+    const ok = await createPhoto(env, 'club-edge', org, 'club-edge', PID_A, { width: 2048, height: 1536, bytes: 1_980_000 });
+    expect(ok.status).toBe(201);
+    const portrait = await createPhoto(env, 'club-edge', org, 'club-edge', PID_B, { width: 1536, height: 2048, bytes: 1_400_000 });
+    expect(portrait.status).toBe(201);
   });
 
   it('hides draft tournaments and test photos from the public gallery', async () => {

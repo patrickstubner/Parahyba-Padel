@@ -31,7 +31,7 @@ export function cloudinaryConfig(env: Env): CloudinaryConfig | null {
 
 export const PHOTO_FOLDER_ROOT = 'parahyba-padel';
 export const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
-export const MAX_PHOTO_EDGE = 1920;
+export const MAX_PHOTO_EDGE = 2048;
 export const MAX_CAPTION_LENGTH = 140;
 const PUBLIC_ID_PATTERN = /^[A-Za-z0-9_-]{8,64}$/;
 
