@@ -463,10 +463,43 @@ export function setMatchVoided(state: TournamentState, matchIdValue: string, voi
     }),
   };
 
+  // Voiding an earlier knockout match leaves its stage without a decided winner, so the
+  // unplayed later knockout round(s) built from that winner are rolled back instead of rebuilt.
+  if (
+    voided &&
+    knockout &&
+    isPastRound &&
+    laterKnockoutMatches.length > 0 &&
+    laterKnockoutMatches.every((item) => zeroScore(item) && !isVoidedMatch(item))
+  ) {
+    return ok(rollbackUnplayedKnockoutRounds(updated, groupId, match.roundNumber));
+  }
+
   if (isPastRound && laterKnockoutMatches.length > 0 && laterKnockoutMatches.every(zeroScore)) {
     return ok(rebuildUnplayedFinalRound(updated, groupId));
   }
   return ok(updated);
+}
+
+/**
+ * Removes every knockout round of groupId after roundNumber and makes roundNumber the
+ * current round again. Only call this when all of those later knockout matches are unplayed.
+ */
+function rollbackUnplayedKnockoutRounds(
+  state: TournamentState,
+  groupId: string | null,
+  roundNumber: number,
+): TournamentState {
+  return {
+    ...state,
+    matches: state.matches.filter(
+      (item) => !(belongsToGroup(item, groupId) && item.roundNumber > roundNumber && item.stage !== undefined),
+    ),
+    groupRounds: {
+      ...state.groupRounds,
+      [groupId ?? OPEN_GROUP_KEY]: roundNumber,
+    },
+  };
 }
 
 export function voidMatch(state: TournamentState, matchIdValue: string): Result<TournamentState> {

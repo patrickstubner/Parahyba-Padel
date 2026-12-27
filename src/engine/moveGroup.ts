@@ -1,4 +1,5 @@
 import { generateRound, rebuildUnplayedFinalRound, voidMatch } from './engine.ts';
+import { matchId } from './ids.ts';
 import { finalsStatus } from './finals.ts';
 import { err, ok, type Result } from './errors.ts';
 import { isPlayedMatch, isVoidedMatch } from './scoring.ts';
@@ -88,16 +89,60 @@ function refreshCurrentRound(state: TournamentState, groupId: string, movedIds: 
   }
   const kept = current.filter((match) => !removed.has(match.id));
   const busyPlayers = new Set(kept.flatMap((match) => [...match.teamA, ...match.teamB]));
-  const busyCourts = new Set(kept.map((match) => match.courtNumber));
-  const keptIds = new Set(kept.map((match) => match.id));
-  const fresh = regenerated.matches
+  const keptCourts = new Set(kept.map((match) => match.courtNumber));
+  // Courts of this group in this round that are not held by a kept match.
+  const freeCourts = [...new Set(current.map((match) => match.courtNumber))]
+    .filter((court) => !keptCourts.has(court))
+    .sort((a, b) => a - b);
+  const withoutOpen: TournamentState = {
+    ...state,
+    matches: state.matches.filter((match) => !removed.has(match.id)),
+  };
+  if (freeCourts.length === 0) {
+    return withoutOpen;
+  }
+
+  // Plan the round for the free players only: players of kept matches are postponed for this
+  // single generation so the planners never pair them again.
+  const postponed: TournamentState = {
+    ...rewound,
+    players: rewound.players.map((player) =>
+      busyPlayers.has(player.id) && player.joinedFromRound <= round
+        ? { ...player, joinedFromRound: round + 1 }
+        : player,
+    ),
+  };
+  const freeGenerated = generateRound(postponed, { groupId, courtLimit: freeCourts.length });
+  if (!freeGenerated.ok) {
+    // Fewer than four free players (or no usable court): the open matches are simply removed.
+    return withoutOpen;
+  }
+  const joinedBefore = new Map(state.players.map((player) => [player.id, player.joinedFromRound]));
+  const freeState = freeGenerated.value.state;
+  const existingIds = new Set(withoutOpen.matches.map((match) => match.id));
+  const fresh = freeState.matches
     .filter((match) => match.groupId === groupId && match.roundNumber === round)
-    .filter((match) => !involves(match, busyPlayers) && !busyCourts.has(match.courtNumber))
-    .map((match, index) => (keptIds.has(match.id) ? { ...match, id: match.id + '-r' + (index + 1) } : match));
+    .filter((match) => !involves(match, busyPlayers))
+    .slice(0, freeCourts.length)
+    .map((match, index) => {
+      const courtNumber = freeCourts[index] ?? match.courtNumber;
+      let id = matchId(groupId, round, courtNumber);
+      let suffix = 1;
+      while (existingIds.has(id)) {
+        suffix += 1;
+        id = matchId(groupId, round, courtNumber) + '-r' + suffix;
+      }
+      existingIds.add(id);
+      return { ...match, id, courtNumber };
+    });
   return {
-    ...regenerated,
+    ...freeState,
+    players: freeState.players.map((player) => ({
+      ...player,
+      joinedFromRound: joinedBefore.get(player.id) ?? player.joinedFromRound,
+    })),
     matches: [
-      ...regenerated.matches.filter((match) => !(match.groupId === groupId && match.roundNumber === round)),
+      ...freeState.matches.filter((match) => !(match.groupId === groupId && match.roundNumber === round)),
       ...kept,
       ...fresh,
     ],
@@ -137,6 +182,9 @@ export function movePlayerToGroup(
   const player = state.players.find((item) => item.id === playerId);
   if (!player) {
     return err('INVALID_PLAYER', 'unknown player ' + playerId);
+  }
+  if (!player.active) {
+    return err('GROUP_MOVE_INVALID', 'inactive players cannot be moved between groups');
   }
   const sourceGroupId = player.groupId;
   if (sourceGroupId === null || !state.groups.some((group) => group.id === sourceGroupId)) {

@@ -138,6 +138,39 @@ function withRoundCompletion(
   };
 }
 
+/**
+ * Drops round completion timestamps for rounds that no longer exist (for example an unplayed
+ * final round rolled back after a knockout match was voided) or whose matches are not all settled.
+ */
+function pruneRoundCompletion(base: StoredTournament): StoredTournament {
+  if (!base.roundCompletedAt) {
+    return base;
+  }
+  const engine = base.engine;
+  let changed = false;
+  const next: Record<string, Record<number, number>> = {};
+  for (const [key, rounds] of Object.entries(base.roundCompletedAt)) {
+    const kept: Record<number, number> = {};
+    for (const [roundKey, ts] of Object.entries(rounds)) {
+      const roundNumber = Number(roundKey);
+      const current = engine.groupRounds[key] ?? 0;
+      const roundMatches = engine.matches.filter(
+        (item) => (item.groupId ?? OPEN_GROUP_KEY) === key && item.roundNumber === roundNumber,
+      );
+      const settled =
+        roundMatches.length > 0 &&
+        roundMatches.every((item) => item.voided === true || item.status === 'done');
+      if (roundNumber <= current && settled) {
+        kept[roundNumber] = ts;
+      } else {
+        changed = true;
+      }
+    }
+    next[key] = kept;
+  }
+  return changed ? { ...base, roundCompletedAt: next } : base;
+}
+
 export function LiveScreen({
   copy,
   tournament,
@@ -285,9 +318,11 @@ export function LiveScreen({
       onToast(knockoutErrorText(result.error.code) ?? copy.errorGeneric);
       return;
     }
-    const cleaned = { ...pendingScores };
-    delete cleaned[match.id];
-    onTournament({ ...tournament, engine: result.value }, cleaned);
+    const keptIds = new Set(result.value.matches.map((item) => item.id));
+    const cleaned = Object.fromEntries(
+      Object.entries(pendingScores).filter(([id]) => id !== match.id && keptIds.has(id)),
+    );
+    onTournament(pruneRoundCompletion({ ...tournament, engine: result.value }), cleaned);
     if (pastEdit?.matchId === match.id) {
       setPastEdit(null);
     }

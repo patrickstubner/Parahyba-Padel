@@ -281,3 +281,228 @@ describe('move player to another group', () => {
     }
   });
 });
+
+describe('voiding a knockout match rolls back unplayed later knockout rounds', () => {
+  function teamSemisWithFinal(): TournamentState {
+    let state = mustCreate({
+      format: 'americano',
+      americanoVariant: 'team',
+      courtCount: 2,
+      players: makePlayers(8),
+      finalsEnabled: true,
+      finalsMode: 'semifinals_final',
+      maxRounds: 1,
+    });
+    const r1 = generateRound(state);
+    if (!r1.ok) throw new Error(r1.error.message);
+    state = scoreRound(r1.value.state, 5, 1);
+    const sf = generateRound(state);
+    if (!sf.ok) throw new Error(sf.error.message);
+    state = sf.value.state;
+    const semis = state.matches.filter((m) => m.stage === 'semifinal');
+    for (const [index, semi] of semis.entries()) {
+      const applied = applyScore(state, semi.id, index === 0 ? 4 : 2, index === 0 ? 2 : 4);
+      if (!applied.ok) throw new Error(applied.error.message);
+      state = applied.value;
+    }
+    const fin = generateRound(state);
+    if (!fin.ok) throw new Error(fin.error.message);
+    return fin.value.state;
+  }
+
+  it('removes the unplayed final that still contains the voided semifinal winner', () => {
+    const state = teamSemisWithFinal();
+    const finalBefore = state.matches.filter((m) => m.roundNumber === 3);
+    expect(finalBefore.length).toBeGreaterThan(0);
+    const voided = voidMatch(state, 'open-r2-c1');
+    if (!voided.ok) throw new Error(voided.error.message);
+    const next = voided.value;
+    expect(next.matches.some((m) => m.roundNumber > 2)).toBe(false);
+    expect(next.groupRounds[''] ?? 0).toBe(2);
+    expect(next.matches.find((m) => m.id === 'open-r2-c1')!.voided).toBe(true);
+    const status = finalsStatus(next, null);
+    expect(status.currentStage).toBe('semifinal');
+    expect(status.canAdvanceKnockout).toBe(false);
+    // A semifinal without a decided winner cannot advance into a broken final.
+    const advance = generateRound(next);
+    expect(advance.ok).toBe(false);
+  });
+
+  it('allows generating the final again after the voided semifinal is restored', () => {
+    const state = teamSemisWithFinal();
+    const voided = voidMatch(state, 'open-r2-c1');
+    if (!voided.ok) throw new Error(voided.error.message);
+    const restored = restoreMatch(voided.value, 'open-r2-c1');
+    if (!restored.ok) throw new Error(restored.error.message);
+    expect(finalsStatus(restored.value, null).canAdvanceKnockout).toBe(true);
+    const fin = generateRound(restored.value);
+    if (!fin.ok) throw new Error(fin.error.message);
+    const final = fin.value.state.matches.filter((m) => m.roundNumber === 3);
+    expect(final.length).toBeGreaterThan(0);
+    const before = state.matches.filter((m) => m.roundNumber === 3).map((m) => [...m.teamA, ...m.teamB].join(','));
+    expect(final.map((m) => [...m.teamA, ...m.teamB].join(','))).toEqual(before);
+  });
+
+  it('still blocks voiding a semifinal once the final has a score', () => {
+    const state = scoreRound(teamSemisWithFinal(), 4, 2);
+    const blocked = voidMatch(state, 'open-r2-c1');
+    expect(blocked.ok).toBe(false);
+    if (!blocked.ok) expect(blocked.error.code).toBe('KNOCKOUT_DOWNSTREAM_STARTED');
+  });
+
+  it('rolls back only the affected group in a grouped tournament', () => {
+    let state = mustCreate({
+      format: 'americano',
+      americanoVariant: 'team',
+      courtCount: 4,
+      groups: [
+        { id: 'gA', name: 'A' },
+        { id: 'gB', name: 'B' },
+      ],
+      players: [...makePlayers(8, 'gA', 'a'), ...makePlayers(8, 'gB', 'b')],
+      finalsEnabled: true,
+      finalsMode: 'semifinals_final',
+      maxRounds: 1,
+    });
+    const all = generateAllGroupRounds(state);
+    if (!all.ok) throw new Error(all.error.message);
+    state = all.value.state;
+    for (const g of ['gA', 'gB']) {
+      state = scoreGroup(state, g, 5, 1);
+      state = nextGroup(state, g);
+      state = scoreGroup(state, g, 4, 2);
+      state = nextGroup(state, g);
+    }
+    const semiA = state.matches.find((m) => m.groupId === 'gA' && m.stage === 'semifinal')!;
+    const finalsB = state.matches.filter((m) => m.groupId === 'gB' && m.roundNumber === 3);
+    expect(finalsB.length).toBeGreaterThan(0);
+    const voided = voidMatch(state, semiA.id);
+    if (!voided.ok) throw new Error(voided.error.message);
+    expect(voided.value.matches.some((m) => m.groupId === 'gA' && m.roundNumber > 2)).toBe(false);
+    expect(voided.value.groupRounds['gA']).toBe(2);
+    expect(voided.value.matches.filter((m) => m.groupId === 'gB' && m.roundNumber === 3)).toEqual(finalsB);
+    expect(voided.value.groupRounds['gB']).toBe(3);
+  });
+});
+
+describe('moving a player during a partially scored round', () => {
+  function partial(format: 'americano' | 'mexicano', variant: 'individual' | 'mixed' | 'team', courtCount = 6) {
+    const created = mustCreate({
+      format,
+      ...(format === 'americano' ? { americanoVariant: variant } : {}),
+      courtCount,
+      groups: [
+        { id: 'gA', name: 'A' },
+        { id: 'gB', name: 'B' },
+      ],
+      players: [...makePlayers(12, 'gA', 'a'), ...makePlayers(12, 'gB', 'b')],
+    });
+    let state = created;
+    for (const g of ['gA', 'gB']) {
+      const gen = generateRound(state, { groupId: g });
+      if (!gen.ok) throw new Error(gen.error.message);
+      state = scoreGroup(gen.value.state, g, 5, 1);
+    }
+    for (const g of ['gA', 'gB']) {
+      state = nextGroup(state, g);
+    }
+    const round2 = state.matches.filter((m) => m.groupId === 'gA' && m.roundNumber === 2);
+    expect(round2).toHaveLength(3);
+    const scored = applyScore(state, round2[0]!.id, 4, 2);
+    if (!scored.ok) throw new Error(scored.error.message);
+    return { state: scored.value, scoredId: round2[0]!.id };
+  }
+
+  function checkRepair(next: TournamentState, scoredId: string, movedOut: string[]) {
+    const round2 = next.matches.filter((m) => m.groupId === 'gA' && m.roundNumber === 2);
+    const scored = round2.find((m) => m.id === scoredId)!;
+    expect(scored).toBeDefined();
+    expect(scored.scoreA).toBe(4);
+    expect(scored.scoreB).toBe(2);
+    const open = round2.filter((m) => m.id !== scoredId);
+    // 11 remaining players, 4 busy in the scored match: 7 free players fill one more court.
+    expect(open).toHaveLength(1);
+    const seen = new Set<string>();
+    for (const m of round2) {
+      for (const id of playersOf(m)) {
+        expect(seen.has(id)).toBe(false);
+        expect(movedOut.includes(id)).toBe(false);
+        seen.add(id);
+      }
+    }
+    const courts = round2.map((m) => m.courtNumber);
+    expect(new Set(courts).size).toBe(courts.length);
+    const ids = next.matches.map((m) => m.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(next.groupRounds['gA']).toBe(2);
+    for (const p of next.players) {
+      expect(p.joinedFromRound).toBe(1);
+    }
+  }
+
+  it('re-pairs the free players in Individual Americano (12 per group, 1 of 3 scored, move a7)', () => {
+    const { state, scoredId } = partial('americano', 'individual');
+    const moved = movePlayerToGroup(state, 'a7', 'gB');
+    if (!moved.ok) throw new Error(moved.error.message);
+    checkRepair(moved.value.state, scoredId, ['a7']);
+  });
+
+  it('re-pairs the free players in Mexicano (12 per group, 1 of 3 scored, move a7)', () => {
+    const { state, scoredId } = partial('mexicano', 'individual');
+    const moved = movePlayerToGroup(state, 'a7', 'gB');
+    if (!moved.ok) throw new Error(moved.error.message);
+    checkRepair(moved.value.state, scoredId, ['a7']);
+  });
+
+  it('re-pairs the free players in Mixed Americano and keeps fixed pairs in Team Americano', () => {
+    const mixed = partial('americano', 'mixed');
+    const movedMixed = movePlayerToGroup(mixed.state, 'a7', 'gB');
+    if (!movedMixed.ok) throw new Error(movedMixed.error.message);
+    checkRepair(movedMixed.value.state, mixed.scoredId, ['a7']);
+    const openMixed = movedMixed.value.state.matches.filter(
+      (m) => m.groupId === 'gA' && m.roundNumber === 2 && m.id !== mixed.scoredId,
+    );
+    // Mixed teams pair one player of each mixed pool (default pool by group order when untagged).
+    const pools = movedMixed.value.state.mixedPools;
+    const order = movedMixed.value.state.players.filter((p) => p.groupId === 'gA').map((p) => p.id);
+    const poolOf = (id: string) => pools[id] ?? (order.indexOf(id) % 2 === 0 ? 'A' : 'B');
+    for (const m of openMixed) {
+      for (const team of [m.teamA, m.teamB]) {
+        expect(poolOf(team[0])).not.toBe(poolOf(team[1]));
+      }
+    }
+
+    const team = partial('americano', 'team');
+    const movedTeam = movePlayerToGroup(team.state, 'a7', 'gB');
+    if (!movedTeam.ok) throw new Error(movedTeam.error.message);
+    expect(movedTeam.value.movedPlayerIds.sort()).toEqual(['a7', 'a8']);
+    checkRepair(movedTeam.value.state, team.scoredId, ['a7', 'a8']);
+  });
+
+  it('keeps a voided match of the partial round and does not re-pair its players', () => {
+    const { state, scoredId } = partial('americano', 'individual');
+    const other = state.matches.find((m) => m.groupId === 'gA' && m.roundNumber === 2 && m.id !== scoredId)!;
+    const voided = voidMatch(state, other.id);
+    if (!voided.ok) throw new Error(voided.error.message);
+    const candidate = playersOf(state.matches.find((m) => m.groupId === 'gA' && m.roundNumber === 2 && m.id !== scoredId && m.id !== other.id)!)[0]!;
+    const moved = movePlayerToGroup(voided.value, candidate, 'gB');
+    if (!moved.ok) throw new Error(moved.error.message);
+    const round2 = moved.value.state.matches.filter((m) => m.groupId === 'gA' && m.roundNumber === 2);
+    expect(round2.find((m) => m.id === other.id)!.voided).toBe(true);
+    const busy = new Set([...playersOf(other), ...playersOf(round2.find((m) => m.id === scoredId)!)]);
+    for (const m of round2.filter((m) => m.id !== other.id && m.id !== scoredId)) {
+      for (const id of playersOf(m)) expect(busy.has(id)).toBe(false);
+    }
+  });
+
+  it('rejects moving an inactive player', () => {
+    const state = grouped('individual');
+    const inactive: TournamentState = {
+      ...state,
+      players: state.players.map((p) => (p.id === 'a3' ? { ...p, active: false } : p)),
+    };
+    const moved = movePlayerToGroup(inactive, 'a3', 'gB');
+    expect(moved.ok).toBe(false);
+    if (!moved.ok) expect(moved.error.code).toBe('GROUP_MOVE_INVALID');
+  });
+});
