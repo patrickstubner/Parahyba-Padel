@@ -1,15 +1,13 @@
 import { qrEncode } from './qrEncode.ts';
 import { GROUP_COLOR_STYLES, isGroupColorId } from './groupColors.ts';
 import {
-  FLYER_COLORS,
-  FLYER_HEIGHT,
-  FLYER_WIDTH,
+
   drawLogoBadge,
   drawQr,
   fitText,
   flyerFont,
   layoutFlyerChips,
-  layoutFlyerTitle,
+
   roundRect,
   wrapFlyerText,
   type DrawFlyerOptions,
@@ -22,6 +20,36 @@ import {
 
 type Ctx = CanvasRenderingContext2D;
 type Logo = DrawFlyerOptions['logo'];
+/** Same-origin court background image, or null when it could not be loaded (gradient fallback). */
+export type FlyerBackground = (CanvasImageSource & FlyerLogo) | null | undefined;
+
+const W = 1080;
+const H = 1920;
+const CX = W / 2;
+
+/** Pro poster palette (Parahyba Padel club flyers). */
+const PRO = {
+  orange: '#FF8A00',
+  orangeLight: '#FF9B1A',
+  orangeDeep: '#E86400',
+  orangeTitle: '#FF951A',
+  orangeEditorial: '#F06A14',
+  white: '#FFFFFF',
+  offWhite: '#F3EFE6',
+  glass: 'rgba(6, 21, 51, 0.85)',
+  glassStrong: 'rgba(6, 21, 51, 0.92)',
+  navyDeep: '#040E2B',
+  glow: 'rgba(255, 138, 0, 0.55)',
+  secondary: '#D6E2FA',
+} as const;
+
+/** QR card placement: right above the court / net / ball zone of the background photos. */
+const QR_TOP = 1136;
+const QR_HEIGHT = 292;
+/** Footer sits directly under the QR card, ending above y = 1480 so the court stays open. */
+const FOOTER_Y = 1458;
+/** Content above the QR card must end before this y. */
+const CONTENT_BOTTOM = QR_TOP - 26;
 
 interface GroupEntry {
   label: string;
@@ -75,80 +103,464 @@ function hasLogo(logo: Logo): logo is CanvasImageSource & FlyerLogo {
   return Boolean(logo && logo.width > 0 && logo.height > 0);
 }
 
-/** Largest font size whose wrapped text fits in maxLines lines; truncates the last line if needed. */
-function fitWrappedLines(
-  ctx: Ctx,
-  text: string,
-  maxWidth: number,
-  weight: number,
-  startSize: number,
-  minSize: number,
-  maxLines: number,
-): { lines: string[]; size: number } {
-  for (let size = startSize; size >= minSize; size -= 2) {
-    const lines = wrapFlyerText(text, flyerFont(weight, size), maxWidth, {
+function polygon(ctx: Ctx, points: Array<[number, number]>): void {
+  ctx.beginPath();
+  points.forEach(([x, y], index) => {
+    if (index === 0) {
+      ctx.moveTo(x, y);
+    } else {
+      ctx.lineTo(x, y);
+    }
+  });
+  ctx.closePath();
+}
+
+/** Parallelogram with the given horizontal slant (top edge shifted right by slant). */
+function slantRect(ctx: Ctx, x: number, y: number, w: number, h: number, slant: number): void {
+  polygon(ctx, [
+    [x + slant, y],
+    [x + w + slant, y],
+    [x + w, y + h],
+    [x, y + h],
+  ]);
+}
+
+/* ------------------------------------------------------------------ */
+/* Backgrounds                                                         */
+/* ------------------------------------------------------------------ */
+
+type FallbackKind = 'stadium' | 'sunset' | 'nightcourt';
+
+function drawFallbackBackground(ctx: Ctx, kind: FallbackKind): void {
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  if (kind === 'sunset') {
+    bg.addColorStop(0, '#03123A');
+    bg.addColorStop(0.45, '#0A2A6B');
+    bg.addColorStop(0.66, '#C8702E');
+    bg.addColorStop(0.74, '#1B4E86');
+    bg.addColorStop(1, '#0A2C5C');
+  } else if (kind === 'nightcourt') {
+    bg.addColorStop(0, '#020A1C');
+    bg.addColorStop(0.6, '#06203A');
+    bg.addColorStop(1, '#03101F');
+  } else {
+    bg.addColorStop(0, '#0A2A78');
+    bg.addColorStop(0.35, '#04164A');
+    bg.addColorStop(1, '#03103A');
+  }
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  // Suggested court at the bottom so the fallback still reads as a padel poster.
+  ctx.save();
+  if (kind === 'nightcourt') {
+    ctx.strokeStyle = 'rgba(120, 190, 230, 0.22)';
+    ctx.lineWidth = 5;
+    ctx.strokeRect(250, 1500, 600, 300);
+    ctx.beginPath();
+    ctx.moveTo(250, 1640);
+    ctx.lineTo(850, 1640);
+    ctx.stroke();
+  } else {
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+    ctx.lineWidth = 8;
+    ctx.beginPath();
+    ctx.moveTo(0, 1330);
+    ctx.lineTo(W, 1290);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.10)';
+    ctx.lineWidth = 4;
+    for (let y = 1345; y < 1500; y += 22) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(W, y - 40);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#D8F028';
+    ctx.beginPath();
+    ctx.arc(CX, 1700, 62, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawBackground(ctx: Ctx, background: FlyerBackground, kind: FallbackKind): void {
+  if (background && background.width > 0 && background.height > 0) {
+    // Cover-fit the 9:16 photo.
+    const scale = Math.max(W / background.width, H / background.height);
+    const w = background.width * scale;
+    const h = background.height * scale;
+    ctx.drawImage(background, (W - w) / 2, (H - h) / 2, w, h);
+  } else {
+    drawFallbackBackground(ctx, kind);
+  }
+  // Calm the upper area slightly so white and orange type stays crisp.
+  const shade = ctx.createLinearGradient(0, 0, 0, 1150);
+  shade.addColorStop(0, kind === 'sunset' ? 'rgba(2, 10, 34, 0.30)' : 'rgba(2, 8, 28, 0.22)');
+  shade.addColorStop(1, 'rgba(2, 8, 28, 0)');
+  ctx.fillStyle = shade;
+  ctx.fillRect(0, 0, W, 1150);
+}
+
+/* ------------------------------------------------------------------ */
+/* Logo                                                                */
+/* ------------------------------------------------------------------ */
+
+/** Club emblem at top-center inside a soft radial navy vignette (no harsh square edge). */
+function drawProLogo(ctx: Ctx, logo: Logo, brand: string, cy: number, radius: number): void {
+  const halo = ctx.createRadialGradient(CX, cy, radius * 0.7, CX, cy, radius * 1.55);
+  halo.addColorStop(0, 'rgba(4, 16, 56, 0.55)');
+  halo.addColorStop(1, 'rgba(4, 16, 56, 0)');
+  ctx.fillStyle = halo;
+  ctx.fillRect(CX - radius * 1.6, cy - radius * 1.6, radius * 3.2, radius * 3.2);
+  drawLogoBadge(ctx, logo ?? null, CX, cy, radius, { ring: PRO.orange, ringWidth: 5 });
+  if (!hasLogo(logo)) {
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = PRO.white;
+    ctx.font = flyerFont(900, 44);
+    ctx.fillText(brand, CX, cy + radius + 40);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Vector icons (hand-drawn canvas paths)                              */
+/* ------------------------------------------------------------------ */
+
+type IconKind = 'calendar' | 'clock' | 'people' | 'ball';
+
+function drawIcon(ctx: Ctx, kind: IconKind, cx: number, cy: number, size: number, color: string): void {
+  const s = size / 2;
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = Math.max(3, size * 0.09);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  if (kind === 'calendar') {
+    roundRect(ctx, cx - s, cy - s * 0.78, size, size * 1.7, size * 0.16);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(cx - s, cy - s * 0.25);
+    ctx.lineTo(cx + s, cy - s * 0.25);
+    ctx.stroke();
+    for (const dx of [-s * 0.5, s * 0.5]) {
+      ctx.beginPath();
+      ctx.moveTo(cx + dx, cy - s * 1.05);
+      ctx.lineTo(cx + dx, cy - s * 0.55);
+      ctx.stroke();
+    }
+    const dot = size * 0.07;
+    for (const ry of [s * 0.12, s * 0.55]) {
+      for (const dx of [-s * 0.5, 0, s * 0.5]) {
+        ctx.fillRect(cx + dx - dot, cy + ry - dot, dot * 2, dot * 2);
+      }
+    }
+  } else if (kind === 'clock') {
+    ctx.beginPath();
+    ctx.arc(cx, cy, s * 0.95, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - s * 0.55);
+    ctx.lineTo(cx, cy);
+    ctx.lineTo(cx + s * 0.42, cy + s * 0.25);
+    ctx.stroke();
+  } else if (kind === 'people') {
+    ctx.beginPath();
+    ctx.arc(cx - s * 0.38, cy - s * 0.38, s * 0.3, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(cx + s * 0.42, cy - s * 0.3, s * 0.24, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(cx - s * 0.38, cy + s * 0.75, s * 0.62, Math.PI, 0);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(cx + s * 0.5, cy + s * 0.7, s * 0.45, Math.PI * 1.1, Math.PI * 1.9);
+    ctx.stroke();
+  } else {
+    // Flying padel ball: clean filled circle with one curved seam and three tapered speed lines.
+    const bx = cx + s * 0.42;
+    const br = s * 0.56;
+    ctx.beginPath();
+    ctx.arc(bx, cy, br, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(bx, cy, br, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.strokeStyle = 'rgba(6, 21, 51, 0.75)';
+    ctx.lineWidth = Math.max(2.5, size * 0.06);
+    ctx.beginPath();
+    ctx.arc(bx - br * 1.25, cy, br * 1.05, -Math.PI * 0.38, Math.PI * 0.38);
+    ctx.stroke();
+    ctx.restore();
+    // Tapered speed lines (thin at the tail, thicker near the ball).
+    const tail = cx - s * 1.25;
+    const head = bx - br - s * 0.16;
+    for (const [dy, scale] of [[-0.42, 0.7], [0, 1], [0.42, 0.7]] as Array<[number, number]>) {
+      const y0 = cy + dy * s;
+      const x0 = tail + (1 - scale) * (head - tail);
+      const t = Math.max(1.5, size * 0.035);
+      polygon(ctx, [
+        [x0, y0 - t * 0.35],
+        [head, y0 - t * 1.4],
+        [head, y0 + t * 1.4],
+        [x0, y0 + t * 0.35],
+      ]);
+      ctx.fillStyle = color;
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+/* ------------------------------------------------------------------ */
+/* Glowing panels, pills and banners                                   */
+/* ------------------------------------------------------------------ */
+
+type PanelStyle = 'glass' | 'orange' | 'navy';
+
+function glossyOrange(ctx: Ctx, y: number, h: number): CanvasGradient {
+  const g = ctx.createLinearGradient(0, y, 0, y + h);
+  g.addColorStop(0, '#FFB13D');
+  g.addColorStop(0.45, PRO.orangeLight);
+  g.addColorStop(1, PRO.orangeDeep);
+  return g;
+}
+
+/** Fills and strokes the current path as a glowing pro panel. */
+function paintPanel(ctx: Ctx, style: PanelStyle, y: number, h: number, glow = true): void {
+  ctx.save();
+  if (glow) {
+    ctx.shadowColor = PRO.glow;
+    ctx.shadowBlur = 26;
+  }
+  if (style === 'orange') {
+    ctx.fillStyle = glossyOrange(ctx, y, h);
+  } else if (style === 'navy') {
+    ctx.fillStyle = PRO.navyDeep;
+  } else {
+    ctx.fillStyle = PRO.glass;
+  }
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  if (style === 'orange') {
+    // Gloss highlight on the upper half.
+    ctx.save();
+    ctx.clip();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+    ctx.fillRect(0, y, W, h * 0.42);
+    ctx.restore();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(255, 214, 150, 0.9)';
+  } else {
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = PRO.orange;
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+function glassPanel(ctx: Ctx, x: number, y: number, w: number, h: number, radius = 26, style: PanelStyle = 'glass'): void {
+  roundRect(ctx, x, y, w, h, radius);
+  paintPanel(ctx, style, y, h);
+}
+
+/* ------------------------------------------------------------------ */
+/* Two-tone bold italic hero headline                                  */
+/* ------------------------------------------------------------------ */
+
+interface HeadlineLayout {
+  lines: string[];
+  size: number;
+  lineHeight: number;
+}
+
+function headlineFont(size: number): string {
+  return flyerFont(900, size, true);
+}
+
+function measureItalic(ctx: Ctx, text: string, size: number): number {
+  ctx.font = headlineFont(size);
+  // Italic glyphs lean to the right; add a small allowance.
+  return ctx.measureText(text).width + size * 0.12;
+}
+
+/** Largest italic headline (startSize..minSize) fitting into maxLines lines. */
+function layoutHeadline(ctx: Ctx, text: string, maxWidth: number, startSize: number, minSize: number, maxLines: number): HeadlineLayout {
+  const upper = text.toLocaleUpperCase();
+  let last: HeadlineLayout | null = null;
+  for (let size = startSize; size >= minSize; size -= 4) {
+    const font = headlineFont(size);
+    const lines = wrapFlyerText(upper, font, maxWidth - size * 0.12, {
       measure: (t, f) => {
         ctx.font = f;
         return ctx.measureText(t).width;
       },
     });
+    last = { lines, size, lineHeight: Math.round(size * 1.02) };
     if (lines.length <= maxLines) {
-      return { lines, size };
+      return last;
     }
   }
-  const size = minSize;
-  ctx.font = flyerFont(weight, size);
-  const lines = wrapFlyerText(text, flyerFont(weight, size), maxWidth, {
-    measure: (t, f) => {
-      ctx.font = f;
-      return ctx.measureText(t).width;
-    },
-  }).slice(0, maxLines);
-  if (lines.length === maxLines) {
-    let last = lines[maxLines - 1] ?? '';
-    while (last.length > 1 && ctx.measureText(last.trimEnd() + '…').width > maxWidth) {
-      last = last.slice(0, -1);
+  const layout = last ?? { lines: [], size: minSize, lineHeight: minSize };
+  if (layout.lines.length > maxLines) {
+    const kept = layout.lines.slice(0, maxLines);
+    let tail = kept[maxLines - 1] ?? '';
+    while (tail.length > 1 && measureItalic(ctx, tail.trimEnd() + '…', layout.size) > maxWidth) {
+      tail = tail.slice(0, -1);
     }
-    lines[maxLines - 1] = last.trimEnd() + '…';
+    kept[maxLines - 1] = tail.trimEnd() + '…';
+    return { ...layout, lines: kept };
   }
-  return { lines, size };
+  return layout;
 }
 
-/** Draws a single line, shrinking it down to minSize and finally truncating with an ellipsis. */
-function drawFittedLine(
+/**
+ * Draws the headline centered (or left aligned) at top y. Multi-line titles: first line white,
+ * following lines orange. Single-line multi-word titles: last word orange. Returns the height used.
+ */
+function drawTwoToneHeadline(
   ctx: Ctx,
-  text: string,
+  layout: HeadlineLayout,
   x: number,
-  y: number,
-  maxWidth: number,
-  weight: number,
-  startSize: number,
-  minSize: number,
-  italic = false,
+  top: number,
+  align: 'center' | 'left',
+  colors: { base: string; accent: string } = { base: PRO.white, accent: PRO.orangeTitle },
 ): number {
-  const size = fitText(ctx, text, maxWidth, weight, startSize, minSize);
-  ctx.font = flyerFont(weight, size, italic);
-  let shown = text;
-  if (ctx.measureText(shown).width > maxWidth) {
-    const chars = Array.from(shown);
-    while (chars.length > 1 && ctx.measureText(chars.join('').trimEnd() + '…').width > maxWidth) {
-      chars.pop();
+  ctx.textBaseline = 'middle';
+  ctx.font = headlineFont(layout.size);
+  ctx.save();
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+  ctx.shadowBlur = 14;
+  ctx.shadowOffsetY = 4;
+  layout.lines.forEach((line, index) => {
+    const cy = top + layout.lineHeight * (index + 0.5);
+    const words = line.split(' ').filter(Boolean);
+    const multiLine = layout.lines.length > 1;
+    let lead = line;
+    let accent = '';
+    if (multiLine) {
+      if (index > 0) {
+        lead = '';
+        accent = line;
+      }
+    } else if (words.length > 1) {
+      accent = words[words.length - 1] ?? '';
+      lead = words.slice(0, -1).join(' ') + ' ';
     }
-    shown = chars.join('').trimEnd() + '…';
-  }
-  ctx.fillText(shown, x, y);
-  return size;
+    ctx.font = headlineFont(layout.size);
+    const leadW = lead ? ctx.measureText(lead).width : 0;
+    const accentW = accent ? ctx.measureText(accent).width : 0;
+    const total = leadW + accentW;
+    let cursor = align === 'center' ? x - total / 2 : x;
+    ctx.textAlign = 'left';
+    if (lead) {
+      ctx.fillStyle = colors.base;
+      ctx.fillText(lead, cursor, cy);
+      cursor += leadW;
+    }
+    if (accent) {
+      ctx.save();
+      ctx.shadowColor = 'rgba(255, 138, 0, 0.6)';
+      ctx.shadowBlur = 18;
+      ctx.fillStyle = colors.accent;
+      ctx.fillText(accent, cursor, cy);
+      ctx.restore();
+    }
+  });
+  ctx.restore();
+  return layout.lines.length * layout.lineHeight;
 }
+
+/* ------------------------------------------------------------------ */
+/* Text pills with icons                                               */
+/* ------------------------------------------------------------------ */
+
+interface PillOptions {
+  style: PanelStyle;
+  icon?: IconKind;
+  slant?: number;
+  height: number;
+  fontSize: number;
+  maxWidth: number;
+  textColor?: string;
+  italic?: boolean;
+}
+
+function pillTextColor(style: PanelStyle, override?: string): string {
+  return override ?? (style === 'orange' ? PRO.navyDeep : PRO.white);
+}
+
+interface PillMetrics {
+  width: number;
+  size: number;
+  textWidth: number;
+  iconBox: number;
+  gap: number;
+  padX: number;
+}
+
+/** Measures a pill: horizontal padding + icon + gap + text + padding (+ slant allowance). */
+function pillMetrics(ctx: Ctx, text: string, o: PillOptions): PillMetrics {
+  const slant = Math.abs(o.slant ?? 0);
+  const padX = Math.round(o.height * 0.42) + slant / 2;
+  const iconBox = o.icon ? Math.round(o.height * 0.5) : 0;
+  const gap = o.icon ? Math.round(o.height * 0.22) : 0;
+  const avail = o.maxWidth - padX * 2 - iconBox - gap;
+  const size = fitText(ctx, text, avail, 800, o.fontSize, 24);
+  ctx.font = flyerFont(800, size, o.italic ?? false);
+  // Italic glyphs lean right; reserve a little extra room.
+  const textWidth = Math.min(avail, ctx.measureText(text).width + (o.italic ? size * 0.14 : 0));
+  const width = Math.min(o.maxWidth, padX * 2 + iconBox + gap + textWidth);
+  return { width, size, textWidth, iconBox, gap, padX };
+}
+
+function measurePill(ctx: Ctx, text: string, o: PillOptions): number {
+  return pillMetrics(ctx, text, o).width;
+}
+
+/** Draws a pill centered at (cx, cy); returns its width. */
+function drawIconPill(ctx: Ctx, text: string, cx: number, cy: number, o: PillOptions): number {
+  const m = pillMetrics(ctx, text, o);
+  const slant = o.slant ?? 0;
+  const x = cx - m.width / 2;
+  const y = cy - o.height / 2;
+  if (slant !== 0) {
+    // One clean closed parallelogram: the top edge is shifted right by `slant`.
+    slantRect(ctx, x, y, m.width, o.height, slant);
+  } else {
+    roundRect(ctx, x, y, m.width, o.height, o.height / 2);
+  }
+  paintPanel(ctx, o.style, y, o.height);
+  const color = pillTextColor(o.style, o.textColor);
+  // Content is laid out along the pill's middle line, which is shifted by slant / 2.
+  const contentLeft = x + slant / 2 + m.padX;
+  const contentWidth = m.width - m.padX * 2;
+  const groupWidth = m.iconBox + m.gap + m.textWidth;
+  let cursor = contentLeft + Math.max(0, (contentWidth - groupWidth) / 2);
+  if (o.icon) {
+    drawIcon(ctx, o.icon, cursor + m.iconBox / 2, cy, m.iconBox * 0.92, o.style === 'orange' ? PRO.navyDeep : PRO.orangeLight);
+    cursor += m.iconBox + m.gap;
+  }
+  ctx.font = flyerFont(800, m.size, o.italic ?? false);
+  ctx.fillStyle = color;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, cursor, cy + m.size * 0.03, Math.max(10, m.textWidth));
+  return m.width;
+}
+
+/* ------------------------------------------------------------------ */
+/* Group chips                                                         */
+/* ------------------------------------------------------------------ */
 
 interface ChipTheme {
   align: 'center' | 'left';
   left: number;
   width: number;
-  defaultFill: string;
-  defaultStroke: string;
-  defaultText: string;
-  radius?: number;
-  strokeWidth?: number;
 }
 
 function chipsHeight(chips: FlyerChipLayout | null): number {
@@ -170,7 +582,6 @@ function layoutChips(p: Prepared, theme: ChipTheme, maxRows: number): FlyerChipL
   );
 }
 
-/** Draws colored group chips; returns the height used. */
 function drawChips(ctx: Ctx, p: Prepared, chips: FlyerChipLayout | null, theme: ChipTheme, top: number): number {
   if (!chips) {
     return 0;
@@ -184,14 +595,13 @@ function drawChips(ctx: Ctx, p: Prepared, chips: FlyerChipLayout | null, theme: 
     for (const chip of row.chips) {
       const color = chip.index >= 0 ? p.groups[chip.index]?.color : undefined;
       const style = isGroupColorId(color) ? GROUP_COLOR_STYLES[color] : null;
-      const radius = theme.radius ?? chips.chipHeight / 2;
-      roundRect(ctx, x, y, chip.width, chips.chipHeight, radius);
-      ctx.fillStyle = style ? style.bg : theme.defaultFill;
+      roundRect(ctx, x, y, chip.width, chips.chipHeight, chips.chipHeight / 2);
+      ctx.fillStyle = style ? style.bg : 'rgba(255, 255, 255, 0.12)';
       ctx.fill();
-      ctx.lineWidth = theme.strokeWidth ?? 3;
-      ctx.strokeStyle = style ? style.bg : theme.defaultStroke;
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = style ? 'rgba(255, 255, 255, 0.55)' : PRO.orange;
       ctx.stroke();
-      ctx.fillStyle = style ? style.fg : theme.defaultText;
+      ctx.fillStyle = style ? style.fg : PRO.white;
       ctx.font = font;
       ctx.fillText(chip.label, x + chip.width / 2, y + chips.chipHeight / 2 + chips.fontSize * 0.04);
       x += chip.width + chips.gap;
@@ -201,670 +611,22 @@ function drawChips(ctx: Ctx, p: Prepared, chips: FlyerChipLayout | null, theme: 
   return chipsHeight(chips);
 }
 
-function polygon(ctx: Ctx, points: Array<[number, number]>): void {
-  ctx.beginPath();
-  points.forEach(([x, y], index) => {
-    if (index === 0) {
-      ctx.moveTo(x, y);
-    } else {
-      ctx.lineTo(x, y);
-    }
-  });
-  ctx.closePath();
-}
-
-/* ------------------------------------------------------------------ */
-/* Angled: dynamic poster                                              */
-/* ------------------------------------------------------------------ */
-
-const ANGLED_TILT = (-6 * Math.PI) / 180;
-
-function drawAngled(ctx: Ctx, content: FlyerContent, logo: Logo): void {
-  const p = prepare(ctx, content);
-  const W = FLYER_WIDTH;
-  const H = FLYER_HEIGHT;
-
-  // Background.
-  const bg = ctx.createLinearGradient(0, 0, W, H);
-  bg.addColorStop(0, '#0A1C55');
-  bg.addColorStop(0.55, '#06123A');
-  bg.addColorStop(1, '#030A26');
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, W, H);
-
-  // Bold diagonal ribbons.
-  polygon(ctx, [[0, 250], [W, 70], [W, 150], [0, 330]]);
-  ctx.fillStyle = 'rgba(247, 136, 18, 0.92)';
-  ctx.fill();
-  polygon(ctx, [[0, 350], [W, 170], [W, 196], [0, 376]]);
-  ctx.fillStyle = FLYER_COLORS.lime;
-  ctx.fill();
-  polygon(ctx, [[0, 1790], [W, 1610], [W, 1652], [0, 1832]]);
-  ctx.fillStyle = 'rgba(216, 240, 40, 0.85)';
-  ctx.fill();
-  polygon(ctx, [[0, 1852], [W, 1672], [W, 1740], [0, 1920]]);
-  ctx.fillStyle = 'rgba(247, 136, 18, 0.9)';
-  ctx.fill();
-  // Thin speed lines.
-  ctx.strokeStyle = 'rgba(201, 216, 245, 0.10)';
-  ctx.lineWidth = 5;
-  for (let i = 0; i < 7; i++) {
-    const y = 960 + i * 46;
-    ctx.beginPath();
-    ctx.moveTo(W - 40 - i * 30, y);
-    ctx.lineTo(W + 20, y - 60);
-    ctx.stroke();
-  }
-
-  // Header: logo badge left, brand right.
-  drawLogoBadge(ctx, logo ?? null, 190, 150, 104, { ring: FLYER_COLORS.orange, ringWidth: 6 });
-  ctx.textAlign = 'right';
-  ctx.textBaseline = 'middle';
-  ctx.fillStyle = FLYER_COLORS.white;
-  drawFittedLine(ctx, content.brand, W - 80, 128, 640, 900, 58, 36);
-  ctx.fillStyle = FLYER_COLORS.lime;
-  ctx.fillRect(W - 80 - 220, 168, 220, 8);
-
-  // Hero title banner, tilted.
-  const bannerW = 960;
-  const titleLayout = layoutFlyerTitle(p.title.toLocaleUpperCase(), bannerW - 120, p.measurer);
-  const subSize = 40;
-  const bannerH = 70 + titleLayout.lines.length * titleLayout.lineHeight + (p.subtitle ? subSize + 26 : 0) + 40;
-  const bannerCy = 400 + bannerH / 2 + 40;
-  ctx.save();
-  ctx.translate(W / 2, bannerCy);
-  ctx.rotate(ANGLED_TILT);
-  // Offset shadow slab.
-  polygon(ctx, [
-    [-bannerW / 2 + 18, -bannerH / 2 + 22],
-    [bannerW / 2 + 18, -bannerH / 2 + 22],
-    [bannerW / 2 - 22, bannerH / 2 + 22],
-    [-bannerW / 2 - 22, bannerH / 2 + 22],
-  ]);
-  ctx.fillStyle = FLYER_COLORS.orange;
-  ctx.fill();
-  polygon(ctx, [
-    [-bannerW / 2, -bannerH / 2],
-    [bannerW / 2, -bannerH / 2],
-    [bannerW / 2 - 40, bannerH / 2],
-    [-bannerW / 2 - 40, bannerH / 2],
-  ]);
-  ctx.fillStyle = '#F7F9FF';
-  ctx.fill();
-  // Lime accent bar on the left edge of the banner.
-  polygon(ctx, [
-    [-bannerW / 2, -bannerH / 2],
-    [-bannerW / 2 + 34, -bannerH / 2],
-    [-bannerW / 2 - 6, bannerH / 2],
-    [-bannerW / 2 - 40, bannerH / 2],
-  ]);
-  ctx.fillStyle = FLYER_COLORS.lime;
-  ctx.fill();
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#051338';
-  ctx.font = flyerFont(900, titleLayout.fontSize, true);
-  let ty = -bannerH / 2 + 70 + titleLayout.lineHeight / 2;
-  for (const line of titleLayout.lines) {
-    ctx.fillText(line, -14, ty, bannerW - 130);
-    ty += titleLayout.lineHeight;
-  }
-  if (p.subtitle) {
-    ctx.fillStyle = '#B4530A';
-    drawFittedLine(ctx, p.subtitle, -14, ty + 8 + subSize / 2, bannerW - 160, 800, subSize, 26, true);
-  }
-  ctx.restore();
-
-  // Bottom: QR block and footer.
-  const footerY = H - 70;
-  const qrMatrix = content.link ? qrEncode(content.link.url) : null;
-  const qrBlockH = 440;
-  const qrBlockBottom = footerY - 56;
-  const qrBlockTop = qrBlockBottom - qrBlockH;
-  const middleTop = bannerCy + bannerH / 2 + 80;
-  const middleBottom = qrMatrix ? qrBlockTop - 50 : footerY - 90;
-
-  // Asymmetric date / time / venue block.
-  const infoLeft = 80;
-  const infoRight = W - 80;
-  const dateH = p.dateText ? 118 : 0;
-  const timeH = p.timeText ? 104 : 0;
-  const venueH = p.venue ? 70 : 0;
-  const formatH = p.formatText ? 84 : 0;
-  const infoH = Math.max(dateH + venueH + (p.venue && p.dateText ? 18 : 0), timeH) + (formatH ? formatH + 26 : 0);
-  const headingH = p.groups.length > 0 ? 64 : 0;
-  const theme: ChipTheme = {
-    align: 'left',
-    left: infoLeft,
-    width: infoRight - infoLeft,
-    defaultFill: 'rgba(255, 255, 255, 0.10)',
-    defaultStroke: FLYER_COLORS.orange,
-    defaultText: FLYER_COLORS.white,
-    radius: 14,
-  };
-  const available = middleBottom - middleTop;
-  const gaps = (infoH ? 40 : 0);
-  const chipSpace = available - infoH - headingH - gaps;
-  const chips = layoutChips(p, theme, Math.floor(chipSpace / 80));
-  const total = infoH + headingH + chipsHeight(chips) + gaps;
-  let y = middleTop + Math.max(0, (available - total) / 2);
-
-  if (infoH) {
-    const top = y;
-    // Left: orange slanted date tag.
-    let leftY = top;
-    if (p.dateText) {
-      const tagW = 600;
-      polygon(ctx, [
-        [infoLeft, leftY],
-        [infoLeft + tagW, leftY],
-        [infoLeft + tagW - 34, leftY + dateH],
-        [infoLeft, leftY + dateH],
-      ]);
-      ctx.fillStyle = FLYER_COLORS.orange;
-      ctx.fill();
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'middle';
-      ctx.fillStyle = '#051338';
-      drawFittedLine(ctx, p.dateText, infoLeft + 34, leftY + dateH / 2 + 2, tagW - 100, 900, 48, 28);
-      leftY += dateH;
-    }
-    if (p.venue) {
-      leftY += p.dateText ? 18 : 0;
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'middle';
-      ctx.fillStyle = FLYER_COLORS.lime;
-      ctx.fillRect(infoLeft, leftY + 14, 10, venueH - 28);
-      drawFittedLine(ctx, p.venue, infoLeft + 30, leftY + venueH / 2, 600, 700, 40, 26);
-      leftY += venueH;
-    }
-    // Right: time block, offset lower, with lime edge.
-    if (p.timeText) {
-      const boxW = 290;
-      const boxX = infoRight - boxW;
-      const boxY = top + (p.dateText ? 44 : 0);
-      polygon(ctx, [
-        [boxX + 26, boxY],
-        [infoRight, boxY],
-        [infoRight, boxY + timeH],
-        [boxX, boxY + timeH],
-      ]);
-      ctx.fillStyle = '#0E2A78';
-      ctx.fill();
-      ctx.lineWidth = 4;
-      ctx.strokeStyle = FLYER_COLORS.lime;
-      ctx.stroke();
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillStyle = FLYER_COLORS.white;
-      drawFittedLine(ctx, p.timeText, boxX + 13 + boxW / 2, boxY + timeH / 2 + 2, boxW - 50, 900, 46, 26);
-    }
-    y += Math.max(dateH + venueH + (p.venue && p.dateText ? 18 : 0), (p.timeText ? (p.dateText ? 44 : 0) + timeH : 0));
-    if (p.formatText) {
-      y += 26;
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'middle';
-      const size = fitText(ctx, p.formatText.toLocaleUpperCase(), 820, 800, 40, 26);
-      ctx.font = flyerFont(800, size, true);
-      const tw = Math.min(820, ctx.measureText(p.formatText.toLocaleUpperCase()).width);
-      polygon(ctx, [
-        [infoLeft, y],
-        [infoLeft + tw + 70, y],
-        [infoLeft + tw + 46, y + formatH],
-        [infoLeft - 24, y + formatH],
-      ]);
-      ctx.fillStyle = FLYER_COLORS.lime;
-      ctx.fill();
-      ctx.fillStyle = '#051338';
-      ctx.fillText(p.formatText.toLocaleUpperCase(), infoLeft + 24, y + formatH / 2 + 2, 820);
-      y += formatH;
-    }
-    y += 40;
-  }
-
-  if (chips && p.groups.length > 0) {
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = FLYER_COLORS.orangeBright;
-    ctx.font = flyerFont(800, 36, true);
-    ctx.fillText(content.groupsHeading.toLocaleUpperCase(), infoLeft, y + headingH / 2);
-    y += headingH;
-    drawChips(ctx, p, chips, theme, y);
-  }
-
-  // QR block with bold angled corner brackets.
-  if (qrMatrix && content.link) {
-    const bx = 80;
-    const bw = W - 160;
-    polygon(ctx, [
-      [bx + 30, qrBlockTop],
-      [bx + bw, qrBlockTop],
-      [bx + bw - 30, qrBlockBottom],
-      [bx, qrBlockBottom],
-    ]);
-    ctx.fillStyle = 'rgba(8, 24, 70, 0.94)';
-    ctx.fill();
-    ctx.strokeStyle = FLYER_COLORS.orange;
-    ctx.lineWidth = 12;
-    ctx.lineCap = 'square';
-    const c = 70;
-    const corners: Array<Array<[number, number]>> = [
-      [[bx + 30 + c, qrBlockTop - 8], [bx + 30 - 8, qrBlockTop - 8], [bx - 8 - 6, qrBlockTop + c]],
-      [[bx + bw - c, qrBlockTop - 8], [bx + bw + 8, qrBlockTop - 8], [bx + bw + 8 - 4, qrBlockTop + c]],
-      [[bx - 8, qrBlockBottom - c], [bx - 8 - 4, qrBlockBottom + 8], [bx + c, qrBlockBottom + 8]],
-      [[bx + bw - 30 - c, qrBlockBottom + 8], [bx + bw - 30 + 8, qrBlockBottom + 8], [bx + bw + 4, qrBlockBottom - c]],
-    ];
-    for (const pts of corners) {
-      ctx.beginPath();
-      pts.forEach(([x, yy], i) => (i === 0 ? ctx.moveTo(x, yy) : ctx.lineTo(x, yy)));
-      ctx.stroke();
-    }
-    const qrSize = 360;
-    const qrX = bx + 60;
-    const qrY = qrBlockTop + (qrBlockH - qrSize) / 2;
-    drawQr(ctx, qrMatrix, qrX, qrY, qrSize);
-    drawQrTexts(ctx, p, content, qrX + qrSize + 50, bx + bw - 70, qrBlockTop, qrBlockH, FLYER_COLORS.lime, FLYER_COLORS.white);
-  }
-
-  // Footer.
-  // Dark navy pill behind the footer keeps it legible where the orange ribbon crosses it.
-  ctx.font = flyerFont(700, 34);
-  const footerPillW = ctx.measureText(content.footer).width + 2 * 110 + 48;
-  roundRect(ctx, W / 2 - footerPillW / 2, footerY - 32, footerPillW, 64, 32);
-  ctx.fillStyle = '#030A26';
-  ctx.fill();
-  ctx.lineWidth = 3;
-  ctx.strokeStyle = 'rgba(216, 240, 40, 0.55)';
-  ctx.stroke();
-  drawFooter(ctx, content.footer, footerY, FLYER_COLORS.white, FLYER_COLORS.lime);
-}
-
-/* ------------------------------------------------------------------ */
-/* Court split                                                         */
-/* ------------------------------------------------------------------ */
-
-function drawCourtLines(ctx: Ctx): void {
-  ctx.save();
-  ctx.strokeStyle = 'rgba(160, 220, 255, 0.16)';
-  ctx.lineWidth = 7;
-  // Court seen from above, rotated slightly, on the right side.
-  ctx.translate(760, 1180);
-  ctx.rotate((-14 * Math.PI) / 180);
-  const w = 620;
-  const h = 1240;
-  ctx.strokeRect(-w / 2, -h / 2, w, h);
-  ctx.strokeRect(-w / 2 + 40, -h / 2 + 40, w - 80, h - 80);
-  // Net.
-  ctx.lineWidth = 12;
-  ctx.beginPath();
-  ctx.moveTo(-w / 2 - 40, 0);
-  ctx.lineTo(w / 2 + 40, 0);
-  ctx.stroke();
-  ctx.lineWidth = 7;
-  for (const s of [-1, 1]) {
-    ctx.beginPath();
-    ctx.moveTo(-w / 2 + 40, s * 330);
-    ctx.lineTo(w / 2 - 40, s * 330);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(0, s * 330);
-    ctx.lineTo(0, s * (h / 2 - 40));
-    ctx.stroke();
-  }
-  ctx.restore();
-}
-
-function drawCourt(ctx: Ctx, content: FlyerContent, logo: Logo): void {
-  const p = prepare(ctx, content);
-  const W = FLYER_WIDTH;
-  const H = FLYER_HEIGHT;
-  const bg = ctx.createLinearGradient(0, 0, W, H);
-  bg.addColorStop(0, '#0B3A8C');
-  bg.addColorStop(1, '#06245E');
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, W, H);
-  drawCourtLines(ctx);
-
-  // Split panel on the left.
-  ctx.fillStyle = 'rgba(3, 12, 38, 0.55)';
-  ctx.fillRect(0, 0, 26, H);
-  ctx.fillStyle = FLYER_COLORS.lime;
-  ctx.fillRect(26, 0, 10, H);
-
-  // Top header band.
-  const bandH = 230;
-  ctx.fillStyle = '#03102F';
-  ctx.fillRect(0, 0, W, bandH);
-  ctx.fillStyle = FLYER_COLORS.orange;
-  ctx.fillRect(0, bandH, W, 12);
-  drawLogoBadge(ctx, logo ?? null, 150, bandH / 2, 86, { ring: FLYER_COLORS.orange, ringWidth: 5 });
+/** Groups heading with a small people icon, centered. */
+function drawGroupsHeading(ctx: Ctx, content: FlyerContent, cy: number, color: string = PRO.orangeLight): void {
+  const text = content.groupsHeading.toLocaleUpperCase();
+  ctx.font = flyerFont(800, 34, true);
+  const tw = ctx.measureText(text).width;
+  const icon = 40;
+  const left = CX - (tw + icon + 14) / 2;
+  drawIcon(ctx, 'people', left + icon / 2, cy, icon, color);
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
-  ctx.fillStyle = FLYER_COLORS.white;
-  drawFittedLine(ctx, content.brand, 270, bandH / 2 - (hasLogo(logo) ? 0 : 0), 520, 900, 56, 34);
-  // Right side of band: small court glyph.
-  ctx.strokeStyle = FLYER_COLORS.lime;
-  ctx.lineWidth = 5;
-  ctx.strokeRect(W - 250, 60, 170, 110);
-  ctx.beginPath();
-  ctx.moveTo(W - 250, 115);
-  ctx.lineTo(W - 80, 115);
-  ctx.moveTo(W - 165, 60);
-  ctx.lineTo(W - 165, 170);
-  ctx.stroke();
-
-  const left = 90;
-  const right = W - 80;
-  const width = right - left;
-
-  // Left-aligned oversized title.
-  let y = bandH + 70;
-  const title = layoutFlyerTitle(p.title.toLocaleUpperCase(), width, p.measurer);
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'middle';
-  ctx.fillStyle = FLYER_COLORS.white;
-  ctx.font = flyerFont(900, Math.min(title.fontSize + 8, 110));
-  const titleLH = Math.round(Math.min(title.fontSize + 8, 110) * 1.04);
-  // Re-layout if enlarged size wraps more.
-  const big = layoutFlyerTitle(p.title.toLocaleUpperCase(), width, p.measurer);
-  void titleLH;
-  ctx.font = flyerFont(900, big.fontSize);
-  for (const line of big.lines) {
-    ctx.fillText(line, left, y + big.lineHeight / 2, width);
-    y += big.lineHeight;
-  }
-  ctx.fillStyle = FLYER_COLORS.orange;
-  ctx.fillRect(left, y + 14, 180, 12);
-  y += 50;
-  if (p.subtitle) {
-    ctx.fillStyle = FLYER_COLORS.lime;
-    drawFittedLine(ctx, p.subtitle, left, y + 26, width, 700, 42, 28);
-    y += 64;
-  }
-
-  // Bottom strip: QR + footer.
-  const stripTop = H - (content.link ? 470 : 130);
-  const footerY = H - 62;
-
-  // Two-column info grid.
-  interface Cell {
-    label: string;
-    value: string;
-  }
-  const cells: Cell[] = [];
-  if (p.dateText) cells.push({ label: p.labels.date, value: p.dateText });
-  if (p.timeText) cells.push({ label: p.labels.time, value: p.timeText });
-  if (p.venue) cells.push({ label: p.labels.venue, value: p.venue });
-  if (p.formatText) cells.push({ label: p.labels.format, value: p.formatText });
-  const cols = 2;
-  const gap = 24;
-  const cellW = (width - gap) / cols;
-  const rows = Math.ceil(cells.length / cols);
-  const gridTop = y + 20;
-  const headingH = p.groups.length > 0 ? 64 : 0;
-  const theme: ChipTheme = {
-    align: 'left',
-    left,
-    width,
-    defaultFill: 'rgba(255, 255, 255, 0.10)',
-    defaultStroke: FLYER_COLORS.lime,
-    defaultText: FLYER_COLORS.white,
-    radius: 16,
-  };
-  const groupsBottom = stripTop - 40;
-  // Choose cell height that leaves room for chips.
-  const cellH = 176;
-  const gridH = rows * cellH + Math.max(0, rows - 1) * gap;
-  const chipSpace = groupsBottom - (gridTop + gridH + 40) - headingH;
-  const chips = layoutChips(p, theme, Math.floor(chipSpace / 80));
-
-  cells.forEach((cell, index) => {
-    const col = index % cols;
-    const row = Math.floor(index / cols);
-    const x = left + col * (cellW + gap);
-    const cy = gridTop + row * (cellH + gap);
-    const last = index === cells.length - 1 && cells.length % cols === 1;
-    const w = last ? width : cellW;
-    roundRect(ctx, x, cy, w, cellH, 18);
-    ctx.fillStyle = 'rgba(3, 14, 44, 0.72)';
-    ctx.fill();
-    ctx.fillStyle = FLYER_COLORS.orange;
-    ctx.fillRect(x, cy + 22, 8, cellH - 44);
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    const valueW = w - 64;
-    const lines = fitWrappedLines(ctx, cell.value, valueW, 800, 42, 28, 2);
-    const lineH = Math.round(lines.size * 1.18);
-    ctx.font = flyerFont(800, lines.size);
-    ctx.fillStyle = FLYER_COLORS.white;
-    if (cell.label) {
-      ctx.fillStyle = FLYER_COLORS.lime;
-      ctx.font = flyerFont(800, 28);
-      ctx.fillText(cell.label, x + 34, cy + 42, w - 60);
-      ctx.fillStyle = FLYER_COLORS.white;
-      ctx.font = flyerFont(800, lines.size);
-      const blockTop = cy + 66 + (cellH - 66 - lines.lines.length * lineH) / 2;
-      lines.lines.forEach((line, i) => ctx.fillText(line, x + 34, blockTop + lineH * (i + 0.5), valueW));
-    } else {
-      const blockTop = cy + (cellH - lines.lines.length * lineH) / 2;
-      lines.lines.forEach((line, i) => ctx.fillText(line, x + 34, blockTop + lineH * (i + 0.5), valueW));
-    }
-  });
-  y = gridTop + gridH + 40;
-
-  if (chips && p.groups.length > 0) {
-    const blockH = headingH + chipsHeight(chips);
-    y += Math.max(0, (groupsBottom - y - blockH) / 2);
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = FLYER_COLORS.orangeBright;
-    ctx.font = flyerFont(800, 36);
-    ctx.fillText(content.groupsHeading.toLocaleUpperCase(), left, y + headingH / 2);
-    y += headingH;
-    drawChips(ctx, p, chips, theme, y);
-  }
-
-  // Bottom strip.
-  ctx.fillStyle = '#03102F';
-  ctx.fillRect(0, stripTop, W, H - stripTop);
-  ctx.fillStyle = FLYER_COLORS.lime;
-  ctx.fillRect(0, stripTop, W, 10);
-  const qrMatrix = content.link ? qrEncode(content.link.url) : null;
-  if (qrMatrix && content.link) {
-    const qrSize = 330;
-    const qrX = left - 10;
-    const qrY = stripTop + 10 + (footerY - 40 - stripTop - 10 - qrSize) / 2 + 6;
-    drawQr(ctx, qrMatrix, qrX, qrY, qrSize);
-    drawQrTexts(ctx, p, content, qrX + qrSize + 56, right, qrY, qrSize, FLYER_COLORS.lime, FLYER_COLORS.white, 'left');
-  }
-  drawFooter(ctx, content.footer, footerY, FLYER_COLORS.secondary, FLYER_COLORS.orange);
+  ctx.fillStyle = color;
+  ctx.fillText(text, left + icon + 14, cy);
 }
 
 /* ------------------------------------------------------------------ */
-/* Coastal light                                                       */
-/* ------------------------------------------------------------------ */
-
-function drawCoastal(ctx: Ctx, content: FlyerContent, logo: Logo): void {
-  const p = prepare(ctx, content);
-  const W = FLYER_WIDTH;
-  const H = FLYER_HEIGHT;
-  const navy = '#06204F';
-  const ocean = '#0B7FB3';
-  const turquoise = '#19B8C9';
-
-  const bg = ctx.createLinearGradient(0, 0, 0, H);
-  bg.addColorStop(0, '#FFF8EA');
-  bg.addColorStop(0.6, '#FBEFD8');
-  bg.addColorStop(1, '#F3E2C4');
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, W, H);
-
-  // Sun.
-  const sun = ctx.createRadialGradient(W - 170, 170, 20, W - 170, 170, 190);
-  sun.addColorStop(0, 'rgba(255, 196, 64, 0.95)');
-  sun.addColorStop(0.55, 'rgba(255, 184, 48, 0.55)');
-  sun.addColorStop(1, 'rgba(255, 184, 48, 0)');
-  ctx.fillStyle = sun;
-  ctx.fillRect(W - 380, 0, 380, 380);
-  ctx.beginPath();
-  ctx.arc(W - 170, 170, 92, 0, Math.PI * 2);
-  ctx.fillStyle = '#FFC23D';
-  ctx.fill();
-
-  // Waves at the bottom.
-  const wave = (baseY: number, amp: number, color: string) => {
-    ctx.beginPath();
-    ctx.moveTo(0, baseY);
-    for (let x = 0; x <= W; x += 10) {
-      ctx.lineTo(x, baseY + Math.sin((x / W) * Math.PI * 3) * amp);
-    }
-    ctx.lineTo(W, H);
-    ctx.lineTo(0, H);
-    ctx.closePath();
-    ctx.fillStyle = color;
-    ctx.fill();
-  };
-  wave(H - 150, 26, 'rgba(25, 184, 201, 0.55)');
-  wave(H - 96, 22, ocean);
-  wave(H - 46, 16, navy);
-
-  // Header.
-  const cx = W / 2;
-  drawLogoBadge(ctx, logo ?? null, cx, 200, 140, { ring: turquoise, ringWidth: 8 });
-  let y = 370;
-  if (!hasLogo(logo)) {
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = navy;
-    ctx.font = flyerFont(900, 50);
-    ctx.fillText(content.brand, cx, y + 10);
-    y += 70;
-  }
-
-  // Title card.
-  const cardX = 70;
-  const cardW = W - 140;
-  const title = layoutFlyerTitle(p.title, cardW - 100, p.measurer);
-  const subH = p.subtitle ? 60 : 0;
-  const titleCardH = 60 + title.lines.length * title.lineHeight + subH + 40;
-  roundRect(ctx, cardX, y, cardW, titleCardH, 40);
-  ctx.fillStyle = '#FFFFFF';
-  ctx.fill();
-  ctx.lineWidth = 4;
-  ctx.strokeStyle = 'rgba(11, 127, 179, 0.25)';
-  ctx.stroke();
-  ctx.fillStyle = FLYER_COLORS.orange;
-  roundRect(ctx, cx - 70, y + 26, 140, 10, 5);
-  ctx.fill();
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillStyle = navy;
-  ctx.font = flyerFont(900, title.fontSize);
-  let ty = y + 60 + title.lineHeight / 2;
-  for (const line of title.lines) {
-    ctx.fillText(line, cx, ty, cardW - 100);
-    ty += title.lineHeight;
-  }
-  if (p.subtitle) {
-    ctx.fillStyle = ocean;
-    drawFittedLine(ctx, p.subtitle, cx, ty + 10 + 20, cardW - 120, 700, 40, 26);
-  }
-  y += titleCardH + 34;
-
-  // Date / time / venue pill row card.
-  const infoParts = [p.dateText, p.timeText].filter(Boolean);
-  if (infoParts.length > 0) {
-    const text = infoParts.join('   ·   ');
-    const h = 104;
-    const size = fitText(ctx, text, cardW - 120, 800, 46, 28);
-    ctx.font = flyerFont(800, size);
-    const tw = Math.min(cardW, ctx.measureText(text).width + 110);
-    const grad = ctx.createLinearGradient(cx - tw / 2, 0, cx + tw / 2, 0);
-    grad.addColorStop(0, turquoise);
-    grad.addColorStop(1, ocean);
-    roundRect(ctx, cx - tw / 2, y, tw, h, h / 2);
-    ctx.fillStyle = grad;
-    ctx.fill();
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fillText(text, cx, y + h / 2 + 2, cardW - 120);
-    y += h + 24;
-  }
-  if (p.venue) {
-    ctx.fillStyle = navy;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    drawFittedLine(ctx, p.venue, cx, y + 26, cardW - 80, 700, 40, 26);
-    y += 64;
-  }
-  if (p.formatText) {
-    const h = 84;
-    const size = fitText(ctx, p.formatText, cardW - 140, 800, 40, 26);
-    ctx.font = flyerFont(800, size);
-    const tw = Math.min(cardW, ctx.measureText(p.formatText).width + 90);
-    roundRect(ctx, cx - tw / 2, y, tw, h, h / 2);
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fill();
-    ctx.lineWidth = 4;
-    ctx.strokeStyle = ocean;
-    ctx.stroke();
-    ctx.fillStyle = ocean;
-    ctx.fillText(p.formatText, cx, y + h / 2 + 2, cardW - 140);
-    y += h;
-  }
-
-  // Bottom QR card.
-  const footerY = H - 190;
-  const qrMatrix = content.link ? qrEncode(content.link.url) : null;
-  const qrCardH = 420;
-  const qrCardBottom = footerY - 50;
-  const qrCardTop = qrCardBottom - qrCardH;
-  const middleTop = y + 36;
-  const middleBottom = qrMatrix ? qrCardTop - 36 : footerY - 60;
-
-  const headingH = p.groups.length > 0 ? 64 : 0;
-  const theme: ChipTheme = {
-    align: 'center',
-    left: cardX + 30,
-    width: cardW - 60,
-    defaultFill: '#FFFFFF',
-    defaultStroke: ocean,
-    defaultText: navy,
-  };
-  const available = middleBottom - middleTop;
-  const chips = layoutChips(p, theme, Math.floor((available - headingH - 50) / 80));
-  if (chips && p.groups.length > 0) {
-    const blockH = headingH + chipsHeight(chips) + 50;
-    const top = middleTop + Math.max(0, (available - blockH) / 2);
-    roundRect(ctx, cardX, top, cardW, blockH, 36);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.82)';
-    ctx.fill();
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = ocean;
-    ctx.font = flyerFont(800, 34);
-    ctx.fillText(content.groupsHeading.toLocaleUpperCase(), cx, top + 25 + headingH / 2);
-    drawChips(ctx, p, chips, theme, top + 25 + headingH);
-  }
-
-  if (qrMatrix && content.link) {
-    roundRect(ctx, cardX, qrCardTop, cardW, qrCardH, 36);
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fill();
-    ctx.lineWidth = 5;
-    ctx.strokeStyle = navy;
-    ctx.stroke();
-    const qrSize = 340;
-    const qrX = cardX + 44;
-    const qrY = qrCardTop + (qrCardH - qrSize) / 2;
-    drawQr(ctx, qrMatrix, qrX, qrY, qrSize);
-    drawQrTexts(ctx, p, content, qrX + qrSize + 50, cardX + cardW - 44, qrCardTop, qrCardH, ocean, navy);
-  }
-
-  drawFooter(ctx, content.footer, footerY, '#0B2239', '#0B2239');
-}
-
-/* ------------------------------------------------------------------ */
-/* Shared pieces                                                       */
+/* QR card and footer                                                  */
 /* ------------------------------------------------------------------ */
 
 function drawQrTexts(
@@ -875,33 +637,30 @@ function drawQrTexts(
   textRight: number,
   top: number,
   height: number,
-  hintColor: string,
-  urlColor: string,
-  align: 'center' | 'left' = 'center',
 ): void {
   if (!content.link) {
     return;
   }
   const textW = textRight - textX;
-  const textCx = align === 'center' ? textX + textW / 2 : textX;
-  ctx.textAlign = align;
+  const textCx = textX + textW / 2;
+  ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  const hintFont = flyerFont(800, 40);
+  const hintFont = flyerFont(800, 38);
   const hintLines = wrapFlyerText(content.scanHint, hintFont, textW, p.measurer).slice(0, 3);
-  const urlFontSize = fitText(ctx, content.link.display, textW, 700, 38, 24);
+  const urlFontSize = fitText(ctx, content.link.display, textW, 700, 34, 22);
   const urlLines = wrapFlyerText(content.link.display, flyerFont(700, urlFontSize), textW, p.measurer).slice(0, 4);
-  const hintLH = 50;
+  const hintLH = 48;
   const urlLH = Math.round(urlFontSize * 1.3);
-  const blockH = hintLines.length * hintLH + 26 + urlLines.length * urlLH;
+  const blockH = hintLines.length * hintLH + 22 + urlLines.length * urlLH;
   let ty = top + (height - blockH) / 2;
-  ctx.fillStyle = hintColor;
+  ctx.fillStyle = PRO.orangeLight;
   ctx.font = hintFont;
   for (const line of hintLines) {
     ctx.fillText(line, textCx, ty + hintLH / 2, textW);
     ty += hintLH;
   }
-  ty += 26;
-  ctx.fillStyle = urlColor;
+  ty += 22;
+  ctx.fillStyle = PRO.white;
   ctx.font = flyerFont(700, urlFontSize);
   for (const line of urlLines) {
     ctx.fillText(line, textCx, ty + urlLH / 2, textW);
@@ -909,38 +668,628 @@ function drawQrTexts(
   }
 }
 
-function drawFooter(ctx: Ctx, footer: string, y: number, color: string, lineColor: string): void {
-  const cx = FLYER_WIDTH / 2;
+interface QrCardStyle {
+  slant?: number;
+  radius?: number;
+  fill?: string;
+  brackets?: boolean;
+}
+
+function drawProQrCard(ctx: Ctx, p: Prepared, content: FlyerContent, style: QrCardStyle = {}): void {
+  const qrMatrix = content.link ? qrEncode(content.link.url) : null;
+  if (!qrMatrix || !content.link) {
+    return;
+  }
+  const x = 84;
+  const w = W - 168;
+  const top = QR_TOP;
+  const h = QR_HEIGHT;
+  const slant = style.slant ?? 0;
+  ctx.save();
+  if (slant !== 0) {
+    slantRect(ctx, x, top, w, h, slant);
+  } else {
+    roundRect(ctx, x, top, w, h, style.radius ?? 34);
+  }
+  ctx.shadowColor = PRO.glow;
+  ctx.shadowBlur = 30;
+  ctx.fillStyle = style.fill ?? PRO.glassStrong;
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = PRO.orange;
+  ctx.stroke();
+  ctx.restore();
+
+  if (style.brackets) {
+    ctx.save();
+    ctx.strokeStyle = PRO.orangeLight;
+    ctx.lineWidth = 10;
+    ctx.shadowColor = PRO.glow;
+    ctx.shadowBlur = 16;
+    const c = 54;
+    const o = 12;
+    const corners: Array<Array<[number, number]>> = [
+      [[x + slant - o, top + c], [x + slant - o, top - o], [x + slant + c, top - o]],
+      [[x + w + slant - c, top - o], [x + w + slant + o, top - o], [x + w + slant + o, top + c]],
+      [[x - o, top + h - c], [x - o, top + h + o], [x + c, top + h + o]],
+      [[x + w - c, top + h + o], [x + w + o, top + h + o], [x + w + o, top + h - c]],
+    ];
+    for (const pts of corners) {
+      ctx.beginPath();
+      pts.forEach(([px, py], i) => (i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py)));
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  const qrSize = h - 44;
+  const qrX = x + 30 + slant / 2;
+  const qrY = top + (h - qrSize) / 2;
+  drawQr(ctx, qrMatrix, qrX, qrY, qrSize);
+  drawQrTexts(ctx, p, content, qrX + qrSize + 40, x + w - 36 + slant / 2, top, h);
+}
+
+function drawProFooter(ctx: Ctx, footer: string): void {
+  ctx.save();
+  ctx.font = flyerFont(700, 32);
+  const fw = ctx.measureText(footer).width;
+  const pillW = fw + 2 * 100 + 40;
+  roundRect(ctx, CX - pillW / 2, FOOTER_Y - 28, pillW, 56, 28);
+  ctx.fillStyle = 'rgba(4, 14, 43, 0.72)';
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = 'rgba(255, 138, 0, 0.55)';
+  ctx.stroke();
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillStyle = color;
-  ctx.font = flyerFont(700, 34);
-  ctx.fillText(footer, cx, y);
-  const footerWidth = ctx.measureText(footer).width;
-  ctx.strokeStyle = lineColor;
+  ctx.fillStyle = PRO.white;
+  ctx.fillText(footer, CX, FOOTER_Y);
+  ctx.strokeStyle = PRO.orange;
   ctx.lineWidth = 4;
   for (const side of [-1, 1]) {
     ctx.beginPath();
-    ctx.moveTo(cx + side * (footerWidth / 2 + 28), y);
-    ctx.lineTo(cx + side * (footerWidth / 2 + 110), y);
+    ctx.moveTo(CX + side * (fw / 2 + 22), FOOTER_Y);
+    ctx.lineTo(CX + side * (fw / 2 + 84), FOOTER_Y);
     ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/* ------------------------------------------------------------------ */
+/* Shared middle block: info rows + groups, fitted above the QR card   */
+/* ------------------------------------------------------------------ */
+
+interface MiddleBlock {
+  height: number;
+  draw: (top: number) => void;
+}
+
+/** Stacks blocks between top and bottom, distributing spare space evenly. */
+function stackBlocks(blocks: MiddleBlock[], top: number, bottom: number, minGap: number): void {
+  const visible = blocks.filter((b) => b.height > 0);
+  if (visible.length === 0) {
+    return;
+  }
+  const total = visible.reduce((sum, b) => sum + b.height, 0);
+  const spare = bottom - top - total;
+  // Never let the minimum gap push content past the bottom (which would run into the QR card).
+  const fitGap = Math.max(0, spare / (visible.length + 1));
+  const gap = Math.min(Math.max(minGap, Math.min(46, spare / (visible.length + 1))), Math.max(fitGap, 0));
+  const used = total + gap * (visible.length + 1);
+  let y = top + Math.max(0, (bottom - top - used) / 2) + gap;
+  for (const block of visible) {
+    block.draw(y);
+    y += block.height + gap;
   }
 }
 
-/** Draws one of the non-classic templates. */
+/* ------------------------------------------------------------------ */
+/* Template 1 - classic: Stadium Night / Parahyba Signature            */
+/* ------------------------------------------------------------------ */
+
+function drawClassic(ctx: Ctx, content: FlyerContent, logo: Logo, background: FlyerBackground): void {
+  const p = prepare(ctx, content);
+  drawBackground(ctx, background, 'stadium');
+
+  // Subtle orange diagonal slash in the top-left corner.
+  ctx.save();
+  polygon(ctx, [[0, 0], [250, 0], [0, 250]]);
+  ctx.fillStyle = 'rgba(255, 138, 0, 0.85)';
+  ctx.fill();
+  polygon(ctx, [[0, 290], [40, 290], [0, 330]]);
+  ctx.fillStyle = PRO.orangeLight;
+  ctx.fill();
+  ctx.restore();
+
+  drawProLogo(ctx, logo, content.brand, 150, 104);
+  const logoBottom = hasLogo(logo) ? 262 : 300;
+
+  // Hero frame: skewed parallelogram (about -3 degrees) with a glowing double border.
+  const frameW = 900;
+  const frameX = (W - frameW) / 2;
+  const headline = layoutHeadline(ctx, p.title, frameW - 130, 112, 52, 3);
+  const subH = p.subtitle ? 58 : 0;
+  const frameH = 56 + headline.lines.length * headline.lineHeight + subH + 44;
+  const frameTop = logoBottom + 26;
+  const skew = Math.round(frameH * Math.tan((3 * Math.PI) / 180));
+  ctx.save();
+  // Outer soft highlight.
+  slantRect(ctx, frameX - 12, frameTop - 12, frameW + 24, frameH + 24, skew);
+  ctx.strokeStyle = 'rgba(255, 155, 26, 0.35)';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  slantRect(ctx, frameX, frameTop, frameW, frameH, skew);
+  paintPanel(ctx, 'glass', frameTop, frameH);
+  ctx.restore();
+  drawTwoToneHeadline(ctx, headline, CX + skew / 2, frameTop + 52, 'center');
+  if (p.subtitle) {
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = PRO.secondary;
+    const size = fitText(ctx, p.subtitle, frameW - 160, 700, 40, 26);
+    ctx.font = flyerFont(700, size, true);
+    ctx.fillText(p.subtitle, CX + skew / 2, frameTop + 52 + headline.lines.length * headline.lineHeight + subH / 2, frameW - 160);
+  }
+
+  const blocks: MiddleBlock[] = [];
+  if (p.dateText) {
+    blocks.push({
+      height: 100,
+      draw: (top) => {
+        drawIconPill(ctx, p.dateText, CX, top + 50, { style: 'orange', icon: 'calendar', slant: 22, height: 100, fontSize: 46, maxWidth: 940, italic: true });
+      },
+    });
+  }
+  if (p.timeText || p.formatText) {
+    blocks.push({
+      height: 88,
+      draw: (top) => {
+        const cy = top + 44;
+        if (p.timeText && p.formatText) {
+          const timeOpt: PillOptions = { style: 'glass', icon: 'clock', height: 88, fontSize: 42, maxWidth: 440 };
+          const fmtOpt: PillOptions = { style: 'glass', height: 88, fontSize: 40, maxWidth: 470, textColor: PRO.orangeLight };
+          const tw = measurePill(ctx, p.timeText, timeOpt);
+          const fw = measurePill(ctx, p.formatText, fmtOpt);
+          const gap = 24;
+          const left = CX - (tw + gap + fw) / 2;
+          drawIconPill(ctx, p.timeText, left + tw / 2, cy, timeOpt);
+          drawIconPill(ctx, p.formatText, left + tw + gap + fw / 2, cy, fmtOpt);
+        } else if (p.timeText) {
+          drawIconPill(ctx, p.timeText, CX, cy, { style: 'glass', icon: 'clock', height: 88, fontSize: 42, maxWidth: 700 });
+        } else {
+          drawIconPill(ctx, p.formatText, CX, cy, { style: 'glass', height: 88, fontSize: 40, maxWidth: 860, textColor: PRO.orangeLight });
+        }
+      },
+    });
+  }
+  if (p.venue) {
+    blocks.push({
+      height: 50,
+      draw: (top) => {
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = PRO.secondary;
+        const size = fitText(ctx, p.venue, 880, 700, 36, 24);
+        ctx.font = flyerFont(700, size);
+        ctx.fillText(p.venue, CX, top + 25, 880);
+      },
+    });
+  }
+  const middleTop = frameTop + frameH + 10;
+  const theme: ChipTheme = { align: 'center', left: 80, width: W - 160 };
+  const fixed = blocks.reduce((s, b) => s + b.height, 0) + blocks.length * 30;
+  const headingH = 54;
+  const chips = layoutChips(p, theme, Math.floor((CONTENT_BOTTOM - middleTop - fixed - headingH - 40) / 78));
+  if (chips && p.groups.length > 0) {
+    blocks.push({
+      height: headingH + chipsHeight(chips),
+      draw: (top) => {
+        drawGroupsHeading(ctx, content, top + headingH / 2);
+        drawChips(ctx, p, chips, theme, top + headingH);
+      },
+    });
+  }
+  stackBlocks(blocks, middleTop, CONTENT_BOTTOM, 16);
+
+  drawProQrCard(ctx, p, content);
+  drawProFooter(ctx, content.footer);
+}
+
+/* ------------------------------------------------------------------ */
+/* Template 2 - angled: Torneio Poster                                 */
+/* ------------------------------------------------------------------ */
+
+const ANGLED_TILT = (-6 * Math.PI) / 180;
+
+function drawAngled(ctx: Ctx, content: FlyerContent, logo: Logo, background: FlyerBackground): void {
+  const p = prepare(ctx, content);
+  drawBackground(ctx, background, 'stadium');
+
+  // Bold diagonal orange corner slashes.
+  polygon(ctx, [[0, 0], [330, 0], [0, 190]]);
+  ctx.fillStyle = PRO.orange;
+  ctx.fill();
+  polygon(ctx, [[0, 214], [70, 214], [0, 256]]);
+  ctx.fillStyle = 'rgba(255, 177, 61, 0.9)';
+  ctx.fill();
+  polygon(ctx, [[W, H], [W - 330, H], [W, H - 190]]);
+  ctx.fillStyle = PRO.orange;
+  ctx.fill();
+  polygon(ctx, [[W, H - 214], [W - 70, H - 214], [W, H - 256]]);
+  ctx.fillStyle = 'rgba(255, 177, 61, 0.9)';
+  ctx.fill();
+
+  drawProLogo(ctx, logo, content.brand, 138, 96);
+  const logoBottom = hasLogo(logo) ? 240 : 280;
+
+  // Stacked skewed ribbons: dark navy top ribbon + glossy orange hero banner.
+  const bannerW = 940;
+  const ribbonH = 64;
+  const headline = layoutHeadline(ctx, p.title, bannerW - 150, 118, 52, 3);
+  const subH = p.subtitle ? 56 : 0;
+  const bannerH = 44 + headline.lines.length * headline.lineHeight + subH + 36;
+  const stackCy = logoBottom + 34 + ribbonH + bannerH / 2 - 10;
+  ctx.save();
+  ctx.translate(CX, stackCy);
+  ctx.rotate(ANGLED_TILT);
+  // Top ribbon.
+  const ribbonW = 620;
+  const ribbonCy = -bannerH / 2 - ribbonH / 2 + 14;
+  polygon(ctx, [
+    [-ribbonW / 2 + 16, ribbonCy - ribbonH / 2],
+    [ribbonW / 2 + 16, ribbonCy - ribbonH / 2],
+    [ribbonW / 2 - 16, ribbonCy + ribbonH / 2],
+    [-ribbonW / 2 - 16, ribbonCy + ribbonH / 2],
+  ]);
+  paintPanel(ctx, 'navy', ribbonCy - ribbonH / 2, ribbonH);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = PRO.white;
+  const ribbonText = p.formatText ? p.formatText.toLocaleUpperCase() : content.brand;
+  const rSize = fitText(ctx, ribbonText, ribbonW - 90, 800, 36, 22);
+  ctx.font = flyerFont(800, rSize, true);
+  ctx.fillText(ribbonText, 0, ribbonCy, ribbonW - 90);
+
+  // Main hero banner.
+  polygon(ctx, [
+    [-bannerW / 2 + 34, -bannerH / 2],
+    [bannerW / 2 + 34, -bannerH / 2],
+    [bannerW / 2 - 34, bannerH / 2],
+    [-bannerW / 2 - 34, bannerH / 2],
+  ]);
+  paintPanel(ctx, 'orange', -bannerH / 2, bannerH);
+  drawTwoToneHeadline(ctx, headline, 0, -bannerH / 2 + 40, 'center', { base: PRO.white, accent: PRO.navyDeep });
+  if (p.subtitle) {
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = PRO.navyDeep;
+    const size = fitText(ctx, p.subtitle, bannerW - 180, 800, 38, 24);
+    ctx.font = flyerFont(800, size, true);
+    ctx.fillText(p.subtitle, 0, -bannerH / 2 + 40 + headline.lines.length * headline.lineHeight + subH / 2, bannerW - 180);
+  }
+  ctx.restore();
+
+  // Flying padel ball in the free top-right corner, clear of the logo and the ribbons.
+  ctx.save();
+  ctx.shadowColor = 'rgba(216, 240, 40, 0.45)';
+  ctx.shadowBlur = 22;
+  drawIcon(ctx, 'ball', W - 118, 118, 104, '#D8F028');
+  ctx.restore();
+
+  const middleTop = stackCy + bannerH / 2 + 40;
+
+  // Structured 2-column info cards.
+  const blocks: MiddleBlock[] = [];
+  const left = 80;
+  const width = W - 160;
+  const gap = 24;
+  const colW = (width - gap) / 2;
+  const cardH = 136;
+  const infoCards: Array<{ icon: IconKind; label: string; value: string }> = [];
+  if (p.dateText) infoCards.push({ icon: 'calendar', label: p.labels.date, value: p.dateText });
+  if (p.timeText) infoCards.push({ icon: 'clock', label: p.labels.time, value: p.timeText });
+  if (p.venue) infoCards.push({ icon: 'people', label: p.labels.venue, value: p.venue });
+  if (p.formatText && (p.dateText || p.timeText)) infoCards.push({ icon: 'ball', label: p.labels.format, value: p.formatText });
+  if (infoCards.length > 0) {
+    const rows = Math.ceil(infoCards.length / 2);
+    blocks.push({
+      height: rows * cardH + (rows - 1) * gap,
+      draw: (top) => {
+        infoCards.forEach((card, index) => {
+          const col = index % 2;
+          const row = Math.floor(index / 2);
+          const single = index === infoCards.length - 1 && infoCards.length % 2 === 1;
+          const x = single ? left : left + col * (colW + gap);
+          const w = single ? width : colW;
+          const y = top + row * (cardH + gap);
+          glassPanel(ctx, x, y, w, cardH, 22);
+          // Icon on the left, label and value stacked to its right: nothing can overlap the icon.
+          drawIcon(ctx, card.icon, x + 50, y + cardH / 2, 46, PRO.orangeLight);
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+          const textX = x + 92;
+          const textW = w - 92 - 24;
+          const lines = fitLines(ctx, card.value, textW, 800, 38, 24, 2);
+          const lh = Math.round(lines.size * 1.14);
+          const labelH = card.label ? 34 : 0;
+          const blockH = labelH + lines.lines.length * lh;
+          let ty = y + (cardH - blockH) / 2;
+          if (card.label) {
+            ctx.fillStyle = PRO.orangeLight;
+            ctx.font = flyerFont(800, 25, true);
+            ctx.fillText(card.label, textX, ty + labelH / 2, textW);
+            ty += labelH;
+          }
+          ctx.fillStyle = PRO.white;
+          ctx.font = flyerFont(800, lines.size);
+          lines.lines.forEach((line, k) => ctx.fillText(line, textX, ty + lh * (k + 0.5), textW));
+        });
+      },
+    });
+  } else if (p.formatText) {
+    blocks.push({
+      height: 88,
+      draw: (top) => {
+        drawIconPill(ctx, p.formatText, CX, top + 44, { style: 'glass', icon: 'ball', height: 88, fontSize: 40, maxWidth: 860 });
+      },
+    });
+  }
+
+  const theme: ChipTheme = { align: 'center', left: 80, width: W - 160 };
+  const fixed = blocks.reduce((s, b) => s + b.height, 0) + blocks.length * 30;
+  const headingH = 54;
+  const chips = layoutChips(p, theme, Math.floor((CONTENT_BOTTOM - middleTop - fixed - headingH - 40) / 78));
+  if (chips && p.groups.length > 0) {
+    blocks.push({
+      height: headingH + chipsHeight(chips),
+      draw: (top) => {
+        drawGroupsHeading(ctx, content, top + headingH / 2);
+        drawChips(ctx, p, chips, theme, top + headingH);
+      },
+    });
+  }
+  stackBlocks(blocks, middleTop, CONTENT_BOTTOM, 16);
+
+  drawProQrCard(ctx, p, content, { slant: 26, brackets: true });
+  drawProFooter(ctx, content.footer);
+}
+
+/** Largest font size whose wrapped text fits in maxLines lines; truncates the last line if needed. */
+function fitLines(
+  ctx: Ctx,
+  text: string,
+  maxWidth: number,
+  weight: number,
+  startSize: number,
+  minSize: number,
+  maxLines: number,
+): { lines: string[]; size: number } {
+  const measurer: FlyerTextMeasurer = {
+    measure: (t, f) => {
+      ctx.font = f;
+      return ctx.measureText(t).width;
+    },
+  };
+  for (let size = startSize; size >= minSize; size -= 2) {
+    const lines = wrapFlyerText(text, flyerFont(weight, size), maxWidth, measurer);
+    if (lines.length <= maxLines) {
+      return { lines, size };
+    }
+  }
+  const lines = wrapFlyerText(text, flyerFont(weight, minSize), maxWidth, measurer).slice(0, maxLines);
+  if (lines.length === maxLines) {
+    let last = lines[maxLines - 1] ?? '';
+    ctx.font = flyerFont(weight, minSize);
+    while (last.length > 1 && ctx.measureText(last.trimEnd() + '…').width > maxWidth) {
+      last = last.slice(0, -1);
+    }
+    lines[maxLines - 1] = last.trimEnd() + '…';
+  }
+  return { lines, size: minSize };
+}
+
+/* ------------------------------------------------------------------ */
+/* Template 3 - court: Sunset Court / Halftone Outdoor                 */
+/* ------------------------------------------------------------------ */
+
+function drawCourt(ctx: Ctx, content: FlyerContent, logo: Logo, background: FlyerBackground): void {
+  const p = prepare(ctx, content);
+  drawBackground(ctx, background, 'sunset');
+
+  drawProLogo(ctx, logo, content.brand, 146, 104);
+  let y = hasLogo(logo) ? 284 : 326;
+
+  // Bold slightly slanted two-tone display title.
+  const headline = layoutHeadline(ctx, p.title, 900, 128, 56, 3);
+  drawTwoToneHeadline(ctx, headline, CX, y, 'center');
+  y += headline.lines.length * headline.lineHeight + 22;
+  if (p.subtitle) {
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = PRO.offWhite;
+    const size = fitText(ctx, p.subtitle, 880, 700, 40, 26);
+    ctx.font = flyerFont(700, size, true);
+    ctx.fillText(p.subtitle, CX, y + 24, 880);
+    y += 56;
+  }
+
+  const blocks: MiddleBlock[] = [];
+  if (p.dateText) {
+    blocks.push({
+      height: 104,
+      draw: (top) => {
+        drawIconPill(ctx, p.dateText, CX, top + 52, { style: 'orange', icon: 'calendar', slant: 40, height: 104, fontSize: 48, maxWidth: 960, italic: true });
+      },
+    });
+  }
+  const line = [p.timeText, p.formatText].filter(Boolean);
+  if (line.length > 0 || p.venue) {
+    const h = (line.length > 0 ? 84 : 0) + (p.venue ? 50 : 0);
+    blocks.push({
+      height: h,
+      draw: (top) => {
+        let cy = top;
+        if (line.length > 0) {
+          const text = line.join('   ·   ');
+          const opt: PillOptions = { style: 'glass', icon: p.timeText ? 'clock' : undefined, height: 84, fontSize: 40, maxWidth: 940 };
+          drawIconPill(ctx, text, CX, cy + 42, opt);
+          cy += 84;
+        }
+        if (p.venue) {
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = PRO.offWhite;
+          const size = fitText(ctx, p.venue, 880, 700, 36, 24);
+          ctx.font = flyerFont(700, size);
+          ctx.fillText(p.venue, CX, cy + 30, 880);
+        }
+      },
+    });
+  }
+  const theme: ChipTheme = { align: 'center', left: 80, width: W - 160 };
+  const fixed = blocks.reduce((s, b) => s + b.height, 0) + blocks.length * 30;
+  const headingH = 54;
+  const chips = layoutChips(p, theme, Math.floor((CONTENT_BOTTOM - y - fixed - headingH - 40) / 78));
+  if (chips && p.groups.length > 0) {
+    blocks.push({
+      height: headingH + chipsHeight(chips),
+      draw: (top) => {
+        drawGroupsHeading(ctx, content, top + headingH / 2);
+        drawChips(ctx, p, chips, theme, top + headingH);
+      },
+    });
+  }
+  stackBlocks(blocks, y, CONTENT_BOTTOM, 16);
+
+  drawProQrCard(ctx, p, content, { fill: 'rgba(6, 21, 51, 0.80)' });
+  drawProFooter(ctx, content.footer);
+}
+
+/* ------------------------------------------------------------------ */
+/* Template 4 - coastal: Night Court / Editorial Pro                   */
+/* ------------------------------------------------------------------ */
+
+function drawCoastal(ctx: Ctx, content: FlyerContent, logo: Logo, background: FlyerBackground): void {
+  const p = prepare(ctx, content);
+  drawBackground(ctx, background, 'nightcourt');
+
+  // Editorial side rules.
+  ctx.fillStyle = PRO.orangeEditorial;
+  ctx.fillRect(64, 70, 6, 120);
+  ctx.fillRect(W - 70, 70, 6, 120);
+
+  drawProLogo(ctx, logo, content.brand, 150, 100);
+  let y = hasLogo(logo) ? 290 : 330;
+
+  const headline = layoutHeadline(ctx, p.title, 920, 136, 56, 3);
+  drawTwoToneHeadline(ctx, headline, CX, y, 'center', { base: PRO.offWhite, accent: PRO.orangeEditorial });
+  y += headline.lines.length * headline.lineHeight + 18;
+  ctx.fillStyle = PRO.orangeEditorial;
+  ctx.fillRect(CX - 90, y, 180, 8);
+  y += 30;
+  if (p.subtitle) {
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = PRO.offWhite;
+    const size = fitText(ctx, p.subtitle, 880, 600, 40, 26);
+    ctx.font = flyerFont(600, size);
+    ctx.fillText(p.subtitle, CX, y + 24, 880);
+    y += 56;
+  }
+
+  const blocks: MiddleBlock[] = [];
+  if (p.dateText || p.timeText) {
+    blocks.push({
+      height: 92,
+      draw: (top) => {
+        const cy = top + 46;
+        const dateOpt: PillOptions = { style: 'orange', icon: 'calendar', height: 92, fontSize: 42, maxWidth: 620 };
+        const timeOpt: PillOptions = { style: 'orange', icon: 'clock', height: 92, fontSize: 42, maxWidth: 380 };
+        if (p.dateText && p.timeText) {
+          const dw = measurePill(ctx, p.dateText, dateOpt);
+          const tw = measurePill(ctx, p.timeText, timeOpt);
+          const gap = 22;
+          if (dw + gap + tw <= 960) {
+            const left = CX - (dw + gap + tw) / 2;
+            drawIconPill(ctx, p.dateText, left + dw / 2, cy, dateOpt);
+            drawIconPill(ctx, p.timeText, left + dw + gap + tw / 2, cy, timeOpt);
+            return;
+          }
+        }
+        if (p.dateText) {
+          drawIconPill(ctx, p.dateText, CX, cy, { ...dateOpt, maxWidth: 960 });
+        } else {
+          drawIconPill(ctx, p.timeText, CX, cy, { ...timeOpt, maxWidth: 700 });
+        }
+      },
+    });
+    if (p.dateText && p.timeText) {
+      // If both do not fit side by side, reserve a second row.
+      const dateOpt: PillOptions = { style: 'orange', icon: 'calendar', height: 92, fontSize: 42, maxWidth: 620 };
+      const timeOpt: PillOptions = { style: 'orange', icon: 'clock', height: 92, fontSize: 42, maxWidth: 380 };
+      const dw = measurePill(ctx, p.dateText, dateOpt);
+      const tw = measurePill(ctx, p.timeText, timeOpt);
+      if (dw + 22 + tw > 960) {
+        blocks.push({
+          height: 92,
+          draw: (top) => {
+            drawIconPill(ctx, p.timeText, CX, top + 46, { ...timeOpt, maxWidth: 700 });
+          },
+        });
+      }
+    }
+  }
+  if (p.formatText || p.venue) {
+    const text = [p.formatText, p.venue].filter(Boolean).join('   ·   ');
+    blocks.push({
+      height: 56,
+      draw: (top) => {
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = PRO.offWhite;
+        const size = fitText(ctx, text, 900, 700, 38, 24);
+        ctx.font = flyerFont(700, size);
+        ctx.fillText(text, CX, top + 28, 900);
+      },
+    });
+  }
+  const theme: ChipTheme = { align: 'center', left: 80, width: W - 160 };
+  const fixed = blocks.reduce((s, b) => s + b.height, 0) + blocks.length * 30;
+  const headingH = 54;
+  const chips = layoutChips(p, theme, Math.floor((CONTENT_BOTTOM - y - fixed - headingH - 40) / 78));
+  if (chips && p.groups.length > 0) {
+    blocks.push({
+      height: headingH + chipsHeight(chips),
+      draw: (top) => {
+        drawGroupsHeading(ctx, content, top + headingH / 2, PRO.orangeEditorial);
+        drawChips(ctx, p, chips, theme, top + headingH);
+      },
+    });
+  }
+  stackBlocks(blocks, y, CONTENT_BOTTOM, 16);
+
+  drawProQrCard(ctx, p, content, { radius: 22, fill: 'rgba(4, 14, 36, 0.82)' });
+  drawProFooter(ctx, content.footer);
+}
+
+/** Draws one of the four pro poster templates. */
 export function drawTemplateFlyer(
   ctx: Ctx,
-  template: Exclude<FlyerTemplateId, 'classic'>,
+  template: FlyerTemplateId,
   content: FlyerContent,
   logo: Logo,
+  background: FlyerBackground = null,
 ): void {
   ctx.save();
   if (template === 'angled') {
-    drawAngled(ctx, content, logo);
+    drawAngled(ctx, content, logo, background);
   } else if (template === 'court') {
-    drawCourt(ctx, content, logo);
+    drawCourt(ctx, content, logo, background);
+  } else if (template === 'coastal') {
+    drawCoastal(ctx, content, logo, background);
   } else {
-    drawCoastal(ctx, content, logo);
+    drawClassic(ctx, content, logo, background);
   }
   ctx.restore();
 }

@@ -1,6 +1,4 @@
-import { qrEncode } from './qrEncode.ts';
 import { languageOption, type Locale } from '../i18n.ts';
-import { GROUP_COLOR_STYLES, isGroupColorId } from './groupColors.ts';
 import { drawTemplateFlyer } from './flyerTemplates.ts';
 
 /** Flyer canvas size: 9:16 story/status format. */
@@ -464,45 +462,6 @@ export function drawLogoBadge(
   }
 }
 
-function drawBackground(ctx: Ctx): void {
-  const gradient = ctx.createLinearGradient(0, 0, FLYER_WIDTH * 0.4, FLYER_HEIGHT);
-  gradient.addColorStop(0, FLYER_COLORS.bgTop);
-  gradient.addColorStop(0.52, FLYER_COLORS.bgMid);
-  gradient.addColorStop(1, FLYER_COLORS.bgBottom);
-  ctx.fillStyle = gradient;
-  ctx.fillRect(0, 0, FLYER_WIDTH, FLYER_HEIGHT);
-
-  // Subtle padel court lines as a calm texture.
-  ctx.save();
-  ctx.strokeStyle = 'rgba(201, 216, 245, 0.07)';
-  ctx.lineWidth = 6;
-  const left = 90;
-  const right = FLYER_WIDTH - 90;
-  const top = 120;
-  const bottom = FLYER_HEIGHT - 120;
-  ctx.strokeRect(left, top, right - left, bottom - top);
-  const midY = FLYER_HEIGHT / 2;
-  ctx.beginPath();
-  ctx.moveTo(left, midY);
-  ctx.lineTo(right, midY);
-  ctx.stroke();
-  for (const y of [midY - 470, midY + 470]) {
-    ctx.beginPath();
-    ctx.moveTo(left, y);
-    ctx.lineTo(right, y);
-    ctx.stroke();
-  }
-  ctx.beginPath();
-  ctx.moveTo(FLYER_WIDTH / 2, midY - 470);
-  ctx.lineTo(FLYER_WIDTH / 2, midY + 470);
-  ctx.stroke();
-  ctx.restore();
-
-  // Orange accent bars at the very top and bottom.
-  ctx.fillStyle = FLYER_COLORS.orange;
-  ctx.fillRect(0, 0, FLYER_WIDTH, 18);
-  ctx.fillRect(0, FLYER_HEIGHT - 18, FLYER_WIDTH, 18);
-}
 
 export function fitText(ctx: Ctx, text: string, maxWidth: number, weight: number, startSize: number, minSize: number): number {
   let size = startSize;
@@ -516,37 +475,7 @@ export function fitText(ctx: Ctx, text: string, maxWidth: number, weight: number
   return minSize;
 }
 
-function drawFittedSubtitle(ctx: Ctx, text: string, cx: number, cy: number, maxWidth: number): void {
-  const size = fitText(ctx, text, maxWidth, 700, 42, 28);
-  ctx.font = flyerFont(700, size);
-  ctx.fillText(text, cx, cy, maxWidth);
-}
 
-function drawPill(
-  ctx: Ctx,
-  text: string,
-  cx: number,
-  cy: number,
-  options: { fill: string; color: string; stroke?: string; fontSize: number; weight: number; maxWidth: number; height: number },
-): { width: number; height: number } {
-  const size = fitText(ctx, text, options.maxWidth - options.height, options.weight, options.fontSize, 26);
-  ctx.font = flyerFont(options.weight, size);
-  const textWidth = ctx.measureText(text).width;
-  const width = Math.min(options.maxWidth, textWidth + options.height * 0.9);
-  roundRect(ctx, cx - width / 2, cy - options.height / 2, width, options.height, options.height / 2);
-  ctx.fillStyle = options.fill;
-  ctx.fill();
-  if (options.stroke) {
-    ctx.lineWidth = 4;
-    ctx.strokeStyle = options.stroke;
-    ctx.stroke();
-  }
-  ctx.fillStyle = options.color;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(text, cx, cy + size * 0.04, options.maxWidth - options.height);
-  return { width, height: options.height };
-}
 
 export function drawQr(ctx: Ctx, matrix: boolean[][], x: number, y: number, size: number): void {
   const n = matrix.length;
@@ -571,216 +500,21 @@ export interface DrawFlyerOptions {
   logo?: (CanvasImageSource & FlyerLogo) | null;
   /** Template id; unknown values fall back to 'classic'. */
   template?: unknown;
+  /** Same-origin court background photo; null/undefined draws the gradient fallback. */
+  background?: (CanvasImageSource & FlyerLogo) | null;
 }
 
 /**
  * Draws the flyer onto a 1080x1920 canvas context. Pure drawing: all texts are passed in already
  * localized, and the optional link must already be validated.
  */
+/**
+ * Draws the flyer onto a 1080x1920 canvas context. Pure drawing: all texts are passed in already
+ * localized, and the optional link must already be validated. Unknown templates fall back to 'classic'.
+ */
 export function drawFlyer(ctx: Ctx, content: FlyerContent, options: DrawFlyerOptions = {}): void {
   const template = sanitizeFlyerTemplate(options.template);
-  if (template !== 'classic') {
-    drawTemplateFlyer(ctx, template, content, options.logo ?? null);
-    return;
-  }
-  const measurer: FlyerTextMeasurer = {
-    measure: (text, font) => {
-      ctx.font = font;
-      return ctx.measureText(text).width;
-    },
-  };
-  const cx = FLYER_WIDTH / 2;
-  const contentWidth = 900;
-  drawBackground(ctx);
-
-  // Header: club emblem inside a circular badge (no square logo edge).
-  const logoSize = 300;
-  const logoTop = 78;
-  const logo = options.logo ?? null;
-  drawLogoBadge(ctx, logo, cx, logoTop + logoSize / 2, logoSize / 2 + 8, { ring: FLYER_COLORS.orange, ringWidth: 6 });
-  if (!(logo && logo.width > 0 && logo.height > 0)) {
-    ctx.fillStyle = FLYER_COLORS.white;
-    ctx.font = flyerFont(900, 54);
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(content.brand, cx, logoTop + logoSize + 40);
-  }
-
-  // Bottom block: QR card (optional) and footer. Compute its top first so the middle can be balanced.
-  const footerY = FLYER_HEIGHT - 92;
-  const qrMatrix = content.link ? qrEncode(content.link.url) : null;
-  const qrCardHeight = 470;
-  const qrCardTop = footerY - 70 - qrCardHeight;
-  const middleBottom = qrMatrix ? qrCardTop - 50 : footerY - 110;
-  const subtitle = (content.subtitle ?? '').replace(/\s+/g, ' ').trim();
-  const venue = (content.venue ?? '').replace(/\s+/g, ' ').trim();
-  const middleTop = logoTop + logoSize + 50 + (!(logo && logo.width > 0 && logo.height > 0) ? 40 : 0);
-
-  // Measure middle content.
-  const title = layoutFlyerTitle(content.title, contentWidth, measurer);
-  const titleHeight = title.lines.length * title.lineHeight;
-  const subtitleHeight = subtitle ? 64 : 0;
-  const venueHeight = venue ? 64 : 0;
-  const dateLine = [content.dateText, content.timeText].filter(Boolean).join('  ·  ');
-  const dateHeight = dateLine ? 104 : 0;
-  const formatHeight = content.formatText ? 96 : 0;
-  const groupEntries = content.groups
-    .map((group, index) => ({ label: group.trim(), color: content.groupColors?.[index] }))
-    .filter((entry) => entry.label.length > 0);
-  const groupLabels = groupEntries.map((entry) => entry.label);
-  const groupsHeadingHeight = groupLabels.length > 0 ? 70 : 0;
-
-  const fixedGaps = 44 + (dateLine ? 40 : 0) + (content.formatText ? 34 : 0);
-  const available = middleBottom - middleTop;
-  const fixed = titleHeight + subtitleHeight + venueHeight + dateHeight + formatHeight + groupsHeadingHeight + fixedGaps;
-  const chipSpace = Math.max(0, available - fixed);
-  let chips: FlyerChipLayout | null = null;
-  if (groupLabels.length > 0) {
-    const maxRows = Math.max(1, Math.min(6, Math.floor(chipSpace / 80)));
-    chips = layoutFlyerChips(groupLabels, contentWidth, maxRows, measurer);
-  }
-  const chipsHeight = chips ? chips.rows.length * chips.chipHeight + Math.max(0, chips.rows.length - 1) * chips.gap : 0;
-  const totalMiddle = fixed + chipsHeight;
-  let y = middleTop + Math.max(0, (available - totalMiddle) / 2);
-
-  // Title.
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillStyle = FLYER_COLORS.white;
-  ctx.font = flyerFont(900, title.fontSize);
-  for (const line of title.lines) {
-    ctx.fillText(line, cx, y + title.lineHeight / 2, contentWidth);
-    y += title.lineHeight;
-  }
-  if (subtitle) {
-    ctx.fillStyle = FLYER_COLORS.secondary;
-    drawFittedSubtitle(ctx, subtitle, cx, y + subtitleHeight / 2, contentWidth);
-    y += subtitleHeight;
-  }
-  y += 44;
-
-  // Date / time pill.
-  if (dateLine) {
-    drawPill(ctx, dateLine, cx, y + dateHeight / 2, {
-      fill: FLYER_COLORS.orange,
-      color: FLYER_COLORS.navy,
-      fontSize: 46,
-      weight: 800,
-      maxWidth: contentWidth,
-      height: dateHeight,
-    });
-    y += dateHeight + 40;
-  }
-  if (venue) {
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = FLYER_COLORS.secondary;
-    drawFittedSubtitle(ctx, venue, cx, y + venueHeight / 2, contentWidth);
-    y += venueHeight;
-  }
-
-  // Format + variant badge.
-  if (content.formatText) {
-    drawPill(ctx, content.formatText, cx, y + formatHeight / 2, {
-      fill: 'rgba(10, 31, 86, 0.85)',
-      color: FLYER_COLORS.lime,
-      stroke: FLYER_COLORS.lime,
-      fontSize: 44,
-      weight: 800,
-      maxWidth: contentWidth,
-      height: formatHeight,
-    });
-    y += formatHeight + 34;
-  }
-
-  // Groups.
-  if (chips && groupLabels.length > 0) {
-    ctx.fillStyle = FLYER_COLORS.orangeBright;
-    ctx.font = flyerFont(800, 36, true);
-    ctx.fillText(content.groupsHeading.toLocaleUpperCase(), cx, y + groupsHeadingHeight / 2);
-    y += groupsHeadingHeight;
-    const font = flyerFont(800, chips.fontSize);
-    for (const row of chips.rows) {
-      let x = cx - row.width / 2;
-      for (const chip of row.chips) {
-        const chipColor = chip.index >= 0 ? groupEntries[chip.index]?.color : undefined;
-        const chipStyle = isGroupColorId(chipColor) ? GROUP_COLOR_STYLES[chipColor] : null;
-        roundRect(ctx, x, y, chip.width, chips.chipHeight, chips.chipHeight / 2);
-        ctx.fillStyle = chipStyle ? chipStyle.bg : 'rgba(255, 255, 255, 0.08)';
-        ctx.fill();
-        ctx.lineWidth = 3;
-        ctx.strokeStyle = chipStyle ? chipStyle.bg : FLYER_COLORS.orange;
-        ctx.stroke();
-        ctx.fillStyle = chipStyle ? chipStyle.fg : FLYER_COLORS.white;
-        ctx.font = font;
-        ctx.fillText(chip.label, x + chip.width / 2, y + chips.chipHeight / 2 + chips.fontSize * 0.04);
-        x += chip.width + chips.gap;
-      }
-      y += chips.chipHeight + chips.gap;
-    }
-  }
-
-  // QR card.
-  if (qrMatrix && content.link) {
-    const cardX = 90;
-    const cardW = FLYER_WIDTH - 180;
-    roundRect(ctx, cardX, qrCardTop, cardW, qrCardHeight, 36);
-    ctx.fillStyle = 'rgba(10, 31, 86, 0.9)';
-    ctx.fill();
-    ctx.lineWidth = 4;
-    ctx.strokeStyle = FLYER_COLORS.orange;
-    ctx.stroke();
-
-    const qrSize = 380;
-    const qrX = cardX + 46;
-    const qrY = qrCardTop + (qrCardHeight - qrSize) / 2;
-    drawQr(ctx, qrMatrix, qrX, qrY, qrSize);
-
-    const textX = qrX + qrSize + 50;
-    const textW = cardX + cardW - 46 - textX;
-    const textCx = textX + textW / 2;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = FLYER_COLORS.lime;
-    const hintFont = flyerFont(800, 40);
-    const hintLines = wrapFlyerText(content.scanHint, hintFont, textW, measurer).slice(0, 3);
-    const urlFontSize = fitText(ctx, content.link.display, textW, 700, 38, 24);
-    const urlLines = wrapFlyerText(content.link.display, flyerFont(700, urlFontSize), textW, measurer).slice(0, 4);
-    const hintLH = 50;
-    const urlLH = Math.round(urlFontSize * 1.3);
-    const blockH = hintLines.length * hintLH + 26 + urlLines.length * urlLH;
-    let ty = qrCardTop + (qrCardHeight - blockH) / 2;
-    ctx.fillStyle = FLYER_COLORS.lime;
-    ctx.font = hintFont;
-    for (const line of hintLines) {
-      ctx.fillText(line, textCx, ty + hintLH / 2, textW);
-      ty += hintLH;
-    }
-    ty += 26;
-    ctx.fillStyle = FLYER_COLORS.white;
-    ctx.font = flyerFont(700, urlFontSize);
-    for (const line of urlLines) {
-      ctx.fillText(line, textCx, ty + urlLH / 2, textW);
-      ty += urlLH;
-    }
-  }
-
-  // Footer.
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillStyle = FLYER_COLORS.secondary;
-  ctx.font = flyerFont(700, 34);
-  const footer = content.footer;
-  ctx.fillText(footer, cx, footerY);
-  const footerWidth = ctx.measureText(footer).width;
-  ctx.strokeStyle = FLYER_COLORS.orange;
-  ctx.lineWidth = 4;
-  for (const side of [-1, 1]) {
-    ctx.beginPath();
-    ctx.moveTo(cx + side * (footerWidth / 2 + 28), footerY);
-    ctx.lineTo(cx + side * (footerWidth / 2 + 110), footerY);
-    ctx.stroke();
-  }
+  drawTemplateFlyer(ctx, template, content, options.logo ?? null, options.background ?? null);
 }
 
 export const FLYER_LOGO_SRC = '/icons/icon-512.png';
@@ -812,6 +546,44 @@ export function loadFlyerLogo(): Promise<HTMLImageElement | null> {
   return logoPromise;
 }
 
+/** Same-origin court background photos (public/flyer-bg), one per template mood. */
+export const FLYER_BACKGROUND_SRC: Readonly<Record<FlyerTemplateId, string>> = {
+  classic: '/flyer-bg/stadium.webp',
+  angled: '/flyer-bg/stadium.webp',
+  court: '/flyer-bg/sunset.webp',
+  coastal: '/flyer-bg/nightcourt.webp',
+};
+
+const backgroundPromises = new Map<string, Promise<HTMLImageElement | null>>();
+
+/** Loads a same-origin court background once; resolves null when it cannot be loaded. */
+export function loadFlyerBackground(template: unknown): Promise<HTMLImageElement | null> {
+  const src = FLYER_BACKGROUND_SRC[sanitizeFlyerTemplate(template)];
+  const cached = backgroundPromises.get(src);
+  if (cached) {
+    return cached;
+  }
+  const promise = new Promise<HTMLImageElement | null>((resolve) => {
+    if (typeof Image === 'undefined') {
+      resolve(null);
+      return;
+    }
+    const image = new Image();
+    const timer = setTimeout(() => resolve(null), 4000);
+    image.onload = () => {
+      clearTimeout(timer);
+      resolve(image);
+    };
+    image.onerror = () => {
+      clearTimeout(timer);
+      resolve(null);
+    };
+    image.src = src;
+  });
+  backgroundPromises.set(src, promise);
+  return promise;
+}
+
 /** Renders the flyer to a PNG blob, fully client-side. */
 export async function renderFlyerPng(content: FlyerContent, template: unknown = DEFAULT_FLYER_TEMPLATE): Promise<Blob> {
   const canvas = document.createElement('canvas');
@@ -821,8 +593,8 @@ export async function renderFlyerPng(content: FlyerContent, template: unknown = 
   if (!ctx) {
     throw new Error('canvas_unavailable');
   }
-  const logo = await loadFlyerLogo();
-  drawFlyer(ctx, content, { logo, template });
+  const [logo, background] = await Promise.all([loadFlyerLogo(), loadFlyerBackground(template)]);
+  drawFlyer(ctx, content, { logo, template, background });
   return await new Promise<Blob>((resolve, reject) => {
     canvas.toBlob((blob) => {
       if (blob) {
