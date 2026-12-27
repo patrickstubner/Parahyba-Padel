@@ -19,6 +19,146 @@ export interface ChangelogEntry {
 /** Shipped product milestones for the real app, newest first. */
 export const VERSION_HISTORY: ChangelogEntry[] = [
   {
+    "id": "tv-header-variant-rules-sign-in-install",
+    "version": "0.7.0",
+    "date": "27.12.2026",
+    "kind": "feature",
+    "text": {
+      "pt-BR": {
+        "title": "Modo TV mais compacto, regras da variante e instalação do app",
+        "items": [
+          "No modo TV, a linha de status separada \"Modo TV\" abaixo do cabeçalho foi removida. O indicador de sincronização ao vivo (por exemplo \"Ao vivo\") fica agora no cabeçalho, ao lado do seletor de idioma.",
+          "No modo TV com vários grupos, o filtro de grupos (\"Todos os grupos\" e cada grupo) passou para logo abaixo do cabeçalho, porque filtra a página inteira: classificações, partidas ao vivo e \"A seguir\".",
+          "\"Como se joga aqui\" mostra agora no título o formato e a variante ativa (por exemplo Mexicano · Swiss mix) e explica as regras de pareamento dessa variante, inclusive a classificação Elo oculta quando o pareamento por Elo está ativado.",
+          "Corrigido: torneios Mexicano com Rating-Elo formavam as próximas rodadas com o pareamento clássico por classificação. Agora o Rating-Elo pareia os jogadores pela classificação Elo oculta.",
+          "Nos links compartilhados do torneio e nos links públicos de TV, o menu do espectador mostra \"Entrar\" (com e-mail e senha) em vez de \"Acesso do organizador (link único ou código QR)\". Uma nota discreta abaixo do formulário de login explica que organizadores adicionais também podem entrar com um link único ou código QR compartilhado por um organizador.",
+          "\"Instalar app\" no menu agora funciona: no Chrome e no Edge (computador e Android) abre diretamente a janela de instalação do navegador. Nos outros casos, abre uma página com instruções curtas: no iPhone e no iPad \"Compartilhar\" e depois \"Adicionar à Tela de Início\", nos demais navegadores a opção correspondente do menu do navegador.",
+          "O item de menu \"Instalar app\" fica totalmente oculto quando o app já está instalado."
+        ]
+      },
+      "de": {
+        "title": "Kompakterer TV-Modus, Variantenregeln und App-Installation",
+        "items": [
+          "Im TV-Modus entfällt die separate Statuszeile «TV-Modus» unter der Kopfzeile. Die Live-Sync-Anzeige (zum Beispiel «Live») steht jetzt in der Kopfzeile neben der Sprachauswahl.",
+          "Im TV-Modus mit mehreren Gruppen steht der Gruppenfilter («Alle Gruppen» und jede Gruppe) jetzt direkt unter der Kopfzeile, weil er die ganze TV-Seite filtert: Tabellen, laufende Spiele und «Als Nächstes».",
+          "«So wird hier gespielt» zeigt im Titel jetzt das Format und die aktive Variante (zum Beispiel Mexicano · Swiss mix) und erklärt die Paarungsregeln dieser Variante, einschliesslich der versteckten Elo-Wertung, wenn die Elo-Paarung aktiviert ist.",
+          "Behoben: Mexicano-Turniere mit Rating-Elo haben die nächsten Runden mit der klassischen Paarung nach Tabelle gebildet. Rating-Elo paart die Spieler jetzt nach ihrer versteckten Elo-Wertung.",
+          "Auf geteilten Turnierlinks und öffentlichen TV-Links zeigt das Zuschauermenü «Anmelden» (mit E-Mail und Passwort) statt «Organisator-Zugang (Einmal-Link oder QR-Code)». Ein dezenter Hinweis unter dem Anmeldeformular erklärt, dass weitere Organisatoren auch über einen Einmal-Link oder QR-Code beitreten können, den ein Organisator teilt.",
+          "«App installieren» im Menü funktioniert jetzt: In Chrome und Edge (Computer und Android) öffnet es direkt den Installationsdialog des Browsers. Sonst öffnet es eine Seite mit einer kurzen Anleitung: auf dem iPhone und iPad «Teilen» und dann «Zum Home-Bildschirm», in anderen Browsern die entsprechende Option im Browser-Menü.",
+          "Der Menüpunkt «App installieren» ist komplett ausgeblendet, wenn die App bereits installiert ist."
+        ]
+      },
+      "en": {
+        "title": "More compact TV mode, variant rules and app installation",
+        "items": [
+          "In TV mode, the separate \"TV mode\" status row below the header is removed. The live-sync indicator (for example \"Live\") now sits in the header, next to the language selector.",
+          "In TV mode with several groups, the group filter (\"All groups\" and each group) moved to directly below the header, because it filters the whole TV page: standings, live matches and \"Up next\".",
+          "\"How we play here\" now shows the format and the active variant in its heading (for example Mexicano · Swiss mix) and explains that variant's pairing rules, including the hidden Elo rating when Elo pairing is enabled.",
+          "Fixed: Mexicano tournaments with Rating-Elo generated their next rounds with the classic standings-based pairing. Rating-Elo now pairs players by their hidden Elo rating.",
+          "On shared tournament links and public TV links, the spectator menu shows \"Sign in\" (with email and password) instead of \"Organizer access (one-time link or QR code)\". A subtle note below the login form explains that additional organizers can also join with a one-time link or QR code shared by an organizer.",
+          "\"Install app\" in the menu now works: in Chrome and Edge (desktop and Android) it opens the browser's install dialog directly. Otherwise it opens a page with short instructions: on iPhone and iPad \"Share\" and then \"Add to Home Screen\", in other browsers the matching option in the browser menu.",
+          "The \"Install app\" menu entry is hidden completely when the app is already installed."
+        ]
+      },
+      "es": {
+        "title": "Modo TV más compacto, reglas de la variante e instalación de la app",
+        "items": [
+          "En el modo TV se eliminó la fila de estado separada \"Modo TV\" debajo del encabezado. El indicador de sincronización en vivo (por ejemplo \"En vivo\") está ahora en el encabezado, junto al selector de idioma.",
+          "En el modo TV con varios grupos, el filtro de grupos (\"Todos los grupos\" y cada grupo) pasó a estar justo debajo del encabezado, porque filtra toda la página TV: clasificaciones, partidos en vivo y \"A continuación\".",
+          "\"Cómo se juega aquí\" muestra ahora en el título el formato y la variante activa (por ejemplo Mexicano · Swiss mix) y explica las reglas de emparejamiento de esa variante, incluida la clasificación Elo oculta cuando el emparejamiento por Elo está activado.",
+          "Corregido: los torneos Mexicano con Rating-Elo formaban las siguientes rondas con el emparejamiento clásico por clasificación. Ahora Rating-Elo empareja a los jugadores según su clasificación Elo oculta.",
+          "En los enlaces compartidos del torneo y en los enlaces públicos de TV, el menú del espectador muestra \"Entrar\" (con correo y contraseña) en lugar de \"Acceso de organizador (enlace único o código QR)\". Una nota discreta debajo del formulario de inicio de sesión explica que los organizadores adicionales también pueden unirse con un enlace único o un código QR compartido por un organizador.",
+          "\"Instalar app\" en el menú ahora funciona: en Chrome y Edge (ordenador y Android) abre directamente el diálogo de instalación del navegador. En los demás casos abre una página con instrucciones breves: en iPhone y iPad \"Compartir\" y luego \"Añadir a pantalla de inicio\", en otros navegadores la opción correspondiente del menú del navegador.",
+          "La opción de menú \"Instalar app\" se oculta por completo cuando la app ya está instalada."
+        ]
+      },
+      "fr": {
+        "title": "Mode TV plus compact, règles de la variante et installation de l'app",
+        "items": [
+          "En mode TV, la ligne d'état séparée « Mode TV » sous l'en-tête a été supprimée. L'indicateur de synchronisation en direct (par exemple « Direct ») se trouve désormais dans l'en-tête, à côté du sélecteur de langue.",
+          "En mode TV avec plusieurs groupes, le filtre de groupes (« Tous les groupes » et chaque groupe) se trouve désormais juste sous l'en-tête, car il filtre toute la page TV : classements, matchs en direct et « À suivre ».",
+          "« Comment on joue ici » affiche désormais dans son titre le format et la variante active (par exemple Mexicano · Swiss mix) et explique les règles d'appariement de cette variante, y compris le classement Elo caché lorsque l'appariement Elo est activé.",
+          "Corrigé : les tournois Mexicano avec Rating-Elo formaient les manches suivantes avec l'appariement classique selon le classement. Rating-Elo apparie désormais les joueurs selon leur classement Elo caché.",
+          "Sur les liens de tournoi partagés et les liens TV publics, le menu spectateur affiche « Se connecter » (avec e-mail et mot de passe) au lieu de « Accès organisateur (lien unique ou QR code) ». Une note discrète sous le formulaire de connexion explique que les organisateurs supplémentaires peuvent aussi rejoindre avec un lien unique ou un QR code partagé par un organisateur.",
+          "« Installer l'app » dans le menu fonctionne désormais : dans Chrome et Edge (ordinateur et Android), il ouvre directement la fenêtre d'installation du navigateur. Sinon, il ouvre une page avec de courtes instructions : sur iPhone et iPad « Partager » puis « Sur l'écran d'accueil », dans les autres navigateurs l'option correspondante du menu du navigateur.",
+          "L'entrée de menu « Installer l'app » est entièrement masquée lorsque l'app est déjà installée."
+        ]
+      },
+      "it": {
+        "title": "Modalità TV più compatta, regole della variante e installazione dell'app",
+        "items": [
+          "Nella modalità TV è stata rimossa la riga di stato separata \"Modalità TV\" sotto l'intestazione. L'indicatore di sincronizzazione live (per esempio \"Live\") si trova ora nell'intestazione, accanto al selettore della lingua.",
+          "Nella modalità TV con più gruppi, il filtro dei gruppi (\"Tutti i gruppi\" e ogni gruppo) è stato spostato subito sotto l'intestazione, perché filtra l'intera pagina TV: classifiche, partite live e \"A seguire\".",
+          "\"Come si gioca qui\" mostra ora nel titolo il formato e la variante attiva (per esempio Mexicano · Swiss mix) e spiega le regole di abbinamento di quella variante, inclusa la classifica Elo nascosta quando l'abbinamento Elo è attivo.",
+          "Corretto: i tornei Mexicano con Rating-Elo formavano i turni successivi con l'abbinamento classico in base alla classifica. Ora Rating-Elo abbina i giocatori in base alla loro classifica Elo nascosta.",
+          "Nei link condivisi del torneo e nei link TV pubblici, il menu degli spettatori mostra \"Accedi\" (con e-mail e password) invece di \"Accesso organizzatore (link monouso o codice QR)\". Una nota discreta sotto il modulo di accesso spiega che anche altri organizzatori possono partecipare con un link monouso o un codice QR condiviso da un organizzatore.",
+          "\"Installa app\" nel menu ora funziona: in Chrome ed Edge (computer e Android) apre direttamente la finestra di installazione del browser. Altrimenti apre una pagina con brevi istruzioni: su iPhone e iPad \"Condividi\" e poi \"Aggiungi alla schermata Home\", negli altri browser l'opzione corrispondente del menu del browser.",
+          "La voce di menu \"Installa app\" è completamente nascosta quando l'app è già installata."
+        ]
+      },
+      "nl": {
+        "title": "Compactere tv-modus, variantieregels en app-installatie",
+        "items": [
+          "In de tv-modus is de aparte statusregel \"Tv-modus\" onder de kop verwijderd. De live-synchronisatie-indicator (bijvoorbeeld \"Live\") staat nu in de kop, naast de taalkeuze.",
+          "In de tv-modus met meerdere groepen staat het groepsfilter (\"Alle groepen\" en elke groep) nu direct onder de kop, omdat het de hele tv-pagina filtert: standen, live wedstrijden en \"Hierna\".",
+          "\"Zo wordt hier gespeeld\" toont in de titel nu het format en de actieve variant (bijvoorbeeld Mexicano · Swiss mix) en legt de koppelingsregels van die variant uit, inclusief de verborgen Elo-rating wanneer Elo-koppeling is ingeschakeld.",
+          "Opgelost: Mexicano-toernooien met Rating-Elo vormden de volgende rondes met de klassieke koppeling op basis van de stand. Rating-Elo koppelt de spelers nu op basis van hun verborgen Elo-rating.",
+          "Op gedeelde toernooilinks en openbare tv-links toont het toeschouwersmenu \"Aanmelden\" (met e-mail en wachtwoord) in plaats van \"Organisatortoegang (eenmalige link of QR-code)\". Een subtiele melding onder het aanmeldformulier legt uit dat extra organisatoren ook kunnen meedoen via een eenmalige link of QR-code die een organisator deelt.",
+          "\"App installeren\" in het menu werkt nu: in Chrome en Edge (computer en Android) opent het direct het installatievenster van de browser. Anders opent het een pagina met korte instructies: op iPhone en iPad \"Deel\" en daarna \"Zet op beginscherm\", in andere browsers de bijbehorende optie in het browsermenu.",
+          "Het menu-item \"App installeren\" is volledig verborgen wanneer de app al is geïnstalleerd."
+        ]
+      },
+      "pl": {
+        "title": "Bardziej kompaktowy tryb TV, zasady wariantu i instalacja aplikacji",
+        "items": [
+          "W trybie TV usunięto osobny wiersz stanu \"Tryb TV\" pod nagłówkiem. Wskaźnik synchronizacji na żywo (na przykład \"Na żywo\") znajduje się teraz w nagłówku, obok wyboru języka.",
+          "W trybie TV z kilkoma grupami filtr grup (\"Wszystkie grupy\" i każda grupa) znajduje się teraz bezpośrednio pod nagłówkiem, ponieważ filtruje całą stronę TV: tabele, mecze na żywo i \"Następnie\".",
+          "\"Jak się tu gra\" pokazuje teraz w tytule format i aktywny wariant (na przykład Mexicano · Swiss mix) oraz wyjaśnia zasady dobierania par tego wariantu, w tym ukryty ranking Elo, gdy dobieranie według Elo jest włączone.",
+          "Naprawiono: turnieje Mexicano z Rating-Elo tworzyły kolejne rundy klasycznym dobieraniem par według tabeli. Teraz Rating-Elo dobiera graczy według ich ukrytego rankingu Elo.",
+          "W udostępnionych linkach turnieju i publicznych linkach TV menu widza pokazuje \"Zaloguj się\" (e-mailem i hasłem) zamiast \"Dostęp organizatora (jednorazowy link lub kod QR)\". Dyskretna uwaga pod formularzem logowania wyjaśnia, że dodatkowi organizatorzy mogą też dołączyć przez jednorazowy link lub kod QR udostępniony przez organizatora.",
+          "\"Zainstaluj aplikację\" w menu teraz działa: w Chrome i Edge (komputer i Android) otwiera bezpośrednio okno instalacji przeglądarki. W pozostałych przypadkach otwiera stronę z krótką instrukcją: na iPhonie i iPadzie \"Udostępnij\", a następnie \"Do ekranu początkowego\", w innych przeglądarkach odpowiednią opcję w menu przeglądarki.",
+          "Pozycja menu \"Zainstaluj aplikację\" jest całkowicie ukryta, gdy aplikacja jest już zainstalowana."
+        ]
+      },
+      "ru": {
+        "title": "Более компактный режим ТВ, правила варианта и установка приложения",
+        "items": [
+          "В режиме ТВ отдельная строка состояния «Режим ТВ» под шапкой удалена. Индикатор синхронизации (например, «В эфире») теперь находится в шапке, рядом с выбором языка.",
+          "В режиме ТВ с несколькими группами фильтр групп («Все группы» и каждая группа) теперь расположен прямо под шапкой, потому что он фильтрует всю страницу ТВ: таблицы, текущие матчи и «Далее».",
+          "«Как здесь играют» теперь показывает в заголовке формат и активный вариант (например, Mexicano · Swiss mix) и объясняет правила формирования пар этого варианта, включая скрытый рейтинг Elo, если включено формирование пар по Elo.",
+          "Исправлено: турниры Mexicano с Rating-Elo формировали следующие раунды классическим способом по таблице. Теперь Rating-Elo формирует пары по скрытому рейтингу Elo игроков.",
+          "По общим ссылкам на турнир и публичным ссылкам ТВ меню зрителя показывает «Войти» (по эл. почте и паролю) вместо «Доступ организатора (одноразовая ссылка или QR-код)». Ненавязчивая подсказка под формой входа объясняет, что дополнительные организаторы также могут присоединиться по одноразовой ссылке или QR-коду, которым поделился организатор.",
+          "«Установить приложение» в меню теперь работает: в Chrome и Edge (компьютер и Android) оно сразу открывает окно установки браузера. В остальных случаях открывается страница с короткой инструкцией: на iPhone и iPad «Поделиться», затем «На экран „Домой“», в других браузерах — соответствующий пункт меню браузера.",
+          "Пункт меню «Установить приложение» полностью скрыт, если приложение уже установлено."
+        ]
+      },
+      "sv": {
+        "title": "Mer kompakt TV-läge, variantregler och installation av appen",
+        "items": [
+          "I TV-läget har den separata statusraden \"TV-läge\" under sidhuvudet tagits bort. Indikatorn för livesynkronisering (till exempel \"Live\") finns nu i sidhuvudet, bredvid språkvalet.",
+          "I TV-läget med flera grupper finns gruppfiltret (\"Alla grupper\" och varje grupp) nu direkt under sidhuvudet, eftersom det filtrerar hela TV-sidan: ställning, livematcher och \"Härnäst\".",
+          "\"Så spelar vi här\" visar nu formatet och den aktiva varianten i rubriken (till exempel Mexicano · Swiss mix) och förklarar variantens regler för hur par sätts ihop, inklusive den dolda Elo-rankingen när Elo-parning är aktiverad.",
+          "Åtgärdat: Mexicano-turneringar med Rating-Elo bildade nästa ronder med den klassiska parningen efter ställningen. Rating-Elo parar nu ihop spelarna efter deras dolda Elo-ranking.",
+          "På delade turneringslänkar och offentliga TV-länkar visar åskådarmenyn \"Logga in\" (med e-post och lösenord) i stället för \"Arrangörsåtkomst (engångslänk eller QR-kod)\". En diskret notis under inloggningsformuläret förklarar att fler arrangörer också kan ansluta via en engångslänk eller QR-kod som en arrangör delar.",
+          "\"Installera appen\" i menyn fungerar nu: i Chrome och Edge (dator och Android) öppnar det webbläsarens installationsdialog direkt. Annars öppnas en sida med korta instruktioner: på iPhone och iPad \"Dela\" och sedan \"Lägg till på hemskärmen\", i andra webbläsare motsvarande alternativ i webbläsarmenyn.",
+          "Menyalternativet \"Installera appen\" döljs helt när appen redan är installerad."
+        ]
+      },
+      "ht": {
+        "title": "Mòd TV pi konpak, règ varyant lan ak enstalasyon app la",
+        "items": [
+          "Nan mòd TV a, liy estati apa \"Mòd TV\" ki te anba antèt la retire. Endikatè senkronizasyon an dirèk la (pa egzanp \"An dirèk\") ye kounye a nan antèt la, bò kote chwa lang lan.",
+          "Nan mòd TV ak plizyè gwoup, filtè gwoup yo (\"Tout gwoup\" ak chak gwoup) ye kounye a dirèkteman anba antèt la, paske li filtre tout paj TV a: klasman yo, match an dirèk yo ak \"Apre sa\".",
+          "\"Kijan yo jwe isit la\" montre kounye a nan tit li fòma a ak varyant aktif la (pa egzanp Mexicano · Swiss mix) epi li esplike règ pou fè pè nan varyant sa a, ansanm ak klasman Elo kache a lè fè pè selon Elo aktive.",
+          "Korije: tounwa Mexicano ak Rating-Elo te fè pwochen wonn yo ak fason klasik pou fè pè selon klasman an. Kounye a Rating-Elo fè pè jwè yo selon klasman Elo kache yo.",
+          "Sou lyen tounwa yo pataje ak lyen TV piblik yo, meni espektatè a montre \"Konekte\" (ak imèl ak modpas) olye \"Aksè òganizatè (lyen yon sèl fwa oswa kòd QR)\". Yon ti nòt anba fòmilè koneksyon an esplike lòt òganizatè kapab antre tou ak yon lyen yon sèl fwa oswa yon kòd QR yon òganizatè pataje.",
+          "\"Enstale app la\" nan meni an ap mache kounye a: nan Chrome ak Edge (òdinatè ak Android) li louvri dirèkteman fenèt enstalasyon navigatè a. Sinon li louvri yon paj ak kout enstriksyon: sou iPhone ak iPad \"Pataje\" epi apre \"Ajoute sou ekran dakèy la\", nan lòt navigatè opsyon ki koresponn nan meni navigatè a.",
+          "Antre meni \"Enstale app la\" kache nèt lè app la deja enstale."
+        ]
+      }
+    }
+  },
+  {
     "id": "group-reorder-live-sync",
     "version": "0.6.2",
     "date": "27.12.2026",
