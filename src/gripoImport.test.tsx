@@ -501,3 +501,221 @@ describe('Gripo import preview: reversible checkboxes and players-only option', 
     expect(document.querySelector('[data-gripo-preview="1"]')).toBeNull();
   });
 });
+
+function rosterOf(text: string) {
+  const res = parseTextRoster(text);
+  expect(res.ok).toBe(true);
+  if (!res.ok) throw new Error(res.code);
+  return res.roster;
+}
+
+function allPlayers(text: string): string[] {
+  const roster = rosterOf(text);
+  return [...roster.groups.flatMap((group) => group.players), ...roster.ungrouped];
+}
+
+describe('Gripo import recall: WhatsApp copy-paste and OCR (v0.13.5)', () => {
+  it('recognizes the four emoji-prefixed players and the "Nível intermediário." group in a WhatsApp invite', () => {
+    const invite = [
+      'Olá, pessoal! Tudo bem? 😊',
+      '',
+      'Temos jogo amanhã, quarta-feira, às 18h! 🎾',
+      '',
+      'Nível intermediário.',
+      '',
+      'Falta apenas mais uma pessoa. Quem quiser participar, pode se inscrever!',
+      '🎾 Aleksei',
+      '🎾 Alex',
+      '🎾 Timur',
+      '🎾 Timofei',
+    ].join('\n');
+    const roster = rosterOf(invite);
+    const players = [...roster.groups.flatMap((group) => group.players), ...roster.ungrouped];
+    for (const name of ['Aleksei', 'Alex', 'Timur', 'Timofei']) {
+      expect(players).toContain(name);
+    }
+    expect(players.length).toBeGreaterThanOrEqual(4);
+    expect(roster.groups).toHaveLength(1);
+    expect(roster.groups[0]?.name).toBe('Intermediário');
+    expect(roster.groups[0]?.players).toEqual(['Aleksei', 'Alex', 'Timur', 'Timofei']);
+  });
+
+  it('normalizes "Nível <category>" headings but keeps non-category levels such as "Nível 2"', () => {
+    const roster = rosterOf(['Nível iniciante.', 'Ana', 'Nivel Avançado:', 'Bruno', 'Categoria Intermediário', 'Carla', 'Nível 2', 'Diego'].join('\n'));
+    expect(roster.groups.map((group) => group.name)).toEqual(['Iniciante', 'Avançado', 'Intermediário', 'Nível 2']);
+  });
+
+  it.each([
+    ['🎾 Aleksei', 'Aleksei'],
+    ['Ana 🎾', 'Ana'],
+    ['🏓 Bruno', 'Bruno'],
+    ['🔥 Carla', 'Carla'],
+    ['👤 Diego', 'Diego'],
+    ['👉 Eduardo', 'Eduardo'],
+    ['1️⃣ Fernanda', 'Fernanda'],
+    ['2️⃣. Gustavo', 'Gustavo'],
+    ['✅ Helena', 'Helena'],
+    ['João 👍🏽', 'João'],
+    ['10- Patrick🇧🇪', 'Patrick'],
+    ['14- MIYAGI 🍷', 'MIYAGI'],
+    ['19-Igor', 'Igor'],
+    ['3- Lucas S.', 'Lucas S.'],
+    ['4- Carol c', 'Carol c'],
+    ['11 - Eduardo M.', 'Eduardo M.'],
+    ['24-Renato 11:03', 'Renato'],
+    ['24-Renato 7:05 PM', 'Renato'],
+    ['Ana (confirmada)', 'Ana'],
+    ['Pedro (pago)', 'Pedro'],
+    ['Luís [ok]', 'Luís'],
+    ['Zé', 'Zé'],
+    ['Timofei', 'Timofei'],
+    ['Müller', 'Müller'],
+    ['• Diego', 'Diego'],
+    ['* Eduardo', 'Eduardo'],
+    ['- Carla', 'Carla'],
+    ['1) Bruno', 'Bruno'],
+    ['1. Ana', 'Ana'],
+  ])('recognizes player line %j as %j', (line, expected) => {
+    expect(allPlayers(line)).toEqual([expected]);
+  });
+
+  it('recognizes all 24 players of a numbered WhatsApp signup list without inventing groups', () => {
+    const list = [
+      'Lista americanos 19/12 - 16h30min - 24 vagas',
+      'R$ 35,00 + um brinquedo:',
+      '',
+      '1 - Player Um',
+      '2 - Player Dois',
+      '3- Player Tres',
+      '4- Carol c',
+      '5 - Player Cinco',
+      '6 - Saymon',
+      '7 - Braz',
+      '8 - Patrícia',
+      '9 - Player Nove',
+      '10- Player🇧🇪',
+      '11 - Eduardo M.',
+      '12 - Tânia',
+      '13 - Edson',
+      '14- ALLCAPS 🍷',
+      '15 - Dayane',
+      '16- Marielena',
+      '17- João Henrique',
+      '18- Sílvia',
+      '19-Igor',
+      '20- Denilson',
+      '21-Rafael',
+      '22-Emille',
+      '23-Martin ',
+      '24-Renato',
+    ].join('\n');
+    const roster = rosterOf(list);
+    expect(roster.groups).toEqual([]);
+    expect(roster.ungrouped).toEqual([
+      'Player Um',
+      'Player Dois',
+      'Player Tres',
+      'Carol c',
+      'Player Cinco',
+      'Saymon',
+      'Braz',
+      'Patrícia',
+      'Player Nove',
+      'Player',
+      'Eduardo M.',
+      'Tânia',
+      'Edson',
+      'ALLCAPS',
+      'Dayane',
+      'Marielena',
+      'João Henrique',
+      'Sílvia',
+      'Igor',
+      'Denilson',
+      'Rafael',
+      'Emille',
+      'Martin',
+      'Renato',
+    ]);
+    expect(roster.ungrouped).toHaveLength(24);
+  });
+
+  it('recognizes the same signup list from noisy screenshot OCR text', () => {
+    const ocr = [
+      '19:13 EA ms Em',
+      'p Parahyba Padel ;',
+      'TR = Rafael +00 00 9000-0000',
+      'Lista americanos 19/12 - 16h30min - 24',
+      'vagas',
+      'R$ 35,00 + um brinquedo:',
+      '1 - Player Um',
+      '2- Player Dois',
+      '3- Player Tres',
+      '4- Carol c',
+      '5 - Player Cinco',
+      '6 - Saymon',
+      '7 - Braz',
+      '8 - Patrícia',
+      '9 - Player Nove',
+      '10- Player MI',
+      '11 - Eduardo M.',
+      '12 - Tänia',
+      '13 - Edson',
+      '14-ALLCAPS ©',
+      '15 - Dayane',
+      '16- Marielena',
+      '17- Joäo Henrique',
+      '18- Silvia',
+      '19-Igor',
+      '20- Denilson',
+      '21-Rafael',
+      '22-Emille',
+      '23-Martin',
+      '24-Renato 11:03',
+      '“AA',
+      '& Other Person',
+      'OC Y',
+      'GQ Nachricht 0 © O',
+    ].join('\n');
+    const roster = rosterOf(ocr);
+    expect(roster.groups).toEqual([]);
+    const players = roster.ungrouped;
+    for (const name of [
+      'Player Um', 'Player Dois', 'Player Tres', 'Carol c', 'Player Cinco', 'Saymon', 'Braz', 'Patrícia',
+      'Player Nove', 'Eduardo M.', 'Edson', 'Dayane', 'Marielena', 'Silvia', 'Igor', 'Denilson',
+      'Rafael', 'Emille', 'Martin', 'Renato',
+    ]) {
+      expect(players).toContain(name);
+    }
+    expect(players.some((name) => name.startsWith('Player MI'))).toBe(true);
+    expect(players).toContain('ALLCAPS');
+    expect(players).not.toContain('Renato 11:03');
+    expect(players.some((name) => name.includes('0000'))).toBe(false);
+  });
+
+  it('keeps players listed under Suplentes / Reservas', () => {
+    const roster = rosterOf(['Iniciante:', 'Ana', 'Suplentes:', 'Bruno', 'Reservas:', 'Carla'].join('\n'));
+    expect(allPlayers(['Iniciante:', 'Ana', 'Suplentes:', 'Bruno', 'Reservas:', 'Carla'].join('\n'))).toEqual(['Ana', 'Bruno', 'Carla']);
+    expect(roster.groups.map((group) => group.name)).toEqual(['Iniciante']);
+  });
+
+  it('recognizes emoji-decorated names inside WhatsApp chat exports', () => {
+    const roster = rosterOf(
+      [
+        '[19/12/2026, 18:30] Organizer: Nível intermediário.',
+        '[19/12/2026, 18:31] Player A: 🎾 Aleksei',
+        '🎾 Alex',
+        '[19/12/2026, 18:32] Player B: 1) Timur 🍷',
+      ].join('\n'),
+    );
+    expect(roster.groups).toEqual([{ key: 'intermediario', name: 'Intermediário', players: ['Aleksei', 'Alex', 'Timur'] }]);
+  });
+
+  it('still filters emoji-only lines, greetings, questions and WhatsApp UI chrome', () => {
+    const roster = rosterOf(
+      ['🎾', '😊 🎾', 'Olá, pessoal! Tudo bem? 😊', 'online', 'Hoje', 'Áudio', 'digitando...', 'Ana', 'Bruno'].join('\n'),
+    );
+    expect(roster.groups).toEqual([]);
+    expect(roster.ungrouped).toEqual(['Ana', 'Bruno']);
+  });
+});

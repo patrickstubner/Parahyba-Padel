@@ -19,6 +19,113 @@ export interface ChangelogEntry {
 /** Shipped product milestones for the real app, newest first. */
 export const VERSION_HISTORY: ChangelogEntry[] = [
   {
+    "id": "import-recall-and-colors",
+    "version": "0.13.5",
+    "date": "27.12.2026",
+    "kind": "feature",
+    "text": {
+      "pt-BR": {
+        "title": "Importação reconhece mais nomes, novas cores de grupo e novo título",
+        "items": [
+          "A importação por copiar e colar ou por captura de tela volta a reconhecer nomes com emojis antes ou depois, como \"🎾 Aleksei\", \"Ana 🎾\", \"Patrick🇧🇪\" ou \"MIYAGI 🍷\", além de listas numeradas sem espaço (\"19-Igor\"), observações entre parênteses (\"Ana (confirmada)\") e horários no fim da linha lidos pelo OCR (\"24-Renato 11:03\").",
+          "Uma linha como \"Nível intermediário.\" agora é reconhecida como o grupo \"Intermediário\", enquanto níveis como \"Nível 2\" continuam iguais.",
+          "Nas cores de grupo, o roxo passou para a 3ª posição e o amarelo para a 4ª. O dourado, quase igual ao amarelo, foi substituído por laranja. Cores já salvas continuam válidas.",
+          "O cartão de importação agora se chama \"Importar Gripo / WhatsApp\"."
+        ]
+      },
+      "de": {
+        "title": "Import erkennt mehr Namen, neue Gruppenfarben und neuer Titel",
+        "items": [
+          "Der Import per Kopieren und Einfügen oder per Screenshot erkennt wieder Namen mit Emojis davor oder danach, etwa \"🎾 Aleksei\", \"Ana 🎾\", \"Patrick🇧🇪\" oder \"MIYAGI 🍷\", sowie nummerierte Listen ohne Leerzeichen (\"19-Igor\"), Hinweise in Klammern (\"Ana (confirmada)\") und vom OCR gelesene Uhrzeiten am Zeilenende (\"24-Renato 11:03\").",
+          "Eine Zeile wie \"Nível intermediário.\" wird jetzt als Gruppe \"Intermediário\" erkannt, während Stufen wie \"Nível 2\" gleich bleiben.",
+          "Bei den Gruppenfarben steht Violett jetzt an 3. und Gelb an 4. Stelle. Das Gold, das fast wie das Gelb aussah, wurde durch Orange ersetzt. Bereits gespeicherte Farben bleiben gültig.",
+          "Die Importkarte heisst jetzt \"Gripo / WhatsApp importieren\"."
+        ]
+      },
+      "en": {
+        "title": "Import recognizes more names, new group colors and a new title",
+        "items": [
+          "Copy-and-paste and screenshot import again recognizes names with emojis before or after them, such as \"🎾 Aleksei\", \"Ana 🎾\", \"Patrick🇧🇪\" or \"MIYAGI 🍷\", as well as numbered lists without a space (\"19-Igor\"), notes in parentheses (\"Ana (confirmada)\") and message times at the end of a line read by OCR (\"24-Renato 11:03\").",
+          "A line such as \"Nível intermediário.\" is now recognized as the group \"Intermediário\", while levels such as \"Nível 2\" stay unchanged.",
+          "In the group colors, purple moved to 3rd place and yellow to 4th. The gold that looked almost identical to the yellow was replaced by orange. Previously saved colors remain valid.",
+          "The import card is now titled \"Import Gripo / WhatsApp\"."
+        ]
+      },
+      "es": {
+        "title": "La importación reconoce más nombres, nuevos colores de grupo y nuevo título",
+        "items": [
+          "La importación por copiar y pegar o por captura de pantalla vuelve a reconocer nombres con emojis delante o detrás, como \"🎾 Aleksei\", \"Ana 🎾\", \"Patrick🇧🇪\" o \"MIYAGI 🍷\", además de listas numeradas sin espacio (\"19-Igor\"), notas entre paréntesis (\"Ana (confirmada)\") y horas al final de la línea leídas por el OCR (\"24-Renato 11:03\").",
+          "Una línea como \"Nível intermediário.\" ahora se reconoce como el grupo \"Intermediário\", mientras que niveles como \"Nível 2\" no cambian.",
+          "En los colores de grupo, el morado pasó al 3.º lugar y el amarillo al 4.º. El dorado, casi igual al amarillo, se sustituyó por naranja. Los colores ya guardados siguen siendo válidos.",
+          "La tarjeta de importación ahora se llama \"Importar Gripo / WhatsApp\"."
+        ]
+      },
+      "fr": {
+        "title": "L'import reconnaît plus de noms, nouvelles couleurs de groupe et nouveau titre",
+        "items": [
+          "L'import par copier-coller ou par capture d'écran reconnaît de nouveau les noms précédés ou suivis d'emojis, comme « 🎾 Aleksei », « Ana 🎾 », « Patrick🇧🇪 » ou « MIYAGI 🍷 », ainsi que les listes numérotées sans espace (« 19-Igor »), les notes entre parenthèses (« Ana (confirmada) ») et les heures en fin de ligne lues par l'OCR (« 24-Renato 11:03 »).",
+          "Une ligne comme « Nível intermediário. » est désormais reconnue comme le groupe « Intermediário », tandis que les niveaux comme « Nível 2 » restent inchangés.",
+          "Dans les couleurs de groupe, le violet passe en 3e position et le jaune en 4e. Le doré, presque identique au jaune, a été remplacé par de l'orange. Les couleurs déjà enregistrées restent valides.",
+          "La carte d'import s'appelle désormais « Importer Gripo / WhatsApp »."
+        ]
+      },
+      "it": {
+        "title": "L'importazione riconosce più nomi, nuovi colori dei gruppi e nuovo titolo",
+        "items": [
+          "L'importazione tramite copia e incolla o screenshot riconosce di nuovo i nomi con emoji prima o dopo, come \"🎾 Aleksei\", \"Ana 🎾\", \"Patrick🇧🇪\" o \"MIYAGI 🍷\", oltre agli elenchi numerati senza spazio (\"19-Igor\"), alle note tra parentesi (\"Ana (confirmada)\") e agli orari a fine riga letti dall'OCR (\"24-Renato 11:03\").",
+          "Una riga come \"Nível intermediário.\" viene ora riconosciuta come gruppo \"Intermediário\", mentre livelli come \"Nível 2\" restano invariati.",
+          "Nei colori dei gruppi, il viola passa al 3° posto e il giallo al 4°. L'oro, quasi identico al giallo, è stato sostituito dall'arancione. I colori già salvati restano validi.",
+          "La scheda di importazione ora si chiama \"Importa Gripo / WhatsApp\"."
+        ]
+      },
+      "nl": {
+        "title": "Import herkent meer namen, nieuwe groepskleuren en nieuwe titel",
+        "items": [
+          "De import via kopiëren en plakken of via een screenshot herkent weer namen met emoji ervoor of erachter, zoals \"🎾 Aleksei\", \"Ana 🎾\", \"Patrick🇧🇪\" of \"MIYAGI 🍷\", plus genummerde lijsten zonder spatie (\"19-Igor\"), opmerkingen tussen haakjes (\"Ana (confirmada)\") en door OCR gelezen tijden aan het einde van een regel (\"24-Renato 11:03\").",
+          "Een regel zoals \"Nível intermediário.\" wordt nu herkend als de groep \"Intermediário\", terwijl niveaus zoals \"Nível 2\" gelijk blijven.",
+          "Bij de groepskleuren staat paars nu op de 3e plaats en geel op de 4e. Het goud dat bijna gelijk was aan het geel is vervangen door oranje. Eerder opgeslagen kleuren blijven geldig.",
+          "De importkaart heet nu \"Gripo / WhatsApp importeren\"."
+        ]
+      },
+      "pl": {
+        "title": "Import rozpoznaje więcej nazwisk, nowe kolory grup i nowy tytuł",
+        "items": [
+          "Import przez kopiuj i wklej lub zrzut ekranu ponownie rozpoznaje nazwiska z emoji przed lub po nich, np. \"🎾 Aleksei\", \"Ana 🎾\", \"Patrick🇧🇪\" lub \"MIYAGI 🍷\", a także listy numerowane bez spacji (\"19-Igor\"), uwagi w nawiasach (\"Ana (confirmada)\") i godziny na końcu wiersza odczytane przez OCR (\"24-Renato 11:03\").",
+          "Wiersz taki jak \"Nível intermediário.\" jest teraz rozpoznawany jako grupa \"Intermediário\", a poziomy takie jak \"Nível 2\" pozostają bez zmian.",
+          "W kolorach grup fioletowy przesunął się na 3. miejsce, a żółty na 4. Złoty, niemal identyczny z żółtym, zastąpiono pomarańczowym. Zapisane wcześniej kolory pozostają ważne.",
+          "Karta importu nazywa się teraz \"Importuj Gripo / WhatsApp\"."
+        ]
+      },
+      "ru": {
+        "title": "Импорт распознаёт больше имён, новые цвета групп и новый заголовок",
+        "items": [
+          "Импорт через копирование и вставку или снимок экрана снова распознаёт имена с эмодзи до или после них, например \"🎾 Aleksei\", \"Ana 🎾\", \"Patrick🇧🇪\" или \"MIYAGI 🍷\", а также нумерованные списки без пробела (\"19-Igor\"), пометки в скобках (\"Ana (confirmada)\") и время в конце строки, считанное OCR (\"24-Renato 11:03\").",
+          "Строка вида \"Nível intermediário.\" теперь распознаётся как группа \"Intermediário\", а уровни вида \"Nível 2\" остаются без изменений.",
+          "В цветах групп фиолетовый переместился на 3-е место, а жёлтый на 4-е. Золотой, почти неотличимый от жёлтого, заменён оранжевым. Ранее сохранённые цвета остаются действительными.",
+          "Карточка импорта теперь называется \"Импорт Gripo / WhatsApp\"."
+        ]
+      },
+      "sv": {
+        "title": "Importen känner igen fler namn, nya gruppfärger och ny titel",
+        "items": [
+          "Import via kopiera och klistra in eller skärmbild känner återigen igen namn med emoji före eller efter, till exempel \"🎾 Aleksei\", \"Ana 🎾\", \"Patrick🇧🇪\" eller \"MIYAGI 🍷\", samt numrerade listor utan mellanslag (\"19-Igor\"), anteckningar inom parentes (\"Ana (confirmada)\") och tider i slutet av raden som lästs av OCR (\"24-Renato 11:03\").",
+          "En rad som \"Nível intermediário.\" känns nu igen som gruppen \"Intermediário\", medan nivåer som \"Nível 2\" förblir oförändrade.",
+          "Bland gruppfärgerna har lila flyttats till plats 3 och gul till plats 4. Guldet som såg nästan likadant ut som det gula har ersatts med orange. Tidigare sparade färger gäller fortfarande.",
+          "Importkortet heter nu \"Importera Gripo / WhatsApp\"."
+        ]
+      },
+      "ht": {
+        "title": "Enpòtasyon an rekonèt plis non, nouvo koulè gwoup ak nouvo tit",
+        "items": [
+          "Enpòtasyon pa kopye-kole oswa ak yon foto ekran rekonèt ankò non ki gen emoji devan oswa dèyè yo, tankou \"🎾 Aleksei\", \"Ana 🎾\", \"Patrick🇧🇪\" oswa \"MIYAGI 🍷\", ansanm ak lis ki gen nimewo san espas (\"19-Igor\"), nòt ant parantèz (\"Ana (confirmada)\") ak lè nan fen liy OCR li (\"24-Renato 11:03\").",
+          "Yon liy tankou \"Nível intermediário.\" kounye a rekonèt kòm gwoup \"Intermediário\", pandan nivo tankou \"Nível 2\" rete menm jan.",
+          "Nan koulè gwoup yo, mov la pase nan 3yèm plas epi jòn nan nan 4yèm plas. Koulè lò a, ki te prèske menm ak jòn nan, ranplase ak zoranj. Koulè ki te deja anrejistre yo rete valab.",
+          "Kat enpòtasyon an rele kounye a \"Enpòte Gripo / WhatsApp\"."
+        ]
+      }
+    }
+  },
+  {
     "id": "gripo-ocr-checkboxes",
     "version": "0.13.4",
     "date": "27.12.2026",

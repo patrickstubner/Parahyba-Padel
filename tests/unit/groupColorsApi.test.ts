@@ -128,7 +128,7 @@ describe('group colors in D1 snapshots', () => {
     expect(payload).not.toBeNull();
     const stored = storedTournamentFromPublic(payload!);
     // The invalid/missing color falls back deterministically by group position.
-    expect(stored.engine.groups.map((group) => group.color)).toEqual(['rose', 'teal', 'amber']);
+    expect(stored.engine.groups.map((group) => group.color)).toEqual(['rose', 'teal', 'violet']);
   });
 
   it('returns older rows without a color and clients assign deterministic fallback colors', async () => {
@@ -139,7 +139,7 @@ describe('group colors in D1 snapshots', () => {
     const body = await readPublic(env, slug);
     expect(body.groups.every((group) => group.color === undefined)).toBe(true);
     const stored = storedTournamentFromPublic(parsePublicTournament(body)!);
-    expect(stored.engine.groups.map((group) => group.color)).toEqual(['emerald', 'sky', 'amber']);
+    expect(stored.engine.groups.map((group) => group.color)).toEqual(['emerald', 'sky', 'violet']);
   });
 
   it('replaces colors when the snapshot is republished', async () => {

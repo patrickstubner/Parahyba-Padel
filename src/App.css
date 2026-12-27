@@ -3384,8 +3384,8 @@ form .pp-label[for='login-email'] {
 .pp-group-badge[data-group-color="teal"] { color: #04201C; }
 .pp-group-badge[data-group-color="fuchsia"], .pp-group-dot[data-group-color="fuchsia"], .pp-group-swatch[data-group-color="fuchsia"], .pp-group-color-btn-swatch[data-group-color="fuchsia"] { background: #E879F9; }
 .pp-group-badge[data-group-color="fuchsia"] { color: #2A0A30; }
-.pp-group-badge[data-group-color="gold"], .pp-group-dot[data-group-color="gold"], .pp-group-swatch[data-group-color="gold"], .pp-group-color-btn-swatch[data-group-color="gold"] { background: #F5C542; }
-.pp-group-badge[data-group-color="gold"] { color: #2A1E00; }
+.pp-group-badge[data-group-color="gold"], .pp-group-dot[data-group-color="gold"], .pp-group-swatch[data-group-color="gold"], .pp-group-color-btn-swatch[data-group-color="gold"] { background: #FD7E14; }
+.pp-group-badge[data-group-color="gold"] { color: #2A1200; }
 .pp-group-badge[data-group-color="slate"], .pp-group-dot[data-group-color="slate"], .pp-group-swatch[data-group-color="slate"], .pp-group-color-btn-swatch[data-group-color="slate"] { background: #CBD5E1; }
 .pp-group-badge[data-group-color="slate"] { color: #0F172A; }
 .pp-group-badge[data-group-color="red"], .pp-group-dot[data-group-color="red"], .pp-group-swatch[data-group-color="red"], .pp-group-color-btn-swatch[data-group-color="red"] { background: #FF6B6B; }

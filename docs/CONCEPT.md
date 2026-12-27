@@ -785,3 +785,10 @@ The visual appearance takes over the two Parahyba Padel flyers directly: deep na
 - While the checkbox is off, the flyer generator receives an empty group list, so none of the four templates (Stadium, Torneio, Sunset, Night Court) draws the groups heading or the colored group badges. The date, time and format blocks are then spaced evenly in the area above the QR card. While it is on, the colored group badges are drawn exactly as in v0.12.0.
 - The checkbox is hidden when the tournament has no active groups, because there is nothing to show. The choice lives only in the current session and is not stored.
 - Court background photos are cached only after a successful load, so a temporary loading failure can recover on the next render.
+
+## Import recall, group colors and import title (v0.13.5)
+
+- Player lines may be decorated with emojis (before or after the name, including regional-indicator flags and keycap numbers), bullets, numbering with or without spaces, parenthetical status notes and, in OCR text, a trailing message time. The parser removes these decorations first and then decides whether the remaining text is a player name or chat noise. Only lines that are empty after removing decorations, or that are chat prose, greetings, questions, timestamps or WhatsApp UI chrome, are skipped. The guiding rule is recall: suggesting an extra name that can be unchecked is acceptable, dropping a real player is not.
+- Group headings tolerate trailing punctuation such as ".". A heading of the form "Nível <category>" or "Categoria <category>" is normalized to the category name ("Intermediário"), while non-category levels such as "Nível 2" keep their name.
+- Group palette order (client and server allowlists): emerald, sky, violet, amber, rose, cyan, lime, coral, indigo, teal, fuchsia, gold (displayed as orange `#FD7E14`), slate, red. Stored palette ids are unchanged, so saved group colors remain valid.
+- The import card title is "Importar Gripo / WhatsApp" in all 11 languages.

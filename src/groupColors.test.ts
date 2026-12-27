@@ -76,7 +76,7 @@ describe('automatic group colors', () => {
     const resolved = resolveGroupColors(groups);
     expect(resolved.get('a')).toBe('rose');
     expect(resolved.get('b')).toBe('sky');
-    expect(resolved.get('c')).toBe('amber');
+    expect(resolved.get('c')).toBe('violet');
     expect(new Set(resolved.values()).size).toBe(3);
     // Same input always yields the same fallback.
     expect([...resolveGroupColors(groups).entries()]).toEqual([...resolved.entries()]);
@@ -99,7 +99,7 @@ describe('automatic group colors', () => {
 
   it('picks the first unused color for a newly added group', () => {
     expect(nextGroupColor([])).toBe('emerald');
-    expect(nextGroupColor([{ id: 'a' }, { id: 'b' }])).toBe('amber');
+    expect(nextGroupColor([{ id: 'a' }, { id: 'b' }])).toBe('violet');
     expect(nextGroupColor([{ id: 'a', color: 'amber' }, { id: 'b', color: 'emerald' }])).toBe('sky');
   });
 

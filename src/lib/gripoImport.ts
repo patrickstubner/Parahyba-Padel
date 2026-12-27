@@ -239,19 +239,99 @@ function cleanGroupHeading(raw: string): string {
   let s = raw.trim();
   // Strip wrapping markdown / decorative borders like "--- Iniciante ---", "*Grupo A*", "[Open]", "# Feminino"
   s = s.replace(/^(?:[#*=—–_~[(•·-]|🎾|🏆|📋|👥)+\s*/u, '');
-  s = s.replace(/\s*[#*=—–_~\]):-]+$/u, '');
+  s = s.replace(/\s*[#*=—–_~\]):.-]+$/u, '');
   // Strip trailing player count like "(8)", "(8 jogadores)", "- 6 players"
   s = s.replace(/\s*\(\s*\d+\s*(jogadores|jogadoras|players|spieler|atletas|duplas)?\s*\)$/i, '');
   s = s.replace(/\s*[-–—]\s*\d+\s*(jogadores|jogadoras|players|spieler|atletas|duplas)$/i, '');
   return normalizeImportedName(s);
 }
 
-function stripPlayerPrefix(raw: string): string {
+const LEVEL_PREFIX_CATEGORY =
+  /^(?:n[ií]vel|nivel|level|categoria|category|kategorie|klasse)\s+(.+)$/i;
+
+const CANONICAL_CATEGORY_NAMES: Readonly<Record<string, string>> = {
+  iniciante: 'Iniciante',
+  iniciantes: 'Iniciante',
+  intermediario: 'Intermediário',
+  intermediarios: 'Intermediário',
+  avancado: 'Avançado',
+  avancados: 'Avançado',
+  beginner: 'Beginner',
+  intermediate: 'Intermediate',
+  advanced: 'Advanced',
+  feminino: 'Feminino',
+  masculino: 'Masculino',
+  misto: 'Misto',
+  mista: 'Mista',
+};
+
+/**
+ * "Nível intermediário" / "Categoria Iniciante" name the built-in category, so the
+ * heading is normalized to that category ("Intermediário") and matches the Setup group.
+ * Non-category levels such as "Nível 2" stay unchanged.
+ */
+function canonicalGroupHeading(name: string): string {
+  const match = name.match(LEVEL_PREFIX_CATEGORY);
+  if (!match) {
+    return name;
+  }
+  const rest = foldName(match[1] ?? '').replace(/[^a-z0-9\s]/g, '').trim();
+  return CANONICAL_CATEGORY_NAMES[rest] ?? name;
+}
+
+/**
+ * Decorative marks around names in WhatsApp / Gripo lists: pictographic emojis,
+ * keycap sequences ("1️⃣"), variation selectors, ZWJ, skin tones and bullets.
+ */
+const KEYCAP_SEQUENCE = /[0-9#*]\uFE0F?\u20E3/gu;
+const DECORATIVE_SYMBOLS =
+  /\p{Extended_Pictographic}|\p{Emoji_Modifier}|\uFE0E|\uFE0F|\u200D|\u20E3|[\u{1F1E6}-\u{1F1FF}]|[\u2022\u25AA\u25AB\u25E6\u25B8\u25B9\u25BA\u25CF\u25CB\u2023\u2043\u2219]/gu;
+
+/** Removes emojis and decorative bullets anywhere in a line, keeping letters, digits and punctuation. */
+function stripDecorativeSymbols(raw: string): string {
+  return raw.replace(KEYCAP_SEQUENCE, ' ').replace(DECORATIVE_SYMBOLS, ' ').replace(/\s+/g, ' ').trim();
+}
+
+const STATUS_NOTE_WORDS =
+  /^(?:pago|paga|paid|ok|confirmad[oa]s?|confirmed|conf\.?|inscrit[oa]s?|pendente|pending|reserva|suplente|talvez|maybe|\?|\+|\d{1,2}h(?:\d{2})?)$/i;
+
+/**
+ * Removes a trailing parenthetical / bracketed status note such as "(confirmada)",
+ * "(pago)" or "[ok]" while keeping the player name. Any trailing note of up to
+ * three words is dropped, because the note is not needed to identify the player.
+ */
+function stripTrailingStatusNote(raw: string): string {
   let s = raw.trim();
+  for (let i = 0; i < 3; i += 1) {
+    const m = s.match(/^(.*\p{L}.*?)\s*(?:\(([^()]*)\)|\[([^[\]]*)\])\s*$/u);
+    if (!m) {
+      break;
+    }
+    const note = (m[2] ?? m[3] ?? '').trim();
+    const words = note.split(/\s+/).filter(Boolean);
+    if (note.length === 0 || STATUS_NOTE_WORDS.test(note) || words.length <= 3) {
+      s = (m[1] ?? '').trim();
+      continue;
+    }
+    break;
+  }
+  return s;
+}
+
+function stripPlayerPrefix(raw: string): string {
+  let s = stripDecorativeSymbols(raw);
   // Strip leading numbering or bullet symbols
-  s = s.replace(/^\s*(?:✅|☑️|✔️|🎾|[•▪▫◦▸▹►●○*—–-]|\d{1,3}\s*[.):-]|\(\d{1,3}\))\s*/u, '');
-  // Strip trailing payment/status tags like "(pago)", "- pago", "✅", "[ok]"
-  s = s.replace(/\s*(?:✅|☑️|✔️|❌|\((?:pago|paid|ok|confirmado|conf\.?)\)|\[(?:pago|paid|ok)\]|[-–]\s*(?:pago|paid|ok|confirmado))\s*$/iu, '');
+  s = s.replace(/^\s*(?:[•▪▫◦▸▹►●○*—–-]|\d{1,3}\s*[.):-]|\(\d{1,3}\))\s*/u, '');
+  // A keycap number such as "2️⃣. Gustavo" leaves only its separator behind.
+  s = s.replace(/^\s*[.):]+\s+(?=\p{L})/u, '');
+  // Strip trailing payment/status tags like "(pago)", "- pago", "[ok]"
+  s = s.replace(/\s*(?:\((?:pago|paid|ok|confirmado|conf\.?)\)|\[(?:pago|paid|ok)\]|[-–]\s*(?:pago|paid|ok|confirmado))\s*$/iu, '');
+  s = stripTrailingStatusNote(s);
+  // OCR often puts the WhatsApp message time on the same line: "24-Renato 11:03".
+  s = s.replace(/\s+\d{1,2}[:.]\d{2}(?:\s*[APap]\.?[Mm]\.?)?\s*$/, '');
+  // Leftover symbol glyphs from emoji that OCR could not read (e.g. "MIYAGI ©").
+  s = s.replace(/[\s©®™§|]+$/u, '');
+  s = stripDecorativeSymbols(s);
   return normalizeImportedName(s);
 }
 
@@ -995,14 +1075,17 @@ function isNonNameTextLine(raw: string): boolean {
   if (!trimmed) {
     return true;
   }
-  const withoutChecks = trimmed.replace(CHECK_EMOJI, '').trim();
-  if (/\p{Extended_Pictographic}/u.test(withoutChecks)) {
+  // Strip decorative emojis / bullets first so "🎾 Aleksei" or "Ana 🎾" is judged by its text.
+  const withoutDecorations = stripDecorativeSymbols(trimmed.replace(CHECK_EMOJI, ''));
+  if (!withoutDecorations) {
     return true;
   }
-  if (/^[\u2190\u2192\u2039\u203A<]\s*/.test(trimmed)) {
+  if (/^[\u2190\u2192\u2039\u203A<]\s*/.test(trimmed) || /^[\u2190\u2192\u2039\u203A<]\s*/.test(withoutDecorations)) {
     return true;
   }
-  const body = stripWhatsAppMeta(withoutChecks).replace(LIST_PREFIX_TEXT, '').trim();
+  const body = stripTrailingStatusNote(
+    stripWhatsAppMeta(withoutDecorations).replace(LIST_PREFIX_TEXT, '').trim(),
+  );
   if (!body) {
     return true;
   }
@@ -1106,9 +1189,9 @@ function parseTextRosterLines(
       break;
     }
 
-    const heading = detectHeadingLine(trimmed);
+    const heading = detectHeadingLine(stripDecorativeSymbols(trimmed) || trimmed);
     if (heading) {
-      currentGroup = heading.group;
+      currentGroup = canonicalGroupHeading(heading.group);
       for (const inlinePlayer of heading.inlinePlayers) {
         if (isNonNameTextLine(inlinePlayer)) {
           acc.skippedLines += 1;

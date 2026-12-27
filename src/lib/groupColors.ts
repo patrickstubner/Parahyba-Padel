@@ -5,8 +5,8 @@
 export const GROUP_COLOR_IDS = [
   'emerald',
   'sky',
-  'amber',
   'violet',
+  'amber',
   'rose',
   'cyan',
   'lime',
@@ -126,7 +126,7 @@ export const GROUP_COLOR_STYLES: Readonly<Record<GroupColorId, GroupColorStyle>>
   indigo: { bg: '#748FFC', fg: '#0B1030' },
   teal: { bg: '#2DD4BF', fg: '#04201C' },
   fuchsia: { bg: '#E879F9', fg: '#2A0A30' },
-  gold: { bg: '#F5C542', fg: '#2A1E00' },
+  gold: { bg: '#FD7E14', fg: '#2A1200' },
   slate: { bg: '#CBD5E1', fg: '#0F172A' },
   red: { bg: '#FF6B6B', fg: '#2A0707' },
 };

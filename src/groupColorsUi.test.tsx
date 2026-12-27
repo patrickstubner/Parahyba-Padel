@@ -79,14 +79,14 @@ describe('group colors and colored group badges', () => {
     openThreeGroupSetup();
     const buttons = [...document.querySelectorAll('.pp-group-row [data-group-color-btn]')] as HTMLButtonElement[];
     fireEvent.click(buttons[1]!);
-    fireEvent.click(document.querySelector('[data-group-swatch="violet"]')!);
+    fireEvent.click(document.querySelector('[data-group-swatch="rose"]')!);
     addPlayers(12);
     fireEvent.click(screen.getByRole('button', { name: pt.prepareTournament }));
     fireEvent.click(screen.getByRole('button', { name: /Iniciar torneio/ }));
 
     const saved = readSession();
     const colors = saved.tournament!.engine.groups.map((group) => group.color);
-    expect(colors[1]).toBe('violet');
+    expect(colors[1]).toBe('rose');
     expect(new Set(colors).size).toBe(3);
     expect(buildTournamentSnapshot(saved.tournament as never).groups.map((group) => group.color)).toEqual(colors);
 
@@ -129,6 +129,6 @@ describe('group colors and colored group badges', () => {
 
     render(<App />);
     const colors = badgeColors('[data-standings="1"] .pp-group-badge');
-    expect(colors).toEqual(['emerald', 'sky', 'amber']);
+    expect(colors).toEqual(['emerald', 'sky', 'violet']);
   });
 });
