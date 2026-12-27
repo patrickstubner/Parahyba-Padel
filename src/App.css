@@ -2849,3 +2849,14 @@ form .pp-label[for='login-email'] {
   max-width: 100%;
   -webkit-overflow-scrolling: touch;
 }
+
+/* Subtle note under the email + password login form about one-time links and QR codes for additional organizers. */
+.pp-login-invite-hint {
+  margin: 14px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid rgba(201, 216, 245, 0.18);
+  color: #c9d8f5;
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}

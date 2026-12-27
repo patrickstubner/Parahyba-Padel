@@ -454,9 +454,6 @@ export interface CopyBundle {
   inviteDeadUsed: string;
   inviteDeadRevoked: string;
   inviteAskNew: string;
-  organizerAccess: string;
-  organizerAccessDetail: string;
-  organizerAccessBody: string;
   logout: string;
   loggedOut: string;
   sysActionPhotos: string;
@@ -499,6 +496,8 @@ export interface CopyBundle {
   adminNavDetail: string;
   adminTitle: string;
   adminLead: string;
+  /** Subtle note under the email + password login form about one-time links and QR codes. */
+  loginInviteHint: string;
   loginEmailLabel: string;
   loginPasswordLabel: string;
   loginShowPassword: string;

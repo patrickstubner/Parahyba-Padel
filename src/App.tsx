@@ -32,12 +32,12 @@ import { PhotoGallery } from './ui/PhotoGallery.tsx';
 import { PhotoManagePage } from './ui/PhotoManagePage.tsx';
 import { VersionHistoryPage } from './ui/VersionHistoryPage.tsx';
 import { OnlineStatus } from './ui/OnlineStatus.tsx';
-import { AccessInfo } from './ui/AccessInfo.tsx';
 import { InviteActivation } from './ui/InviteActivation.tsx';
 import { CoOrganizerSection, InvitePanel } from './ui/InvitePanel.tsx';
 import { useOrganizerInvites } from './state/useOrganizerInvites.ts';
 import { invitePath } from './lib/inviteToken.ts';
 import { fetchAdminSession, fetchOrganizerIdentity, loginAdmin, logoutAdmin, type LoginRole } from './lib/adminApi.ts';
+import type { LoginResult } from './ui/AdminLogin.tsx';
 import { createRemoteTournament, deleteRemoteTournament, fetchRemoteTournaments } from './lib/tournamentApi.ts';
 import {
   deleteLocalTournament,
@@ -115,6 +115,8 @@ export function App() {
   const [organizerUser, setOrganizerUser] = useState<string | null>(null);
   const [organizerIdentityRole, setOrganizerIdentityRole] = useState<'owner' | 'co_organizer' | null>(null);
   const [adminApiAvailable, setAdminApiAvailable] = useState(false);
+  // Spectator views skip the session check on load, so the sign-in page only reports "unavailable" once it was checked.
+  const [spectatorSignInChecked, setSpectatorSignInChecked] = useState(false);
   const [resetRoute, setResetRoute] = useState(() => takeResetTokenFromLocation());
 
   useEffect(() => {
@@ -418,10 +420,7 @@ export function App() {
   }
 
   function openAppPage(page: AppPage) {
-    if (publicReadOnly && page !== 'versions' && page !== 'access') {
-      return;
-    }
-    if (page === 'access' && !publicReadOnly) {
+    if (publicReadOnly && page !== 'versions') {
       return;
     }
     if (page === 'users' && !isSuperAdmin) {
@@ -437,6 +436,45 @@ export function App() {
     setAppPage(null);
     setPhotosFromSystem(false);
     setMenuOpen(false);
+  }
+
+  // Spectators stay on the shared /t/:slug (or /tv/:slug) URL; the sign-in page is a dedicated menu page on top of it,
+  // so "back" returns to the same shared tournament without leaving the link.
+  function openSpectatorSignIn() {
+    if (!publicReadOnly) {
+      return;
+    }
+    setPhotosFromSystem(false);
+    setAppPage('admin');
+    setMenuOpen(false);
+    void fetchAdminSession().then((state) => {
+      setAdminApiAvailable(state.available);
+      setSpectatorSignInChecked(true);
+    });
+  }
+
+  async function submitSpectatorSignIn(email: string, password: string): Promise<LoginResult> {
+    const result = await loginAdmin(email, password);
+    if (result.ok) {
+      setIsSuperAdmin(result.isSuperAdmin);
+      setLoginSignedIn(true);
+      setLoginRole(result.role ?? (result.isSuperAdmin ? 'admin' : 'organizer'));
+      setLoginUser(result.displayName ?? result.email ?? email);
+      setLoginEmail(result.email ?? email);
+      setLoginPrefillEmail('');
+      setAdminApiAvailable(true);
+      setAppPage(null);
+      setAdminOpen(false);
+      update({ view: 'overview' });
+      if (typeof window !== 'undefined') {
+        window.history.replaceState({}, '', '/');
+        setRoute({ kind: 'app' });
+      }
+      return 'ok';
+    }
+    if (result.status === 429) return 'limited';
+    if (result.status === 0 || result.status === 404 || result.status === 405) return 'unavailable';
+    return 'failed';
   }
 
   function prepareFromDraft(draft = session.draft, skipSmall = false, replaceActive = false) {
@@ -611,6 +649,8 @@ export function App() {
             ? { name: organizerUser, role: 'organizer' }
             : null;
   const usersPageOpen = appPage === 'users' && isSuperAdmin;
+  const spectatorSignInOpen = publicReadOnly && appPage === 'admin';
+  const spectatorSignInUnavailable = spectatorSignInChecked && !adminApiAvailable;
   const resetActive = resetRoute.present && !publicReadOnly && !inviteRoute;
   const headerTitle = resetActive
     ? copy.resetTitle
@@ -624,9 +664,7 @@ export function App() {
       ? copy.versionsTitle
       : appPage === 'invite'
         ? copy.inviteOrganizer
-        : appPage === 'access'
-          ? copy.organizerAccess
-          : (appPage === 'admin' || adminRoute) && !loginSignedIn
+        : (appPage === 'admin' || adminRoute) && !loginSignedIn
             ? copy.adminTitle
       : tvOpen || session.view === 'live' || publicReadOnly
         ? activeTournament?.title || session.draft.title
@@ -705,7 +743,7 @@ export function App() {
               onOpenPage={openAppPage}
               adminPageOpen={adminRoute && !loginSignedIn}
               onInvite={() => openAppPage('invite')}
-              onOrganizerAccess={() => openAppPage('access')}
+              onSpectatorSignIn={openSpectatorSignIn}
               onUsers={() => openAppPage('users')}
               onAdmin={() => {
                 setMenuOpen(false);
@@ -1055,14 +1093,19 @@ export function App() {
             </div>
           ) : null}
 
-          {appPage === 'access' && !resetActive && publicReadOnly ? (
-            <div data-app-page="access" className="pp-app-page">
+          {spectatorSignInOpen ? (
+            <div data-app-page="admin" data-spectator-signin="1" className="pp-app-page">
               <div className="pp-app-back">
                 <button type="button" className="pp-pill" data-app-back="1" onClick={closeAppPage}>
                   {'← ' + copy.sysBack}
                 </button>
               </div>
-              <AccessInfo copy={copy} />
+              <AdminLogin
+                copy={copy}
+                unavailable={spectatorSignInUnavailable}
+                onSubmit={submitSpectatorSignIn}
+                onCancel={closeAppPage}
+              />
             </div>
           ) : null}
 
