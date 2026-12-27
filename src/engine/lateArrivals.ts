@@ -1,5 +1,5 @@
 import { allocateCourts } from './courts.ts';
-import { generateRound, rebuildUnplayedFinalRound } from './engine.ts';
+import { applyScore, generateRound, rebuildUnplayedFinalRound } from './engine.ts';
 import { err, ok, type Result } from './errors.ts';
 import { finalsStatus } from './finals.ts';
 import { matchId } from './ids.ts';
@@ -100,9 +100,9 @@ function isTeamMode(state: TournamentState): boolean {
   return state.config.format === 'americano' && state.config.americanoVariant === 'team';
 }
 
-function hasScoredKnockout(state: TournamentState, groupId: string | null): boolean {
+function hasGeneratedKnockout(state: TournamentState, groupId: string | null): boolean {
   return state.matches.some(
-    (match) => belongsToGroup(groupId, match.groupId) && match.stage !== undefined && isPlayedMatch(match),
+    (match) => belongsToGroup(groupId, match.groupId) && match.stage !== undefined,
   );
 }
 
@@ -142,6 +142,25 @@ function pairIdsForToggle(
     .map((item) => item.id);
   const team = fixedTeamsOf(sameStatePool).find((ids) => ids.includes(player.id));
   return team ? [team[0], team[1]] : [player.id];
+}
+
+
+function courtPoolForGroup(state: TournamentState, groupId: string | null): number[] {
+  const open = openCourts(state.courts).map((court) => court.number);
+  if (state.groups.length === 0 || groupId === null) {
+    return open;
+  }
+  const occupiedByOthers = new Set(
+    state.matches
+      .filter(
+        (match) =>
+          !belongsToGroup(groupId, match.groupId) &&
+          match.status !== 'done' &&
+          !isVoidedMatch(match),
+      )
+      .map((match) => match.courtNumber),
+  );
+  return open.filter((court) => !occupiedByOthers.has(court));
 }
 
 function refreshCurrentRoundForPresence(
@@ -189,7 +208,10 @@ function refreshCurrentRoundForPresence(
   const kept = current.filter((match) => !removed.has(match.id));
   const busyPlayers = new Set(kept.flatMap((match) => [...match.teamA, ...match.teamB]));
   const keptCourts = new Set(kept.map((match) => match.courtNumber));
-  const freeCourts = [...new Set(current.map((match) => match.courtNumber))]
+  // Use the group's configured court pool, not only courts that still have a match.
+  // A previous disable can drop an unplayed match and free its court; re-enabling must
+  // be able to put that court back into the partially scored round.
+  const freeCourts = courtPoolForGroup(state, groupId)
     .filter((court) => !keptCourts.has(court))
     .sort((a, b) => a - b);
   const withoutOpen: TournamentState = {
@@ -300,8 +322,8 @@ export function setPlayerPresence(
   }
 
   const groupId = state.groups.length === 0 ? null : player.groupId;
-  if (hasScoredKnockout(state, groupId)) {
-    return err('PRESENCE_FINALS_STARTED', 'cannot change player presence after final rounds have started');
+  if (hasGeneratedKnockout(state, groupId)) {
+    return err('PRESENCE_FINALS_STARTED', 'cannot change player presence after a final round has been generated');
   }
 
   const toggledList = pairIdsForToggle(state, player, groupId, present);
@@ -408,6 +430,128 @@ function courtsForGroupAfterReturn(state: TournamentState, groupId: string | nul
   return Math.max(1, shares[groupIdx] ?? 1);
 }
 
+
+function gamesPlayedInGroup(state: TournamentState, groupId: string | null, playerId: string): number {
+  let games = 0;
+  for (const match of state.matches) {
+    if (!belongsToGroup(groupId, match.groupId) || !isPlayedMatch(match)) continue;
+    if ([...match.teamA, ...match.teamB].includes(playerId)) games += 1;
+  }
+  return games;
+}
+
+function catchUpGap(
+  state: TournamentState,
+  groupId: string | null,
+  playerId: string,
+): { playerGames: number; maxOtherGames: number } {
+  const playerGames = gamesPlayedInGroup(state, groupId, playerId);
+  const others = state.players.filter(
+    (item) => item.active && item.id !== playerId && belongsToGroup(groupId, item.groupId),
+  );
+  const maxOtherGames = others.reduce((max, item) => Math.max(max, gamesPlayedInGroup(state, groupId, item.id)), 0);
+  return { playerGames, maxOtherGames };
+}
+
+function simulatedWinningScore(state: TournamentState): [number, number] {
+  const counts = new Map<string, { scoreA: number; scoreB: number; count: number }>();
+  for (const match of state.matches) {
+    if (!isPlayedMatch(match) || match.scoreA === null || match.scoreB === null) continue;
+    const hi = Math.max(match.scoreA, match.scoreB);
+    const lo = Math.min(match.scoreA, match.scoreB);
+    if (hi === lo) continue;
+    const key = hi + ':' + lo;
+    const prev = counts.get(key);
+    counts.set(key, { scoreA: hi, scoreB: lo, count: (prev?.count ?? 0) + 1 });
+  }
+  let best: { scoreA: number; scoreB: number; count: number } | null = null;
+  for (const item of counts.values()) {
+    if (!best || item.count > best.count) best = item;
+  }
+  if (best) return [best.scoreA, best.scoreB];
+  const target = Math.max(1, state.config.targetValue);
+  if (state.config.scoreMode === 'total' && target >= 2) {
+    return [target - 1, 1];
+  }
+  return [target, 0];
+}
+
+function scoreOpenMatchesOfRound(state: TournamentState, groupId: string | null): TournamentState {
+  const round = currentRoundOf(state, groupId);
+  const [scoreA, scoreB] = simulatedWinningScore(state);
+  let next = state;
+  const open = next.matches.filter(
+    (match) =>
+      belongsToGroup(groupId, match.groupId) &&
+      match.roundNumber === round &&
+      openMatch(match),
+  );
+  for (const match of open) {
+    const scored = applyScore(next, match.id, scoreA, scoreB);
+    if (scored.ok) next = scored.value;
+  }
+  return next;
+}
+
+function activateForSimulation(state: TournamentState, playerId: string): TournamentState {
+  const enabled = setPlayerPresence(state, playerId, true);
+  if (enabled.ok) return enabled.value.state;
+  const player = state.players.find((item) => item.id === playerId);
+  if (!player) return state;
+  const groupId = state.groups.length === 0 ? null : player.groupId;
+  const round = Math.max(1, currentRoundOf(state, groupId));
+  return {
+    ...state,
+    players: state.players.map((item) =>
+      item.id === playerId ? { ...item, active: true, joinedFromRound: Math.min(item.joinedFromRound, round) } : item,
+    ),
+  };
+}
+
+/**
+ * Plays the tournament forward with the real Mexicano generator, assuming the late player
+ * is activated now. Future matches are scored with a deterministic team-A win so the
+ * variant's own selection and tie-break rules (ranked standings, court-priority winners)
+ * decide who sits out.
+ */
+function simulateMexicanoCatchUp(
+  state: TournamentState,
+  playerId: string,
+  groupId: string | null,
+): { roundsToMinusOne: number | null; roundsToEven: number | null } {
+  let sim = activateForSimulation(state, playerId);
+  let roundsToMinusOne: number | null = null;
+  let roundsToEven: number | null = null;
+
+  const record = (playedRounds: number) => {
+    const { playerGames, maxOtherGames } = catchUpGap(sim, groupId, playerId);
+    if (roundsToMinusOne === null && playerGames >= maxOtherGames - 1) roundsToMinusOne = playedRounds;
+    if (roundsToEven === null && playerGames >= maxOtherGames) roundsToEven = playedRounds;
+  };
+
+  record(0);
+  let playedRounds = 0;
+  let guard = 0;
+  while ((roundsToMinusOne === null || roundsToEven === null) && playedRounds < MAX_CATCH_UP_HORIZON && guard < MAX_CATCH_UP_HORIZON * 3) {
+    guard += 1;
+    const round = currentRoundOf(sim, groupId);
+    const current = sim.matches.filter(
+      (match) => belongsToGroup(groupId, match.groupId) && match.roundNumber === round,
+    );
+    const open = current.filter(openMatch);
+    if (current.length === 0 || open.length === 0) {
+      const generated = generateRound(sim, groupId !== null ? { groupId } : {});
+      if (!generated.ok) break;
+      sim = generated.value.state;
+      continue;
+    }
+    sim = scoreOpenMatchesOfRound(sim, groupId);
+    playedRounds += 1;
+    record(playedRounds);
+  }
+  return { roundsToMinusOne, roundsToEven };
+}
+
 /**
  * Continuously computes exact Mexicano catch-up rounds, approximate wall-clock times,
  * and feasibility vs endTime for a temporarily disabled player BEFORE re-enabling them.
@@ -459,38 +603,9 @@ export function estimateMexicanoCatchUp(
   const slotsPerRound = Math.floor(Math.min(activeCountAfter, groupCourts * 4) / 4) * 4;
   const sitOutsPerRound = Math.max(0, activeCountAfter - slotsPerRound);
 
-  let roundsToMinusOne: number | null = playerGames >= maxOtherGames - 1 ? 0 : null;
-  let roundsToEven: number | null = playerGames >= maxOtherGames ? 0 : null;
-
-  if ((roundsToMinusOne === null || roundsToEven === null) && slotsPerRound >= 4 && sitOutsPerRound > 0) {
-    const simPlayers: Array<{ isReturning: boolean; games: number }> = [
-      { isReturning: true, games: playerGames },
-      ...otherCounts.map((games) => ({ isReturning: false, games })),
-    ];
-
-    for (let r = 1; r <= MAX_CATCH_UP_HORIZON; r += 1) {
-      // Mexicano prioritizes players with the fewest games played; break ties in favor of the returning player.
-      simPlayers.sort((a, b) => a.games - b.games || (a.isReturning === b.isReturning ? 0 : a.isReturning ? -1 : 1));
-      for (let i = 0; i < slotsPerRound && i < simPlayers.length; i += 1) {
-        simPlayers[i]!.games += 1;
-      }
-      let curRet = 0;
-      let curMaxOther = 0;
-      for (const sim of simPlayers) {
-        if (sim.isReturning) curRet = sim.games;
-        else if (sim.games > curMaxOther) curMaxOther = sim.games;
-      }
-      if (roundsToMinusOne === null && curRet >= curMaxOther - 1) {
-        roundsToMinusOne = r;
-      }
-      if (roundsToEven === null && curRet >= curMaxOther) {
-        roundsToEven = r;
-      }
-      if (roundsToMinusOne !== null && roundsToEven !== null) {
-        break;
-      }
-    }
-  }
+  const simulated = simulateMexicanoCatchUp(state, player.id, groupId);
+  const roundsToMinusOne = simulated.roundsToMinusOne;
+  const roundsToEven = simulated.roundsToEven;
 
   const nowMs =
     typeof options.nowMs === 'number' && Number.isFinite(options.nowMs) ? options.nowMs : Date.now();

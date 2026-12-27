@@ -725,7 +725,7 @@ export const ht: CopyBundle = {
   catchUpToMinusOne: '-1 match: {rounds} tou · ~{time}',
   catchUpToEven: 'Menm kantite: {rounds} tou · ~{time}',
   catchUpEvenUnreachable: 'Menm kantite: pa posib',
-  catchUpNoSitOuts: 'Pa posib pou ratrape: pèsonn pa pran poz pa tou ({gap} match dèyè)',
+  catchUpNoSitOuts: 'Pa posib pou ratrape ({gap} match dèyè)',
   catchUpFitsEnd: 'anvan fen',
   catchUpAfterEnd: 'apre lè fen an',
 };

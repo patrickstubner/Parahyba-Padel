@@ -725,7 +725,7 @@ export const fr: CopyBundle = {
   catchUpToMinusOne: '-1 match : {rounds} tours · ~{time}',
   catchUpToEven: 'À égalité : {rounds} tours · ~{time}',
   catchUpEvenUnreachable: 'À égalité : impossible',
-  catchUpNoSitOuts: 'Rattrapage impossible : aucune pause par tour ({gap} matchs de retard)',
+  catchUpNoSitOuts: 'Rattrapage impossible ({gap} matchs de retard)',
   catchUpFitsEnd: 'avant la fin',
   catchUpAfterEnd: 'après l’heure de fin',
 };

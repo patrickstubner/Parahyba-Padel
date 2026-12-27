@@ -725,7 +725,7 @@ export const ptBR: CopyBundle = {
   catchUpToMinusOne: '-1 jogo: {rounds} rod. · ~{time}',
   catchUpToEven: 'Mesmo nº de jogos: {rounds} rod. · ~{time}',
   catchUpEvenUnreachable: 'Mesmo nº de jogos: inalcançável',
-  catchUpNoSitOuts: 'Impossível alcançar: ninguém folga por rodada ({gap} jogos atrás)',
+  catchUpNoSitOuts: 'Impossível alcançar ({gap} jogos atrás)',
   catchUpFitsEnd: 'antes do fim',
   catchUpAfterEnd: 'após horário final',
 };

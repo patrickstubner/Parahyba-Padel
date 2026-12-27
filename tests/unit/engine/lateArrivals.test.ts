@@ -489,3 +489,149 @@ describe('estimateMexicanoCatchUp: exact discrete simulation & live feasibility'
     expect(est.roundsToMinusOne).not.toBeNull();
   });
 });
+
+describe('review regressions: freed courts, Mexicano pairing, unplayed finals', () => {
+  function idsOf(match: Match): string[] {
+    return [...match.teamA, ...match.teamB];
+  }
+
+  function scoreOpen(state: TournamentState, a = 4, b = 2): TournamentState {
+    let next = state;
+    for (const match of next.matches.filter((m) => !m.voided && (m.scoreA ?? 0) === 0 && (m.scoreB ?? 0) === 0)) {
+      next = must(applyScore(next, match.id, a, b));
+    }
+    return next;
+  }
+
+  it('re-enabling in a partially scored round restores courts freed by the earlier disable', () => {
+    for (const variant of ['individual', 'mixed', 'team'] as const) {
+      let state = must(
+        createTournament({
+          format: 'americano',
+          americanoVariant: variant,
+          players: players(12),
+          courtCount: 3,
+        }),
+      );
+      state = must(generateRound(state)).state;
+      state = scoreOpen(state);
+      state = must(generateRound(state)).state;
+      const round2 = state.matches.filter((m) => m.roundNumber === 2);
+      expect(round2).toHaveLength(3);
+      const scored = round2[0]!;
+      state = must(applyScore(state, scored.id, 5, 1));
+
+      const disabled = must(setPlayerPresence(state, 'p7', false));
+      const enabled = must(setPlayerPresence(disabled.state, 'p7', true));
+      const after = enabled.state.matches.filter((m) => m.roundNumber === 2);
+      expect(after).toHaveLength(3);
+      expect(new Set(after.map((m) => m.courtNumber)).size).toBe(3);
+      const kept = after.find((m) => m.id === scored.id)!;
+      expect(kept.scoreA).toBe(5);
+      expect(kept.scoreB).toBe(1);
+      expect(idsOf(kept)).toEqual(idsOf(scored));
+      const playing = new Set(after.flatMap(idsOf));
+      const active = enabled.state.players.filter((p) => p.active);
+      expect(active.filter((p) => !playing.has(p.id))).toHaveLength(0);
+    }
+  });
+
+  function missRounds(option: 'ranked' | 'court_priority', missed: number): TournamentState {
+    let state = must(
+      createTournament({
+        format: 'mexicano',
+        mexicanoOption: option,
+        players: players(9),
+        courtCount: 1,
+      }),
+    );
+    state = must(generateRound(state)).state;
+    state = must(setPlayerPresence(state, 'p9', false)).state;
+    for (let i = 0; i < missed; i += 1) {
+      state = scoreOpen(state);
+      state = must(generateRound(state)).state;
+    }
+    return state;
+  }
+
+  function realCatchUp(state: TournamentState): { minusOne: number | null; even: number | null } {
+    let real = must(setPlayerPresence(state, 'p9', true)).state;
+    const games = (st: TournamentState, id: string) =>
+      st.matches.filter((m) => !m.voided && ((m.scoreA ?? 0) !== 0 || (m.scoreB ?? 0) !== 0) && idsOf(m).includes(id)).length;
+    let minusOne: number | null = null;
+    let even: number | null = null;
+    for (let k = 0; k <= 60; k += 1) {
+      const others = real.players.filter((p) => p.active && p.id !== 'p9').map((p) => games(real, p.id));
+      const maxO = Math.max(0, ...others);
+      const g9 = games(real, 'p9');
+      if (minusOne === null && g9 >= maxO - 1) minusOne = k;
+      if (even === null && g9 >= maxO) even = k;
+      if ((minusOne !== null && even !== null) || k === 60) break;
+      real = scoreOpen(real);
+      const generated = generateRound(real);
+      if (!generated.ok) break;
+      real = generated.value.state;
+    }
+    return { minusOne, even };
+  }
+
+  it('ranked Mexicano catch-up matches real pairing after 1 and 3 missed rounds', () => {
+    for (const missed of [1, 3]) {
+      const state = missRounds('ranked', missed);
+      const est = estimateMexicanoCatchUp(state, 'p9')!;
+      const real = realCatchUp(state);
+      expect(est.roundsToMinusOne).toBe(real.minusOne);
+      expect(est.roundsToEven).toBe(real.even);
+    }
+    const one = estimateMexicanoCatchUp(missRounds('ranked', 1), 'p9')!;
+    expect(one.roundsToEven).toBe(3);
+    const three = estimateMexicanoCatchUp(missRounds('ranked', 3), 'p9')!;
+    expect(three.roundsToEven).toBe(6);
+  });
+
+  it('court-priority Mexicano does not claim a short catch-up when the top player keeps playing', () => {
+    const one = missRounds('court_priority', 1);
+    const estOne = estimateMexicanoCatchUp(one, 'p9')!;
+    const realOne = realCatchUp(one);
+    expect(estOne.roundsToEven).toBeNull();
+    expect(realOne.even).toBeNull();
+    expect(estOne.roundsToEven).not.toBe(1);
+
+    const three = missRounds('court_priority', 3);
+    const estThree = estimateMexicanoCatchUp(three, 'p9')!;
+    const realThree = realCatchUp(three);
+    expect(estThree.roundsToMinusOne).toBeNull();
+    expect(estThree.roundsToEven).toBeNull();
+    expect(estThree.status).toBe('unreachable_no_sitouts');
+    expect(realThree.minusOne).toBeNull();
+    expect(realThree.even).toBeNull();
+  });
+
+  it('blocks presence changes once unplayed semifinals exist and keeps the bracket intact', () => {
+    let state = must(
+      createTournament({
+        format: 'americano',
+        americanoVariant: 'team',
+        finalsEnabled: true,
+        finalsMode: 'semifinals_final',
+        players: players(8),
+        courtCount: 2,
+      }),
+    );
+    for (let i = 0; i < 8 && !state.matches.some((m) => m.stage !== undefined); i += 1) {
+      if (state.matches.length > 0) state = scoreOpen(state);
+      state = must(generateRound(state)).state;
+    }
+    const semis = state.matches.filter((m) => m.stage === 'semifinal');
+    expect(semis).toHaveLength(2);
+    expect(semis.every((m) => (m.scoreA ?? 0) === 0 && (m.scoreB ?? 0) === 0)).toBe(true);
+    const before = semis.map((m) => m.id + ':' + idsOf(m).join(','));
+
+    const disabled = setPlayerPresence(state, 'p3', false);
+    expect(disabled.ok).toBe(false);
+    if (!disabled.ok) expect(disabled.error.code).toBe('PRESENCE_FINALS_STARTED');
+    const after = state.matches.filter((m) => m.stage === 'semifinal').map((m) => m.id + ':' + idsOf(m).join(','));
+    expect(after).toEqual(before);
+    expect(state.matches.some((m) => m.stage === 'final')).toBe(false);
+  });
+});

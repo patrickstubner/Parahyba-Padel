@@ -725,7 +725,7 @@ export const sv: CopyBundle = {
   catchUpToMinusOne: '-1 match: {rounds} omg. · ~{time}',
   catchUpToEven: 'Lika många: {rounds} omg. · ~{time}',
   catchUpEvenUnreachable: 'Lika många: ej uppnåeligt',
-  catchUpNoSitOuts: 'Omöjligt att komma ikapp: inga vilande per omgång ({gap} matcher efter)',
+  catchUpNoSitOuts: 'Omöjligt att komma ikapp ({gap} matcher efter)',
   catchUpFitsEnd: 'före sluttid',
   catchUpAfterEnd: 'efter sluttid',
 };

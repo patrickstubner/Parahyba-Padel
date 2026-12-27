@@ -725,7 +725,7 @@ export const es: CopyBundle = {
   catchUpToMinusOne: '-1 partido: {rounds} rondas · ~{time}',
   catchUpToEven: 'Igualar partidos: {rounds} rondas · ~{time}',
   catchUpEvenUnreachable: 'Igualar partidos: no alcanzable',
-  catchUpNoSitOuts: 'Imposible alcanzar: nadie descansa por ronda ({gap} partidos detrás)',
+  catchUpNoSitOuts: 'Imposible alcanzar ({gap} partidos detrás)',
   catchUpFitsEnd: 'antes del fin',
   catchUpAfterEnd: 'después de la hora final',
 };

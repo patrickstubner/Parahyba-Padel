@@ -725,7 +725,7 @@ export const ru: CopyBundle = {
   catchUpToMinusOne: '-1 игра: {rounds} р. · ~{time}',
   catchUpToEven: 'Поровну: {rounds} р. · ~{time}',
   catchUpEvenUnreachable: 'Поровну: недостижимо',
-  catchUpNoSitOuts: 'Догнать невозможно: нет пауз в раунде ({gap} игр отставания)',
+  catchUpNoSitOuts: 'Догнать невозможно ({gap} игр отставания)',
   catchUpFitsEnd: 'до конца',
   catchUpAfterEnd: 'после времени окончания',
 };

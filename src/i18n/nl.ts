@@ -725,7 +725,7 @@ export const nl: CopyBundle = {
   catchUpToMinusOne: '-1 wedstrijd: {rounds} ronden · ~{time}',
   catchUpToEven: 'Gelijk aantal: {rounds} ronden · ~{time}',
   catchUpEvenUnreachable: 'Gelijk aantal: niet haalbaar',
-  catchUpNoSitOuts: 'Inhalen onmogelijk: niemand zit een ronde uit ({gap} wedstrijden achter)',
+  catchUpNoSitOuts: 'Inhalen onmogelijk ({gap} wedstrijden achter)',
   catchUpFitsEnd: 'voor eindtijd',
   catchUpAfterEnd: 'na eindtijd',
 };
