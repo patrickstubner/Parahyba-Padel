@@ -31,6 +31,7 @@ function makeContext(canvas: HTMLCanvasElement) {
       recorded.images++;
     },
     createLinearGradient: () => gradient,
+    createRadialGradient: () => gradient,
   };
   for (const name of [
     'fillRect', 'strokeRect', 'beginPath', 'closePath', 'moveTo', 'lineTo', 'arcTo', 'arc', 'fill', 'stroke', 'save', 'restore',
@@ -131,7 +132,7 @@ describe('tournament flyer generator in setup', () => {
     fireEvent.change(screen.getByLabelText(pt.tournamentName), { target: { value: '' } });
     openFlyer();
     await previewImage();
-    expect(recorded.texts).toContain(pt.flyerUntitled);
+    expect(recorded.texts.join(' ').toLocaleUpperCase()).toContain(pt.flyerUntitled.toLocaleUpperCase());
   });
 
   it('draws the active groups from setup', async () => {
@@ -232,7 +233,8 @@ describe('drawFlyer', () => {
     canvas.height = 1920;
     const ctx = makeContext(canvas);
     drawFlyer(ctx, base);
-    expect(recorded.texts).toContain('Copa Parahyba');
+    // The pro headline is uppercase and drawn in two tones (separate fillText calls per part).
+    expect(recorded.texts.join(' ').toLocaleUpperCase()).toContain('COPA PARAHYBA');
     expect(recorded.texts).toContain('Mexicano · Swiss mix');
     expect(recorded.texts).toContain('PARAHYBA PADEL');
     recorded.texts = [];

@@ -4,6 +4,17 @@ All notable changes to Parahyba Padel are documented in this file.
 
 ## [Unreleased]
 
+## [0.12.0] — 2026-12-27
+
+### Changed
+- Pro flyer designs: the four selectable 9:16 (1080 x 1920) tournament flyer templates were redesigned in the style of the Parahyba Padel club posters. Each template draws a same-origin court photo background from `public/flyer-bg/` (`stadium.webp`, `sunset.webp`, `nightcourt.webp`, about 46-85 KB each) and falls back to a rich canvas gradient when the image cannot be loaded. No external request and no new dependency.
+- Stadium (`classic`): floodlit night court background, an orange corner slash, the club logo in a circular badge at the top, a slightly skewed dark glass hero frame with a glowing orange double border and a bold italic two-tone title (white + orange), a glossy orange slanted date pill with a calendar icon, dark time and format pills with a clock icon, colored group badges and a glowing dark QR card.
+- Torneio (`angled`): club tournament poster style with diagonal orange corner slashes, a stacked skewed dark ribbon and glossy orange hero banner tilted by -6 degrees, a flying padel ball with speed lines in the top-right corner, two-column glowing info cards for date, time, venue and format, colored group badges and a slanted QR card with orange corner brackets.
+- Sunset (`court`): sunset background with the ball on the net, a large two-tone display title, a glowing orange parallelogram date ribbon, a time and format pill, colored group badges and a translucent QR card above the net.
+- Night Court (`coastal`): midnight court background, an editorial oversized two-tone headline (warm off-white + orange), solid orange date and time pills with calendar and clock icons, colored group badges and a minimal glowing QR card above the illuminated court.
+- The template ids (`classic`, `angled`, `court`, `coastal`) are unchanged, so saved template choices in `localStorage` keep working. The template names are now Stadium, Torneio, Sunset and Night Court in all 11 languages, and the small picker previews match the new designs.
+- The QR card sits just above the net and ball, and the footer sits directly under the QR card, so the bottom of the poster stays open for the court. If there is not enough room, the spacing above the QR card shrinks so group badges never run into the QR card.
+
 ## [0.11.0] — 2026-12-27
 
 ### Changed

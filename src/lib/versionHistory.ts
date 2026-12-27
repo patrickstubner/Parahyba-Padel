@@ -19,6 +19,102 @@ export interface ChangelogEntry {
 /** Shipped product milestones for the real app, newest first. */
 export const VERSION_HISTORY: ChangelogEntry[] = [
   {
+    "id": "pro-flyer-designs",
+    "version": "0.12.0",
+    "date": "27.12.2026",
+    "kind": "feature",
+    "text": {
+      "pt-BR": {
+        "title": "Flyers com visual profissional de pôster do clube",
+        "items": [
+          "Os quatro modelos de flyer 9:16 ganharam o visual dos pôsteres do Parahyba Padel: fotos de quadra ao fundo (quadra à noite com refletores, pôr do sol com bola na rede e quadra noturna), faixas e molduras inclinadas com brilho laranja, títulos em itálico com duas cores (branco + laranja) e ícones de calendário, relógio e grupos.",
+          "Os modelos agora se chamam Stadium, Torneio, Sunset e Night Court. A escolha salva continua valendo, porque os identificadores internos não mudaram.",
+          "O cartão do QR code fica logo acima da rede e da bola, e o rodapé fica logo abaixo do cartão, deixando a parte de baixo do pôster livre para a quadra."
+        ]
+      },
+      "de": {
+        "title": "Flyer im professionellen Club-Poster-Design",
+        "items": [
+          "Die vier 9:16-Flyer-Vorlagen haben jetzt den Look der Parahyba-Padel-Poster: Court-Fotos als Hintergrund (Nachtcourt mit Flutlicht, Sonnenuntergang mit Ball auf dem Netz und Night Court), schräge Banner und Rahmen mit orangem Leuchten, kursive zweifarbige Titel (Weiss + Orange) sowie Kalender-, Uhr- und Gruppen-Icons.",
+          "Die Vorlagen heissen jetzt Stadium, Torneio, Sunset und Night Court. Die gespeicherte Auswahl bleibt erhalten, weil die internen Kennungen gleich bleiben.",
+          "Die QR-Karte sitzt direkt über Netz und Ball, die Fusszeile direkt unter der Karte, sodass der untere Teil des Posters mit dem Court frei bleibt."
+        ]
+      },
+      "en": {
+        "title": "Flyers in a professional club poster design",
+        "items": [
+          "The four 9:16 flyer templates now use the look of the Parahyba Padel posters: court photos as backgrounds (floodlit night court, sunset with a ball on the net, and a night court), slanted banners and frames with an orange glow, italic two-tone titles (white + orange), and calendar, clock and group icons.",
+          "The templates are now called Stadium, Torneio, Sunset and Night Court. A saved choice still applies because the internal ids are unchanged.",
+          "The QR card sits just above the net and ball, and the footer sits directly under the card, leaving the bottom of the poster open for the court."
+        ]
+      },
+      "es": {
+        "title": "Flyers con diseño profesional de póster del club",
+        "items": [
+          "Las cuatro plantillas de flyer 9:16 ahora tienen el estilo de los pósteres de Parahyba Padel: fotos de pista como fondo (pista nocturna con focos, puesta de sol con bola en la red y pista de noche), pancartas y marcos inclinados con brillo naranja, títulos en cursiva a dos colores (blanco + naranja) e iconos de calendario, reloj y grupos.",
+          "Las plantillas ahora se llaman Stadium, Torneio, Sunset y Night Court. La elección guardada se mantiene porque los identificadores internos no cambian.",
+          "La tarjeta del código QR queda justo encima de la red y la bola, y el pie va justo debajo de la tarjeta, dejando libre la parte inferior del póster para la pista."
+        ]
+      },
+      "fr": {
+        "title": "Des flyers au design professionnel d'affiche du club",
+        "items": [
+          "Les quatre modèles de flyer 9:16 reprennent le style des affiches de Parahyba Padel : photos de terrain en fond (terrain de nuit sous les projecteurs, coucher de soleil avec balle sur le filet et terrain nocturne), bannières et cadres inclinés avec lueur orange, titres en italique bicolores (blanc + orange) et icônes de calendrier, d'horloge et de groupes.",
+          "Les modèles s'appellent désormais Stadium, Torneio, Sunset et Night Court. Le choix enregistré reste valable car les identifiants internes ne changent pas.",
+          "La carte du QR code se place juste au-dessus du filet et de la balle, et le pied de page juste sous la carte, ce qui laisse le bas de l'affiche libre pour le terrain."
+        ]
+      },
+      "it": {
+        "title": "Flyer con design professionale da poster del club",
+        "items": [
+          "I quattro modelli di flyer 9:16 hanno ora lo stile dei poster di Parahyba Padel: foto del campo come sfondo (campo notturno con riflettori, tramonto con pallina sulla rete e campo di notte), fasce e cornici inclinate con bagliore arancione, titoli in corsivo a due colori (bianco + arancione) e icone di calendario, orologio e gruppi.",
+          "I modelli ora si chiamano Stadium, Torneio, Sunset e Night Court. La scelta salvata resta valida perché gli identificatori interni non cambiano.",
+          "La scheda del QR code sta appena sopra la rete e la pallina, e il piè di pagina subito sotto la scheda, lasciando libera la parte bassa del poster per il campo."
+        ]
+      },
+      "nl": {
+        "title": "Flyers in professioneel clubposterontwerp",
+        "items": [
+          "De vier 9:16-flyersjablonen hebben nu de uitstraling van de Parahyba Padel-posters: baanfoto's als achtergrond (nachtbaan met schijnwerpers, zonsondergang met bal op het net en een nachtbaan), schuine banners en kaders met oranje gloed, cursieve tweekleurige titels (wit + oranje) en kalender-, klok- en groepsiconen.",
+          "De sjablonen heten nu Stadium, Torneio, Sunset en Night Court. Een opgeslagen keuze blijft gelden omdat de interne ids niet veranderen.",
+          "De QR-kaart staat vlak boven het net en de bal, en de voettekst direct onder de kaart, zodat de onderkant van de poster vrij blijft voor de baan."
+        ]
+      },
+      "pl": {
+        "title": "Flyery w profesjonalnym stylu klubowego plakatu",
+        "items": [
+          "Cztery szablony flyerów 9:16 mają teraz wygląd plakatów Parahyba Padel: zdjęcia kortu w tle (nocny kort z reflektorami, zachód słońca z piłką na siatce i kort nocny), ukośne banery i ramki z pomarańczową poświatą, pochylone dwukolorowe tytuły (biały + pomarańczowy) oraz ikony kalendarza, zegara i grup.",
+          "Szablony nazywają się teraz Stadium, Torneio, Sunset i Night Court. Zapisany wybór nadal działa, ponieważ wewnętrzne identyfikatory się nie zmieniają.",
+          "Karta z kodem QR znajduje się tuż nad siatką i piłką, a stopka bezpośrednio pod kartą, dzięki czemu dolna część plakatu pozostaje wolna dla kortu."
+        ]
+      },
+      "ru": {
+        "title": "Флаеры в профессиональном стиле клубного постера",
+        "items": [
+          "Четыре шаблона флаеров 9:16 теперь оформлены как постеры Parahyba Padel: фото корта на фоне (ночной корт с прожекторами, закат с мячом на сетке и ночной корт), наклонные баннеры и рамки с оранжевым свечением, наклонные двухцветные заголовки (белый + оранжевый) и значки календаря, часов и групп.",
+          "Шаблоны теперь называются Stadium, Torneio, Sunset и Night Court. Сохранённый выбор продолжает действовать, так как внутренние идентификаторы не изменились.",
+          "Карточка QR-кода расположена прямо над сеткой и мячом, а нижняя подпись — сразу под карточкой, поэтому нижняя часть постера остаётся свободной для корта."
+        ]
+      },
+      "sv": {
+        "title": "Flyers i professionell klubbaffischdesign",
+        "items": [
+          "De fyra 9:16-flyermallarna har nu samma stil som Parahyba Padels affischer: banfoton som bakgrund (nattbana med strålkastare, solnedgång med boll på nätet och nattbana), sneda banderoller och ramar med orange sken, kursiva tvåfärgade rubriker (vit + orange) samt kalender-, klock- och gruppikoner.",
+          "Mallarna heter nu Stadium, Torneio, Sunset och Night Court. Ett sparat val gäller fortfarande eftersom de interna id:na är oförändrade.",
+          "QR-kortet sitter strax ovanför nätet och bollen, och sidfoten direkt under kortet, så att affischens nedre del lämnas fri för banan."
+        ]
+      },
+      "ht": {
+        "title": "Flayè ak yon bèl konsepsyon afich klib pwofesyonèl",
+        "items": [
+          "Kat modèl flayè 9:16 yo gen kounye a estil afich Parahyba Padel yo: foto teren kòm fon (teren lannwit ak pwojektè, kouche solèy ak boul sou filè a, ak teren lannwit), banyè ak ankadreman panche ak ekla zoranj, tit an italik ak de koulè (blan + zoranj), ak ikòn kalandriye, revèy ak gwoup.",
+          "Modèl yo rele kounye a Stadium, Torneio, Sunset ak Night Court. Chwa ki te anrejistre a toujou valab paske idantifyan entèn yo pa chanje.",
+          "Kat kòd QR a chita jis anwo filè a ak boul la, epi tèks anba a chita dirèkteman anba kat la, pou pati anba afich la rete lib pou teren an."
+        ]
+      }
+    }
+  },
+  {
     "id": "setup-group-row-reassign",
     "version": "0.11.0",
     "date": "27.12.2026",
