@@ -1,7 +1,34 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  buildTournamentSnapshot,
+  publishTournamentSnapshot,
+  tournamentSnapshotFingerprint,
+  type PublishSnapshotResult,
+  type TournamentSnapshotPayload,
+} from '../lib/tournamentApi.ts';
+import { readMeta, writeMeta, type PendingMutation } from './idb.ts';
 import { migrateLocalStorageSession, persistOrganizerSession } from './organizerStore.ts';
-import { flushPendingMutations, pendingMutationCount } from './syncQueue.ts';
+import {
+  enqueueTournamentSnapshotMutation,
+  flushPendingMutations,
+  pendingMutationCount,
+  type TournamentSnapshotMutationPayload,
+} from './syncQueue.ts';
 import type { AppSession } from './storage.ts';
+
+const SYNC_RETRY_INTERVAL_MS = 10_000;
+
+function syncedMetaKey(slug: string): string {
+  return `lastSyncedSnapshot:${slug}`;
+}
+
+function isSnapshotPayload(value: unknown): value is TournamentSnapshotMutationPayload {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    return false;
+  }
+  const record = value as Record<string, unknown>;
+  return typeof record.slug === 'string' && typeof record.fingerprint === 'string' && typeof record.snapshot === 'object' && record.snapshot !== null;
+}
 
 interface UseOfflineSyncOptions {
   enabled: boolean;
@@ -9,9 +36,21 @@ interface UseOfflineSyncOptions {
   online: boolean;
   fallback: AppSession;
   onHydrate: (session: AppSession) => void;
+  canPublishRemote?: boolean;
+  publishSnapshot?: (slug: string, snapshot: TournamentSnapshotPayload) => Promise<PublishSnapshotResult>;
+  onPrivateViewKey?: (slug: string, key: string) => void;
 }
 
-export function useOfflineSync({ enabled, session, online, fallback, onHydrate }: UseOfflineSyncOptions): {
+export function useOfflineSync({
+  enabled,
+  session,
+  online,
+  fallback,
+  onHydrate,
+  canPublishRemote = false,
+  publishSnapshot = publishTournamentSnapshot,
+  onPrivateViewKey,
+}: UseOfflineSyncOptions): {
   pendingCount: number;
   syncNow: () => void;
 } {
@@ -23,6 +62,11 @@ export function useOfflineSync({ enabled, session, online, fallback, onHydrate }
   const onHydrateRef = useRef(onHydrate);
   const fallbackRef = useRef(fallback);
   const onlineRef = useRef(online);
+  const canPublishRef = useRef(canPublishRemote);
+  const publishSnapshotRef = useRef(publishSnapshot);
+  const onPrivateViewKeyRef = useRef(onPrivateViewKey);
+  const confirmedFingerprintsRef = useRef<Map<string, string>>(new Map());
+  const flushingRef = useRef(false);
 
   useEffect(() => {
     if (sessionRef.current !== session) {
@@ -32,7 +76,75 @@ export function useOfflineSync({ enabled, session, online, fallback, onHydrate }
     onHydrateRef.current = onHydrate;
     fallbackRef.current = fallback;
     onlineRef.current = online;
-  }, [fallback, onHydrate, online, session]);
+    canPublishRef.current = canPublishRemote;
+    publishSnapshotRef.current = publishSnapshot;
+    onPrivateViewKeyRef.current = onPrivateViewKey;
+  }, [canPublishRemote, fallback, onHydrate, onPrivateViewKey, online, publishSnapshot, session]);
+
+  const publishMutation = useCallback(async (mutation: PendingMutation): Promise<boolean> => {
+    if (!canPublishRef.current || mutation.kind !== 'tournament-snapshot' || !isSnapshotPayload(mutation.payload)) {
+      return false;
+    }
+    const { slug, fingerprint, snapshot } = mutation.payload;
+    const result = await publishSnapshotRef.current(slug, snapshot as TournamentSnapshotPayload);
+    if (!result.ok) {
+      return false;
+    }
+    confirmedFingerprintsRef.current.set(slug, fingerprint);
+    await writeMeta(syncedMetaKey(slug), fingerprint);
+    if (result.privateViewKey) {
+      onPrivateViewKeyRef.current?.(slug, result.privateViewKey);
+    }
+    return true;
+  }, []);
+
+  const runFlush = useCallback(
+    async (force = false): Promise<number> => {
+      if (flushingRef.current) {
+        return pendingMutationCount();
+      }
+      flushingRef.current = true;
+      try {
+        const result = await flushPendingMutations({
+          online: onlineRef.current,
+          force,
+          publish: canPublishRef.current ? publishMutation : undefined,
+        });
+        return result.remaining;
+      } finally {
+        flushingRef.current = false;
+      }
+    },
+    [publishMutation],
+  );
+
+  const enqueueCurrentTournamentIfNeeded = useCallback(async (currentSession: AppSession, force = false): Promise<boolean> => {
+    if (!canPublishRef.current || !currentSession.tournament) {
+      return false;
+    }
+    const tournament = currentSession.tournament;
+    const snapshot = buildTournamentSnapshot(tournament);
+    const fingerprint = tournamentSnapshotFingerprint(snapshot);
+    let confirmed = confirmedFingerprintsRef.current.get(tournament.slug);
+    if (confirmed === undefined) {
+      const stored = await readMeta(syncedMetaKey(tournament.slug));
+      if (typeof stored === 'string') {
+        confirmed = stored;
+        confirmedFingerprintsRef.current.set(tournament.slug, stored);
+      }
+    }
+    if (!force && confirmed === fingerprint) {
+      return false;
+    }
+    await enqueueTournamentSnapshotMutation({
+      tournamentId: tournament.id,
+      slug: tournament.slug,
+      revision: tournament.version ?? 1,
+      snapshot,
+      fingerprint,
+    });
+    return true;
+  }, []);
 
   useEffect(() => {
     if (!enabled) {
@@ -81,42 +193,79 @@ export function useOfflineSync({ enabled, session, online, fallback, onHydrate }
       if (cancelled) {
         return;
       }
-      setPendingCount(count);
+      await enqueueCurrentTournamentIfNeeded(session);
+      const afterEnqueue = await pendingMutationCount();
+      if (!cancelled) {
+        setPendingCount(Math.max(count, afterEnqueue));
+      }
       if (!online) {
         return;
       }
-      const result = await flushPendingMutations({ online: true });
+      const remaining = await runFlush(false);
       if (!cancelled) {
-        setPendingCount(result.remaining);
+        setPendingCount(remaining);
       }
     });
     return () => {
       cancelled = true;
     };
-  }, [enabled, online, session]);
+  }, [enabled, online, session, enqueueCurrentTournamentIfNeeded, runFlush]);
 
+  // Auto-sync already-running local tournaments as soon as organizer auth is confirmed,
+  // and flush any queued snapshots when returning online.
   useEffect(() => {
-    if (!enabled || !online) {
+    if (!enabled) {
       return;
     }
     let cancelled = false;
-    void flushPendingMutations({ online: true }).then((result) => {
+    void enqueueCurrentTournamentIfNeeded(sessionRef.current).then(async () => {
+      if (cancelled) {
+        return;
+      }
+      const queued = await pendingMutationCount();
       if (!cancelled) {
-        setPendingCount(result.remaining);
+        setPendingCount(queued);
+      }
+      if (!online) {
+        return;
+      }
+      const remaining = await runFlush(false);
+      if (!cancelled) {
+        setPendingCount(remaining);
       }
     });
     return () => {
       cancelled = true;
     };
-  }, [enabled, online]);
+  }, [enabled, online, canPublishRemote, session.tournament, enqueueCurrentTournamentIfNeeded, runFlush]);
+
+  // Periodic retry while online with unconfirmed mutations.
+  useEffect(() => {
+    if (!enabled || !online || !canPublishRemote || pendingCount === 0) {
+      return;
+    }
+    let cancelled = false;
+    const timer = window.setInterval(() => {
+      void runFlush(false).then((remaining) => {
+        if (!cancelled) {
+          setPendingCount(remaining);
+        }
+      });
+    }, SYNC_RETRY_INTERVAL_MS);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [enabled, online, canPublishRemote, pendingCount, runFlush]);
 
   function syncNow() {
     if (!enabled) {
       return;
     }
     void persistOrganizerSession(sessionRef.current, { enqueue: true })
-      .then(() => flushPendingMutations({ online: true, force: true }))
-      .then((result) => setPendingCount(result.remaining));
+      .then(() => enqueueCurrentTournamentIfNeeded(sessionRef.current, true))
+      .then(() => runFlush(true))
+      .then((remaining) => setPendingCount(remaining));
   }
 
   return { pendingCount, syncNow };

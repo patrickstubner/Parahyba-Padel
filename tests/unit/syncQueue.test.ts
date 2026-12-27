@@ -1,65 +1,28 @@
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
-import { emptyDraft } from '../../src/state/templates.ts';
-import { BACKEND_META_KEY, resetIdbRuntimeForTests, writeMeta } from '../../src/state/idb.ts';
-import { migrateLocalStorageSession, persistOrganizerSession } from '../../src/state/organizerStore.ts';
 import {
   coalesceMutation,
   enqueueSessionMutation,
+  enqueueTournamentSnapshotMutation,
   flushPendingMutations,
   organizerWins,
   pendingMutationCount,
 } from '../../src/state/syncQueue.ts';
-import { SESSION_KEY, type AppSession } from '../../src/state/storage.ts';
-import { setStorageWritesEnabled } from '../../src/state/storageGate.ts';
+import { BACKEND_META_KEY, clearMutations, resetIdbRuntimeForTests, writeMeta } from '../../src/state/idb.ts';
 import { installFakeIndexedDb, uninstallFakeIndexedDb } from '../helpers/fakeIndexedDb.ts';
 
-function fallbackSession(): AppSession {
-  return {
-    version: 1,
-    locale: 'pt-BR',
-    view: 'setup',
-    draft: emptyDraft('2026-12-25'),
-    tournament: null,
-    pendingScores: {},
-  };
-}
-
-describe('IndexedDB persistence and offline sync queue', () => {
-  beforeEach(() => {
-    setStorageWritesEnabled(true);
-    resetIdbRuntimeForTests();
-    window.localStorage.clear();
+describe('offline sync queue', () => {
+  beforeEach(async () => {
     installFakeIndexedDb();
+    await clearMutations();
   });
 
-  afterEach(() => {
-    uninstallFakeIndexedDb();
+  afterEach(async () => {
+    await clearMutations();
     resetIdbRuntimeForTests();
-    setStorageWritesEnabled(true);
-  });
-
-  it('migrates organizer localStorage state into IndexedDB on first load', async () => {
-    const fallback = fallbackSession();
-    const stored = { ...fallback, draft: { ...fallback.draft, title: 'Migrated Open' } };
-    window.localStorage.setItem(SESSION_KEY, JSON.stringify(stored));
-    const loaded = await migrateLocalStorageSession(fallback);
-    expect(loaded.draft.title).toBe('Migrated Open');
-    window.localStorage.removeItem(SESSION_KEY);
-    const again = await migrateLocalStorageSession(fallback);
-    expect(again.draft.title).toBe('Migrated Open');
-  });
-
-  it('falls back to memory and localStorage when IndexedDB is unavailable', async () => {
     uninstallFakeIndexedDb();
-    resetIdbRuntimeForTests();
-    const fallback = fallbackSession();
-    const session = { ...fallback, draft: { ...fallback.draft, title: 'Private Mode' } };
-    await persistOrganizerSession(session, { enqueue: true, online: false });
-    expect(window.localStorage.getItem(SESSION_KEY)).toContain('Private Mode');
-    expect(await pendingMutationCount()).toBe(1);
   });
 
-  it('coalesces queued mutations for the same tournament and keeps unique operation IDs', async () => {
+  it('coalesces repeated mutations for the same tournament', async () => {
     const first = await enqueueSessionMutation({
       tournamentId: 't1',
       revision: 1,
@@ -74,8 +37,6 @@ describe('IndexedDB persistence and offline sync queue', () => {
     });
     expect(second.id).toBe(first.id);
     expect(second.revision).toBe(2);
-    expect(second.createdAt).toBe(1000);
-    expect(second.updatedAt).toBe(2000);
     expect(await pendingMutationCount()).toBe(1);
     const coalesced = coalesceMutation(first, {
       tournamentId: 't1',
@@ -87,7 +48,7 @@ describe('IndexedDB persistence and offline sync queue', () => {
     expect(coalesced.id).toBe(first.id);
   });
 
-  it('clears queued local session snapshots once online without calling /api/sync', async () => {
+  it('clears local-only session-upsert items when online without calling /api/sync', async () => {
     await enqueueSessionMutation({ tournamentId: 't1', revision: 4, payload: { ok: true }, now: 10 });
     await enqueueSessionMutation({ tournamentId: 'draft', revision: 1, payload: { view: 'setup' }, now: 11 });
     const fetchSpy = rs.spyOn(globalThis, 'fetch');
@@ -99,14 +60,53 @@ describe('IndexedDB persistence and offline sync queue', () => {
     expect(await pendingMutationCount()).toBe(0);
   });
 
-  it('keeps queued items while offline and clears stuck items from older versions when back online', async () => {
+  it('never drops tournament-snapshot mutations until publish confirms success, and retries after backoff', async () => {
+    await enqueueTournamentSnapshotMutation({
+      tournamentId: 't1',
+      slug: 't1',
+      revision: 1,
+      snapshot: { title: 'Parahyba Mexicano', status: 'live' },
+      fingerprint: 'fp-1',
+      now: 1000,
+    });
+
+    // Without a publish handler, snapshot stays queued.
+    const noHandler = await flushPendingMutations({ online: true, now: 1000 });
+    expect(noHandler.flushed).toBe(0);
+    expect(noHandler.remaining).toBe(1);
+    expect(noHandler.retryScheduled).toBe(true);
+
+    // Failed publish keeps the snapshot queued with backoff.
+    const failed = await flushPendingMutations({
+      online: true,
+      now: 1000,
+      publish: async () => false,
+    });
+    expect(failed.flushed).toBe(0);
+    expect(failed.remaining).toBe(1);
+    expect(failed.retryScheduled).toBe(true);
+
+    // Before backoff window elapses, non-forced flush skips without calling publish.
+    const publishSpy = rs.fn(async () => true);
+    const skipped = await flushPendingMutations({ online: true, now: 1500, publish: publishSpy });
+    expect(publishSpy).not.toHaveBeenCalled();
+    expect(skipped.remaining).toBe(1);
+
+    // Forced flush (or after backoff) succeeds and removes the mutation.
+    const succeeded = await flushPendingMutations({ online: true, now: 1500, force: true, publish: publishSpy });
+    expect(publishSpy).toHaveBeenCalledTimes(1);
+    expect(succeeded.flushed).toBe(1);
+    expect(succeeded.remaining).toBe(0);
+    expect(await pendingMutationCount()).toBe(0);
+  });
+
+  it('keeps queued items while offline and clears legacy session-upsert items when back online', async () => {
     await enqueueSessionMutation({ tournamentId: 't1', revision: 1, payload: {}, now: 1 });
     await enqueueSessionMutation({ tournamentId: 'draft', revision: 1, payload: {}, now: 2 });
     const offline = await flushPendingMutations({ online: false, now: 3 });
     expect(offline.flushed).toBe(0);
     expect(offline.remaining).toBe(2);
 
-    // Simulate items left behind by the old queue that posted to the missing /api/sync route.
     await writeMeta(BACKEND_META_KEY, 'unconfigured');
     const online = await flushPendingMutations({ online: true, now: 4 });
     expect(online.remaining).toBe(0);

@@ -665,3 +665,10 @@ The visual appearance takes over the two Parahyba Padel flyers directly: deep na
 - With no groups or only one group, "Past rounds" keeps the flat round list without group pills or group headings.
 - The spectator player filter still applies inside each group; groups and rounds without a matching past match are hidden, and the empty-result hint respects the selected group.
 - All past-round actions (score correction with optional next-round recalculation, void and restore, voided styling) remain available inside the grouped view.
+
+### Live tournament snapshot publishing (`PUT /api/t/:slug/snapshot`)
+- Authenticated organizers (owner, tournament-scoped co-organizer, or admin) publish the full tournament state (metadata, groups, courts, players, rounds, matches, scores, voided flags, knockout stage/placement rank, and `status` `draft | live | completed | archived`) atomically to D1 via `PUT /api/t/:slug/snapshot`.
+- Child row primary keys (`groups`, `courts`, `players`, `rounds`, `matches`) are scoped with `<tournamentId>__<localId>` in D1 to prevent cross-tournament PK collisions and unscoped on read in `GET /api/t/:slug`.
+- Expand-only migration `migrations/0008_match_metadata.sql` adds `voided`, `stage`, and `placement_rank` columns to `matches`.
+- After a successful D1 batch write, the handler triggers `scheduleLiveSyncPublish` so connected spectator and TV WebSocket clients update immediately.
+- On the client, `src/state/syncQueue.ts` and `src/state/useOfflineSync.ts` never drop unconfirmed `tournament-snapshot` mutations: failed or offline publishes remain queued with exponential backoff and retry automatically, and `OnlineStatus` only shows synced when 0 mutations remain pending. Already-running local tournaments without a confirmed sync fingerprint auto-publish as soon as an organizer session is authenticated.

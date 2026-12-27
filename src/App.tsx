@@ -184,12 +184,22 @@ export function App() {
         : null
       : session.tournament;
   setStorageWritesEnabled(!publicReadOnly && !inviteRoute);
+  const canPublishRemote = Boolean(isSuperAdmin || loginSignedIn || organizerUser || organizerIdentityRole);
   const offlineSync = useOfflineSync({
     enabled: !publicReadOnly && !inviteRoute,
     session,
     online,
     fallback,
     onHydrate: (next) => setSession(next),
+    canPublishRemote,
+    onPrivateViewKey: (slug, key) => {
+      rememberTestKey(slug, key);
+      setSession((currentSession) =>
+        currentSession.tournament?.slug === slug && !currentSession.tournament.privateViewKey
+          ? { ...currentSession, tournament: { ...currentSession.tournament, privateViewKey: key } }
+          : currentSession,
+      );
+    },
   });
 
   useEffect(() => {

@@ -1,4 +1,142 @@
+import type { KnockoutStage, MatchStatus, PairingMode } from '../engine/types.ts';
+import type { StoredTournament } from '../state/storage.ts';
 import { isOverviewTournament, type OverviewTournament } from '../state/tournamentCatalog.ts';
+
+export interface TournamentSnapshotPayload {
+  id: string;
+  title: string;
+  eventDate: string;
+  format: 'americano' | 'mexicano';
+  status: 'draft' | 'live' | 'completed';
+  scoreUnit: 'games' | 'points';
+  scoreMode: 'total' | 'target';
+  targetValue: number;
+  startTime: string | null;
+  endTime: string | null;
+  revision: number;
+  pairingMode: PairingMode;
+  isTest: boolean;
+  isPrivateTest: boolean;
+  groups: Array<{ id: string; name: string; courtCount: number }>;
+  courts: Array<{ number: number; name: string; livestreamUrl: string | null }>;
+  players: Array<{ id: string; name: string; groupId: string | null; active: boolean; joinedFromRound: number }>;
+  matches: Array<{
+    id: string;
+    groupId: string | null;
+    roundNumber: number;
+    courtNumber: number;
+    teamA: [string, string];
+    teamB: [string, string];
+    scoreA: number | null;
+    scoreB: number | null;
+    status: MatchStatus;
+    voided?: boolean;
+    stage?: KnockoutStage;
+    placementRank?: number;
+  }>;
+  groupRounds: Record<string, number>;
+}
+
+export interface PublishSnapshotResult {
+  ok: boolean;
+  status: number;
+  retryable: boolean;
+  version?: number;
+  updatedAt?: string;
+  privateViewKey?: string | null;
+}
+
+function pairingModeForTournament(tournament: StoredTournament): PairingMode {
+  const { config } = tournament.engine;
+  if (config.format === 'americano') {
+    if (config.americanoVariant === 'individual') return 'americano_individual';
+    if (config.americanoVariant === 'mixed') return 'americano_mixed';
+    return 'americano_team';
+  }
+  if (config.useElo) return 'mexicano_elo';
+  switch (config.mexicanoOption) {
+    case 'random':
+      return 'mexicano_random';
+    case 'rematch_avoidance':
+      return 'mexicano_rematch_avoidance';
+    case 'balanced':
+      return 'mexicano_balanced';
+    case 'court_priority':
+      return 'mexicano_court_priority';
+    case 'super8':
+      return 'mexicano_super8';
+    default:
+      return 'mexicano_ranked';
+  }
+}
+
+function snapshotStatusForTournament(tournament: StoredTournament): 'draft' | 'live' | 'completed' {
+  if (tournament.phase === 'finished' || tournament.engine.status === 'completed' || tournament.completedAt) {
+    return 'completed';
+  }
+  if (tournament.phase === 'live') {
+    return 'live';
+  }
+  return 'draft';
+}
+
+export function buildTournamentSnapshot(tournament: StoredTournament): TournamentSnapshotPayload {
+  const { engine } = tournament;
+  const courts = engine.courts.map((court) => ({
+    number: court.number,
+    name: court.name,
+    livestreamUrl: tournament.livestreams[String(court.number)]?.trim() || null,
+  }));
+  const defaultCourtCount = Math.max(1, courts.length);
+  return {
+    id: tournament.id,
+    title: tournament.title,
+    eventDate: tournament.eventDate,
+    format: engine.config.format === 'mexicano' ? 'mexicano' : 'americano',
+    status: snapshotStatusForTournament(tournament),
+    scoreUnit: engine.config.scoreUnit === 'points' ? 'points' : 'games',
+    scoreMode: engine.config.scoreMode === 'target' ? 'target' : 'total',
+    targetValue: engine.config.targetValue,
+    startTime: tournament.startTime?.trim() || null,
+    endTime: tournament.endTime?.trim() || null,
+    revision: Math.max(0, tournament.version ?? 1),
+    pairingMode: pairingModeForTournament(tournament),
+    isTest: tournament.isTest === true,
+    isPrivateTest: tournament.isPrivateTest === true,
+    groups: engine.groups.map((group) => ({
+      id: group.id,
+      name: group.name,
+      courtCount: Math.max(1, engine.courtPriorities[group.id]?.length || defaultCourtCount),
+    })),
+    courts,
+    players: engine.players.map((player) => ({
+      id: player.id,
+      name: player.name,
+      groupId: player.groupId,
+      active: player.active,
+      joinedFromRound: player.joinedFromRound,
+    })),
+    matches: engine.matches.map((match) => ({
+      id: match.id,
+      groupId: match.groupId,
+      roundNumber: match.roundNumber,
+      courtNumber: match.courtNumber,
+      teamA: [match.teamA[0], match.teamA[1]],
+      teamB: [match.teamB[0], match.teamB[1]],
+      scoreA: match.scoreA,
+      scoreB: match.scoreB,
+      status: match.status,
+      ...(match.voided === true ? { voided: true } : {}),
+      ...(match.stage ? { stage: match.stage } : {}),
+      ...(typeof match.placementRank === 'number' ? { placementRank: match.placementRank } : {}),
+    })),
+    groupRounds: { ...engine.groupRounds },
+  };
+}
+
+export function tournamentSnapshotFingerprint(snapshot: TournamentSnapshotPayload): string {
+  return JSON.stringify(snapshot);
+}
 
 async function parseJson(response: Response): Promise<Record<string, unknown> | null> {
   try {
@@ -9,6 +147,40 @@ async function parseJson(response: Response): Promise<Record<string, unknown> | 
     return value as Record<string, unknown>;
   } catch {
     return null;
+  }
+}
+
+export async function publishTournamentSnapshot(
+  slug: string,
+  snapshot: TournamentSnapshotPayload,
+  fetchImpl: typeof fetch = fetch,
+): Promise<PublishSnapshotResult> {
+  try {
+    const response = await fetchImpl(`/api/t/${encodeURIComponent(slug)}/snapshot`, {
+      method: 'PUT',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify(snapshot),
+    });
+    if (!response.ok) {
+      const retryable = response.status >= 500 || response.status === 429 || response.status === 408;
+      return { ok: false, status: response.status, retryable };
+    }
+    const body = await parseJson(response);
+    if (body?.ok !== true) {
+      return { ok: false, status: response.status, retryable: true };
+    }
+    const key = body.privateViewKey;
+    return {
+      ok: true,
+      status: response.status,
+      retryable: false,
+      version: typeof body.version === 'number' ? body.version : undefined,
+      updatedAt: typeof body.updatedAt === 'string' ? body.updatedAt : undefined,
+      privateViewKey: typeof key === 'string' && /^[A-Za-z0-9_-]{43}$/.test(key) ? key : null,
+    };
+  } catch {
+    return { ok: false, status: 0, retryable: true };
   }
 }
 
