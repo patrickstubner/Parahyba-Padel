@@ -10,7 +10,7 @@ import {
 } from '../../functions/api/t/[slug]/photos/[id].ts';
 import { onRequestGet as statusGet } from '../../functions/api/status.ts';
 import { resetCloudinaryUsageCache } from '../../functions/lib/status.ts';
-import { MAX_PHOTO_EDGE, signCloudinaryParams, validateCloudinaryPhotoUrl } from '../../functions/lib/photos.ts';
+import { MAX_PHOTO_BYTES, MAX_PHOTO_EDGE, signCloudinaryParams, validateCloudinaryPhotoUrl } from '../../functions/lib/photos.ts';
 import { hashPassword } from '../../functions/lib/password.ts';
 import { createMemoryD1 } from './helpers/sqlite-d1.ts';
 import type { Env, PagesContext } from '../../functions/types.ts';
@@ -306,7 +306,7 @@ describe('photo API: D1 CRUD, GPS privacy, and test filtering', () => {
     expect(otherFolder.status).toBe(400);
     const badDims = await createPhoto(env, 'club-validate', org, id, PID_A, { width: 5000 });
     expect(badDims.status).toBe(400);
-    const big = await createPhoto(env, 'club-validate', org, id, PID_A, { bytes: 6 * 1024 * 1024 });
+    const big = await createPhoto(env, 'club-validate', org, id, PID_A, { bytes: 10 * 1024 * 1024 + 1 });
     expect(big.status).toBe(400);
     const jpeg = await createPhoto(env, 'club-validate', org, id, PID_A, { mimeType: 'image/jpeg' });
     expect(jpeg.status).toBe(400);
@@ -315,19 +315,30 @@ describe('photo API: D1 CRUD, GPS privacy, and test filtering', () => {
     expect((sqlite.prepare('SELECT COUNT(*) AS n FROM photos').get() as { n: number }).n).toBe(1);
   });
 
-  it('accepts 2048 px photos (MAX_PHOTO_EDGE) and rejects anything larger', async () => {
+  it('accepts 4096 px photos (MAX_PHOTO_EDGE) and rejects anything larger', async () => {
     const { env, org } = await setup();
     await createTournament(env, org, 'club-edge');
-    expect(MAX_PHOTO_EDGE).toBe(2048);
-    const tooWide = await createPhoto(env, 'club-edge', org, 'club-edge', PID_A, { width: 2049, height: 1536 });
+    expect(MAX_PHOTO_EDGE).toBe(4096);
+    const tooWide = await createPhoto(env, 'club-edge', org, 'club-edge', PID_A, { width: 4097, height: 3072 });
     expect(tooWide.status).toBe(400);
     expect(await tooWide.json()).toEqual({ error: 'invalid_photo_metadata' });
-    const tooTall = await createPhoto(env, 'club-edge', org, 'club-edge', PID_A, { width: 1536, height: 2049 });
+    const tooTall = await createPhoto(env, 'club-edge', org, 'club-edge', PID_A, { width: 3072, height: 4097 });
     expect(tooTall.status).toBe(400);
-    const ok = await createPhoto(env, 'club-edge', org, 'club-edge', PID_A, { width: 2048, height: 1536, bytes: 1_980_000 });
+    const native12mp = await createPhoto(env, 'club-edge', org, 'club-edge', PID_A, { width: 4032, height: 3024, bytes: 4_200_000 });
+    expect(native12mp.status).toBe(201);
+    const ok = await createPhoto(env, 'club-edge', org, 'club-edge', PID_B, { width: 4096, height: 3072, bytes: 5_400_000 });
     expect(ok.status).toBe(201);
-    const portrait = await createPhoto(env, 'club-edge', org, 'club-edge', PID_B, { width: 1536, height: 2048, bytes: 1_400_000 });
-    expect(portrait.status).toBe(201);
+  });
+
+  it('accepts photos up to 10 MB (MAX_PHOTO_BYTES) and rejects anything larger', async () => {
+    const { env, org } = await setup();
+    await createTournament(env, org, 'club-bytes');
+    expect(MAX_PHOTO_BYTES).toBe(10 * 1024 * 1024);
+    const atLimit = await createPhoto(env, 'club-bytes', org, 'club-bytes', PID_A, { width: 4032, height: 3024, bytes: 10 * 1024 * 1024 });
+    expect(atLimit.status).toBe(201);
+    const overLimit = await createPhoto(env, 'club-bytes', org, 'club-bytes', PID_B, { width: 4032, height: 3024, bytes: 10 * 1024 * 1024 + 1 });
+    expect(overLimit.status).toBe(400);
+    expect(await overLimit.json()).toEqual({ error: 'invalid_photo_metadata' });
   });
 
   it('hides draft tournaments and test photos from the public gallery', async () => {

@@ -3,17 +3,21 @@ import { readPhotoExif, type PhotoExif } from './exif.ts';
 
 export const ACCEPTED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
 export const MAX_RAW_BYTES = 20 * 1024 * 1024;
-export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 export const MAX_SOURCE_PIXELS = 80_000_000;
 export const MAX_SOURCE_EDGE = 16_000;
-/** Higher visual quality since v0.13.1: max 2048 px on the longest edge, WebP quality 0.90. */
-export const MAX_EDGE = 2048;
-export const WEBP_QUALITY = 0.9;
 /**
- * Gentle fallback steps used only when the 0.90 encode is larger than MAX_UPLOAD_BYTES.
- * Each step lowers quality only as far as needed to fit under the 5 MB upload limit.
+ * Near-lossless visual quality since v0.13.2: max 4096 px on the longest edge, WebP quality 0.95.
+ * 12 MP phone photos (for example 4032 x 3024) are kept at their native resolution.
  */
-export const WEBP_FALLBACK_QUALITIES = [0.84, 0.78, 0.72] as const;
+export const MAX_EDGE = 4096;
+export const WEBP_QUALITY = 0.95;
+/**
+ * Gentle fallback steps used only when the 0.95 encode is larger than MAX_UPLOAD_BYTES.
+ * Each step lowers quality only as far as needed to fit under the 10 MB upload limit
+ * (Cloudinary Free tier allows up to 10 MB per image).
+ */
+export const WEBP_FALLBACK_QUALITIES = [0.92, 0.88, 0.84, 0.78] as const;
 
 export type PhotoPrepareError =
   | 'unsupported_type'

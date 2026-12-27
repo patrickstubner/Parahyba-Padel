@@ -4,6 +4,15 @@ All notable changes to Parahyba Padel are documented in this file.
 
 ## [Unreleased]
 
+## [0.13.2] — 2026-12-27
+
+### Changed
+- **Near-original tournament photo quality:** Photos now keep up to 4096 px on the longest edge (previously 2048 px), so standard 12 MP phone photos such as 4032 x 3024 are uploaded at their native resolution, and are encoded as WebP at quality 0.95 (previously 0.90). Larger photos are scaled to 4096 px with high-quality canvas smoothing (`imageSmoothingQuality = 'high'`). In headless Chrome, three 4000 x 3000 sample photos encoded to about 3.7 to 5.4 MB.
+- **10 MB upload limit:** `MAX_UPLOAD_BYTES` in `src/photos/compress.ts` and `MAX_PHOTO_BYTES` in `functions/lib/photos.ts` rise from 5 MB to 10 MB, matching the 10 MB per-image limit of the Cloudinary Free tier.
+- **Gentle size fallback:** If the 0.95 encode is larger than 10 MB, the encoder steps down through qualities 0.92, 0.88, 0.84 and 0.78 and stops at the first step that fits (previously 0.84, 0.78 and 0.72 against a 5 MB limit).
+- **Backend edge limit aligned:** `MAX_PHOTO_EDGE` in `functions/lib/photos.ts` rises from 2048 to 4096 so full-resolution uploads are accepted by `POST /api/t/:slug/photos`. URL, MIME, auth and rate-limit checks are unchanged.
+- **Updated hints:** The gallery, compression, system status and "too large after compression" messages in all 11 languages, `docs/CONCEPT.md` and `STATUS.md` describe the new limits.
+
 ## [0.13.1] — 2026-12-27
 
 ### Changed

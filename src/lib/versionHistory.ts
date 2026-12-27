@@ -19,6 +19,91 @@ export interface ChangelogEntry {
 /** Shipped product milestones for the real app, newest first. */
 export const VERSION_HISTORY: ChangelogEntry[] = [
   {
+    "id": "photo-quality-4k",
+    "version": "0.13.2",
+    "date": "27.12.2026",
+    "kind": "feature",
+    "text": {
+      "pt-BR": {
+        "title": "Fotos do torneio em qualidade quase original",
+        "items": [
+          "As fotos do torneio agora mantêm até 4096 px no lado mais longo (antes 2048 px), então fotos de celular de 12 MP são enviadas na resolução original, e são salvas em WebP com qualidade 0,95 (antes 0,90).",
+          "O limite por foto enviada sobe de 5 MB para 10 MB, dentro do plano gratuito do Cloudinary. Se uma foto passar de 10 MB, a qualidade só diminui aos poucos (0,92, 0,88, 0,84, 0,78)."
+        ]
+      },
+      "de": {
+        "title": "Turnierfotos in nahezu Originalqualität",
+        "items": [
+          "Turnierfotos behalten jetzt bis zu 4096 px an der längsten Seite (vorher 2048 px), sodass 12-MP-Handyfotos in ihrer Originalauflösung hochgeladen werden, und werden als WebP mit Qualität 0,95 gespeichert (vorher 0,90).",
+          "Das Limit pro hochgeladenem Foto steigt von 5 MB auf 10 MB, innerhalb des kostenlosen Cloudinary-Tarifs. Falls ein Foto über 10 MB gross ist, sinkt die Qualität nur schrittweise (0,92, 0,88, 0,84, 0,78)."
+        ]
+      },
+      "en": {
+        "title": "Tournament photos in near-original quality",
+        "items": [
+          "Tournament photos now keep up to 4096 px on the longest edge (previously 2048 px), so 12 MP phone photos are uploaded at their native resolution, and are saved as WebP at quality 0.95 (previously 0.90).",
+          "The limit per uploaded photo rises from 5 MB to 10 MB, within the Cloudinary Free tier. If a photo is larger than 10 MB, the quality only steps down gently (0.92, 0.88, 0.84, 0.78)."
+        ]
+      },
+      "es": {
+        "title": "Fotos del torneo en calidad casi original",
+        "items": [
+          "Las fotos del torneo ahora conservan hasta 4096 px en el lado más largo (antes 2048 px), por lo que las fotos de móvil de 12 MP se suben en su resolución original, y se guardan en WebP con calidad 0,95 (antes 0,90).",
+          "El límite por foto subida sube de 5 MB a 10 MB, dentro del plan gratuito de Cloudinary. Si una foto supera los 10 MB, la calidad solo baja poco a poco (0,92, 0,88, 0,84, 0,78)."
+        ]
+      },
+      "fr": {
+        "title": "Photos du tournoi en qualité quasi originale",
+        "items": [
+          "Les photos du tournoi conservent désormais jusqu’à 4096 px sur le côté le plus long (auparavant 2048 px), de sorte que les photos de téléphone de 12 MP sont envoyées dans leur résolution d’origine, et sont enregistrées en WebP avec une qualité de 0,95 (auparavant 0,90).",
+          "La limite par photo envoyée passe de 5 Mo à 10 Mo, dans le cadre de l’offre gratuite de Cloudinary. Si une photo dépasse 10 Mo, la qualité ne baisse que progressivement (0,92, 0,88, 0,84, 0,78)."
+        ]
+      },
+      "it": {
+        "title": "Foto del torneo in qualità quasi originale",
+        "items": [
+          "Le foto del torneo ora mantengono fino a 4096 px sul lato più lungo (prima 2048 px), quindi le foto da smartphone da 12 MP vengono caricate nella risoluzione originale, e vengono salvate in WebP con qualità 0,95 (prima 0,90).",
+          "Il limite per foto caricata sale da 5 MB a 10 MB, entro il piano gratuito di Cloudinary. Se una foto supera i 10 MB, la qualità scende solo gradualmente (0,92, 0,88, 0,84, 0,78)."
+        ]
+      },
+      "nl": {
+        "title": "Toernooifoto’s in vrijwel originele kwaliteit",
+        "items": [
+          "Toernooifoto’s behouden nu tot 4096 px aan de langste zijde (voorheen 2048 px), zodat 12 MP-telefoonfoto’s in hun oorspronkelijke resolutie worden geüpload, en worden opgeslagen als WebP met kwaliteit 0,95 (voorheen 0,90).",
+          "De limiet per geüploade foto gaat van 5 MB naar 10 MB, binnen het gratis Cloudinary-abonnement. Is een foto groter dan 10 MB, dan daalt de kwaliteit alleen stapsgewijs (0,92, 0,88, 0,84, 0,78)."
+        ]
+      },
+      "pl": {
+        "title": "Zdjęcia z turnieju w jakości niemal oryginalnej",
+        "items": [
+          "Zdjęcia z turnieju zachowują teraz do 4096 px na dłuższym boku (wcześniej 2048 px), więc 12-megapikselowe zdjęcia z telefonu są przesyłane w oryginalnej rozdzielczości, i są zapisywane jako WebP z jakością 0,95 (wcześniej 0,90).",
+          "Limit na przesłane zdjęcie rośnie z 5 MB do 10 MB, w ramach darmowego planu Cloudinary. Jeśli zdjęcie przekracza 10 MB, jakość spada tylko stopniowo (0,92, 0,88, 0,84, 0,78)."
+        ]
+      },
+      "ru": {
+        "title": "Фото турнира почти в оригинальном качестве",
+        "items": [
+          "Фотографии турнира теперь сохраняют до 4096 px по длинной стороне (раньше 2048 px), поэтому 12-мегапиксельные фото с телефона загружаются в исходном разрешении, и сохраняются в WebP с качеством 0,95 (раньше 0,90).",
+          "Лимит на одно загружаемое фото увеличен с 5 МБ до 10 МБ, в рамках бесплатного тарифа Cloudinary. Если фото больше 10 МБ, качество снижается только постепенно (0,92, 0,88, 0,84, 0,78)."
+        ]
+      },
+      "sv": {
+        "title": "Turneringsfoton i nästan originalkvalitet",
+        "items": [
+          "Turneringsfoton behåller nu upp till 4096 px på längsta sidan (tidigare 2048 px), så 12 MP-mobilfoton laddas upp i sin ursprungliga upplösning, och sparas som WebP med kvalitet 0,95 (tidigare 0,90).",
+          "Gränsen per uppladdat foto höjs från 5 MB till 10 MB, inom Cloudinarys gratisnivå. Om ett foto är större än 10 MB sänks kvaliteten bara stegvis (0,92, 0,88, 0,84, 0,78)."
+        ]
+      },
+      "ht": {
+        "title": "Foto tounwa yo prèske ak kalite orijinal la",
+        "items": [
+          "Kounye a, foto tounwa yo kenbe jiska 4096 px sou bò ki pi long lan (avan se te 2048 px), kidonk foto telefòn 12 MP yo voye nan rezolisyon orijinal yo, epi yo anrejistre an WebP ak kalite 0,95 (avan se te 0,90).",
+          "Limit pou chak foto ki voye a monte soti 5 MB rive 10 MB, nan plan gratis Cloudinary a. Si yon foto depase 10 MB, kalite a desann sèlman ti pa ti pa (0,92, 0,88, 0,84, 0,78)."
+        ]
+      }
+    }
+  },
+  {
     "id": "photo-quality",
     "version": "0.13.1",
     "date": "27.12.2026",
