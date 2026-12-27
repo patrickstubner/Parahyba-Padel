@@ -666,4 +666,7 @@ export const de: CopyBundle = {
   scheduleNoMoreGroup: "Keine weiteren geplanten Gruppenspiele.",
   scheduleFinalsDynamicNote: "Die Paarungen der Finalrunden ergeben sich nach Abschluss der Gruppenphase.",
   mexicanoScheduleHint: "Mexicano berechnet künftige Runden nach jeder Runde dynamisch — gefiltert werden aktuelle und vergangene Spiele.",
+  finalsResetNotAllowed: "Ein entschiedenes Finalspiel kann nicht auf 0:0 zurückgesetzt werden — bitte ein anderes Resultat mit Sieger eintragen.",
+  finalsDownstreamLocked: "Der Sieger dieses Finalspiels kann nicht geändert werden, weil eine spätere Finalrunde bereits Resultate hat.",
+  finalsBracketUpdated: "Korrektur gespeichert — die nächste Finalrunde wurde automatisch aktualisiert.",
 };

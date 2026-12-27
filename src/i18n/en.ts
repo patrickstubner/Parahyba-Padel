@@ -666,4 +666,7 @@ export const en: CopyBundle = {
   scheduleNoMoreGroup: "No more scheduled group-phase matches.",
   scheduleFinalsDynamicNote: "Final round pairings are determined once the group phase finishes.",
   mexicanoScheduleHint: "Mexicano calculates future rounds dynamically after each round — only current and past matches can be filtered.",
+  finalsResetNotAllowed: "A decided final match cannot be reset to 0:0 — enter another result with a winner.",
+  finalsDownstreamLocked: "The winner of this final match cannot be changed because a later final round already has results.",
+  finalsBracketUpdated: "Correction saved — the next final round was updated automatically.",
 };

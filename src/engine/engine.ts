@@ -1,5 +1,5 @@
 import { planIndividualAmericano, planMixedAmericano, planTeamAmericano } from './americano.ts';
-import { americanoGroupRounds, planNextFinalsRound } from './finals.ts';
+import { americanoGroupRounds, finalsStatus, planNextFinalsRound } from './finals.ts';
 import { assignCourtsByPriority, assignRankedCourts, allocateCourts, priorityOrder } from './courts.ts';
 import { err, ok, type Result } from './errors.ts';
 import { mergeGroups, renameGroup } from './groups.ts';
@@ -310,6 +310,18 @@ export function generateAllGroupRounds(
   return ok({ state: next, rounds });
 }
 
+function isZeroScore(scoreA: number | null, scoreB: number | null): boolean {
+  return (scoreA ?? 0) === 0 && (scoreB ?? 0) === 0;
+}
+
+/** Winning side of a decided match, or null while unplayed or tied. */
+function winningSide(scoreA: number | null, scoreB: number | null): 'A' | 'B' | null {
+  if (scoreA === null || scoreB === null || isZeroScore(scoreA, scoreB) || scoreA === scoreB) {
+    return null;
+  }
+  return scoreA > scoreB ? 'A' : 'B';
+}
+
 export function applyScore(
   state: TournamentState,
   matchIdValue: string,
@@ -324,22 +336,60 @@ export function applyScore(
   if (!scores.ok) {
     return scores;
   }
-  if (match.stage !== undefined && scores.value.scoreA === scores.value.scoreB && scores.value.scoreA > 0) {
+  const nextA = scores.value.scoreA;
+  const nextB = scores.value.scoreB;
+  const knockout = match.stage !== undefined;
+  if (knockout && nextA === nextB && nextA > 0) {
     return err('KNOCKOUT_TIE_NOT_ALLOWED', 'knockout matches require a winner (no tie allowed)');
   }
-  return ok({
+
+  const groupId = state.groups.length === 0 ? null : match.groupId;
+  const currentRound = currentRoundOf(state, groupId);
+  const isPastRound = match.roundNumber < currentRound;
+  const groupMatches = state.matches.filter((item) => belongsToGroup(item, groupId));
+  const laterMatches = groupMatches.filter((item) => item.roundNumber > match.roundNumber);
+  const currentMatches = groupMatches.filter((item) => item.roundNumber === currentRound);
+  const currentIsKnockout = currentMatches.some((item) => item.stage !== undefined);
+
+  if (knockout && nextA === 0 && nextB === 0) {
+    if (isPastRound || finalsStatus(state, groupId).finalsComplete) {
+      return err('KNOCKOUT_RESET_NOT_ALLOWED', 'a decided knockout match of a completed final stage cannot be reset to 0:0');
+    }
+  }
+
+  const winnerChanged = knockout && winningSide(match.scoreA, match.scoreB) !== winningSide(nextA, nextB);
+  if (knockout && isPastRound && winnerChanged && laterMatches.some((item) => !isZeroScore(item.scoreA, item.scoreB))) {
+    return err('KNOCKOUT_DOWNSTREAM_STARTED', 'the winner of this knockout match cannot change because a later final round already has scores');
+  }
+
+  const updated: TournamentState = {
     ...state,
     matches: state.matches.map((item) =>
       item.id === matchIdValue
         ? {
             ...item,
-            scoreA: scores.value.scoreA,
-            scoreB: scores.value.scoreB,
-            status: scores.value.scoreA === 0 && scores.value.scoreB === 0 ? 'scheduled' : 'done',
+            scoreA: nextA,
+            scoreB: nextB,
+            status: nextA === 0 && nextB === 0 ? 'scheduled' : 'done',
           }
         : item,
     ),
-  });
+  };
+
+  // Keep an unplayed later knockout round consistent with corrected earlier results.
+  if (
+    isPastRound &&
+    currentIsKnockout &&
+    laterMatches.length > 0 &&
+    laterMatches.every((item) => isZeroScore(item.scoreA, item.scoreB)) &&
+    state.status !== 'completed'
+  ) {
+    const rebuilt = recalculateCurrentRound(updated, groupId);
+    if (rebuilt.ok) {
+      return ok(rebuilt.value.state);
+    }
+  }
+  return ok(updated);
 }
 
 function belongsToGroup(match: Match, groupId: string | null): boolean {

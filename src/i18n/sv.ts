@@ -666,4 +666,7 @@ export const sv: CopyBundle = {
   scheduleNoMoreGroup: "Inga fler schemalagda gruppspelsmatcher.",
   scheduleFinalsDynamicNote: "Slutspelets matcher bestäms när gruppspelet är avslutat.",
   mexicanoScheduleHint: "Mexicano beräknar kommande rundor dynamiskt efter varje runda — endast pågående och spelade matcher kan filtreras.",
+  finalsResetNotAllowed: "En avgjord slutspelsmatch kan inte återställas till 0:0 — ange ett annat resultat med en vinnare.",
+  finalsDownstreamLocked: "Vinnaren av denna slutspelsmatch kan inte ändras eftersom en senare slutspelsrunda redan har resultat.",
+  finalsBracketUpdated: "Rättelsen sparad — nästa slutspelsrunda uppdaterades automatiskt.",
 };

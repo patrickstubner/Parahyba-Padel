@@ -666,4 +666,7 @@ export const it: CopyBundle = {
   scheduleNoMoreGroup: "Nessuna altra partita programmata nella fase a gironi.",
   scheduleFinalsDynamicNote: "Gli abbinamenti delle fasi finali vengono definiti al termine dei gironi.",
   mexicanoScheduleHint: "Il Mexicano calcola i turni futuri dinamicamente dopo ogni turno — è possibile filtrare solo le partite attuali e passate.",
+  finalsResetNotAllowed: "Una partita finale già decisa non può essere riportata a 0:0 — inserisci un altro risultato con un vincitore.",
+  finalsDownstreamLocked: "Il vincitore di questa partita finale non può essere cambiato perché un turno finale successivo ha già dei risultati.",
+  finalsBracketUpdated: "Correzione salvata — il turno finale successivo è stato aggiornato automaticamente.",
 };

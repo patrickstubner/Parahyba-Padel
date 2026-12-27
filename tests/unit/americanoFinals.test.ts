@@ -432,3 +432,103 @@ describe('Americano optional final rounds & schedule engine', () => {
     }
   });
 });
+
+describe('Knockout corrections stay consistent (PR #48 review)', () => {
+  function setupSemis() {
+    const initial = mustOk(
+      createTournament({
+        format: 'americano',
+        americanoVariant: 'team',
+        finalsEnabled: true,
+        finalsMode: 'semifinals_final',
+        players: makePlayers(8),
+        courtCount: 2,
+        scoreMode: 'target',
+        targetValue: 6,
+        maxRounds: 1,
+      }),
+    );
+    let state = runGroupPhase(initial, 1);
+    const sf = mustOk(generateRound(state));
+    state = scoreRound(sf.state, sf.round.roundNumber, 'teamA');
+    const fin = mustOk(generateRound(state));
+    return { state: fin.state, sfRound: sf.round.roundNumber, sfMatches: sf.round.matches, finalRound: fin.round.roundNumber, finalMatches: fin.round.matches };
+  }
+
+  it('rebuilds the unplayed Final automatically when a past Semifinal winner is flipped', () => {
+    const s = setupSemis();
+    const sf1 = s.sfMatches[0]!;
+    const finalBefore = s.state.matches.find((m) => m.stage === 'final')!;
+    expect(finalBefore.teamA).toEqual(sf1.teamA);
+
+    const edited = mustOk(applyScore(s.state, sf1.id, 2, 6));
+    const finalAfter = edited.matches.find((m) => m.stage === 'final')!;
+    const thirdAfter = edited.matches.find((m) => m.stage === 'third_place')!;
+    const sf2 = s.sfMatches[1]!;
+    expect([finalAfter.teamA, finalAfter.teamB]).toContainEqual(sf1.teamB);
+    expect([finalAfter.teamA, finalAfter.teamB]).not.toContainEqual(sf1.teamA);
+    expect([thirdAfter.teamA, thirdAfter.teamB]).toContainEqual(sf1.teamA);
+    expect([finalAfter.teamA, finalAfter.teamB]).toContainEqual(sf2.teamA);
+    expect(finalAfter.scoreA ?? 0).toBe(0);
+    expect(finalsStatus(edited, null).finalsComplete).toBe(false);
+
+    // Score-only correction keeping the same winner leaves the bracket as it is
+    const same = mustOk(applyScore(s.state, sf1.id, 6, 3));
+    expect(same.matches.find((m) => m.stage === 'final')!.teamA).toEqual(finalBefore.teamA);
+    expect(same.matches.find((m) => m.stage === 'final')!.teamB).toEqual(finalBefore.teamB);
+  });
+
+  it('rejects flipping a past Semifinal winner after the Final has scores, but allows score-only edits', () => {
+    const s = setupSemis();
+    let played = s.state;
+    for (const m of s.finalMatches) {
+      played = mustOk(applyScore(played, m.id, 6, 2));
+    }
+    expect(finalsStatus(played, null).finalsComplete).toBe(true);
+    const standingsBefore = computeTeamStandings(played).map((r) => r.playerId);
+
+    const flip = applyScore(played, s.sfMatches[0]!.id, 2, 6);
+    expect(flip.ok).toBe(false);
+    if (!flip.ok) expect(flip.error.code).toBe('KNOCKOUT_DOWNSTREAM_STARTED');
+
+    const sameWinner = mustOk(applyScore(played, s.sfMatches[0]!.id, 6, 1));
+    expect(sameWinner.matches.find((m) => m.id === s.sfMatches[0]!.id)!.scoreB).toBe(1);
+    expect(computeTeamStandings(sameWinner).map((r) => r.playerId)).toEqual(standingsBefore);
+    expect(finalsStatus(sameWinner, null).finalsComplete).toBe(true);
+  });
+
+  it('keeps standings consistent when the final stage itself is corrected', () => {
+    const s = setupSemis();
+    let played = s.state;
+    for (const m of s.finalMatches) {
+      played = mustOk(applyScore(played, m.id, 6, 2));
+    }
+    const finalMatch = played.matches.find((m) => m.stage === 'final')!;
+    const corrected = mustOk(applyScore(played, finalMatch.id, 2, 6));
+    const ranked = computeTeamStandings(corrected);
+    const key = (team: [string, string]) => (team[0] < team[1] ? team[0] + '|' + team[1] : team[1] + '|' + team[0]);
+    expect(ranked[0]!.playerId).toBe(key(finalMatch.teamB));
+    expect(ranked[1]!.playerId).toBe(key(finalMatch.teamA));
+    expect(finalsStatus(corrected, null).finalsComplete).toBe(true);
+  });
+
+  it('rejects resetting a decided past knockout match or a completed final stage to 0:0', () => {
+    const s = setupSemis();
+    const resetPast = applyScore(s.state, s.sfMatches[0]!.id, 0, 0);
+    expect(resetPast.ok).toBe(false);
+    if (!resetPast.ok) expect(resetPast.error.code).toBe('KNOCKOUT_RESET_NOT_ALLOWED');
+
+    // Active current knockout round: clearing back to 0:0 stays allowed
+    const sfMatch = s.state.matches.find((m) => m.stage === 'final')!;
+    const clearedActive = applyScore(s.state, sfMatch.id, 0, 0);
+    expect(clearedActive.ok).toBe(true);
+
+    let played = s.state;
+    for (const m of s.finalMatches) {
+      played = mustOk(applyScore(played, m.id, 6, 2));
+    }
+    const resetFinal = applyScore(played, s.finalMatches[0]!.id, 0, 0);
+    expect(resetFinal.ok).toBe(false);
+    if (!resetFinal.ok) expect(resetFinal.error.code).toBe('KNOCKOUT_RESET_NOT_ALLOWED');
+  });
+});

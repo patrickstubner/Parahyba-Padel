@@ -665,4 +665,7 @@ export interface CopyBundle {
   scheduleNoMoreGroup: string;
   scheduleFinalsDynamicNote: string;
   mexicanoScheduleHint: string;
+  finalsResetNotAllowed: string;
+  finalsDownstreamLocked: string;
+  finalsBracketUpdated: string;
 }

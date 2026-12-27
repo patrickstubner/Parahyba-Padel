@@ -256,6 +256,13 @@ export function LiveScreen({
     }
   }
 
+  function knockoutErrorText(code: string): string | null {
+    if (code === 'KNOCKOUT_TIE_NOT_ALLOWED') return copy.finalsTieNotAllowed;
+    if (code === 'KNOCKOUT_RESET_NOT_ALLOWED') return copy.finalsResetNotAllowed;
+    if (code === 'KNOCKOUT_DOWNSTREAM_STARTED') return copy.finalsDownstreamLocked;
+    return null;
+  }
+
   function commitScores(match: Match, draft: ScoreDraft) {
     const nextPending = { ...pendingScores, [match.id]: draft };
     if (draft.scoreA !== null && draft.scoreB !== null) {
@@ -265,6 +272,10 @@ export function LiveScreen({
         delete cleaned[match.id];
         onTournament({ ...tournament, engine: applied.value }, cleaned);
         return;
+      }
+      const knockoutMessage = knockoutErrorText(applied.error.code);
+      if (knockoutMessage) {
+        onToast(knockoutMessage);
       }
     }
     onPending(nextPending);
@@ -288,15 +299,24 @@ export function LiveScreen({
     }
     const applied = applyScore(state, match.id, draft.scoreA, draft.scoreB);
     if (!applied.ok) {
-      onToast(copy.pastScoreInvalid);
+      onToast(knockoutErrorText(applied.error.code) ?? copy.pastScoreInvalid);
       return;
     }
     const cleaned = { ...pendingScores };
     delete cleaned[match.id];
     onTournament({ ...tournament, engine: applied.value }, cleaned);
     setPastEdit(null);
-    onToast(copy.pastScoreSaved);
     const groupId = grouped ? match.groupId : null;
+    const currentIsKnockout = currentMatches(applied.value, groupId).some((item) => item.stage !== undefined);
+    if (currentIsKnockout && match.roundNumber < currentRound(applied.value, groupId)) {
+      // The engine already rebuilt the unplayed later final round, so no keep/recalculate choice is offered.
+      setRecalcPrompt(null);
+      const before = currentMatches(state, groupId).map((item) => item.id + ':' + item.teamA.join('|') + ':' + item.teamB.join('|')).join(';');
+      const after = currentMatches(applied.value, groupId).map((item) => item.id + ':' + item.teamA.join('|') + ':' + item.teamB.join('|')).join(';');
+      onToast(before !== after ? copy.finalsBracketUpdated : copy.pastScoreSaved);
+      return;
+    }
+    onToast(copy.pastScoreSaved);
     if (phase === 'live' && canRecalculateCurrentRound(applied.value, groupId)) {
       setRecalcPrompt({ matchId: match.id, groupId });
     } else {
@@ -315,7 +335,7 @@ export function LiveScreen({
     }
     const checked = applyScore(state, match.id, draft.scoreA, draft.scoreB);
     if (!checked.ok) {
-      onToast(copy.pastScoreInvalid);
+      onToast(knockoutErrorText(checked.error.code) ?? copy.pastScoreInvalid);
       return;
     }
     const unchanged = (match.scoreA ?? 0) === draft.scoreA && (match.scoreB ?? 0) === draft.scoreB;

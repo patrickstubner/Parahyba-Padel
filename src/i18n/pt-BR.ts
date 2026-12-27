@@ -666,4 +666,7 @@ export const ptBR: CopyBundle = {
   scheduleNoMoreGroup: "Não há mais jogos agendados na fase de grupos.",
   scheduleFinalsDynamicNote: "Os confrontos das finais são definidos ao término da fase de grupos.",
   mexicanoScheduleHint: "O Mexicano calcula as próximas rodadas dinamicamente após cada rodada — apenas jogos atuais e anteriores podem ser filtrados.",
+  finalsResetNotAllowed: "Um jogo final já decidido não pode voltar para 0:0 — registre outro resultado com vencedor.",
+  finalsDownstreamLocked: "O vencedor deste jogo final não pode ser alterado porque uma rodada final posterior já tem resultados.",
+  finalsBracketUpdated: "Correção salva — a próxima rodada final foi atualizada automaticamente.",
 };

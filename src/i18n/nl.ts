@@ -666,4 +666,7 @@ export const nl: CopyBundle = {
   scheduleNoMoreGroup: "Geen geplande groepswedstrijden meer.",
   scheduleFinalsDynamicNote: "De finaleparingen worden bepaald zodra de groepsfase klaar is.",
   mexicanoScheduleHint: "Mexicano berekent toekomstige rondes dynamisch na elke ronde — alleen huidige en eerdere wedstrijden kunnen worden gefilterd.",
+  finalsResetNotAllowed: "Een besliste finalewedstrijd kan niet worden teruggezet naar 0:0 — vul een andere uitslag met een winnaar in.",
+  finalsDownstreamLocked: "De winnaar van deze finalewedstrijd kan niet worden gewijzigd omdat een latere finaleronde al uitslagen heeft.",
+  finalsBracketUpdated: "Correctie opgeslagen — de volgende finaleronde is automatisch bijgewerkt.",
 };

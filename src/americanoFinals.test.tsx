@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { useState } from 'react';
 import { COPY } from './i18n.ts';
@@ -6,6 +6,7 @@ import { applyScore, createTournament, generateRound } from './engine/index.ts';
 import type { TournamentState } from './engine/types.ts';
 import { emptyDraft, type SetupDraft } from './state/templates.ts';
 import type { StoredTournament } from './state/storage.ts';
+import type { ScoreDraft } from './state/scoreDraft.ts';
 import { SetupScreen } from './ui/SetupScreen.tsx';
 import { LiveScreen } from './ui/LiveScreen.tsx';
 import { TvScreen } from './ui/TvScreen.tsx';
@@ -266,5 +267,167 @@ describe('Americano Setup finals UI, spectator schedule filter, LiveScreen & TvS
     expect(tv.container.querySelector('[data-tv-match-stage="final"]')?.textContent).toContain(en.stageFinal);
     expect(tv.container.querySelector('[data-viewer-filter="1"]')).toBeNull();
     expect(tv.container.querySelectorAll('button').length).toBe(0);
+  });
+});
+
+function unwrap<T>(r: { ok: true; value: T } | { ok: false; error: { message: string } }): T {
+  if (!r.ok) throw new Error(r.error.message);
+  return r.value;
+}
+
+/** Team Americano, semifinals_final: group round + scored semis, Final generated (optionally scored). */
+function semisWithFinal(scoreFinal: boolean): { state: TournamentState; sfId: string; sfWinner: [string, string]; sfLoser: [string, string] } {
+  const created = unwrap(
+    createTournament({
+      format: 'americano',
+      americanoVariant: 'team',
+      finalsEnabled: true,
+      finalsMode: 'semifinals_final',
+      players: makePlayers(['A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'D1', 'D2']),
+      courtCount: 2,
+      scoreMode: 'target',
+      targetValue: 6,
+      maxRounds: 1,
+    }),
+  );
+  const r1 = unwrap(generateRound(created));
+  let state = r1.state;
+  for (const m of r1.round.matches) state = unwrap(applyScore(state, m.id, 6, 2));
+  const sf = unwrap(generateRound(state));
+  state = sf.state;
+  for (const m of sf.round.matches) state = unwrap(applyScore(state, m.id, 6, 2));
+  const fin = unwrap(generateRound(state));
+  state = fin.state;
+  if (scoreFinal) {
+    for (const m of fin.round.matches) state = unwrap(applyScore(state, m.id, 6, 3));
+  }
+  const sfMatch = sf.round.matches[0]!;
+  return { state, sfId: sfMatch.id, sfWinner: sfMatch.teamA, sfLoser: sfMatch.teamB };
+}
+
+
+function LiveHarness({ state, onTournament, onToast }: { state: TournamentState; onTournament: (t: StoredTournament) => void; onToast: (m: string) => void }) {
+  const [pending, setPending] = useState<Record<string, ScoreDraft>>({});
+  const [tournament, setTournament] = useState(() => makeStoredTournament(state));
+  return (
+    <LiveScreen
+      copy={en}
+      locale="en"
+      tournament={tournament}
+      pendingScores={pending}
+      spectator={false}
+      liveSyncStatus="live"
+      onTournament={(next, nextPending) => {
+        onTournament(next);
+        setTournament(next);
+        if (nextPending) setPending(nextPending);
+      }}
+      onPending={setPending}
+      onSetup={() => undefined}
+      onOpenTv={() => undefined}
+      onToast={onToast}
+    />
+  );
+}
+
+function renderLive(state: TournamentState, onTournament: (t: StoredTournament) => void, onToast: (m: string) => void) {
+  return render(
+    <LiveScreen
+      copy={en}
+      locale="en"
+      tournament={makeStoredTournament(state)}
+      pendingScores={{}}
+      spectator={false}
+      liveSyncStatus="live"
+      onTournament={onTournament}
+      onPending={() => undefined}
+      onSetup={() => undefined}
+      onOpenTv={() => undefined}
+      onToast={onToast}
+    />,
+  );
+}
+
+function openPastEditor(matchId: string): HTMLElement {
+  fireEvent.click(screen.getByRole('button', { name: new RegExp(en.pastRounds) }));
+  fireEvent.click(document.querySelector('[data-past-edit="' + matchId + '"]') as HTMLElement);
+  return document.querySelector('[data-past-editor="' + matchId + '"]') as HTMLElement;
+}
+
+function pickInEditor(editor: HTMLElement, team: 'A' | 'B', value: string) {
+  const field = within(editor).getByRole('button', { name: en.scoreTeam + team });
+  fireEvent.pointerDown(field, { pointerType: 'mouse', pointerId: 1, button: 0, clientX: 40, clientY: 40 });
+  const picker = screen.getByRole('listbox', { name: en.pickScore });
+  fireEvent.click(within(picker).getByRole('option', { name: value }));
+}
+
+describe('Knockout correction UI (PR #48 review)', () => {
+  it('rebuilds the unplayed Final after flipping a past Semifinal and offers no keep/recalculate choice', () => {
+    const s = semisWithFinal(false);
+    const onTournament = rs.fn();
+    const onToast = rs.fn();
+    renderLive(s.state, onTournament, onToast);
+    const editor = openPastEditor(s.sfId);
+    fireEvent.click(within(editor).getByRole('button', { name: en.swapScore }));
+    fireEvent.click(within(editor).getByRole('button', { name: en.savePastScore }));
+
+    expect(onTournament).toHaveBeenCalledTimes(1);
+    const next = onTournament.mock.calls[0]![0] as StoredTournament;
+    const finalMatch = next.engine.matches.find((m) => m.stage === 'final')!;
+    expect([finalMatch.teamA, finalMatch.teamB]).toContainEqual(s.sfLoser);
+    expect([finalMatch.teamA, finalMatch.teamB]).not.toContainEqual(s.sfWinner);
+    expect(document.querySelector('[data-recalc-prompt]')).toBeNull();
+    expect(onToast).toHaveBeenCalledWith(en.finalsBracketUpdated);
+  });
+
+  it('shows the downstream-locked message when flipping a Semifinal after the Final has scores', () => {
+    const s = semisWithFinal(true);
+    const onTournament = rs.fn();
+    const onToast = rs.fn();
+    renderLive(s.state, onTournament, onToast);
+    const editor = openPastEditor(s.sfId);
+    fireEvent.click(within(editor).getByRole('button', { name: en.swapScore }));
+    fireEvent.click(within(editor).getByRole('button', { name: en.savePastScore }));
+    expect(onTournament).not.toHaveBeenCalled();
+    expect(onToast).toHaveBeenCalledWith(en.finalsDownstreamLocked);
+  });
+
+  it('shows the reset message when a decided past Semifinal is set back to 0:0', () => {
+    const s = semisWithFinal(false);
+    const onTournament = rs.fn();
+    const onToast = rs.fn();
+    renderLive(s.state, onTournament, onToast);
+    const editor = openPastEditor(s.sfId);
+    pickInEditor(editor, 'A', '0');
+    pickInEditor(editor, 'B', '0');
+    fireEvent.click(within(editor).getByRole('button', { name: en.savePastScore }));
+    expect(onTournament).not.toHaveBeenCalled();
+    expect(onToast).toHaveBeenCalledWith(en.finalsResetNotAllowed);
+  });
+
+  it('shows finalsTieNotAllowed for a tie in a past knockout match and in the live knockout entry', () => {
+    const s = semisWithFinal(false);
+    const onTournament = rs.fn();
+    const onToast = rs.fn();
+    const view = renderLive(s.state, onTournament, onToast);
+    const editor = openPastEditor(s.sfId);
+    pickInEditor(editor, 'B', '6');
+    fireEvent.click(within(editor).getByRole('button', { name: en.savePastScore }));
+    expect(onToast).toHaveBeenCalledWith(en.finalsTieNotAllowed);
+    expect(onTournament).not.toHaveBeenCalled();
+
+    view.unmount();
+    onToast.mockClear();
+    render(<LiveHarness state={s.state} onTournament={onTournament} onToast={onToast} />);
+    const liveFinal = document.querySelector('[data-live-matches="1"] [data-match-stage="final"]')!.closest('[data-match]') as HTMLElement;
+    const fieldA = within(liveFinal).getByRole('button', { name: en.scoreTeam + 'A' });
+    fireEvent.pointerDown(fieldA, { pointerType: 'mouse', pointerId: 1, button: 0, clientX: 40, clientY: 40 });
+    fireEvent.pointerDown(fieldA, { pointerType: 'mouse', pointerId: 1, button: 0, clientX: 40, clientY: 40 });
+    fireEvent.click(within(screen.getByRole('listbox', { name: en.pickScore })).getByRole('option', { name: '6' }));
+    const fieldB = within(liveFinal).getByRole('button', { name: en.scoreTeam + 'B' });
+    fireEvent.pointerDown(fieldB, { pointerType: 'mouse', pointerId: 1, button: 0, clientX: 40, clientY: 40 });
+    fireEvent.click(within(screen.getByRole('listbox', { name: en.pickScore })).getByRole('option', { name: '6' }));
+    expect(onToast).toHaveBeenCalledWith(en.finalsTieNotAllowed);
+    expect(onTournament).not.toHaveBeenCalled();
   });
 });

@@ -666,4 +666,7 @@ export const fr: CopyBundle = {
   scheduleNoMoreGroup: "Plus aucun match programmé en phase de groupes.",
   scheduleFinalsDynamicNote: "Les affiches des phases finales sont déterminées à l'issue des groupes.",
   mexicanoScheduleHint: "Le Mexicano calcule les tours suivants dynamiquement après chaque tour — seuls les matchs en cours et passés sont filtrables.",
+  finalsResetNotAllowed: "Un match final déjà décidé ne peut pas être remis à 0:0 — saisissez un autre résultat avec un vainqueur.",
+  finalsDownstreamLocked: "Le vainqueur de ce match final ne peut pas être modifié car un tour final ultérieur a déjà des résultats.",
+  finalsBracketUpdated: "Correction enregistrée — le tour final suivant a été mis à jour automatiquement.",
 };

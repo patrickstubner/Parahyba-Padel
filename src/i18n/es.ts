@@ -666,4 +666,7 @@ export const es: CopyBundle = {
   scheduleNoMoreGroup: "No quedan más partidos programados en la fase de grupos.",
   scheduleFinalsDynamicNote: "Los cruces de las rondas finales se definen al terminar la fase de grupos.",
   mexicanoScheduleHint: "Mexicano calcula las próximas rondas dinámicamente tras cada ronda — solo se pueden filtrar partidos actuales y pasados.",
+  finalsResetNotAllowed: "Un partido final ya decidido no puede volver a 0:0 — introduce otro resultado con ganador.",
+  finalsDownstreamLocked: "El ganador de este partido final no puede cambiarse porque una ronda final posterior ya tiene resultados.",
+  finalsBracketUpdated: "Corrección guardada — la siguiente ronda final se actualizó automáticamente.",
 };

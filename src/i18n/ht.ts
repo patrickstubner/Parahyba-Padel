@@ -666,4 +666,7 @@ export const ht: CopyBundle = {
   scheduleNoMoreGroup: "Pa gen lòt match pwograme nan faz gwoup la.",
   scheduleFinalsDynamicNote: "Match wonn final yo ap defini lè faz gwoup la fini.",
   mexicanoScheduleHint: "Mexicano kalkile pwochen wonn yo dinamikman apre chak wonn — se sèlman match aktyèl ak pase yo ki ka filtre.",
+  finalsResetNotAllowed: "Yon match final ki deja deside pa ka retounen a 0:0 — antre yon lòt rezilta ki gen yon gayan.",
+  finalsDownstreamLocked: "Ou pa ka chanje gayan match final sa a paske yon wonn final ki vin apre deja gen rezilta.",
+  finalsBracketUpdated: "Koreksyon an anrejistre — pwochen wonn final la mete ajou otomatikman.",
 };
