@@ -51,7 +51,7 @@ interface GroupBadgeProps {
 export function GroupBadge({ name, color, className, testId }: GroupBadgeProps) {
   const classes = ['pp-group-badge', className].filter(Boolean).join(' ');
   return (
-    <span className={classes} data-group-color={color ?? undefined} data-group-badge={testId ?? '1'}>
+    <span className={classes} data-group-color={color ?? undefined} data-group-badge={testId ?? '1'} title={name}>
       {name}
     </span>
   );

@@ -4,6 +4,12 @@ All notable changes to Parahyba Padel are documented in this file.
 
 ## [Unreleased]
 
+## [0.13.6] — 2026-12-28
+
+### Fixed
+- **Group deactivation reassignment selects on narrow phones (#108):** Stacked `.pp-group-deactivate-player` to a single full-width column below `480 px` in `src/App.css`, giving every closed `<select>` full dialog width so `"Nenhum grupo"` (`pt-BR`) and the equivalent `"No group"` labels in all 11 languages stay fully visible at `320 px` and `390 px` while keeping the `1280 px` desktop layout and single-row Setup group rows unchanged.
+- **Long group name pills and badges without horizontal overflow (#108):** Constrained `.pp-pill`, `.pp-pills`, `.pp-tv-group-pills`, `.pp-group-badge`, and their flex header wrappers in `src/App.css`, `src/ui/GroupBadge.tsx`, `src/ui/PlayerBoard.tsx`, `src/ui/StandingsTable.tsx`, `src/ui/LiveScreen.tsx`, and `src/ui/TvScreen.tsx` so 45-character group names (including unbroken words) wrap or truncate cleanly with `title` tooltips and zero horizontal scrolling at `320 px`, `390 px`, and `1280 px`.
+
 ## [0.13.5] — 2026-12-27
 
 ### Fixed

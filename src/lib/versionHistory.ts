@@ -19,6 +19,91 @@ export interface ChangelogEntry {
 /** Shipped product milestones for the real app, newest first. */
 export const VERSION_HISTORY: ChangelogEntry[] = [
   {
+    "id": "mobile-group-layout",
+    "version": "0.13.6",
+    "date": "28.12.2026",
+    "kind": "feature",
+    "text": {
+      "pt-BR": {
+        "title": "Ajustes de layout móvel para grupos em telas estreitas",
+        "items": [
+          "No diálogo de desativação de grupo, os seletores de destino agora ocupam toda a largura em telas estreitas (até 480 px), exibindo o rótulo \"Nenhum grupo\" completo em 320 px e 390 px.",
+          "Etiquetas e filtros com nomes de grupo muito longos agora quebram ou encurtam com reticências sem causar rolagem horizontal na Configuração, na tela ao vivo, na classificação e no filtro do modo TV."
+        ]
+      },
+      "de": {
+        "title": "Mobiles Layout für Gruppen auf schmalen Bildschirmen verbessert",
+        "items": [
+          "Im Dialog zum Deaktivieren einer Gruppe nutzen die Auswahlfelder auf schmalen Displays (bis 480 px) jetzt die volle Breite, sodass \"Keine Gruppe\" (und die anderen 10 Sprachen) bei 320 px und 390 px vollständig lesbar bleibt.",
+          "Sehr lange Gruppennamen in Badges und Filter-Pills umbrechen oder kürzen sich sauber mit Auslassungspunkten ohne horizontales Scrollen in Setup, Live-Ansicht, Tabelle und TV-Filter."
+        ]
+      },
+      "en": {
+        "title": "Mobile layout polish for group selects and long group pills",
+        "items": [
+          "In the group deactivation dialog, player reassignment selects now span the full dialog width on narrow phones (up to 480 px) so \"No group\" and its translations in all 11 languages remain fully visible at 320 px and 390 px.",
+          "Very long group names in pills and badges now wrap or truncate cleanly with ellipsis (with full-name tooltips) without horizontal overflow in Setup, live view, standings, and TV mode."
+        ]
+      },
+      "es": {
+        "title": "Mejoras de diseño móvil para grupos en pantallas estrechas",
+        "items": [
+          "En el diálogo para desactivar un grupo, los selectores de destino ahora ocupan todo el ancho en teléfonos estrechos (hasta 480 px), mostrando \"Sin grupo\" completo a 320 px y 390 px.",
+          "Los nombres de grupo muy largos en insignias y filtros ahora se ajustan o acortan con puntos suspensivos sin provocar desplazamiento horizontal en Configuración, vista en vivo, clasificación y modo TV."
+        ]
+      },
+      "fr": {
+        "title": "Amélioration de l'affichage mobile des groupes sur écrans étroits",
+        "items": [
+          "Dans la boîte de désactivation d'un groupe, les listes de réaffectation occupent désormais toute la largeur sur les téléphones étroits (jusqu'à 480 px) afin que « Aucun groupe » reste entièrement lisible en 320 px et 390 px.",
+          "Les noms de groupe très longs dans les badges et filtres passent à la ligne ou se tronquent proprement sans défilement horizontal dans la configuration, la vue en direct, le classement et le mode TV."
+        ]
+      },
+      "it": {
+        "title": "Layout mobile perfezionato per gruppi su schermi stretti",
+        "items": [
+          "Nella finestra di disattivazione del gruppo, i menu di riassegnazione occupano ora l'intera larghezza sugli schermi stretti (fino a 480 px), mostrando per intero \"Nessun gruppo\" a 320 px e 390 px.",
+          "I nomi di gruppo molto lunghi in badge e filtri ora vanno a capo o si troncano con puntini senza scorrimento orizzontale in Configurazione, vista live, classifica e modalità TV."
+        ]
+      },
+      "nl": {
+        "title": "Mobiele lay-out voor groepen verbeterd op smalle schermen",
+        "items": [
+          "In het dialoogvenster om een groep te deactiveren gebruiken de keuzelijsten nu de volledige breedte op smalle telefoons (tot 480 px), zodat \"Geen groep\" volledig zichtbaar blijft op 320 px en 390 px.",
+          "Zeer lange groepsnamen in badges en filterknoppen breken of korten nu netjes af zonder horizontaal scrollen in Instellingen, liveweergave, stand en tv-modus."
+        ]
+      },
+      "pl": {
+        "title": "Poprawki układu mobilnego dla grup na wąskich ekranach",
+        "items": [
+          "W oknie dezaktywacji grupy listy wyboru docelowej grupy zajmują teraz pełną szerokość na wąskich telefonach (do 480 px), dzięki czemu etykieta \"Bez grupy\" jest w pełni widoczna przy 320 px i 390 px.",
+          "Bardzo długie nazwy grup w etykietach i filtrach zawijają się lub skracają wielokropkiem bez poziomego przewijania w konfiguracji, widoku na żywo, tabeli i trybie TV."
+        ]
+      },
+      "ru": {
+        "title": "Улучшена мобильная вёрстка групп на узких экранах",
+        "items": [
+          "В диалоге отключения группы списки переназначения теперь занимают всю ширину на узких телефонах (до 480 px), поэтому подпись \"Без группы\" полностью помещается при 320 px и 390 px.",
+          "Очень длинные названия групп в бейджах и фильтрах теперь аккуратно переносятся или обрезаются многоточием без горизонтальной прокрутки в настройках, live-экране, таблице и режиме ТВ."
+        ]
+      },
+      "sv": {
+        "title": "Mobil layout förbättrad för grupper på smala skärmar",
+        "items": [
+          "I dialogen för att inaktivera en grupp tar väljarna nu hela bredden på smala telefoner (upp till 480 px) så att \"Ingen grupp\" syns helt vid 320 px och 390 px.",
+          "Mycket långa gruppnamn i etiketter och filter bryts eller kortas av snyggt med ellips utan horisontell skrollning i inställningar, livevy, tabell och TV-läge."
+        ]
+      },
+      "ht": {
+        "title": "Amelyorasyon afichaj mobil pou gwoup sou ti ekran",
+        "items": [
+          "Nan fenèt dezaktivasyon gwoup la, lis chwa yo pran tout lajè a kounye a sou telefòn etwat (jiska 480 px) pou \"Pa gen gwoup\" parèt nèt nan 320 px ak 390 px.",
+          "Non gwoup ki trè long nan badj ak bouton filtè yo kounye a kase liy oswa koupe pwòp san defile agoch-adwat nan Konfigirasyon, vi an dirèk, klasman ak mòd TV."
+        ]
+      }
+    }
+  },
+  {
     "id": "import-recall-and-colors",
     "version": "0.13.5",
     "date": "27.12.2026",

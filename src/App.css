@@ -459,6 +459,8 @@ body,
 .pp-muted {
   color: #c9d8f5;
   font-size: 12px;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .pp-input,
@@ -488,6 +490,11 @@ body,
   font-size: 13px;
   cursor: pointer;
   white-space: nowrap;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .pp-pill.is-active {
@@ -540,6 +547,8 @@ body,
   gap: 8px;
   flex-wrap: wrap;
   align-items: center;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .pp-setup-grid {
@@ -2918,6 +2927,7 @@ form .pp-label[for='login-email'] {
   flex-wrap: wrap;
   gap: 6px;
   min-width: 0;
+  max-width: 100%;
 }
 
 .pp-tv-group-pills .pp-pill,
@@ -3272,12 +3282,15 @@ form .pp-label[for='login-email'] {
 /* Group colors and colored group badges (v0.9.0). Colors are resolved only from the palette allowlist via data-group-color. */
 .pp-group-badge {
   display: inline-block;
+  box-sizing: border-box;
+  min-width: 0;
   max-width: 100%;
   padding: 1px 9px;
   border-radius: 999px;
   font-weight: 900;
   line-height: 1.45;
   overflow-wrap: anywhere;
+  word-break: break-word;
   vertical-align: middle;
   background: #F78812;
   color: #051338;
@@ -3538,12 +3551,26 @@ form .pp-label[for='login-email'] {
   gap: 6px;
 }
 
+.pp-group-deactivate-bulk .pp-select,
+.pp-group-deactivate-player .pp-select {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
 .pp-group-deactivate-player {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
   align-items: center;
   gap: 8px;
   min-width: 0;
+}
+
+@media (max-width: 480px) {
+  .pp-group-deactivate-player {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
 }
 
 .pp-group-deactivate-name {

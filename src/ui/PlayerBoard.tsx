@@ -294,7 +294,7 @@ export function PlayerBoard({ copy, draft, maxReached, onChange, onToast, nameIn
         </button>
       </div>
       {groups.length > 0 ? (
-        <div style={{ display: 'grid', gap: 10, marginBottom: 16 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 10, marginBottom: 16 }}>
           {groups.map((group) => {
             const members = draft.players.filter((player) => player.groupId === group.id);
             const maxCount = Math.max(0, ...groups.map((item) => draft.players.filter((player) => player.groupId === item.id).length));
@@ -302,12 +302,12 @@ export function PlayerBoard({ copy, draft, maxReached, onChange, onToast, nameIn
             const over = dropSpot?.groupId === group.id && dragPlayer !== null;
             return (
               <div key={group.id} className={over ? 'pp-group-section is-over' : 'pp-group-section'} data-group-drop={group.id}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 8 }}>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 900, fontSize: 14, color: '#FF9B1A' }}>
-                    {sparse ? <span title={copy.groupSmaller} style={{ width: 8, height: 8, borderRadius: 999, background: '#F78812' }} /> : null}
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginBottom: 8, minWidth: 0 }}>
+                  <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 900, fontSize: 14, color: '#FF9B1A', minWidth: 0, maxWidth: '100%', flex: '1 1 0%' }}>
+                    {sparse ? <span title={copy.groupSmaller} style={{ width: 8, height: 8, borderRadius: 999, background: '#F78812', flexShrink: 0 }} /> : null}
                     <GroupBadge name={group.name} color={groupColorOf(groups, group.id)} />
                   </span>
-                  <span style={{ background: '#F78812', color: '#051338', fontWeight: 900, fontSize: 12, padding: '2px 9px', borderRadius: 999 }}>
+                  <span style={{ background: '#F78812', color: '#051338', fontWeight: 900, fontSize: 12, padding: '2px 9px', borderRadius: 999, flexShrink: 0 }}>
                     {members.length} {members.length === 1 ? copy.playerWord : copy.playersWord}
                   </span>
                 </div>
@@ -411,10 +411,13 @@ export function PlayerBoard({ copy, draft, maxReached, onChange, onToast, nameIn
                                       type="button"
                                       data-move-target={target.id}
                                       className="pp-pill"
+                                      title={target.name}
                                       style={{
                                         width: '100%',
                                         minHeight: 46,
                                         justifyContent: 'space-between',
+                                        alignItems: 'center',
+                                        gap: 8,
                                         display: 'flex',
                                         background: current ? 'rgba(216, 240, 40, 0.16)' : '#0A1F56',
                                         border: current ? '2px solid #D8F028' : '1.5px solid rgba(247, 136, 18, 0.6)',
@@ -428,11 +431,11 @@ export function PlayerBoard({ copy, draft, maxReached, onChange, onToast, nameIn
                                         }
                                       }}
                                     >
-                                      <span>
+                                      <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>
                                         <GroupColorDot color={groupColorOf(groups, target.id)} />
                                         {target.name} · {count} {count === 1 ? copy.playerWord : copy.playersWord}
                                       </span>
-                                      {current ? <span style={{ color: '#D8F028', fontSize: 11 }}>{copy.currentGroup}</span> : null}
+                                      {current ? <span style={{ color: '#D8F028', fontSize: 11, flexShrink: 0 }}>{copy.currentGroup}</span> : null}
                                     </button>
                                   );
                                 })}

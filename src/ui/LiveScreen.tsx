@@ -1588,6 +1588,7 @@ export function LiveScreen({
               className={activePastGroupFilter === group.id ? 'pp-pill is-active' : 'pp-pill'}
               aria-pressed={activePastGroupFilter === group.id}
               data-past-group-pill={group.id}
+              title={group.name}
               onClick={() => setPastGroupFilter({ tournamentId: tournament.id, groupId: group.id })}
             >
               <GroupColorDot color={groupColorOf(state.groups, group.id)} />
@@ -2053,10 +2054,10 @@ export function LiveScreen({
                   const ready = matches.length === 0 || matches.every((match) => match.status === 'done');
                   const groupFinals = finalsStatus(state, group.id);
                   return (
-                    <div key={group.id} data-round-block={group.id} style={{ border: '1.5px solid rgba(247, 136, 18, 0.4)', borderRadius: 12, padding: 8 }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginBottom: 8 }}>
-                        <span style={{ fontWeight: 900, color: '#FF9B1A', display: 'inline-flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                          <span>
+                    <div key={group.id} data-round-block={group.id} style={{ border: '1.5px solid rgba(247, 136, 18, 0.4)', borderRadius: 12, padding: 8, minWidth: 0 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginBottom: 8, minWidth: 0 }}>
+                        <span style={{ fontWeight: 900, color: '#FF9B1A', display: 'inline-flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', minWidth: 0, maxWidth: '100%' }}>
+                          <span style={{ minWidth: 0, maxWidth: '100%' }}>
                             <GroupBadge name={group.name} color={groupColorOf(state.groups, group.id)} /> · {copy.roundLabel} {currentRound(state, group.id)}
                           </span>
                           {groupFinals.inFinals && groupFinals.currentStage ? (
