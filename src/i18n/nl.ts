@@ -485,6 +485,7 @@ export const nl: CopyBundle = {
   overviewOpen: "Openen",
   overviewOpenEdit: "Openen / Bewerken",
   overviewViewResults: "Resultaten bekijken",
+  overviewPublicLink: "Resultatenpagina",
   overviewDelete: "Verwijderen",
   overviewDeleteConfirm: "Toernooi «{title}» verwijderen? Dit kan niet ongedaan worden gemaakt.",
   overviewDeleteYes: "Definitief verwijderen",
@@ -496,6 +497,7 @@ export const nl: CopyBundle = {
   overviewPlayers: "spelers",
   overviewGroups: "groepen",
   overviewFilterAll: "Alle",
+  overviewFilterWinners: "Winnaars",
   overviewFilterClub: "Club",
   overviewFilterTest: "Test",
   overviewTestMode: "Testmodus",
@@ -979,4 +981,6 @@ export const nl: CopyBundle = {
   gripoPlayersOnly: "Alleen spelers (groepen negeren)",
   gripoIncludeGroup: "Groep {name} opnemen",
   gripoIncludePlayer: "Speler {name} opnemen",
+  gripoReservesLabel: "Reserves / wachtlijst",
+  gripoReservesHint: "Standaard uitgevinkt — vink aan wie mee moet spelen.",
 };

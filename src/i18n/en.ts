@@ -485,6 +485,7 @@ export const en: CopyBundle = {
   overviewOpen: "Open",
   overviewOpenEdit: "Open / Edit",
   overviewViewResults: "View results",
+  overviewPublicLink: "Results page",
   overviewDelete: "Delete",
   overviewDeleteConfirm: "Delete tournament «{title}»? This cannot be undone.",
   overviewDeleteYes: "Delete permanently",
@@ -496,6 +497,7 @@ export const en: CopyBundle = {
   overviewPlayers: "players",
   overviewGroups: "groups",
   overviewFilterAll: "All",
+  overviewFilterWinners: "Winners",
   overviewFilterClub: "Club",
   overviewFilterTest: "Test",
   overviewTestMode: "Test mode",
@@ -979,4 +981,6 @@ export const en: CopyBundle = {
   gripoPlayersOnly: "Players only (ignore groups)",
   gripoIncludeGroup: "Include group {name}",
   gripoIncludePlayer: "Include player {name}",
+  gripoReservesLabel: "Reserves / waitlist",
+  gripoReservesHint: "Unchecked by default — tick anyone who should join.",
 };

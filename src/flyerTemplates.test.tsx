@@ -4,15 +4,19 @@ import { App } from './App.tsx';
 import { COPY, LOCALES } from './i18n.ts';
 import {
   DEFAULT_FLYER_TEMPLATE,
+  FLYER_COLORS,
+  FLYER_QR_QUIET_MODULES,
   FLYER_TEMPLATE_IDS,
   FLYER_TEMPLATE_STORAGE_KEY,
   drawFlyer,
+  drawQr,
   isFlyerTemplateId,
   loadSavedFlyerTemplate,
   sanitizeFlyerTemplate,
   saveFlyerTemplate,
   type FlyerContent,
 } from './lib/flyerGenerator.ts';
+import { qrEncode } from './lib/qrEncode.ts';
 
 const pt = COPY['pt-BR'];
 
@@ -308,3 +312,166 @@ describe('flyer template picker in setup', () => {
     }
   });
 });
+
+describe('flyer QR quiet zone geometry (Issue #109)', () => {
+  it('enforces at least 4 modules of white quiet zone on all four sides of drawQr for short, medium, and long URLs', () => {
+    expect(FLYER_QR_QUIET_MODULES).toBeGreaterThanOrEqual(4);
+    const urls = [
+      'https://padel.br',
+      'https://parahyba-padel.pages.dev/t/parahyba-mexicano',
+      'https://parahyba-padel.pages.dev/t/copa-parahyba-verao-2027-edicao-especial?utm_source=instagram&ref=club',
+    ];
+
+    for (const url of urls) {
+      const matrix = qrEncode(url);
+      expect(matrix).not.toBeNull();
+      if (!matrix) continue;
+      const boxX = 138;
+      const boxY = 1136;
+      const boxSize = 274;
+      const moduleRects: Array<{ x: number; y: number; w: number; h: number }> = [];
+      let whiteFillShadowBlur: number | null = null;
+      let filledWhiteBeforeModules = false;
+
+      const spyCtx: Record<string, unknown> = {
+        fillStyle: '',
+        shadowBlur: 30,
+        shadowColor: 'rgba(255, 138, 0, 0.55)',
+        save: () => undefined,
+        restore: () => undefined,
+        beginPath: () => undefined,
+        closePath: () => undefined,
+        moveTo: () => undefined,
+        lineTo: () => undefined,
+        arcTo: () => undefined,
+        fill: () => {
+          if (spyCtx.fillStyle === FLYER_COLORS.white) {
+            whiteFillShadowBlur = Number(spyCtx.shadowBlur);
+            if (moduleRects.length === 0) {
+              filledWhiteBeforeModules = true;
+            }
+          }
+        },
+        fillRect: (rx: number, ry: number, rw: number, rh: number) => {
+          if (spyCtx.fillStyle === FLYER_COLORS.navy) {
+            moduleRects.push({ x: rx, y: ry, w: rw, h: rh });
+          }
+        },
+      };
+
+      drawQr(spyCtx as unknown as CanvasRenderingContext2D, matrix, boxX, boxY, boxSize);
+
+      expect(filledWhiteBeforeModules, url).toBe(true);
+      expect(whiteFillShadowBlur, url).toBe(0);
+      expect(moduleRects.length, url).toBeGreaterThan(0);
+
+      const cellW = moduleRects[0]!.w;
+      const cellH = moduleRects[0]!.h;
+      expect(cellW, url).toBe(cellH);
+      for (const rect of moduleRects) {
+        expect(rect.w).toBe(cellW);
+        expect(rect.h).toBe(cellH);
+      }
+
+      const minX = Math.min(...moduleRects.map((r) => r.x));
+      const minY = Math.min(...moduleRects.map((r) => r.y));
+      const maxX = Math.max(...moduleRects.map((r) => r.x + r.w));
+      const maxY = Math.max(...moduleRects.map((r) => r.y + r.h));
+
+      // ISO/IEC 18004 requires >= 4 modules of quiet zone on every side.
+      expect(minX - boxX, `${url} left quiet`).toBeGreaterThanOrEqual(4 * cellW);
+      expect(minY - boxY, `${url} top quiet`).toBeGreaterThanOrEqual(4 * cellH);
+      expect(boxX + boxSize - maxX, `${url} right quiet`).toBeGreaterThanOrEqual(4 * cellW);
+      expect(boxY + boxSize - maxY, `${url} bottom quiet`).toBeGreaterThanOrEqual(4 * cellH);
+    }
+  });
+
+  it('draws a clear white 4-module quiet zone inside the QR card on all four pro templates and none without a link', () => {
+    for (const template of FLYER_TEMPLATE_IDS) {
+      const qrRects: Array<{ x: number; y: number; w: number; h: number }> = [];
+      let whiteCardBounds: { minX: number; maxX: number; minY: number; maxY: number } | null = null;
+      let pathPoints: Array<[number, number]> = [];
+      const gradient = { addColorStop: () => undefined };
+      const canvas = document.createElement('canvas');
+      canvas.width = 1080;
+      canvas.height = 1920;
+
+      const spyCtx: Record<string, unknown> = {
+        canvas,
+        font: '10px sans-serif',
+        fillStyle: '',
+        strokeStyle: '',
+        shadowBlur: 0,
+        measureText: (text: string) => ({ width: Array.from(text).length * 10 }),
+        fillText: () => undefined,
+        drawImage: () => undefined,
+        createLinearGradient: () => gradient,
+        createRadialGradient: () => gradient,
+        beginPath: () => {
+          pathPoints = [];
+        },
+        closePath: () => undefined,
+        moveTo: (x: number, y: number) => {
+          pathPoints.push([x, y]);
+        },
+        lineTo: (x: number, y: number) => {
+          pathPoints.push([x, y]);
+        },
+        arcTo: (x1: number, y1: number, x2: number, y2: number) => {
+          pathPoints.push([x1, y1], [x2, y2]);
+        },
+        fill: () => {
+          if (spyCtx.fillStyle === FLYER_COLORS.white && pathPoints.length >= 4) {
+            const xs = pathPoints.map((pt) => pt[0]);
+            const ys = pathPoints.map((pt) => pt[1]);
+            const minX = Math.min(...xs);
+            const maxX = Math.max(...xs);
+            const minY = Math.min(...ys);
+            const maxY = Math.max(...ys);
+            // Identify the square white QR background in the QR card vertical band.
+            if (Math.abs((maxX - minX) - (maxY - minY)) <= 2 && minY >= 1100 && maxX - minX >= 200) {
+              whiteCardBounds = { minX, maxX, minY, maxY };
+            }
+          }
+        },
+        fillRect: (rx: number, ry: number, rw: number, rh: number) => {
+          if (spyCtx.fillStyle === FLYER_COLORS.navy && ry >= 1100 && rw === rh && rw <= 20) {
+            qrRects.push({ x: rx, y: ry, w: rw, h: rh });
+          }
+        },
+      };
+      for (const name of ['strokeRect', 'arc', 'stroke', 'save', 'restore', 'translate', 'scale', 'rotate', 'clip', 'setTransform']) {
+        spyCtx[name] = () => undefined;
+      }
+
+      drawFlyer(spyCtx as unknown as CanvasRenderingContext2D, base, { template });
+
+      expect(whiteCardBounds, `${template} white QR card`).not.toBeNull();
+      expect(qrRects.length, `${template} QR modules`).toBeGreaterThan(50);
+      const bounds = whiteCardBounds!;
+      const cell = qrRects[0]!.w;
+      const minX = Math.min(...qrRects.map((r) => r.x));
+      const minY = Math.min(...qrRects.map((r) => r.y));
+      const maxX = Math.max(...qrRects.map((r) => r.x + r.w));
+      const maxY = Math.max(...qrRects.map((r) => r.y + r.h));
+
+      expect(minX - bounds.minX, `${template} left quiet`).toBeGreaterThanOrEqual(4 * cell);
+      expect(minY - bounds.minY, `${template} top quiet`).toBeGreaterThanOrEqual(4 * cell);
+      expect(bounds.maxX - maxX, `${template} right quiet`).toBeGreaterThanOrEqual(4 * cell);
+      expect(bounds.maxY - maxY, `${template} bottom quiet`).toBeGreaterThanOrEqual(4 * cell);
+
+      // For the slanted Torneio template (slant = 26, card x = 84), the white QR box must clear the slanted left edge (<= 110).
+      if (template === 'angled') {
+        expect(bounds.minX).toBeGreaterThanOrEqual(120);
+      }
+
+      // Flyer without link draws no QR modules.
+      qrRects.length = 0;
+      whiteCardBounds = null;
+      drawFlyer(spyCtx as unknown as CanvasRenderingContext2D, { ...base, link: null }, { template });
+      expect(qrRects).toHaveLength(0);
+      expect(whiteCardBounds).toBeNull();
+    }
+  });
+});
+

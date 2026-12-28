@@ -32,6 +32,7 @@ export interface ParsedRosterGroup {
 export interface ParsedRoster {
   groups: ParsedRosterGroup[];
   ungrouped: string[];
+  reserves: string[];
   duplicateCount: number;
   skippedLines: number;
   truncated: boolean;
@@ -570,6 +571,7 @@ class RosterAccumulator {
   private readonly groups = new Map<string, ParsedRosterGroup>();
   private readonly seenPlayers = new Set<string>();
   private readonly ungrouped: string[] = [];
+  private readonly reserves: string[] = [];
   private totalPlayers = 0;
   public duplicateCount = 0;
   public skippedLines = 0;
@@ -597,7 +599,7 @@ class RosterAccumulator {
     return created;
   }
 
-  addPlayer(rawName: string, rawGroupName: string | null): void {
+  addPlayer(rawName: string, rawGroupName: string | null, reserve = false): void {
     const name = stripPlayerPrefix(rawName);
     if (!name || !looksLikePlayerName(name)) {
       this.skippedLines += 1;
@@ -614,6 +616,12 @@ class RosterAccumulator {
     }
     if (this.totalPlayers >= GRIPO_MAX_PLAYERS) {
       this.truncated = true;
+      return;
+    }
+    if (reserve) {
+      this.seenPlayers.add(key);
+      this.totalPlayers += 1;
+      this.reserves.push(name);
       return;
     }
     if (rawGroupName) {
@@ -635,11 +643,16 @@ class RosterAccumulator {
     return {
       groups: nonEmptyGroups,
       ungrouped: this.ungrouped,
+      reserves: this.reserves,
       duplicateCount: this.duplicateCount,
       skippedLines: this.skippedLines,
       truncated: this.truncated,
     };
   }
+}
+
+function hasAnyRecognizedPlayers(roster: ParsedRoster): boolean {
+  return roster.groups.length > 0 || roster.ungrouped.length > 0 || roster.reserves.length > 0;
 }
 
 /**
@@ -710,23 +723,33 @@ export function parseRosterMatrix(
   if (playerCols.length > 0) {
     const groupCol = groupCols[0] ?? -1;
     let lastGroup: string | null = fallbackGroupName;
+    let inReserves = Boolean(fallbackGroupName && isReserveSectionLabel(fallbackGroupName));
+    if (inReserves) {
+      lastGroup = null;
+    }
     for (let r = 1; r < rows.length; r += 1) {
       const row = rows[r] ?? [];
       if (groupCol >= 0) {
         const gCell = normalizeImportedName(row[groupCol] ?? '');
         if (gCell) {
-          lastGroup = gCell;
+          if (isReserveSectionLabel(cleanGroupHeading(gCell) || gCell)) {
+            inReserves = true;
+            lastGroup = null;
+          } else {
+            inReserves = false;
+            lastGroup = gCell;
+          }
         }
       }
       for (const pCol of playerCols) {
         const pCell = row[pCol] ?? '';
         if (pCell.trim().length > 0) {
-          acc.addPlayer(pCell, lastGroup);
+          acc.addPlayer(pCell, inReserves ? null : lastGroup, inReserves);
         }
       }
     }
     const roster = acc.build();
-    return roster.groups.length === 0 && roster.ungrouped.length === 0
+    return !hasAnyRecognizedPlayers(roster)
       ? { ok: false, code: 'no_players_found' }
       : { ok: true, roster };
   }
@@ -742,60 +765,87 @@ export function parseRosterMatrix(
 
     if (col0Repeated && !col1Repeated) {
       let lastGroup: string | null = fallbackGroupName;
+      let inReserves = Boolean(fallbackGroupName && isReserveSectionLabel(fallbackGroupName));
+      if (inReserves) lastGroup = null;
       for (const row of rows) {
         const gCell = normalizeImportedName(row[0] ?? '');
-        if (gCell) lastGroup = gCell;
-        if ((row[1] ?? '').trim()) acc.addPlayer(row[1] ?? '', lastGroup);
+        if (gCell) {
+          if (isReserveSectionLabel(cleanGroupHeading(gCell) || gCell)) {
+            inReserves = true;
+            lastGroup = null;
+          } else {
+            inReserves = false;
+            lastGroup = gCell;
+          }
+        }
+        if ((row[1] ?? '').trim()) acc.addPlayer(row[1] ?? '', inReserves ? null : lastGroup, inReserves);
       }
       const roster = acc.build();
-      return roster.groups.length === 0 && roster.ungrouped.length === 0
+      return !hasAnyRecognizedPlayers(roster)
         ? { ok: false, code: 'no_players_found' }
         : { ok: true, roster };
     }
     if (col1Repeated && !col0Repeated) {
       let lastGroup: string | null = fallbackGroupName;
+      let inReserves = Boolean(fallbackGroupName && isReserveSectionLabel(fallbackGroupName));
+      if (inReserves) lastGroup = null;
       for (const row of rows) {
         const gCell = normalizeImportedName(row[1] ?? '');
-        if (gCell) lastGroup = gCell;
-        if ((row[0] ?? '').trim()) acc.addPlayer(row[0] ?? '', lastGroup);
+        if (gCell) {
+          if (isReserveSectionLabel(cleanGroupHeading(gCell) || gCell)) {
+            inReserves = true;
+            lastGroup = null;
+          } else {
+            inReserves = false;
+            lastGroup = gCell;
+          }
+        }
+        if ((row[0] ?? '').trim()) acc.addPlayer(row[0] ?? '', inReserves ? null : lastGroup, inReserves);
       }
       const roster = acc.build();
-      return roster.groups.length === 0 && roster.ungrouped.length === 0
+      return !hasAnyRecognizedPlayers(roster)
         ? { ok: false, code: 'no_players_found' }
         : { ok: true, roster };
     }
   }
 
   // Multi-column group-per-column matrix: row 0 = group names, rows 1..N = players under each column
-  const colGroups = firstRow.map((cell) => {
+  const colReserves = firstRow.map((cell) => {
+    const cleaned = cleanGroupHeading(cell);
+    return Boolean(cleaned && isReserveSectionLabel(cleaned));
+  });
+  const colGroups = firstRow.map((cell, index) => {
+    if (colReserves[index]) return null;
     const cleaned = cleanGroupHeading(cell);
     return cleaned && !isMetadataHeading(cleaned) ? cleaned : null;
   });
-  const hasAnyColGroup = colGroups.some((g) => g !== null);
+  const hasAnyColGroup = colGroups.some((g) => g !== null) || colReserves.some(Boolean);
 
   if (hasAnyColGroup && rows.length >= 2) {
     for (let c = 0; c < maxCols; c += 1) {
-      const groupName = colGroups[c] ?? fallbackGroupName;
+      const isReserveCol = colReserves[c] === true;
+      const groupName = isReserveCol ? null : (colGroups[c] ?? fallbackGroupName);
       for (let r = 1; r < rows.length; r += 1) {
         const cell = rows[r]?.[c] ?? '';
         if (cell.trim().length > 0) {
-          acc.addPlayer(cell, groupName);
+          acc.addPlayer(cell, groupName, isReserveCol);
         }
       }
     }
   } else {
     // Fallback: treat all cells as players
+    const fallbackReserve = Boolean(fallbackGroupName && isReserveSectionLabel(fallbackGroupName));
     for (const row of rows) {
       for (const cell of row) {
         if (cell.trim().length > 0) {
-          acc.addPlayer(cell, fallbackGroupName);
+          acc.addPlayer(cell, fallbackReserve ? null : fallbackGroupName, fallbackReserve);
         }
       }
     }
   }
 
   const roster = acc.build();
-  return roster.groups.length === 0 && roster.ungrouped.length === 0
+  return !hasAnyRecognizedPlayers(roster)
     ? { ok: false, code: 'no_players_found' }
     : { ok: true, roster };
 }
@@ -874,16 +924,52 @@ const RESERVE_SECTION_LABELS = new Set([
   'reservas',
   'lista de espera',
   'espera',
+  'waitlist',
+  'waiting list',
   'reserve',
   'reserves',
+  'substitute',
   'substitutes',
   'warteliste',
   'ersatz',
+  'ersatzspieler',
+  'reserveliste',
 ]);
 
 function isReserveSectionLabel(candidate: string): boolean {
   const folded = foldName(candidate).replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
   return RESERVE_SECTION_LABELS.has(folded);
+}
+
+/**
+ * Detects a reserve / waitlist section heading such as "Suplentes:", "Reservas",
+ * "Lista de espera:", "--- Warteliste ---", or inline "Suplentes: Ana, Bruno".
+ */
+function detectReserveHeadingLine(rawLine: string): { inlinePlayers: string[] } | null {
+  const trimmed = rawLine.trim();
+  if (!trimmed) {
+    return null;
+  }
+
+  // Inline "Suplentes: Ana, Bruno" or "Reservas: Carla"
+  const colonIdx = trimmed.indexOf(':');
+  if (colonIdx > 0 && colonIdx < trimmed.length - 1 && !trimmed.endsWith(':')) {
+    const left = cleanGroupHeading(trimmed.slice(0, colonIdx));
+    const right = trimmed.slice(colonIdx + 1).trim();
+    if (left && isReserveSectionLabel(left) && right.length > 0) {
+      const players = right
+        .split(/[,;]/)
+        .map((part) => part.trim())
+        .filter(Boolean);
+      return { inlinePlayers: players };
+    }
+  }
+
+  const candidate = cleanGroupHeading(trimmed);
+  if (candidate && candidate.length <= 50 && isReserveSectionLabel(candidate)) {
+    return { inlinePlayers: [] };
+  }
+  return null;
 }
 
 /**
@@ -1194,7 +1280,8 @@ function parseTextRosterLines(
   }
   const acc = new RosterAccumulator();
   const lines = clean.split(/\r?\n/);
-  let currentGroup: string | null = fallbackGroupName;
+  let inReserves = Boolean(fallbackGroupName && isReserveSectionLabel(fallbackGroupName));
+  let currentGroup: string | null = inReserves ? null : fallbackGroupName;
   let nonEmptyProcessed = 0;
   const chatTitleIndexes = findWhatsAppChatTitleLines(lines);
 
@@ -1215,8 +1302,24 @@ function parseTextRosterLines(
       break;
     }
 
-    const heading = detectHeadingLine(stripDecorativeSymbols(trimmed) || trimmed);
+    const strippedHeadingCandidate = stripDecorativeSymbols(trimmed) || trimmed;
+    const reserveHeading = detectReserveHeadingLine(strippedHeadingCandidate);
+    if (reserveHeading) {
+      inReserves = true;
+      currentGroup = null;
+      for (const inlinePlayer of reserveHeading.inlinePlayers) {
+        if (isNonNameTextLine(inlinePlayer)) {
+          acc.skippedLines += 1;
+          continue;
+        }
+        acc.addPlayer(inlinePlayer, null, true);
+      }
+      continue;
+    }
+
+    const heading = detectHeadingLine(strippedHeadingCandidate);
     if (heading) {
+      inReserves = false;
       currentGroup = canonicalGroupHeading(heading.group);
       for (const inlinePlayer of heading.inlinePlayers) {
         if (isNonNameTextLine(inlinePlayer)) {
@@ -1233,11 +1336,11 @@ function parseTextRosterLines(
       continue;
     }
 
-    acc.addPlayer(trimmed, currentGroup);
+    acc.addPlayer(trimmed, inReserves ? null : currentGroup, inReserves);
   }
 
   const roster = acc.build();
-  return roster.groups.length === 0 && roster.ungrouped.length === 0
+  return !hasAnyRecognizedPlayers(roster)
     ? { ok: false, code: 'no_players_found' }
     : { ok: true, roster };
 }
@@ -1311,8 +1414,13 @@ export async function parseExcelRoster(file: File): Promise<GripoParseResult> {
     const merged = new RosterAccumulator();
     for (const sheet of sheets) {
       const sheetName = normalizeImportedName(sheet.sheet ?? '');
+      const sheetIsReserve = Boolean(sheetName && isReserveSectionLabel(sheetName));
       const fallbackGroup =
-        sheets.length > 1 && sheetName && !GENERIC_SHEET_NAMES.test(sheetName) ? sheetName : null;
+        sheetIsReserve
+          ? sheetName
+          : sheets.length > 1 && sheetName && !GENERIC_SHEET_NAMES.test(sheetName)
+            ? sheetName
+            : null;
       const parsed = parseRosterMatrix(sheet.data as unknown[][], fallbackGroup);
       if (!parsed.ok) {
         continue;
@@ -1328,12 +1436,15 @@ export async function parseExcelRoster(file: File): Promise<GripoParseResult> {
         }
       }
       for (const player of parsed.roster.ungrouped) {
-        merged.addPlayer(player, fallbackGroup);
+        merged.addPlayer(player, sheetIsReserve ? null : fallbackGroup, sheetIsReserve);
+      }
+      for (const player of parsed.roster.reserves) {
+        merged.addPlayer(player, null, true);
       }
     }
 
     const roster = merged.build();
-    return roster.groups.length === 0 && roster.ungrouped.length === 0
+    return !hasAnyRecognizedPlayers(roster)
       ? { ok: false, code: 'no_players_found' }
       : { ok: true, roster };
   } catch {

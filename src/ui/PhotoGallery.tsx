@@ -4,6 +4,7 @@ import {
   PhotoApiFailure,
   deletePhoto,
   fetchGallery,
+  photoThumbnailUrl,
   updatePhoto,
   uploadPhoto,
   type GalleryPhoto,
@@ -93,6 +94,7 @@ export function PhotoGallery({ copy, locale, slug, organizer, testKey = null, on
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [lightbox, setLightbox] = useState<GalleryPhoto | null>(null);
   const [confirmId, setConfirmId] = useState<string | null>(null);
+  const [failedThumbs, setFailedThumbs] = useState<ReadonlySet<string>>(() => new Set());
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   const reload = useCallback(async () => {
@@ -256,12 +258,29 @@ export function PhotoGallery({ copy, locale, slug, organizer, testKey = null, on
         <p className="pp-hint">{copy.photoEmpty}</p>
       ) : (
         <div className="pp-photo-grid">
-          {data.photos.map((photo, index) => (
-            <figure key={photo.id} className="pp-photo-card" data-photo-card={photo.id}>
-              <button type="button" className="pp-photo-thumb" onClick={() => setLightbox(photo)} aria-label={copy.photoOpen.replace('{n}', String(index + 1))}>
-                <img src={photo.url} alt={photo.caption ?? copy.photoAlt.replace('{n}', String(index + 1))} loading="lazy" decoding="async" />
-                {photo.bytes ? <span className="pp-photo-size">{'WebP · ' + Math.max(1, Math.round(photo.bytes / 1024)) + ' KB'}</span> : null}
-              </button>
+          {data.photos.map((photo, index) => {
+            const thumbSrc = failedThumbs.has(photo.id) ? photo.url : photoThumbnailUrl(photo.url);
+            return (
+              <figure key={photo.id} className="pp-photo-card" data-photo-card={photo.id}>
+                <button type="button" className="pp-photo-thumb" onClick={() => setLightbox(photo)} aria-label={copy.photoOpen.replace('{n}', String(index + 1))}>
+                  <img
+                    src={thumbSrc}
+                    alt={photo.caption ?? copy.photoAlt.replace('{n}', String(index + 1))}
+                    loading="lazy"
+                    decoding="async"
+                    onError={() => {
+                      if (thumbSrc !== photo.url) {
+                        setFailedThumbs((prev) => {
+                          if (prev.has(photo.id)) return prev;
+                          const next = new Set(prev);
+                          next.add(photo.id);
+                          return next;
+                        });
+                      }
+                    }}
+                  />
+                  {photo.bytes ? <span className="pp-photo-size">{'WebP · ' + Math.max(1, Math.round(photo.bytes / 1024)) + ' KB'}</span> : null}
+                </button>
               {photo.caption ? <figcaption className="pp-photo-caption">{photo.caption}</figcaption> : null}
               <PhotoMeta copy={copy} locale={locale} photo={photo} manager={canManage} />
               {canManage ? (
@@ -284,7 +303,8 @@ export function PhotoGallery({ copy, locale, slug, organizer, testKey = null, on
                 </div>
               ) : null}
             </figure>
-          ))}
+            );
+          })}
         </div>
       )}
 

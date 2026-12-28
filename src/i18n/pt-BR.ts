@@ -485,6 +485,7 @@ export const ptBR: CopyBundle = {
   overviewOpen: "Abrir",
   overviewOpenEdit: "Abrir / Editar",
   overviewViewResults: "Ver resultados",
+  overviewPublicLink: "Página de resultados",
   overviewDelete: "Excluir",
   overviewDeleteConfirm: "Excluir o torneio «{title}»? Esta ação não pode ser desfeita.",
   overviewDeleteYes: "Excluir definitivamente",
@@ -496,6 +497,7 @@ export const ptBR: CopyBundle = {
   overviewPlayers: "jogadores",
   overviewGroups: "grupos",
   overviewFilterAll: "Todos",
+  overviewFilterWinners: "Vencedores",
   overviewFilterClub: "Clube",
   overviewFilterTest: "Teste",
   overviewTestMode: "Modo de teste",
@@ -979,4 +981,6 @@ export const ptBR: CopyBundle = {
   gripoPlayersOnly: "Somente jogadores (ignorar grupos)",
   gripoIncludeGroup: "Incluir grupo {name}",
   gripoIncludePlayer: "Incluir jogador {name}",
+  gripoReservesLabel: "Suplentes / lista de espera",
+  gripoReservesHint: "Desmarcados por padrão — marque quem for jogar.",
 };

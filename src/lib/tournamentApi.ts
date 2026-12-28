@@ -1,4 +1,5 @@
 import { isGroupColorId } from './groupColors.ts';
+import { parsePodiumEntries } from './podium.ts';
 import type { KnockoutStage, MatchStatus, PairingMode } from '../engine/types.ts';
 import type { StoredTournament } from '../state/storage.ts';
 import { isOverviewTournament, type OverviewTournament } from '../state/tournamentCatalog.ts';
@@ -191,6 +192,7 @@ function asRemote(value: unknown): OverviewTournament | null {
     return null;
   }
   const row = value as Record<string, unknown>;
+  const podium = parsePodiumEntries(row.podium);
   const mapped = {
     id: row.id,
     slug: row.slug,
@@ -204,6 +206,7 @@ function asRemote(value: unknown): OverviewTournament | null {
     isPrivateTest: row.isPrivateTest === true,
     createdByEmail: null,
     privateViewKey: typeof row.privateViewKey === 'string' ? row.privateViewKey : null,
+    ...(podium.length > 0 ? { podium } : {}),
     local: false,
   };
   return isOverviewTournament(mapped) ? mapped : null;

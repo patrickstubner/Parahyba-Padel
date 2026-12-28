@@ -19,6 +19,113 @@ export interface ChangelogEntry {
 /** Shipped product milestones for the real app, newest first. */
 export const VERSION_HISTORY: ChangelogEntry[] = [
   {
+    "id": "winner-archive-reserves-thumbs-qr",
+    "version": "0.13.7",
+    "date": "28.12.2026",
+    "kind": "feature",
+    "text": {
+      "pt-BR": {
+        "title": "Arquivo de vencedores, reservas no import, miniaturas leves e QR mais legível",
+        "items": [
+          "Torneios concluídos e arquivados exibem o pódio (1º a 3º lugar) por equipe fixa ou grupo colorido diretamente na visão geral, com filtro \"🏆 Vencedores\" e link direto para a página pública de resultados (/t/<slug>).",
+          "A importação do Gripo / WhatsApp agora separa automaticamente nomes abaixo de \"Suplentes\", \"Reservas\" ou \"Lista de espera\" em uma seção própria desmarcada por padrão, para que você escolha quem entra.",
+          "As grades da galeria e de gerenciamento de fotos carregam miniaturas Cloudinary 400×300 mais leves (com fallback automático), mantendo o WebP completo ao abrir a imagem em tela cheia.",
+          "Os quatro modelos profissionais de flyer agora usam uma margem branca (quiet zone) de pelo menos 4 módulos ao redor do QR code para leitura confiável em cartazes inteiros."
+        ]
+      },
+      "de": {
+        "title": "Sieger-Archiv, Reserven beim Import, leichtere Foto-Thumbnails und lesbarere QR-Codes",
+        "items": [
+          "Abgeschlossene und archivierte Turniere zeigen das Podium (1. bis 3. Platz) für feste Teams oder farbige Gruppen direkt in der Übersicht, inklusive Filter \"🏆 Sieger\" und Direktlink zur Resultatseite (/t/<slug>).",
+          "Der Gripo- / WhatsApp-Import sortiert Namen unter \"Suplentes\", \"Reservas\" oder \"Warteliste\" jetzt in eine eigene, standardmässig abgewählte Reserve-Sektion, aus der sich einzelne Spieler gezielt aktivieren lassen.",
+          "Fotogalerie und Fotoverwaltung laden in der Übersicht leichtere 400×300 Cloudinary-Thumbnails (mit automatischem Fallback), während die Lightbox weiterhin das volle WebP-Foto anzeigt.",
+          "Alle vier Pro-Flyer-Vorlagen halten jetzt mindestens 4 Module weisse Quiet-Zone rund um den QR-Code ein, damit Poster auch aus der Ferne zuverlässig gescannt werden."
+        ]
+      },
+      "en": {
+        "title": "Winner archive, import reserves section, lighter photo thumbnails and cleaner flyer QR codes",
+        "items": [
+          "Completed and archived tournaments now display their top-3 podium (per fixed team or colored group) directly in the tournament overview, with a \"🏆 Winners\" filter and a direct link to the public results page (/t/<slug>).",
+          "Gripo / WhatsApp import now places entries under \"Suplentes\", \"Reservas\" or waiting-list headings into a dedicated reserve section that is unchecked by default so you can opt in individuals.",
+          "Photo gallery and photo management grids now load lighter 400×300 Cloudinary thumbnails (with automatic fallback), while the lightbox keeps the full-resolution WebP image.",
+          "All four pro flyer templates now enforce at least a 4-module white quiet zone around the QR code for reliable full-poster scanning."
+        ]
+      },
+      "es": {
+        "title": "Archivo de ganadores, sección de reservas al importar, miniaturas ligeras y QR más legible",
+        "items": [
+          "Los torneos finalizados y archivados muestran su podio (1.º a 3.º puesto) por pareja fija o grupo con color directamente en la vista general, con filtro \"🏆 Ganadores\" y enlace directo a la página pública de resultados (/t/<slug>).",
+          "La importación de Gripo / WhatsApp ahora agrupa los nombres bajo \"Suplentes\", \"Reservas\" o lista de espera en una sección propia desmarcada por defecto para activar solo a quienes juegan.",
+          "Las cuadrículas de la galería y de gestión de fotos cargan miniaturas Cloudinary 400×300 más ligeras (con respaldo automático), manteniendo el WebP completo en la vista ampliada.",
+          "Las cuatro plantillas profesionales de flyer ahora aplican una zona tranquila blanca de al menos 4 módulos alrededor del código QR para escanear carteles completos con fiabilidad."
+        ]
+      },
+      "fr": {
+        "title": "Archives des vainqueurs, section réserves à l'import, miniatures légères et QR plus lisible",
+        "items": [
+          "Les tournois terminés et archivés affichent désormais leur podium (1re à 3e place) par équipe fixe ou groupe coloré dans l'aperçu, avec un filtre « 🏆 Vainqueurs » et un lien direct vers la page publique des résultats (/t/<slug>).",
+          "L'import Gripo / WhatsApp place désormais les noms sous « Suplentes », « Reservas » ou liste d'attente dans une section réserves décochée par défaut afin de sélectionner uniquement les remplaçants souhaités.",
+          "Les grilles de la galerie et de gestion des photos chargent des miniatures Cloudinary 400×300 plus légères (avec repli automatique), tout en conservant le WebP complet dans la visionneuse.",
+          "Les quatre modèles pro de flyer respectent désormais une zone calme blanche d'au moins 4 modules autour du QR code pour un scan fiable sur toute l'affiche."
+        ]
+      },
+      "it": {
+        "title": "Archivio vincitori, sezione riserve nell'importazione, miniature leggere e QR più leggibile",
+        "items": [
+          "I tornei conclusi e archiviati mostrano ora il podio (1°–3° posto) per squadra fissa o gruppo colorato direttamente nella panoramica, con filtro \"🏆 Vincitori\" e link diretto alla pagina pubblica dei risultati (/t/<slug>).",
+          "L'importazione Gripo / WhatsApp inserisce ora i nomi sotto \"Suplentes\", \"Reservas\" o lista d'attesa in una sezione riserve deselezionata per impostazione predefinita, così da includerli solo se necessario.",
+          "Le griglie della galleria e gestione foto caricano miniature Cloudinary 400×300 più leggere (con fallback automatico), mantenendo l'immagine WebP completa nel lightbox.",
+          "Tutti e quattro i modelli pro di volantino garantiscono ora almeno 4 moduli di quiet zone bianca attorno al codice QR per una scansione affidabile dell'intero poster."
+        ]
+      },
+      "nl": {
+        "title": "Winnaarsarchief, reservelijst bij import, lichtere fotominiaturen en beter scanbare QR-codes",
+        "items": [
+          "Afgeronde en gearchiveerde toernooien tonen hun top-3 podium (per vast team of gekleurde groep) direct in het overzicht, met een filter \"🏆 Winnaars\" en een directe link naar de openbare resultatenpagina (/t/<slug>).",
+          "De Gripo / WhatsApp-import plaatst namen onder \"Suplentes\", \"Reservas\" of wachtlijst nu in een aparte reservesectie die standaard uitgevinkt is, zodat je reserves gericht kunt aanvinken.",
+          "Fotogalerij en fotobeheer laden nu lichtere 400×300 Cloudinary-miniaturen (met automatische fallback), terwijl de lightbox de volledige WebP-foto blijft tonen.",
+          "Alle vier de pro-flyersjablonen houden nu minimaal 4 modules witte quiet zone rond de QR-code aan voor betrouwbaar scannen van de volledige poster."
+        ]
+      },
+      "pl": {
+        "title": "Archiwum zwycięzców, sekcja rezerwowych w imporcie, lżejsze miniatury i czytelniejsze kody QR",
+        "items": [
+          "Zakończone i zarchiwizowane turnieje pokazują podium (miejsca 1–3) dla stałych par lub kolorowych grup bezpośrednio w przeglądzie, wraz z filtrem \"🏆 Zwycięzcy\" i bezpośrednim linkiem do strony wyników (/t/<slug>).",
+          "Import Gripo / WhatsApp przenosi teraz wpisy spod nagłówków \"Suplentes\", \"Reservas\" lub listy rezerwowej do osobnej, domyślnie odznaczonej sekcji rezerwowych.",
+          "Siatki galerii i zarządzania zdjęciami ładują teraz lżejsze miniatury Cloudinary 400×300 (z automatycznym powrotem do oryginału), a podgląd pełnoekranowy zachowuje pełny plik WebP.",
+          "Wszystkie cztery szablony pro plakatów wymuszają teraz co najmniej 4-modułową białą strefę ochronną (quiet zone) wokół kodu QR dla niezawodnego skanowania."
+        ]
+      },
+      "ru": {
+        "title": "Архив победителей, раздел резерва в импорте, лёгкие миниатюры и более надёжный QR-код",
+        "items": [
+          "Завершённые и архивные турниры теперь показывают пьедестал (1–3 места) для постоянных пар или цветных групп прямо в обзоре, с фильтром «🏆 Победители» и прямой ссылкой на страницу результатов (/t/<slug>).",
+          "Импорт Gripo / WhatsApp теперь выделяет имена под заголовками «Suplentes», «Reservas» или листа ожидания в отдельный раздел резерва со снятыми по умолчанию галочками.",
+          "Сетки галереи и управления фотографиями теперь загружают лёгкие миниатюры Cloudinary 400×300 (с автоматическим откатом), сохраняя полное WebP-изображение в лайтбоксе.",
+          "Все четыре про-шаблона афиш теперь соблюдают белую защитную зону не менее 4 модулей вокруг QR-кода для уверенного сканирования всего постера."
+        ]
+      },
+      "sv": {
+        "title": "Vinnararkiv, reservsektion i importen, lättare fotominiatyrer och tydligare QR-koder",
+        "items": [
+          "Avslutade och arkiverade turneringar visar nu sin topp-3 prispall (per fast lag eller färgkodad grupp) direkt i översikten, med filtret \"🏆 Vinnare\" och direktlänk till resultatsidan (/t/<slug>).",
+          "Gripo / WhatsApp-importen lägger nu namn under \"Suplentes\", \"Reservas\" eller väntelista i en egen reservsektion som är avmarkerad som standard.",
+          "Fotogalleriet och fotohanteringen laddar nu lättare 400×300 Cloudinary-miniatyrer (med automatisk fallback), medan ljuslådan behåller full WebP-upplösning.",
+          "Alla fyra pro-affischmallar använder nu minst 4 modulers vit tyst zon runt QR-koden för pålitlig skanning av hela affischen."
+        ]
+      },
+      "ht": {
+        "title": "Achiv ganyan yo, seksyon rezèv nan enpòtasyon an, minyati pi lejè ak kòd QR pi klè",
+        "items": [
+          "Tounwa ki fini ak sa ki achive yo montre podyòm 1ye–3yèm plas yo (pou ekip fiks oswa gwoup ki gen koulè) dirèkteman nan apèsi a, ak filtè \"🏆 Ganyan yo\" ak lyen dirèk pou paj rezilta a (/t/<slug>).",
+          "Enpòtasyon Gripo / WhatsApp la mete non ki anba \"Suplentes\", \"Reservas\" oswa lis datant nan yon seksyon rezèv apa ki pa koche pa defo pou ou ka chwazi ki moun ki antre.",
+          "Griy galri foto a ak jesyon foto a chaje minyati Cloudinary 400×300 ki pi lejè (ak repli otomatik), pandan gwo imaj la kenbe tout kalite WebP li.",
+          "Tout kat modèl afich pwofesyonèl yo gen kounye a yon maj blan omwen 4 modil alantou kòd QR la pou skane afich la fasil."
+        ]
+      }
+    }
+  },
+  {
     "id": "mobile-group-layout",
     "version": "0.13.6",
     "date": "28.12.2026",

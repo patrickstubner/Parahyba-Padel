@@ -485,6 +485,7 @@ export const sv: CopyBundle = {
   overviewOpen: "Öppna",
   overviewOpenEdit: "Öppna / Redigera",
   overviewViewResults: "Visa resultat",
+  overviewPublicLink: "Resultatsida",
   overviewDelete: "Ta bort",
   overviewDeleteConfirm: "Ta bort turneringen «{title}»? Det går inte att ångra.",
   overviewDeleteYes: "Ta bort permanent",
@@ -496,6 +497,7 @@ export const sv: CopyBundle = {
   overviewPlayers: "spelare",
   overviewGroups: "grupper",
   overviewFilterAll: "Alla",
+  overviewFilterWinners: "Vinnare",
   overviewFilterClub: "Klubb",
   overviewFilterTest: "Test",
   overviewTestMode: "Testläge",
@@ -979,4 +981,6 @@ export const sv: CopyBundle = {
   gripoPlayersOnly: "Endast spelare (ignorera grupper)",
   gripoIncludeGroup: "Ta med grupp {name}",
   gripoIncludePlayer: "Ta med spelare {name}",
+  gripoReservesLabel: "Reserver / väntelista",
+  gripoReservesHint: "Avmarkerade som standard — bocka för de som ska spela.",
 };

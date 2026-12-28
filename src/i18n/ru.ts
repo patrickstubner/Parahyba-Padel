@@ -485,6 +485,7 @@ export const ru: CopyBundle = {
   overviewOpen: "Открыть",
   overviewOpenEdit: "Открыть / Изменить",
   overviewViewResults: "Посмотреть результаты",
+  overviewPublicLink: "Страница результатов",
   overviewDelete: "Удалить",
   overviewDeleteConfirm: "Удалить турнир «{title}»? Это действие нельзя отменить.",
   overviewDeleteYes: "Удалить навсегда",
@@ -496,6 +497,7 @@ export const ru: CopyBundle = {
   overviewPlayers: "игроков",
   overviewGroups: "группы",
   overviewFilterAll: "Все",
+  overviewFilterWinners: "Победители",
   overviewFilterClub: "Клуб",
   overviewFilterTest: "Тест",
   overviewTestMode: "Тестовый режим",
@@ -979,4 +981,6 @@ export const ru: CopyBundle = {
   gripoPlayersOnly: "Только игроки (без групп)",
   gripoIncludeGroup: "Включить группу {name}",
   gripoIncludePlayer: "Включить игрока {name}",
+  gripoReservesLabel: "Запасные / лист ожидания",
+  gripoReservesHint: "По умолчанию сняты — отметьте тех, кто будет играть.",
 };

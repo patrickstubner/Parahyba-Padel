@@ -43,6 +43,7 @@ interface EditableGroup {
 interface EditablePreview {
   groups: EditableGroup[];
   ungrouped: EditablePlayer[];
+  reserves: EditablePlayer[];
   duplicateCount: number;
   skippedLines: number;
   truncated: boolean;
@@ -65,6 +66,7 @@ function toEditablePreview(roster: ParsedRoster): EditablePreview {
       players: g.players.map((name) => ({ id: nextUid('gp'), name, checked: true })),
     })),
     ungrouped: roster.ungrouped.map((name) => ({ id: nextUid('gu'), name, checked: true })),
+    reserves: roster.reserves.map((name) => ({ id: nextUid('gr'), name, checked: false })),
     duplicateCount: roster.duplicateCount,
     skippedLines: roster.skippedLines,
     truncated: roster.truncated,
@@ -266,7 +268,7 @@ export function GripoImportCard({ copy, draft, maxPlayersCap, onApply, onToast }
       }
     }
 
-    for (const p of preview.ungrouped) {
+    for (const p of [...preview.ungrouped, ...preview.reserves]) {
       if (!p.checked) continue;
       const clean = normalizeImportedName(p.name);
       if (!clean) continue;
@@ -315,15 +317,16 @@ export function GripoImportCard({ copy, draft, maxPlayersCap, onApply, onToast }
       }))
       .filter((g) => g.players.length > 0);
     const checkedUngrouped = preview.ungrouped.filter((p) => p.checked).map((p) => p.name);
+    const checkedReserves = preview.reserves.filter((p) => p.checked).map((p) => p.name);
     const plan = playersOnly
       ? {
           groups: [],
-          ungrouped: [...checkedGroups.flatMap((g) => g.players), ...checkedUngrouped],
+          ungrouped: [...checkedGroups.flatMap((g) => g.players), ...checkedUngrouped, ...checkedReserves],
           ungroupedTargetGroupName: null,
         }
       : {
           groups: checkedGroups,
-          ungrouped: checkedUngrouped,
+          ungrouped: [...checkedUngrouped, ...checkedReserves],
           ungroupedTargetGroupName:
             targetGroupChoices.length > 0 ? ungroupedTarget || targetGroupChoices[0] || null : null,
         };
@@ -406,6 +409,28 @@ export function GripoImportCard({ copy, draft, maxPlayersCap, onApply, onToast }
         ? {
             ...curr,
             ungrouped: curr.ungrouped.map((p) => (p.id === playerId ? { ...p, checked } : p)),
+          }
+        : curr,
+    );
+  }
+
+  function updateReservePlayer(playerId: string, value: string) {
+    setPreview((curr) =>
+      curr
+        ? {
+            ...curr,
+            reserves: curr.reserves.map((p) => (p.id === playerId ? { ...p, name: value } : p)),
+          }
+        : curr,
+    );
+  }
+
+  function toggleReservePlayer(playerId: string, checked: boolean) {
+    setPreview((curr) =>
+      curr
+        ? {
+            ...curr,
+            reserves: curr.reserves.map((p) => (p.id === playerId ? { ...p, checked } : p)),
           }
         : curr,
     );
@@ -710,6 +735,59 @@ export function GripoImportCard({ copy, draft, maxPlayersCap, onApply, onToast }
                         maxLength={GRIPO_MAX_NAME_LENGTH}
                         aria-label={copy.playerName}
                         onChange={(event) => updateUngroupedPlayer(player.id, event.target.value)}
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+
+            {preview.reserves.length > 0 ? (
+              <div className="pp-gripo-group-box pp-gripo-reserves-box" data-gripo-preview-reserves="1">
+                <div className="pp-gripo-reserves-head">
+                  <span className="pp-gripo-ungrouped-label">{copy.gripoReservesLabel}</span>
+                  <span className="pp-hint">{copy.gripoReservesHint}</span>
+                </div>
+                {!playersOnly &&
+                preview.ungrouped.length === 0 &&
+                targetGroupChoices.length > 0 &&
+                preview.reserves.some((p) => p.checked) ? (
+                  <label className="pp-gripo-target-select">
+                    <span className="pp-hint">{copy.gripoUngroupedTarget}</span>
+                    <select
+                      className="pp-input"
+                      value={ungroupedTarget || targetGroupChoices[0] || ''}
+                      aria-label={copy.gripoUngroupedTarget}
+                      onChange={(event) => setUngroupedTarget(event.target.value)}
+                    >
+                      {targetGroupChoices.map((gName) => (
+                        <option key={gName} value={gName}>
+                          {gName}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ) : null}
+                <div className="pp-gripo-players">
+                  {preview.reserves.map((player) => (
+                    <div
+                      key={player.id}
+                      className={player.checked ? 'pp-gripo-player-row' : 'pp-gripo-player-row is-excluded'}
+                    >
+                      <input
+                        type="checkbox"
+                        className="pp-gripo-check"
+                        data-gripo-reserve-check="1"
+                        checked={player.checked}
+                        aria-label={copy.gripoIncludePlayer.replace('{name}', player.name)}
+                        onChange={(event) => toggleReservePlayer(player.id, event.target.checked)}
+                      />
+                      <input
+                        className="pp-input pp-gripo-player-input"
+                        value={player.name}
+                        maxLength={GRIPO_MAX_NAME_LENGTH}
+                        aria-label={copy.playerName}
+                        onChange={(event) => updateReservePlayer(player.id, event.target.value)}
                       />
                     </div>
                   ))}
