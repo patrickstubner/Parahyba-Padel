@@ -4,6 +4,14 @@ All notable changes to Parahyba Padel are documented in this file.
 
 ## [Unreleased]
 
+## [0.13.6] — 2026-12-28
+
+### Added
+- **Winner archive in the tournament overview (Issue `#117`):** Completed and archived tournaments now display their winners and top-3 podium directly in `src/ui/TournamentOverview.tsx` (per colored group via `GroupBadge`, or as a single podium for ungrouped tournaments, supporting both individual and fixed-team Americano/Mexicano standings).
+- **Shared podium computation (`src/lib/podium.ts`):** Reuses `computeStandings`, `computeTeamStandings`, `isPlayedMatch`, and `resolveGroupColors` on both client (`src/state/tournamentCatalog.ts`) and server (`functions/lib/tournaments.ts`), guaranteeing exact parity with live podiums including voided matches, player substitutions, and knockout finals — with zero D1 schema migrations required.
+- **`🏆 Winners` filter & public result link:** Added an overview filter pill (`overviewFilterWinners`) showing completed/archived tournaments chronologically, plus a direct `↗` link (`overviewPublicLink`) to `/t/<slug>` (preserving `#key=...` only for the creator's own private test tournaments). Unfinished (`draft`/`live`) tournaments show no podium, older completed tournaments without match rows degrade gracefully, and `GET /api/tournaments` keeps strict `is_test = 0` and private-test isolation.
+- **Multilingual & tests:** Added `overviewFilterWinners` and `overviewPublicLink` plus the `v0.13.6` release note in all 11 supported languages (`pt-BR`, `de` with Swiss `ss`, `en`, `es`, `fr`, `it`, `nl`, `pl`, `ru`, `sv`, `ht`); covered by `tests/unit/winnerArchive.test.ts` and `src/overview.test.tsx`.
+
 ## [0.13.5] — 2026-12-27
 
 ### Fixed

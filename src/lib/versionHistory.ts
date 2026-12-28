@@ -19,6 +19,102 @@ export interface ChangelogEntry {
 /** Shipped product milestones for the real app, newest first. */
 export const VERSION_HISTORY: ChangelogEntry[] = [
   {
+    "id": "winner-archive",
+    "version": "0.13.6",
+    "date": "28.12.2026",
+    "kind": "feature",
+    "text": {
+      "pt-BR": {
+        "title": "Arquivo de vencedores na visão geral de torneios",
+        "items": [
+          "Torneios concluídos e arquivados agora exibem diretamente na visão geral os vencedores e o pódio (1º a 3º lugar), tanto para equipes fixas quanto por grupo colorido.",
+          "Um novo filtro \"🏆 Vencedores\" na visão geral mostra em ordem cronológica apenas os torneios concluídos do clube.",
+          "Cada torneio concluído inclui um link direto para a página pública de resultados (/t/<slug>) e continua ocultando torneios de teste para organizadores do clube."
+        ]
+      },
+      "de": {
+        "title": "Sieger-Archiv in der Turnier-Übersicht",
+        "items": [
+          "Abgeschlossene und archivierte Turniere zeigen direkt in der Übersicht die Sieger und das Podium (1. bis 3. Platz) an, sowohl für feste Teams als auch pro farbiger Gruppe.",
+          "Ein neuer Filter \"🏆 Sieger\" in der Übersicht zeigt chronologisch nur abgeschlossene Club-Turniere an.",
+          "Jedes abgeschlossene Turnier bietet einen direkten Link zur öffentlichen Resultatseite (/t/<slug>) und hält Test-Turniere für Club-Organisatoren weiterhin strikt getrennt."
+        ]
+      },
+      "en": {
+        "title": "Winner archive in the tournament overview",
+        "items": [
+          "Completed and archived tournaments now display their winners and podium (1st to 3rd place) directly in the tournament overview, both for fixed teams and per colored group.",
+          "A new \"🏆 Winners\" filter pill in the overview lists completed club tournaments chronologically.",
+          "Each completed tournament includes a direct link to its public results page (/t/<slug>) while keeping test tournaments strictly isolated from club organizers."
+        ]
+      },
+      "es": {
+        "title": "Archivo de ganadores en la vista general de torneos",
+        "items": [
+          "Los torneos finalizados y archivados ahora muestran directamente en la vista general los ganadores y el podio (1.º a 3.º puesto), tanto para equipos fijos como por grupo con color.",
+          "Un nuevo filtro \"🏆 Ganadores\" en la vista general muestra cronológicamente solo los torneos finalizados del club.",
+          "Cada torneo finalizado incluye un enlace directo a su página pública de resultados (/t/<slug>) y mantiene los torneos de prueba estrictamente separados de los organizadores del club."
+        ]
+      },
+      "fr": {
+        "title": "Archives des vainqueurs dans l'aperçu des tournois",
+        "items": [
+          "Les tournois terminés et archivés affichent désormais directement dans l'aperçu les vainqueurs et le podium (1re à 3e place), aussi bien pour les équipes fixes que par groupe coloré.",
+          "Un nouveau filtre « 🏆 Vainqueurs » dans l'aperçu affiche chronologiquement uniquement les tournois terminés du club.",
+          "Chaque tournoi terminé propose un lien direct vers sa page publique de résultats (/t/<slug>) tout en gardant les tournois de test strictement isolés des organisateurs du club."
+        ]
+      },
+      "it": {
+        "title": "Archivio vincitori nella panoramica dei tornei",
+        "items": [
+          "I tornei conclusi e archiviati mostrano ora direttamente nella panoramica i vincitori e il podio (dal 1° al 3° posto), sia per squadre fisse sia per gruppo colorato.",
+          "Un nuovo filtro \"🏆 Vincitori\" nella panoramica elenca in ordine cronologico solo i tornei conclusi del club.",
+          "Ogni torneo concluso include un collegamento diretto alla pagina pubblica dei risultati (/t/<slug>) mantenendo i tornei di prova strettamente isolati dagli organizzatori del club."
+        ]
+      },
+      "nl": {
+        "title": "Winnaarsarchief in het toernooioverzicht",
+        "items": [
+          "Afgeronde en gearchiveerde toernooien tonen nu direct in het overzicht de winnaars en het podium (1e tot 3e plaats), zowel voor vaste teams als per gekleurde groep.",
+          "Een nieuw filter \"🏆 Winnaars\" in het overzicht toont chronologisch alleen de afgeronde clubtoernooien.",
+          "Elk afgerond toernooi bevat een directe link naar de openbare resultatenpagina (/t/<slug>) terwijl testtoernooien strikt gescheiden blijven van cluborganisatoren."
+        ]
+      },
+      "pl": {
+        "title": "Archiwum zwycięzców w przeglądzie turniejów",
+        "items": [
+          "Zakończone i zarchiwizowane turnieje wyświetlają teraz zwycięzców i podium (miejsca 1–3) bezpośrednio w przeglądzie turniejów, zarówno dla stałych par, jak i w każdej kolorowej grupie.",
+          "Nowy filtr \"🏆 Zwycięzcy\" w przeglądzie pokazuje chronologicznie tylko zakończone turnieje klubowe.",
+          "Każdy zakończony turniej zawiera bezpośredni link do publicznej strony wyników (/t/<slug>), zachowując ścisłą izolację turniejów testowych przed organizatorami klubu."
+        ]
+      },
+      "ru": {
+        "title": "Архив победителей в обзоре турниров",
+        "items": [
+          "Завершённые и архивные турниры теперь показывают победителей и пьедестал (с 1-го по 3-е место) прямо в обзоре — как для постоянных пар, так и для каждой цветной группы.",
+          "Новый фильтр «🏆 Победители» в обзоре отображает в хронологическом порядке только завершённые клубные турниры.",
+          "Каждый завершённый турнир содержит прямую ссылку на публичную страницу результатов (/t/<slug>), сохраняя строгую изоляцию тестовых турниров от организаторов клуба."
+        ]
+      },
+      "sv": {
+        "title": "Vinnararkiv i turneringsöversikten",
+        "items": [
+          "Avslutade och arkiverade turneringar visar nu vinnarna och prispallen (plats 1 till 3) direkt i översikten, både för fasta lag och per färgkodad grupp.",
+          "Ett nytt filter \"🏆 Vinnare\" i översikten listar endast avslutade klubbturneringar i kronologisk ordning.",
+          "Varje avslutad turnering har en direktlänk till den publika resultatsidan (/t/<slug>) medan testturneringar förblir strikt isolerade från klubborganisatörer."
+        ]
+      },
+      "ht": {
+        "title": "Achiv ganyan nan apèsi tounwa yo",
+        "items": [
+          "Tounwa ki fini ak sa ki achive yo montre ganyan yo ak podyòm nan (1ye rive 3yèm plas) dirèkteman nan apèsi tounwa a, ni pou ekip fiks ni pou chak gwoup ki gen koulè.",
+          "Yon nouvo filtè \"🏆 Ganyan yo\" nan apèsi a montre sèlman tounwa klèb ki fini yo nan lòd kronolojik.",
+          "Chak tounwa ki fini gen yon lyen dirèk pou paj rezilta piblik li (/t/<slug>) pandan tounwa tès yo rete byen separe ak òganizatè klèb yo."
+        ]
+      }
+    }
+  },
+  {
     "id": "import-recall-and-colors",
     "version": "0.13.5",
     "date": "27.12.2026",

@@ -2,6 +2,7 @@ import { areStorageWritesEnabled } from './storageGate.ts';
 import { deleteTournamentRecord, listTournamentRecords, writeTournamentRecord } from './idb.ts';
 import { parseSession, type StoredTournament } from './storage.ts';
 import { emptyDraft } from './templates.ts';
+import { podiumForTournamentState, type PodiumEntry } from '../lib/podium.ts';
 
 export const CATALOG_KEY = 'parahyba-padel-tournaments-v1';
 
@@ -20,6 +21,7 @@ export interface OverviewTournament {
   isPrivateTest?: boolean;
   createdByEmail?: string | null;
   privateViewKey?: string | null;
+  podium?: PodiumEntry[];
   local: boolean;
 }
 
@@ -38,19 +40,23 @@ export function tournamentStatus(tournament: StoredTournament): OverviewStatus {
 }
 
 export function toOverviewTournament(tournament: StoredTournament): OverviewTournament {
+  const status = tournamentStatus(tournament);
+  const podium =
+    status === 'completed' || status === 'archived' ? podiumForTournamentState(tournament.engine) : [];
   return {
     id: tournament.id,
     slug: tournament.slug,
     title: tournament.title,
     eventDate: tournament.eventDate,
     format: tournament.engine.config.format === 'mexicano' ? 'mexicano' : 'americano',
-    status: tournamentStatus(tournament),
+    status,
     playerCount: tournament.engine.players.length,
     groupCount: tournament.engine.groups.length,
     isTest: tournament.isTest === true || tournament.isPrivateTest === true,
     isPrivateTest: tournament.isPrivateTest === true,
     createdByEmail: tournament.createdByEmail ?? null,
     privateViewKey: tournament.privateViewKey ?? null,
+    ...(podium.length > 0 ? { podium } : {}),
     local: true,
   };
 }
@@ -146,7 +152,23 @@ export function mergeOverviewLists(local: OverviewTournament[], remote: Overview
       continue;
     }
     const existing = byId.get(item.id);
-    byId.set(item.id, existing ? { ...existing, ...item, local: true } : item);
+    if (existing) {
+      const isFinished = item.status === 'completed' || item.status === 'archived';
+      const mergedPodium = isFinished
+        ? item.podium && item.podium.length > 0
+          ? item.podium
+          : existing.podium
+        : undefined;
+      const next: OverviewTournament = { ...existing, ...item, local: true };
+      if (mergedPodium && mergedPodium.length > 0) {
+        next.podium = mergedPodium;
+      } else {
+        delete next.podium;
+      }
+      byId.set(item.id, next);
+    } else {
+      byId.set(item.id, item);
+    }
   }
   return [...byId.values()].sort((left, right) => right.eventDate.localeCompare(left.eventDate) || left.title.localeCompare(right.title));
 }

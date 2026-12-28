@@ -27,6 +27,8 @@ import { requireOrganizerSession, type OrganizerRow } from './organizers.ts';
 import { sessionTtlSeconds } from './session.ts';
 import { isIntegerInRange, isNonEmptyString, isValidId, isValidSlug, validateLivestreamUrl } from './validation.ts';
 import type { D1Database, Env, PagesContext } from '../types.ts';
+import { podiumForTournamentState, type PodiumEntry } from '../../src/lib/podium.ts';
+import type { KnockoutStage, Match, TournamentState } from '../../src/engine/types.ts';
 
 const TITLE_MAX = 120;
 const SLUG_MAX = 80;
@@ -61,6 +63,173 @@ export interface TournamentListItem {
   privateViewKey?: string;
   playerCount: number;
   groupCount: number;
+  podium?: PodiumEntry[];
+}
+
+interface PodiumGroupRow {
+  id: string;
+  name: string;
+  color: string | null;
+}
+
+interface PodiumPlayerRow {
+  id: string;
+  name: string;
+  group_id: string | null;
+  active: number;
+  joined_from_round: number;
+}
+
+interface PodiumMatchRow {
+  id: string;
+  group_id: string | null;
+  round_number: number;
+  court_number: number;
+  team_a_p1: string;
+  team_a_p2: string;
+  team_b_p1: string;
+  team_b_p2: string;
+  score_a: number | null;
+  score_b: number | null;
+  status: string;
+  voided: number;
+  stage: string | null;
+  placement_rank: number | null;
+}
+
+interface PodiumRoundRow {
+  pairing_mode: string;
+}
+
+interface PodiumMetaRow {
+  format: string;
+  score_unit: string;
+  score_mode: string;
+  target_value: number;
+}
+
+const PODIUM_KO_STAGES = new Set<KnockoutStage>([
+  'round_of_32',
+  'round_of_16',
+  'quarterfinal',
+  'semifinal',
+  'third_place',
+  'final',
+  'placement',
+]);
+
+function unscopeRowId(tournamentId: string, rawId: string): string {
+  const prefix = `${tournamentId}__`;
+  return rawId.startsWith(prefix) && rawId.length > prefix.length ? rawId.slice(prefix.length) : rawId;
+}
+
+function unscopeNullableRowId(tournamentId: string, rawId: string | null): string | null {
+  return rawId === null ? null : unscopeRowId(tournamentId, rawId);
+}
+
+/**
+ * Loads podium entries for an already-authorized completed/archived tournament row.
+ * Gracefully returns [] if older rows lack matches or schema tables.
+ */
+async function loadTournamentPodium(db: D1Database, tournamentId: string): Promise<PodiumEntry[]> {
+  try {
+    const [meta, groups, players, matches, rounds] = await Promise.all([
+      queryFirst<PodiumMetaRow>(
+        db,
+        'SELECT format, score_unit, score_mode, target_value FROM tournaments WHERE id = ?',
+        [tournamentId],
+      ),
+      queryAll<PodiumGroupRow>(db, 'SELECT id, name, color FROM groups WHERE tournament_id = ? ORDER BY rowid ASC', [tournamentId]),
+      queryAll<PodiumPlayerRow>(
+        db,
+        'SELECT id, name, group_id, active, joined_from_round FROM players WHERE tournament_id = ? ORDER BY rowid ASC',
+        [tournamentId],
+      ),
+      queryAll<PodiumMatchRow>(
+        db,
+        `SELECT id, group_id, round_number, court_number, team_a_p1, team_a_p2, team_b_p1, team_b_p2, score_a, score_b, status, voided, stage, placement_rank
+         FROM matches WHERE tournament_id = ? ORDER BY round_number ASC, court_number ASC`,
+        [tournamentId],
+      ),
+      queryAll<PodiumRoundRow>(db, 'SELECT pairing_mode FROM rounds WHERE tournament_id = ? ORDER BY round_number DESC LIMIT 1', [tournamentId]),
+    ]);
+    if (!meta || matches.length === 0 || players.length === 0) {
+      return [];
+    }
+    const mode = rounds[0]?.pairing_mode ?? '';
+    const format = meta.format === 'mexicano' ? 'mexicano' : 'americano';
+    const americanoVariant =
+      format === 'americano'
+        ? mode === 'americano_individual'
+          ? 'individual'
+          : mode === 'americano_mixed'
+            ? 'mixed'
+            : 'team'
+        : 'team';
+    const engineMatches: Match[] = matches.map((m) => ({
+      id: unscopeRowId(tournamentId, m.id),
+      groupId: unscopeNullableRowId(tournamentId, m.group_id),
+      roundNumber: m.round_number,
+      courtNumber: m.court_number,
+      teamA: [unscopeRowId(tournamentId, m.team_a_p1), unscopeRowId(tournamentId, m.team_a_p2)],
+      teamB: [unscopeRowId(tournamentId, m.team_b_p1), unscopeRowId(tournamentId, m.team_b_p2)],
+      scoreA: m.score_a,
+      scoreB: m.score_b,
+      status: m.status === 'live' || m.status === 'done' ? m.status : 'scheduled',
+      ...(m.voided === 1 ? { voided: true } : {}),
+      ...(m.stage && PODIUM_KO_STAGES.has(m.stage as KnockoutStage) ? { stage: m.stage as KnockoutStage } : {}),
+      ...(typeof m.placement_rank === 'number' && Number.isInteger(m.placement_rank) && m.placement_rank >= 1
+        ? { placementRank: m.placement_rank }
+        : {}),
+    }));
+    const state: TournamentState = {
+      config: {
+        format,
+        americanoVariant,
+        mexicanoOption: 'ranked',
+        useElo: mode === 'mexicano_elo',
+        scoreUnit: meta.score_unit === 'points' ? 'points' : 'games',
+        scoreMode: meta.score_mode === 'target' ? 'target' : 'total',
+        targetValue: Number(meta.target_value) || 6,
+        maxRounds: null,
+        seed: 1,
+      },
+      status: 'completed',
+      courts: [],
+      groups: groups.map((g) => {
+        const color = sanitizeStoredGroupColor(g.color);
+        return color
+          ? { id: unscopeRowId(tournamentId, g.id), name: g.name, color }
+          : { id: unscopeRowId(tournamentId, g.id), name: g.name };
+      }),
+      players: players.map((p) => ({
+        id: unscopeRowId(tournamentId, p.id),
+        name: p.name,
+        groupId: unscopeNullableRowId(tournamentId, p.group_id),
+        active: p.active === 1,
+        joinedFromRound: p.joined_from_round,
+      })),
+      matches: engineMatches,
+      groupRounds: {},
+      courtPriorities: {},
+      mixedPools: {},
+    };
+    return podiumForTournamentState(state);
+  } catch {
+    return [];
+  }
+}
+
+async function attachCompletedPodiums(db: D1Database, items: TournamentListItem[]): Promise<TournamentListItem[]> {
+  return Promise.all(
+    items.map(async (item) => {
+      if (item.status !== 'completed' && item.status !== 'archived') {
+        return item;
+      }
+      const podium = await loadTournamentPodium(db, item.id);
+      return podium.length > 0 ? { ...item, podium } : item;
+    }),
+  );
 }
 
 const LIST_SELECT = `
@@ -146,7 +315,7 @@ async function listViewer(env: Env, request: Request, now: Date): Promise<ListVi
 
 async function listAllTournaments(db: D1Database, viewer: ListViewer): Promise<TournamentListItem[]> {
   const rows = await queryAll<TournamentListRow>(db, `${LIST_SELECT} ORDER BY t.event_date DESC, t.created_at DESC`);
-  return toVisibleItems(rows, viewer);
+  return attachCompletedPodiums(db, toVisibleItems(rows, viewer));
 }
 
 async function listClubTournamentsForOrganizer(
@@ -230,7 +399,10 @@ export async function handleListTournaments(context: PagesContext, now = new Dat
   const rows = await listClubTournamentsForOrganizer(context.env.DB, session.organizer, session.tournament.id);
   return jsonResponse({
     ok: true,
-    tournaments: toVisibleItems(rows, await listViewer(context.env, context.request, now)),
+    tournaments: await attachCompletedPodiums(
+      context.env.DB,
+      toVisibleItems(rows, await listViewer(context.env, context.request, now)),
+    ),
   });
 }
 

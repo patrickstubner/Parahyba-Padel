@@ -484,6 +484,7 @@ export interface CopyBundle {
   overviewOpen: string;
   overviewOpenEdit: string;
   overviewViewResults: string;
+  overviewPublicLink: string;
   overviewDelete: string;
   overviewDeleteConfirm: string;
   overviewDeleteYes: string;
@@ -495,6 +496,7 @@ export interface CopyBundle {
   overviewPlayers: string;
   overviewGroups: string;
   overviewFilterAll: string;
+  overviewFilterWinners: string;
   overviewFilterClub: string;
   overviewFilterTest: string;
   overviewTestMode: string;
