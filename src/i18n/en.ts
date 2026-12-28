@@ -1005,4 +1005,11 @@ export const en: CopyBundle = {
   gripoIncludePlayer: "Include player {name}",
   gripoReservesLabel: "Reserves / waitlist",
   gripoReservesHint: "Unchecked by default — tick anyone who should join.",
+  preStartBadge: "Starting soon",
+  preStartHint: "Rounds, courts, and live standings will appear here automatically once the tournament starts — no manual reload needed.",
+  preStartPlayersTitle: "Registered players",
+  preStartNoPlayers: "Registered players will appear here as soon as they are added.",
+  shareLinkOffline: "You are offline. Reconnect so the tournament can sync before sharing the link.",
+  shareLinkUnsynced: "Syncing tournament to the server. Please wait a moment and try copying the link again.",
+  flyerUseTournamentLink: "Use tournament link",
 };

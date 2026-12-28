@@ -1005,4 +1005,11 @@ export const nl: CopyBundle = {
   gripoIncludePlayer: "Speler {name} opnemen",
   gripoReservesLabel: "Reserves / wachtlijst",
   gripoReservesHint: "Standaard uitgevinkt — vink aan wie mee moet spelen.",
+  preStartBadge: "Begint binnenkort",
+  preStartHint: "Rondes, banen en de live stand verschijnen hier automatisch zodra het toernooi start — handmatig herladen is niet nodig.",
+  preStartPlayersTitle: "Ingeschreven spelers",
+  preStartNoPlayers: "Ingeschreven spelers verschijnen hier zodra ze zijn toegevoegd.",
+  shareLinkOffline: "Je bent offline. Maak opnieuw verbinding zodat het toernooi kan synchroniseren voordat je de link deelt.",
+  shareLinkUnsynced: "Toernooi wordt nog met de server gesynchroniseerd. Wacht even en probeer de link opnieuw te kopiëren.",
+  flyerUseTournamentLink: "Toernooilink gebruiken",
 };

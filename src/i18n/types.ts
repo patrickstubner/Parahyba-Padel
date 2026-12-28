@@ -1005,4 +1005,11 @@ export interface CopyBundle {
   gripoIncludePlayer: string;
   gripoReservesLabel: string;
   gripoReservesHint: string;
+  preStartBadge: string;
+  preStartHint: string;
+  preStartPlayersTitle: string;
+  preStartNoPlayers: string;
+  shareLinkOffline: string;
+  shareLinkUnsynced: string;
+  flyerUseTournamentLink: string;
 }

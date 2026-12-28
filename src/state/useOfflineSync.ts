@@ -53,8 +53,10 @@ export function useOfflineSync({
 }: UseOfflineSyncOptions): {
   pendingCount: number;
   syncNow: () => void;
+  syncedSlugs: ReadonlySet<string>;
 } {
   const [pendingCount, setPendingCount] = useState(0);
+  const [syncedSlugs, setSyncedSlugs] = useState<ReadonlySet<string>>(() => new Set());
   const hydratedRef = useRef(false);
   const skipPersistRef = useRef(false);
   const dirtyRef = useRef(false);
@@ -67,6 +69,17 @@ export function useOfflineSync({
   const onPrivateViewKeyRef = useRef(onPrivateViewKey);
   const confirmedFingerprintsRef = useRef<Map<string, string>>(new Map());
   const flushingRef = useRef(false);
+
+  const markSlugSynced = useCallback((slug: string) => {
+    setSyncedSlugs((current) => {
+      if (current.has(slug)) {
+        return current;
+      }
+      const next = new Set(current);
+      next.add(slug);
+      return next;
+    });
+  }, []);
 
   useEffect(() => {
     if (sessionRef.current !== session) {
@@ -92,11 +105,12 @@ export function useOfflineSync({
     }
     confirmedFingerprintsRef.current.set(slug, fingerprint);
     await writeMeta(syncedMetaKey(slug), fingerprint);
+    markSlugSynced(slug);
     if (result.privateViewKey) {
       onPrivateViewKeyRef.current?.(slug, result.privateViewKey);
     }
     return true;
-  }, []);
+  }, [markSlugSynced]);
 
   const runFlush = useCallback(
     async (force = false): Promise<number> => {
@@ -131,6 +145,7 @@ export function useOfflineSync({
       if (typeof stored === 'string') {
         confirmed = stored;
         confirmedFingerprintsRef.current.set(tournament.slug, stored);
+        markSlugSynced(tournament.slug);
       }
     }
     if (!force && confirmed === fingerprint) {
@@ -144,7 +159,24 @@ export function useOfflineSync({
       fingerprint,
     });
     return true;
-  }, []);
+  }, [markSlugSynced]);
+
+  useEffect(() => {
+    const slug = session.tournament?.slug;
+    if (!enabled || !slug) {
+      return;
+    }
+    let cancelled = false;
+    void readMeta(syncedMetaKey(slug)).then((stored) => {
+      if (!cancelled && typeof stored === 'string' && stored.length > 0) {
+        confirmedFingerprintsRef.current.set(slug, stored);
+        markSlugSynced(slug);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [enabled, session.tournament?.slug, markSlugSynced]);
 
   useEffect(() => {
     if (!enabled) {
@@ -268,5 +300,5 @@ export function useOfflineSync({
       .then((remaining) => setPendingCount(remaining));
   }
 
-  return { pendingCount, syncNow };
+  return { pendingCount, syncNow, syncedSlugs };
 }

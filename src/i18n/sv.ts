@@ -1005,4 +1005,11 @@ export const sv: CopyBundle = {
   gripoIncludePlayer: "Ta med spelare {name}",
   gripoReservesLabel: "Reserver / väntelista",
   gripoReservesHint: "Avmarkerade som standard — bocka för de som ska spela.",
+  preStartBadge: "Startar snart",
+  preStartHint: "Omgångar, banor och livetabell visas här automatiskt när turneringen startar — du behöver inte ladda om sidan.",
+  preStartPlayersTitle: "Anmälda spelare",
+  preStartNoPlayers: "Anmälda spelare visas här så snart de läggs till.",
+  shareLinkOffline: "Du är offline. Återanslut så att turneringen kan synkas innan du delar länken.",
+  shareLinkUnsynced: "Turneringen synkas fortfarande med servern. Vänta ett ögonblick och försök kopiera länken igen.",
+  flyerUseTournamentLink: "Använd turneringslänk",
 };

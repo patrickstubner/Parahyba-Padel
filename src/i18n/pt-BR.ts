@@ -1005,4 +1005,11 @@ export const ptBR: CopyBundle = {
   gripoIncludePlayer: "Incluir jogador {name}",
   gripoReservesLabel: "Suplentes / lista de espera",
   gripoReservesHint: "Desmarcados por padrão — marque quem for jogar.",
+  preStartBadge: "Começa em breve",
+  preStartHint: "Rodadas, quadras e classificação ao vivo aparecerão aqui automaticamente assim que o torneio começar — sem precisar recarregar.",
+  preStartPlayersTitle: "Jogadores inscritos",
+  preStartNoPlayers: "Os jogadores inscritos aparecerão aqui assim que forem adicionados.",
+  shareLinkOffline: "Você está offline. Reconecte-se para sincronizar o torneio antes de compartilhar o link.",
+  shareLinkUnsynced: "Sincronizando o torneio com o servidor. Aguarde um instante e tente copiar o link novamente.",
+  flyerUseTournamentLink: "Usar link do torneio",
 };

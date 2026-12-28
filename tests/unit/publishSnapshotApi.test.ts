@@ -209,13 +209,17 @@ describe('PUT /api/t/:slug/snapshot', () => {
     });
     expect(created.status).toBe(201);
 
-    // Before publish, tournament is draft -> unauthenticated GET returns 404.
+    // Before live publish, public draft serves a pre-start preview (200, status 'draft', no matches or rounds).
     const before = await publicTournamentGet({
       request: new Request(`${ORIGIN}/api/t/t1798320806766`),
       env,
       params: { slug: 't1798320806766' },
     });
-    expect(before.status).toBe(404);
+    expect(before.status).toBe(200);
+    const beforeBody = (await before.json()) as { status: string; matches: unknown[]; groupRounds: Record<string, number> };
+    expect(beforeBody.status).toBe('draft');
+    expect(beforeBody.matches).toEqual([]);
+    expect(beforeBody.groupRounds).toEqual({});
 
     // Authorized organizer publishes live snapshot.
     const putRes = await snapshotPut({

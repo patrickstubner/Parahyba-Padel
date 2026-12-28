@@ -12,13 +12,13 @@ function stringsOf(entry: (typeof VERSION_HISTORY)[number], locale: (typeof LOCA
 
 describe('version history', () => {
   it('shows the shipped app version as the newest entry', () => {
-    expect(APP_VERSION).toBe('0.13.10');
+    expect(APP_VERSION).toBe('0.13.11');
     expect(VERSION_HISTORY[0]?.version).toBe(APP_VERSION);
   });
 
   it('lists versions newest first and keeps the earlier 0.1.0 history', () => {
     const versions = [...new Set(VERSION_HISTORY.map((entry) => entry.version))];
-    expect(versions).toEqual(['0.13.10', '0.13.9', '0.13.8', '0.13.7', '0.13.6', '0.13.5', '0.13.4', '0.13.3', '0.13.2', '0.13.1', '0.13.0', '0.12.1', '0.12.0', '0.11.0', '0.10.0', '0.9.0', '0.8.0', '0.7.0', '0.6.2', '0.6.1', '0.6.0', '0.5.0', '0.4.0', '0.3.0', '0.2.0', '0.1.0']);
+    expect(versions).toEqual(['0.13.11', '0.13.10', '0.13.9', '0.13.8', '0.13.7', '0.13.6', '0.13.5', '0.13.4', '0.13.3', '0.13.2', '0.13.1', '0.13.0', '0.12.1', '0.12.0', '0.11.0', '0.10.0', '0.9.0', '0.8.0', '0.7.0', '0.6.2', '0.6.1', '0.6.0', '0.5.0', '0.4.0', '0.3.0', '0.2.0', '0.1.0']);
     const ids = VERSION_HISTORY.map((entry) => entry.id);
     expect(new Set(ids).size).toBe(ids.length);
     for (const id of ['live-sync', 'organizer-invites', 'system-status', 'spectator-tv', 'setup-live', 'engine', 'bootstrap']) {

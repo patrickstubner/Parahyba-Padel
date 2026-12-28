@@ -3904,3 +3904,232 @@ form .pp-label[for='login-email'] {
   color: #d8f028;
   font-weight: 900;
 }
+
+.pp-prestart {
+  display: grid;
+  gap: 0;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.pp-prestart-status-left {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #c9d8f5;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.pp-prestart-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #ff9b1a;
+  flex: 0 0 auto;
+}
+
+.pp-prestart-readonly {
+  color: #c9d8f5;
+  font-weight: 600;
+}
+
+.pp-prestart-hero {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  max-width: 100%;
+  border-color: rgba(255, 155, 26, 0.55);
+}
+
+.pp-prestart-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(255, 155, 26, 0.18);
+  border: 1.5px solid #ff9b1a;
+  color: #ffd08a;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.pp-prestart-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 900;
+  font-style: italic;
+  color: #ffffff;
+  line-height: 1.25;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pp-prestart-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.pp-prestart-chip {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: rgba(10, 31, 86, 0.85);
+  border: 1px solid rgba(201, 216, 245, 0.25);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.pp-prestart-chip-label {
+  font-size: 11px;
+  font-weight: 800;
+  color: #ff9b1a;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.pp-prestart-hint {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #c9d8f5;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pp-prestart-players {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.pp-prestart-players-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.pp-prestart-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(216, 240, 40, 0.16);
+  border: 1px solid rgba(216, 240, 40, 0.55);
+  color: #d8f028;
+  font-size: 12px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  flex: 0 0 auto;
+}
+
+.pp-prestart-groups {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  min-width: 0;
+}
+
+@media (min-width: 640px) {
+  .pp-prestart-groups {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.pp-prestart-group {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(10, 31, 86, 0.72);
+  border: 1px solid rgba(247, 136, 18, 0.35);
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.pp-prestart-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.pp-prestart-group-head .pp-group-badge {
+  max-width: 100%;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.pp-prestart-ungrouped-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: #c9d8f5;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pp-prestart-group-count {
+  font-size: 12px;
+  font-weight: 800;
+  color: #c9d8f5;
+  font-variant-numeric: tabular-nums;
+  flex: 0 0 auto;
+}
+
+.pp-prestart-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pp-prestart-player {
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(5, 19, 56, 0.75);
+  border: 1px solid rgba(201, 216, 245, 0.16);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.35;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pp-flyer-link-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 4px;
+}

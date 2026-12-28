@@ -63,6 +63,9 @@ interface SetupScreenProps {
   overwriteOpen?: boolean;
   onOverwriteConfirm?: () => void;
   onOverwriteCancel?: () => void;
+  tournamentShareUrl?: string | null;
+  tournamentShareBlockedReason?: string | null;
+  onShareBlocked?: (reason: string) => void;
 }
 
 type SetupIssueField = 'target' | 'livestream' | 'players';
@@ -747,7 +750,14 @@ export function SetupScreen(props: SetupScreenProps) {
         ) : null}
       </section>
 
-      <FlyerGeneratorCard copy={copy} locale={locale} draft={draft} />
+      <FlyerGeneratorCard
+        copy={copy}
+        locale={locale}
+        draft={draft}
+        tournamentShareUrl={props.tournamentShareUrl}
+        tournamentShareBlockedReason={props.tournamentShareBlockedReason}
+        onShareBlocked={props.onShareBlocked}
+      />
 
       <section className="pp-card">
         <div style={{ marginBottom: 10 }}>
