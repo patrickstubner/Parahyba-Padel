@@ -1,4 +1,9 @@
 import { describe, expect, it } from '@rstest/core';
+import { onRequestPost as ensurePost } from '../../../functions/api/organizers/ensure.ts';
+import { onRequestPost as createTournamentPost } from '../../../functions/api/tournaments/index.ts';
+import { onRequestGet as publicTournamentGet } from '../../../functions/api/t/[slug].ts';
+import { onRequestPut as snapshotPut } from '../../../functions/api/t/[slug]/snapshot.ts';
+import type { Env } from '../../../functions/types.ts';
 import {
   applyScore,
   computeStandings,
@@ -14,6 +19,9 @@ import {
   voidMatch,
 } from '../../../src/engine/index.ts';
 import { parsePublicTournament, storedTournamentFromPublic } from '../../../src/lib/publicTournament.ts';
+import { buildTournamentSnapshot } from '../../../src/lib/tournamentApi.ts';
+import type { StoredTournament } from '../../../src/state/storage.ts';
+import { createMemoryD1 } from '../helpers/sqlite-d1.ts';
 
 function players(count: number, groupId: string | null = null) {
   return Array.from({ length: count }, (_, index) => ({
@@ -367,5 +375,156 @@ describe('Super Mexicano engine', () => {
     });
     expect(parsed?.mexicanoOption).toBe('super_mexicano');
     expect(storedTournamentFromPublic(parsed!).engine.config.mexicanoOption).toBe('super_mexicano');
+  });
+
+  it('round-trips grouped Super Mexicano court priorities through D1 public snapshots with identical bonus and standings', async () => {
+    const ORIGIN = 'https://example.test';
+    const { d1 } = createMemoryD1();
+    const env: Env = {
+      DB: d1,
+      SESSION_SIGNING_KEY: 'test-session-signing-key-32bytes!!',
+      SESSION_TTL_SECONDS: '86400',
+      SUPER_ADMIN_SECRET: 'super-admin-test-secret-32bytes!!',
+      ADMIN_EMAIL: 'admin@parahyba.test',
+      ADMIN_PASSWORD: 'super-admin-test-secret-32bytes!!',
+    };
+    const jsonReq = (method: 'POST' | 'PUT', path: string, body: unknown, cookie?: string) => {
+      const headers = new Headers({ 'Content-Type': 'application/json', Origin: ORIGIN });
+      if (cookie) headers.set('Cookie', cookie);
+      return new Request(`${ORIGIN}${path}`, { method, headers, body: JSON.stringify(body) });
+    };
+    const extractCookies = (response: Response) =>
+      (response.headers.get('Set-Cookie') ?? '')
+        .split(/,(?=\s*[a-zA-Z0-9_-]+=)/)
+        .map((segment) => segment.trim().split(';')[0] ?? '')
+        .filter(Boolean)
+        .join('; ');
+
+    // Group A prefers Court 3 over Court 1 (reverse of court-number order); Group B uses Court 2.
+    const created = createTournament({
+      format: 'mexicano',
+      mexicanoOption: 'super_mexicano',
+      scoreUnit: 'games',
+      scoreMode: 'total',
+      targetValue: 6,
+      seed: 42,
+      courts: [
+        { number: 1, name: 'Quadra 1' },
+        { number: 2, name: 'Quadra 2' },
+        { number: 3, name: 'Quadra 3' },
+      ],
+      groups: [
+        { id: 'ga', name: 'Grupo A', color: 'amber' },
+        { id: 'gb', name: 'Grupo B', color: 'teal' },
+      ],
+      courtPriorities: { ga: [3, 1], gb: [2] },
+      players: [
+        ...Array.from({ length: 8 }, (_, i) => ({ id: `a${i + 1}`, name: `A${i + 1}`, groupId: 'ga' })),
+        ...Array.from({ length: 4 }, (_, i) => ({ id: `b${i + 1}`, name: `B${i + 1}`, groupId: 'gb' })),
+      ],
+    });
+    expect(created.ok).toBe(true);
+    if (!created.ok) return;
+
+    const r1 = generateAllGroupRounds(created.value);
+    expect(r1.ok).toBe(true);
+    if (!r1.ok) return;
+
+    let organizerState = r1.value.state;
+    const gaMatches = organizerState.matches.filter((m) => m.groupId === 'ga');
+    expect(gaMatches.map((m) => m.courtNumber).sort((a, b) => a - b)).toEqual([1, 3]);
+
+    // Score identical 4-2 wins on Court 3 (top priority -> +2) and Court 1 (2nd priority -> +1) plus Court 2 (single court -> 0).
+    for (const match of organizerState.matches) {
+      const scored = applyScore(organizerState, match.id, 4, 2);
+      expect(scored.ok).toBe(true);
+      if (scored.ok) organizerState = scored.value;
+    }
+
+    const court3Match = organizerState.matches.find((m) => m.groupId === 'ga' && m.courtNumber === 3)!;
+    const court1Match = organizerState.matches.find((m) => m.groupId === 'ga' && m.courtNumber === 1)!;
+    const court2Match = organizerState.matches.find((m) => m.groupId === 'gb' && m.courtNumber === 2)!;
+    expect(superMexicanoCourtBonus(organizerState, court3Match)).toBe(2);
+    expect(superMexicanoCourtBonus(organizerState, court1Match)).toBe(1);
+    expect(superMexicanoCourtBonus(organizerState, court2Match)).toBe(0);
+
+    const organizerStandingsGa = computeStandings(organizerState, 'ga');
+    const organizerStandingsGb = computeStandings(organizerState, 'gb');
+
+    // Publish organizer snapshot to D1 via PUT /api/t/:slug/snapshot and read back via GET /api/t/:slug.
+    const slug = 'super-mex-prio';
+    const owner = await ensurePost({
+      request: jsonReq('POST', '/api/organizers/ensure', { slug: 'owner-home', title: 'Owner', ownerName: 'Ana' }),
+      env,
+    });
+    expect(owner.status).toBe(200);
+    const cookie = extractCookies(owner);
+
+    const createdRow = await createTournamentPost({
+      request: jsonReq('POST', '/api/tournaments', { id: slug, slug, title: 'Super Mex Prio', format: 'mexicano' }, cookie),
+      env,
+    });
+    expect(createdRow.status).toBe(201);
+
+    const stored: StoredTournament = {
+      id: slug,
+      slug,
+      title: 'Super Mex Prio',
+      eventDate: '2026-12-28',
+      startTime: '18:00',
+      endTime: '',
+      completedAt: null,
+      livestreams: {},
+      engine: organizerState,
+      phase: 'live',
+      randomRounds: [],
+      groupRandomRounds: {},
+      queuedMatchIds: [],
+      version: 2,
+      isTest: false,
+    };
+    const payload = buildTournamentSnapshot(stored);
+    const putRes = await snapshotPut({
+      request: jsonReq('PUT', `/api/t/${slug}/snapshot`, payload, cookie),
+      env,
+      params: { slug },
+    });
+    expect(putRes.status).toBe(200);
+
+    // Invalid courtPriorities payload must be rejected with 400.
+    const badPut = await snapshotPut({
+      request: jsonReq(
+        'PUT',
+        `/api/t/${slug}/snapshot`,
+        { ...payload, revision: 3, groups: payload.groups.map((g) => ({ ...g, courtPriorities: [1, 1] })) },
+        cookie,
+      ),
+      env,
+      params: { slug },
+    });
+    expect(badPut.status).toBe(400);
+
+    // Read public snapshot and rebuild spectator/TV engine state.
+    const pubRes = await publicTournamentGet({
+      request: new Request(`${ORIGIN}/api/t/${slug}`),
+      env,
+      params: { slug },
+    });
+    expect(pubRes.status).toBe(200);
+    const rawPublic: unknown = await pubRes.json();
+    const parsedPublic = parsePublicTournament(rawPublic);
+    expect(parsedPublic).not.toBeNull();
+    expect(parsedPublic?.courtPriorities).toEqual({ ga: [3, 1], gb: [2] });
+
+    const spectatorState = storedTournamentFromPublic(parsedPublic!).engine;
+    const specCourt3 = spectatorState.matches.find((m) => m.groupId === 'ga' && m.courtNumber === 3)!;
+    const specCourt1 = spectatorState.matches.find((m) => m.groupId === 'ga' && m.courtNumber === 1)!;
+    const specCourt2 = spectatorState.matches.find((m) => m.groupId === 'gb' && m.courtNumber === 2)!;
+
+    expect(superMexicanoCourtBonus(spectatorState, specCourt3)).toBe(2);
+    expect(superMexicanoCourtBonus(spectatorState, specCourt1)).toBe(1);
+    expect(superMexicanoCourtBonus(spectatorState, specCourt2)).toBe(0);
+    expect(computeStandings(spectatorState, 'ga')).toEqual(organizerStandingsGa);
+    expect(computeStandings(spectatorState, 'gb')).toEqual(organizerStandingsGb);
   });
 });

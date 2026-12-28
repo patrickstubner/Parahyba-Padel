@@ -24,6 +24,7 @@ interface GroupRow {
   id: string;
   name: string;
   color: string | null;
+  court_priorities: string | null;
 }
 
 interface CourtRow {
@@ -173,7 +174,11 @@ export async function loadPublicTournament(
   }
 
   const [groups, courts, players, matches, rounds] = await Promise.all([
-    queryAll<GroupRow>(db, 'SELECT id, name, color FROM groups WHERE tournament_id = ? ORDER BY rowid ASC', [tournament.id]),
+    queryAll<GroupRow>(
+      db,
+      'SELECT id, name, color, court_priorities FROM groups WHERE tournament_id = ? ORDER BY rowid ASC',
+      [tournament.id],
+    ),
     queryAll<CourtRow>(db, 'SELECT position, name, livestream_url FROM courts WHERE tournament_id = ? ORDER BY position ASC', [tournament.id]),
     queryAll<PlayerRow>(
       db,
@@ -197,6 +202,28 @@ export async function loadPublicTournament(
   for (const match of matches) {
     const key = unscopeNullableId(tournament.id, match.group_id) ?? '';
     groupRounds[key] = Math.max(groupRounds[key] ?? 0, match.round_number);
+  }
+
+  const courtPriorities: Record<string, number[]> = {};
+  for (const group of groups) {
+    if (!group.court_priorities) continue;
+    try {
+      const parsed: unknown = JSON.parse(group.court_priorities);
+      if (!Array.isArray(parsed)) continue;
+      const seen = new Set<number>();
+      const list: number[] = [];
+      for (const entry of parsed.slice(0, 32)) {
+        if (typeof entry === 'number' && Number.isInteger(entry) && entry >= 1 && entry <= 32 && !seen.has(entry)) {
+          seen.add(entry);
+          list.push(entry);
+        }
+      }
+      if (list.length > 0) {
+        courtPriorities[unscopeId(tournament.id, group.id)] = list;
+      }
+    } catch {
+      // Ignore malformed stored JSON on legacy/corrupted rows.
+    }
   }
 
   const formatDetails = deriveFormatDetails(tournament.format, rounds);
@@ -260,6 +287,7 @@ export async function loadPublicTournament(
       return mapped;
     }),
     groupRounds,
+    ...(Object.keys(courtPriorities).length > 0 ? { courtPriorities } : {}),
   };
 }
 

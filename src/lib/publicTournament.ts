@@ -46,6 +46,7 @@ export interface PublicTournamentPayload {
     placementRank?: number;
   }>;
   groupRounds: Record<string, number>;
+  courtPriorities?: Record<string, number[]>;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -185,6 +186,34 @@ export function parsePublicTournament(value: unknown): PublicTournamentPayload |
     }
   }
 
+  const groupIdSet = new Set(groups.map((group) => group.id));
+  const courtPriorities: Record<string, number[]> = {};
+  if (isRecord(value.courtPriorities)) {
+    for (const [key, rawList] of Object.entries(value.courtPriorities)) {
+      if (
+        key === '__proto__' ||
+        key === 'constructor' ||
+        key === 'prototype' ||
+        !isValidId(key) ||
+        !groupIdSet.has(key) ||
+        !Array.isArray(rawList)
+      ) {
+        continue;
+      }
+      const seen = new Set<number>();
+      const cleaned: number[] = [];
+      for (const entry of rawList.slice(0, 32)) {
+        if (typeof entry === 'number' && Number.isInteger(entry) && entry >= 1 && entry <= 32 && !seen.has(entry)) {
+          seen.add(entry);
+          cleaned.push(entry);
+        }
+      }
+      if (cleaned.length > 0) {
+        courtPriorities[key] = cleaned;
+      }
+    }
+  }
+
   const americanoVariant =
     value.americanoVariant === 'team' || value.americanoVariant === 'individual' || value.americanoVariant === 'mixed' ? value.americanoVariant : undefined;
   const mexicanoOption =
@@ -218,6 +247,7 @@ export function parsePublicTournament(value: unknown): PublicTournamentPayload |
     players,
     matches,
     groupRounds,
+    ...(Object.keys(courtPriorities).length > 0 ? { courtPriorities } : {}),
   };
 }
 
@@ -239,6 +269,12 @@ export function storedTournamentFromPublic(payload: PublicTournamentPayload): St
     }
   }
   const matches: Match[] = payload.matches.map((match) => ({ ...match }));
+  const restoredPriorities: Record<string, number[]> = {};
+  if (payload.courtPriorities) {
+    for (const [groupId, list] of Object.entries(payload.courtPriorities)) {
+      restoredPriorities[groupId] = [...list];
+    }
+  }
   const engine: TournamentState = {
     config: {
       format: payload.format,
@@ -263,7 +299,7 @@ export function storedTournamentFromPublic(payload: PublicTournamentPayload): St
     players: payload.players,
     matches,
     groupRounds: Object.keys(payload.groupRounds).length > 0 ? payload.groupRounds : { '': 1 },
-    courtPriorities: {},
+    courtPriorities: restoredPriorities,
     mixedPools: {},
   };
   return {
