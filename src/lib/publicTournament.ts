@@ -24,7 +24,7 @@ export interface PublicTournamentPayload {
   scoreMode: 'total' | 'target';
   targetValue: number;
   americanoVariant?: 'team' | 'individual' | 'mixed';
-  mexicanoOption?: 'ranked' | 'random' | 'rematch_avoidance' | 'balanced' | 'court_priority' | 'super8';
+  mexicanoOption?: 'ranked' | 'random' | 'rematch_avoidance' | 'balanced' | 'court_priority' | 'super8' | 'super_mexicano';
   useElo?: boolean;
   startTime: string | null;
   endTime: string | null;
@@ -193,7 +193,8 @@ export function parsePublicTournament(value: unknown): PublicTournamentPayload |
     value.mexicanoOption === 'rematch_avoidance' ||
     value.mexicanoOption === 'balanced' ||
     value.mexicanoOption === 'court_priority' ||
-    value.mexicanoOption === 'super8'
+    value.mexicanoOption === 'super8' ||
+    value.mexicanoOption === 'super_mexicano'
       ? value.mexicanoOption
       : undefined;
 

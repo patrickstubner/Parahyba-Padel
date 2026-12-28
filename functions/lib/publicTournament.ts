@@ -84,7 +84,7 @@ function unscopeNullableId(tournamentId: string, rawId: string | null): string |
 
 function deriveFormatDetails(format: string, rounds: RoundRow[]): {
   americanoVariant?: 'team' | 'individual' | 'mixed';
-  mexicanoOption?: 'ranked' | 'random' | 'rematch_avoidance' | 'balanced' | 'court_priority' | 'super8';
+  mexicanoOption?: 'ranked' | 'random' | 'rematch_avoidance' | 'balanced' | 'court_priority' | 'super8' | 'super_mexicano';
   useElo?: boolean;
 } {
   const mode = rounds[0]?.pairing_mode ?? '';
@@ -101,6 +101,7 @@ function deriveFormatDetails(format: string, rounds: RoundRow[]): {
     if (mode === 'mexicano_balanced') return { mexicanoOption: 'balanced' };
     if (mode === 'mexicano_court_priority') return { mexicanoOption: 'court_priority' };
     if (mode === 'mexicano_super8') return { mexicanoOption: 'super8' };
+    if (mode === 'mexicano_super_mexicano') return { mexicanoOption: 'super_mexicano' };
     if (mode === 'mexicano_ranked') return { mexicanoOption: 'ranked' };
   }
   return {};

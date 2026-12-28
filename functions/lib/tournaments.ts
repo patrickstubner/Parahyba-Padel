@@ -623,6 +623,7 @@ const ALLOWED_PAIRING_MODES = new Set([
   'mexicano_balanced',
   'mexicano_court_priority',
   'mexicano_super8',
+  'mexicano_super_mexicano',
   'mexicano_elo',
 ]);
 

@@ -606,7 +606,7 @@ export function planMexicano(args: {
     const orderIdx = new Map(byElo.map((player, index) => [player, index]));
     return planCourts('elo', byElo, orderIdx, buildHistoryCounts(pool, history), elo, 0);
   }
-  if (option === 'ranked') {
+  if (option === 'ranked' || option === 'super_mexicano') {
     return planRankedMexicano(pool, standings, maxCourts);
   }
   if (option === 'court_priority') {

@@ -29,6 +29,7 @@ import {
   teamAmericanoMeta,
   isPlayedMatch,
   setEngineGroupColor,
+  superMexicanoCourtBonus,
 } from '../engine/index.ts';
 import { computeEloRatings } from '../engine/mexicano.ts';
 import { knockoutStageLabel } from './finalsLabels.ts';
@@ -94,6 +95,7 @@ function currentMexicanoAlgo(config: TournamentState['config']): MexicanoAlgo {
   if (config.mexicanoOption === 'balanced') return 'swiss';
   if (config.mexicanoOption === 'court_priority') return 'rei';
   if (config.mexicanoOption === 'super8') return 'super8';
+  if (config.mexicanoOption === 'super_mexicano') return 'super_mexicano';
   return 'classic';
 }
 
@@ -1699,6 +1701,18 @@ export function LiveScreen({
           {state.config.format === 'mexicano' && state.config.mexicanoOption === 'court_priority' && match.courtNumber === 1 ? (
             <span className="pp-badge">{copy.reiBadge}</span>
           ) : null}
+          {(() => {
+            const bonus = superMexicanoCourtBonus(state, match);
+            return bonus > 0 ? (
+              <span
+                className="pp-badge"
+                data-super-mexicano-bonus-badge={bonus}
+                title={copy.bonusPoints}
+              >
+                {`⭐ +${bonus}`}
+              </span>
+            ) : null;
+          })()}
           <span style={{ marginLeft: 'auto', display: 'inline-flex', gap: 6, alignItems: 'center' }}>
             {match.groupId ? (
               <GroupBadgeFor groups={state.groups} groupId={match.groupId} className="pp-group-badge-court" />
@@ -2377,6 +2391,11 @@ export function LiveScreen({
             }}
             onInfo={() => setAlgoInfo((open) => !open)}
           />
+          {currentMexicanoAlgo(state.config) === 'super_mexicano' && state.courts.filter((court) => !court.closed).length < 2 ? (
+            <div className="pp-hint" data-live-super-mexicano-one-court-hint="1" style={{ marginTop: 6 }}>
+              {copy.superMexicanoOneCourtHint}
+            </div>
+          ) : null}
           {algoInfo ? <AlgoInfo copy={copy} current={currentMexicanoAlgo(state.config)} eloGroups={eloGroupsOf(state)} onClose={() => setAlgoInfo(false)} /> : null}
         </div>
       ) : null}

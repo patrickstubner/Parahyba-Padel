@@ -6,6 +6,7 @@ import type { Match, Player, StandingRow, TeamStandingRow, TournamentState } fro
 
 interface Acc {
   points: number;
+  bonus: number;
   diff: number;
   wins: number;
   draws: number;
@@ -14,16 +15,60 @@ interface Acc {
 }
 
 function emptyAcc(): Acc {
-  return { points: 0, diff: 0, wins: 0, draws: 0, losses: 0, played: 0 };
+  return { points: 0, bonus: 0, diff: 0, wins: 0, draws: 0, losses: 0, played: 0 };
 }
 
-function applyResult(acc: Acc, scored: number, conceded: number): void {
+function applyResult(acc: Acc, scored: number, conceded: number, bonus = 0): void {
   acc.points += scored;
+  acc.bonus += bonus;
   acc.diff += scored - conceded;
   acc.played += 1;
   if (scored > conceded) acc.wins += 1;
   else if (scored === conceded) acc.draws += 1;
   else acc.losses += 1;
+}
+
+/**
+ * Returns the Super Mexicano court-win bonus (+2 on the round's top court, +1 on the 2nd court,
+ * 0 on lower courts or whenever fewer than 2 courts play in that round/group).
+ * Pure and deterministic: respects group court priorities and court setup priority order.
+ */
+export function superMexicanoCourtBonus(state: TournamentState, match: Match): number {
+  if (state.config.format !== 'mexicano' || state.config.mexicanoOption !== 'super_mexicano' || state.config.useElo) {
+    return 0;
+  }
+  const roundCourtSet = new Set<number>();
+  for (const item of state.matches) {
+    if (item.groupId === match.groupId && item.roundNumber === match.roundNumber) {
+      roundCourtSet.add(item.courtNumber);
+    }
+  }
+  if (roundCourtSet.size < 2) {
+    return 0;
+  }
+  const preferred = match.groupId ? (state.courtPriorities[match.groupId] ?? []) : [];
+  const prefIndex = new Map<number, number>();
+  preferred.forEach((courtNumber, index) => {
+    if (!prefIndex.has(courtNumber)) {
+      prefIndex.set(courtNumber, index);
+    }
+  });
+  const courtMeta = new Map(state.courts.map((court) => [court.number, court]));
+  const orderedCourts = [...roundCourtSet].sort((a, b) => {
+    const pa = prefIndex.get(a);
+    const pb = prefIndex.get(b);
+    if (pa !== undefined && pb !== undefined && pa !== pb) return pa - pb;
+    if (pa !== undefined) return -1;
+    if (pb !== undefined) return 1;
+    const ca = courtMeta.get(a);
+    const cb = courtMeta.get(b);
+    const prioDiff = (ca?.priority ?? a) - (cb?.priority ?? b);
+    return prioDiff !== 0 ? prioDiff : a - b;
+  });
+  const rank = orderedCourts.indexOf(match.courtNumber);
+  if (rank === 0) return 2;
+  if (rank === 1) return 1;
+  return 0;
 }
 
 function placementValuesForStage(match: Match): { winner: number; loser: number } | null {
@@ -157,13 +202,16 @@ function computeStandingsInternal(
     if (!isPlayedMatch(match) || match.scoreA === null || match.scoreB === null) {
       continue;
     }
+    const winBonus = match.scoreA !== match.scoreB ? superMexicanoCourtBonus(state, match) : 0;
+    const bonusA = match.scoreA > match.scoreB ? winBonus : 0;
+    const bonusB = match.scoreB > match.scoreA ? winBonus : 0;
     for (const playerId of match.teamA) {
       const acc = map.get(playerId);
-      if (acc) applyResult(acc, match.scoreA, match.scoreB);
+      if (acc) applyResult(acc, match.scoreA, match.scoreB, bonusA);
     }
     for (const playerId of match.teamB) {
       const acc = map.get(playerId);
-      if (acc) applyResult(acc, match.scoreB, match.scoreA);
+      if (acc) applyResult(acc, match.scoreB, match.scoreA, bonusB);
     }
   }
 
@@ -187,8 +235,9 @@ function computeStandingsInternal(
       playerId: player.id,
       name: player.name,
       groupId: player.groupId,
-      points: acc.points + compensation,
+      points: acc.points + acc.bonus + compensation,
       realPoints: acc.points,
+      bonus: acc.bonus,
       diff: acc.diff,
       wins: acc.wins,
       draws: acc.draws,
@@ -305,6 +354,7 @@ function computeTeamStandingsInternal(
       playerIds: team.ids,
       points: acc.points,
       realPoints: acc.points,
+      bonus: 0,
       diff: acc.diff,
       wins: acc.wins,
       draws: acc.draws,

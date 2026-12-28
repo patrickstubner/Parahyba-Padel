@@ -1,7 +1,7 @@
 export { substitutePlayer, substitutionCandidates, substitutionConflicts, personOf, currentHolderOf, replacedRecordOf } from './substitutePlayer.ts';
 export type { SubstituteReplacement, SubstitutePlayerResult, SubstitutionCandidate, SubstitutionSource } from './substitutePlayer.ts';
 export { createTournament, generateRound, generateAllGroupRounds, applyScore, addLateJoiner, switchAmericanoVariant, switchMexicanoOption, setCourtClosed, finishTournament, reopenTournament, canRecalculateCurrentRound, recalculateCurrentRound, moveMatchCourt, voidMatch, restoreMatch, setMatchVoided, rebuildUnplayedFinalRound, computeStandings, computeTeamStandings, mergeGroups, renameGroup } from './engine.ts';
-export { computeGroupStandings, computeGroupTeamStandings } from './standings.ts';
+export { computeGroupStandings, computeGroupTeamStandings, superMexicanoCourtBonus } from './standings.ts';
 export { validateTournamentInput, eligiblePlayers, openCourts } from './validation.ts';
 export { validateScorePair, validateTargetValue, isPlayedMatch, isVoidedMatch, isSettledMatch, drawsPossible } from './scoring.ts';
 export { movePlayerToGroup } from './moveGroup.ts';

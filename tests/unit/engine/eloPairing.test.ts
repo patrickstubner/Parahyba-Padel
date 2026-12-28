@@ -33,6 +33,7 @@ const standings: StandingRow[] = pool.map((playerId, index) => ({
   groupId: null,
   points: 40 - index * 4,
   realPoints: 40 - index * 4,
+  bonus: 0,
   diff: 10 - index * 3,
   wins: 3,
   draws: 0,

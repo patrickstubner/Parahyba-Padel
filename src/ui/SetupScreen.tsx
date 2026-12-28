@@ -304,6 +304,11 @@ export function SetupScreen(props: SetupScreenProps) {
             <div data-algo-setup="1" style={{ marginTop: 12 }}>
               <div className="pp-label">{copy.mexicanoFormats}</div>
               <AlgoChips copy={copy} value={draft.mexicanoAlgo} onChange={(algo) => props.onChange(applyMexicanoAlgo(draft, algo))} onInfo={() => setAlgoInfo((open) => !open)} />
+              {draft.mexicanoAlgo === 'super_mexicano' && draft.courts.length < 2 ? (
+                <div className="pp-hint" data-super-mexicano-one-court-hint="1" style={{ marginTop: 6 }}>
+                  {copy.superMexicanoOneCourtHint}
+                </div>
+              ) : null}
               {algoInfo ? <AlgoInfo copy={copy} current={draft.mexicanoAlgo} onClose={() => setAlgoInfo(false)} /> : null}
             </div>
           ) : (

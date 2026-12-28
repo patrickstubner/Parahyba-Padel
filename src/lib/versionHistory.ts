@@ -19,6 +19,102 @@ export interface ChangelogEntry {
 /** Shipped product milestones for the real app, newest first. */
 export const VERSION_HISTORY: ChangelogEntry[] = [
   {
+    "id": "super-mexicano",
+    "version": "0.13.8",
+    "date": "28.12.2026",
+    "kind": "feature",
+    "text": {
+      "pt-BR": {
+        "title": "Nova variante Super Mexicano com pontos bônus nas quadras principais",
+        "items": [
+          "O Super Mexicano agora pode ser escolhido na Configuração e alternado ao vivo durante o torneio, com pareamento por classificação como no Mexicano Clássico.",
+          "A partir de 2 quadras na rodada ou no grupo, cada vencedor na quadra principal ganha +2 pontos bônus e na 2ª quadra ganha +1 ponto bônus (empates, jogos anulados e folgas não geram bônus; com 1 quadra funciona sem bônus).",
+          "A coluna de bônus e a regra aparecem de forma transparente na tabela ao vivo, no link de espectadores e no modo TV, além da nova aba explicativa e de \"Como jogamos aqui\"."
+        ]
+      },
+      "de": {
+        "title": "Neue Variante Super Mexicano mit Bonuspunkten auf den Top-Plätzen",
+        "items": [
+          "Super Mexicano lässt sich jetzt im Setup auswählen und während des Turniers live umschalten, mit Ranglisten-Paarung wie im Klassischen Mexicano.",
+          "Ab 2 Plätzen in einer Runde oder Gruppe erhalten die Gewinner auf dem Top-Platz +2 Bonuspunkte und auf dem 2. Platz +1 Bonuspunkt (Unentschieden, annullierte Spiele und Spielpausen geben keinen Bonus; mit 1 Platz ohne Bonus).",
+          "Die Bonus-Spalte und die Bonusregel werden transparent in der Live-Tabelle, im Zuschauer-Link und im Club-TV angezeigt, ergänzt um den neuen Info-Tab und \"So spielen wir hier\"."
+        ]
+      },
+      "en": {
+        "title": "New Super Mexicano variant with bonus points on the top courts",
+        "items": [
+          "Super Mexicano can now be selected in Setup and switched to live during the tournament, using Classic Mexicano ranked pairings.",
+          "From 2 courts in a round or group, each winner on the top court earns +2 bonus points and each winner on the 2nd court earns +1 bonus point (draws, voided matches and byes earn no bonus; 1-court rounds play without bonus).",
+          "The bonus column and rule note appear transparently in live standings, spectator links and Club TV mode, together with the new variant info tab and \"How we play here\" explanation."
+        ]
+      },
+      "es": {
+        "title": "Nueva variante Super Mexicano con puntos extra en las pistas principales",
+        "items": [
+          "Super Mexicano ahora se puede elegir en Configuración y cambiar en vivo durante el torneo, con emparejamiento por clasificación como en Mexicano Clásico.",
+          "Desde 2 pistas en una ronda o grupo, cada ganador en la pista principal suma +2 puntos extra y en la 2.ª pista suma +1 punto extra (empates, partidos anulados y descansos no dan bono; con 1 pista juega sin bono).",
+          "La columna de bonificación y la regla se muestran con transparencia en la clasificación en vivo, el enlace público y el modo TV, junto con la nueva pestaña informativa y \"Cómo jugamos aquí\"."
+        ]
+      },
+      "fr": {
+        "title": "Nouvelle variante Super Mexicano avec points bonus sur les meilleurs terrains",
+        "items": [
+          "Super Mexicano peut désormais être sélectionné dans la Configuration et activé en direct pendant le tournoi, avec l'appariement au classement du Mexicano Classique.",
+          "À partir de 2 terrains dans un tour ou un groupe, chaque vainqueur sur le terrain principal gagne +2 points bonus et sur le 2e terrain +1 point bonus (matchs nuls, annulés et pauses sans bonus ; 1 terrain sans bonus).",
+          "La colonne bonus et la règle s'affichent clairement dans le classement en direct, le lien spectateurs et le mode TV, accompagnées du nouvel onglet d'explication et de « Comment on joue ici »."
+        ]
+      },
+      "it": {
+        "title": "Nuova variante Super Mexicano con punti bonus sui campi principali",
+        "items": [
+          "Super Mexicano può ora essere selezionato nella Configurazione e cambiato dal vivo durante il torneo, con abbinamento per classifica come nel Mexicano Classico.",
+          "Da 2 campi in un turno o gruppo, ogni vincitore sul campo principale ottiene +2 punti bonus e sul 2° campo +1 punto bonus (pareggi, partite annullate e riposi senza bonus; con 1 campo senza bonus).",
+          "La colonna bonus e la nota sulla regola sono visibili in modo trasparente nella classifica live, nel link spettatori e nella modalità TV, insieme alla nuova scheda informativa e a \"Come giochiamo qui\"."
+        ]
+      },
+      "nl": {
+        "title": "Nieuwe variant Super Mexicano met bonuspunten op de topbanen",
+        "items": [
+          "Super Mexicano kan nu worden gekozen in de Instellingen en live worden omgeschakeld tijdens het toernooi, met ranglijstindeling zoals bij Klassiek Mexicano.",
+          "Vanaf 2 banen in een ronde of groep krijgt elke winnaar op de hoogste baan +2 bonuspunten en op de 2e baan +1 bonuspunt (gelijkspel, ongeldige wedstrijden en rustrondes geven geen bonus; met 1 baan zonder bonus).",
+          "De bonuskolom en regelnotitie staan transparant in de livestand, de toeschouwerslink en de Club-TV-modus, samen met het nieuwe infotabblad en \"Zo spelen we hier\"."
+        ]
+      },
+      "pl": {
+        "title": "Nowy wariant Super Mexicano z punktami bonusowymi na górnych kortach",
+        "items": [
+          "Super Mexicano można teraz wybrać w Ustawieniach oraz przełączyć na żywo podczas turnieju, z parowaniem według rankingu jak w Klasycznym Mexicano.",
+          "Od 2 kortów w rundzie lub grupie każdy zwycięzca na najwyższym korcie otrzymuje +2 punkty bonusowe, a na 2. korcie +1 punkt bonusowy (remisy, mecze unieważnione i pauzy nie dają bonusu; przy 1 korcie bez bonusu).",
+          "Kolumna bonusu i opis zasady są widoczne w tabeli na żywo, linku dla widzów i trybie TV, wraz z nową zakładką informacyjną oraz sekcją \"Jak tutaj gramy\"."
+        ]
+      },
+      "ru": {
+        "title": "Новый вариант Super Mexicano с бонусными очками на верхних кортах",
+        "items": [
+          "Super Mexicano теперь можно выбрать в настройках и переключить вживую во время турнира, с подбором пар по рейтингу как в Классическом Мексикано.",
+          "При наличии от 2 кортов в раунде или группе каждый победитель на верхнем корте получает +2 бонусных очка, а на 2-м корте +1 бонусное очко (ничьи, аннулированные матчи и пропуски бонус не дают; при 1 корте без бонуса).",
+          "Колонка бонусов и пояснение правила прозрачно отображаются в таблице, ссылке для зрителей и режиме ТВ вместе с новой вкладкой справки и разделом «Как мы играем здесь»."
+        ]
+      },
+      "sv": {
+        "title": "Ny variant Super Mexicano med bonuspoäng på toppbanorna",
+        "items": [
+          "Super Mexicano kan nu väljas i Inställningar och växlas live under turneringen, med seedad lottning som i Klassisk Mexicano.",
+          "Från 2 banor i en omgång eller grupp får varje vinnare på högsta banan +2 bonuspoäng och på 2:a banan +1 bonuspoäng (oavgjort, annullerade matcher och viloomgångar ger ingen bonus; med 1 bana utan bonus).",
+          "Bonuskolumnen och regeltexten visas tydligt i livetabellen, publiklänken och TV-läget tillsammans med den nya infofliken och \"Så spelar vi här\"."
+        ]
+      },
+      "ht": {
+        "title": "Nouvo varyant Super Mexicano ak pwen bonis sou pi bon teren yo",
+        "items": [
+          "Kounye a ou ka chwazi Super Mexicano nan Konfigirasyon epi chanje pou li an dirèk pandan tounwa a, ak pè dapre klasman menm jan ak Mexicano Klasik.",
+          "Depi gen 2 teren nan yon wonn oswa yon gwoup, chak ganyan sou premye teren an pran +2 pwen bonis epi sou 2yèm teren an +1 pwen bonis (match nil, match anile ak poz pa bay bonis; avèk 1 teren san bonis).",
+          "Kolòn bonis la ak règ la parèt klè nan tablo an dirèk, sou lyen espektatè a ak nan mòd TV a, ansanm ak nouvo onglè eksplikasyon an ak \"Kijan nou jwe isit la\"."
+        ]
+      }
+    }
+  },
+  {
     "id": "winner-archive-reserves-thumbs-qr",
     "version": "0.13.7",
     "date": "28.12.2026",

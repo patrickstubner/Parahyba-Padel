@@ -805,3 +805,15 @@ The visual appearance takes over the two Parahyba Padel flyers directly: deep na
 - **Lighter `400×300` Cloudinary thumbnails (`#111`):** `photoThumbnailUrl()` in `src/lib/photoApi.ts` inserts `c_fill,w_400,h_300,f_auto,q_auto` into validated `https://res.cloudinary.com/.../image/upload/...` URLs (rejecting traversal/non-Cloudinary inputs before URL normalization) for `PhotoGallery` and `PhotoManagePage` grids with a one-time `onError` fallback to `photo.url`, keeping full WebP resolution in the lightbox. Within Cloudinary Free Tier's 25 rolling 30-day credits (1 credit = 1,000 unique transformations or 1 GB bandwidth/storage), cached thumbnail hits cost 0 extra transformations and cut grid bandwidth dramatically.
 - **4-module QR quiet zone on pro flyer templates (`#109`):** `drawQr` in `src/lib/flyerGenerator.ts` and all four pro templates in `src/lib/flyerTemplates.ts` enforce at least a 4-module white quiet zone around QR codes for reliable scanning on full posters.
 
+## Super Mexicano variant (v0.13.8)
+
+- **Selection & live switching:** Super Mexicano (`super_mexicano`, persisted as pairing mode `mexicano_super_mexicano`, with group court priorities persisted via expand-only `migrations/0010_group_court_priorities.sql`) is available in Setup and in the live Mexicano variant switcher alongside Classic, Partner Rotation, Swiss Mix, Rating Elo, Super 8, and Rei da Quadra.
+- **Pairing logic:** Uses Classic Mexicano ranked pairing (`planRankedMexicano`): after each round the top 4 players play on the round's top court (`#1 + #4 vs. #2 + #3`), ranks 5–8 on the 2nd court, and so on.
+- **Deterministic top-court win bonus:** Whenever at least 2 courts are scheduled in the same `(groupId, roundNumber)` (ordered by optional group `courtPriorities` and court setup priority):
+  - Each winner on the round's **top court (rank 1)** receives **`+2` bonus points**.
+  - Each winner on the round's **2nd court (rank 2)** receives **`+1` bonus point**.
+  - Lower courts (rank 3+) receive **`+0`**.
+  - **Draws, voided matches, bye compensation, and 1-court rounds/groups** always earn **`0` bonus**. With only 1 court open, Super Mexicano behaves identically to Classic Mexicano and displays a clear 1-court hint in Setup and Live mode.
+- **Standings, tie-breaks & transparency:** Total points equal `realPoints + bonus + compensation`. Score difference (`+/−`) stays pure match difference so ties on total points are broken fairly by match margin and wins. Past score corrections, voids/restores, and player substitutions update bonuses immediately. `StandingsTable` (organizer live & spectator `/t/:slug`) and `TvScreen` (16:9 Club TV) show a dedicated `Bonus` column and rule note, top-court match headers show `⭐ +2` / `⭐ +1` badges, and both `InfoDialogs` and `"How we play here"` explain the variant in all 11 languages.
+
+

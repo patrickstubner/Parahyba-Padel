@@ -67,6 +67,8 @@ function pairingModeForTournament(tournament: StoredTournament): PairingMode {
       return 'mexicano_court_priority';
     case 'super8':
       return 'mexicano_super8';
+    case 'super_mexicano':
+      return 'mexicano_super_mexicano';
     default:
       return 'mexicano_ranked';
   }

@@ -11,6 +11,8 @@ const MEXICANO_ALIASES = new Map<string, MexicanoOption>([
   ['court_priority', 'court_priority'],
   ['rei', 'court_priority'],
   ['super8', 'super8'],
+  ['super_mexicano', 'super_mexicano'],
+  ['supermexicano', 'super_mexicano'],
 ]);
 
 export function normalizeMexicanoOption(value: unknown): MexicanoOption | null {
@@ -46,6 +48,7 @@ export function pairingModeFor(
   if (mexicanoOption === 'balanced') return 'mexicano_balanced';
   if (mexicanoOption === 'court_priority') return 'mexicano_court_priority';
   if (mexicanoOption === 'super8') return 'mexicano_super8';
+  if (mexicanoOption === 'super_mexicano') return 'mexicano_super_mexicano';
   return 'mexicano_ranked';
 }
 

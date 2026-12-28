@@ -4,6 +4,14 @@ All notable changes to Parahyba Padel are documented in this file.
 
 ## [Unreleased]
 
+## [0.13.8] — 2026-12-28
+
+### Added
+- **Super Mexicano variant (Issue `#116`):** Added `super_mexicano` (`mexicano_super_mexicano`) as a Mexicano variant selectable in Setup and switchable live during a tournament. Pairings follow Classic Mexicano ranked order (top-ranked players on the top court), while wins on the round's top courts earn deterministic bonus points whenever at least 2 courts play in that round/group: **+2** per winning player on the top court, **+1** per winning player on the 2nd court, and **+0** on lower courts.
+- **Standings, tie-breaks & edge cases (`src/engine/standings.ts`):** Added `superMexicanoCourtBonus()` and `StandingRow.bonus`. Total points include `realPoints + bonus + compensation`, while score difference (`+/−`) remains pure match score difference for fair tie-breaking. Draws, voided matches, bye compensation, and 1-court rounds/groups earn `0` bonus; score corrections and match voids/restores recalculate bonuses immediately; group court priorities and player substitutions are honored.
+- **Transparent UI, spectator & TV display:** Added a `Bonus` column (`bonusShort`) and rule note (`superMexicanoBonusNote`) to `StandingsTable` (organizer live & public spectator `/t/:slug`) and `TvScreen` (16:9 Club TV), compact `⭐ +2` / `⭐ +1` badges on top-court match headers in `LiveScreen`, a clear 1-court hint (`superMexicanoOneCourtHint`) when fewer than 2 courts are open, and a dedicated **Super Mexicano** tab and comparison card in `InfoDialogs` and `"How we play here"` (`src/lib/howWePlay.ts`).
+- **API, public snapshot parity, multilingual & tests:** Enabled `mexicano_super_mexicano` and persisted group `court_priorities` via expand-only `migrations/0010_group_court_priorities.sql` in `functions/lib/tournaments.ts`, `functions/lib/publicTournament.ts`, `src/lib/tournamentApi.ts`, and `src/lib/publicTournament.ts` so organizer, spectator (`/t/:slug`), and Club TV (`/tv/:slug`) compute identical bonuses and standings; added all 16 copy keys and the `v0.13.8` version history entry across all 11 languages (`pt-BR`, `de` with Swiss `ss`, `en`, `es`, `fr`, `it`, `nl`, `pl`, `ru`, `sv`, `ht`); covered by `tests/unit/engine/superMexicano.test.ts` and `src/variantInfo.test.tsx`.
+
 ## [0.13.7] — 2026-12-28
 
 ### Added

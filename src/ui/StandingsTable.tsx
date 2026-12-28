@@ -27,6 +27,10 @@ export function StandingsTable({ copy, state, phase }: StandingsTableProps) {
     drawsPossible(state.config.scoreMode, state.config.targetValue) ||
     state.matches.some((match) => match.scoreA !== null && match.scoreA === match.scoreB && (match.scoreA ?? 0) > 0);
   const teamMode = state.config.format === 'americano' && state.config.americanoVariant === 'team';
+  const showBonus =
+    state.config.format === 'mexicano' &&
+    state.config.mexicanoOption === 'super_mexicano' &&
+    !state.config.useElo;
   const unit = state.config.scoreUnit === 'points' ? copy.points : copy.gamesUnit;
   const title = grouped
     ? `${phase === 'finished' ? copy.finalTables : phase === 'upcoming' ? copy.startTables : copy.liveTables} · ${copy.perGroup}`
@@ -38,11 +42,18 @@ export function StandingsTable({ copy, state, phase }: StandingsTableProps) {
   const groups = grouped ? (filter === 'all' ? state.groups : state.groups.filter((group) => group.id === filter)) : [{ id: '', name: '' }];
 
   const zero = (rows: StandingRow[]) =>
-    phase === 'upcoming' ? rows.map((row) => ({ ...row, points: 0, diff: 0, wins: 0, draws: 0, losses: 0, played: 0, compensation: 0 })) : rows;
+    phase === 'upcoming'
+      ? rows.map((row) => ({ ...row, points: 0, realPoints: 0, bonus: 0, diff: 0, wins: 0, draws: 0, losses: 0, played: 0, compensation: 0 }))
+      : rows;
 
   return (
     <section className="pp-card pp-stand" data-standings="1">
-      <div style={{ fontSize: 16, fontWeight: 900, fontStyle: 'italic', color: '#FF9B1A', marginBottom: 8 }}>{title}</div>
+      <div style={{ fontSize: 16, fontWeight: 900, fontStyle: 'italic', color: '#FF9B1A', marginBottom: showBonus ? 4 : 8 }}>{title}</div>
+      {showBonus ? (
+        <div className="pp-hint" data-super-mexicano-note="1" style={{ marginBottom: 8 }}>
+          {copy.superMexicanoBonusNote}
+        </div>
+      ) : null}
       {grouped ? (
         <div className="pp-pills" data-group-pills="1" style={{ marginBottom: 8 }}>
           <button type="button" className={filter === 'all' ? 'pp-pill is-active' : 'pp-pill'} onClick={() => setFilter('all')}>
@@ -79,6 +90,11 @@ export function StandingsTable({ copy, state, phase }: StandingsTableProps) {
                     <th>#</th>
                     <th>{teamMode ? copy.team : copy.player}</th>
                     <th className="pp-num">{unit}</th>
+                    {showBonus ? (
+                      <th className="pp-num" data-col-bonus="1" title={copy.bonusPoints} aria-label={copy.bonusPoints}>
+                        {copy.bonusShort}
+                      </th>
+                    ) : null}
                     <th className="pp-num">+/−</th>
                     <th className="pp-num" title={copy.wins} aria-label={copy.wins}>
                       {copy.winsShort}
@@ -107,6 +123,15 @@ export function StandingsTable({ copy, state, phase }: StandingsTableProps) {
                           <span style={{ marginLeft: 3, fontSize: '0.78em', color: '#FF9B1A' }}>(+{row.compensation})</span>
                         ) : null}
                       </td>
+                      {showBonus ? (
+                        <td
+                          className="pp-num"
+                          data-cell-bonus="1"
+                          style={{ fontWeight: row.bonus > 0 ? 800 : 500, color: row.bonus > 0 ? '#D8F028' : '#C9D8F5' }}
+                        >
+                          {row.bonus > 0 ? `+${row.bonus}` : '0'}
+                        </td>
+                      ) : null}
                       <td className="pp-num">{row.diff > 0 ? `+${row.diff}` : row.diff}</td>
                       <td className="pp-num">{row.wins}</td>
                       {showDraw ? <td className="pp-num">{row.draws}</td> : null}

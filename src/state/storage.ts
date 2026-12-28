@@ -127,7 +127,15 @@ function isCourtPriorities(value: unknown): value is Record<string, number[]> {
 }
 
 function isMexicanoAlgo(value: unknown): value is MexicanoAlgo {
-  return value === 'classic' || value === 'rotation' || value === 'swiss' || value === 'elo' || value === 'super8' || value === 'rei';
+  return (
+    value === 'classic' ||
+    value === 'rotation' ||
+    value === 'swiss' ||
+    value === 'elo' ||
+    value === 'super8' ||
+    value === 'rei' ||
+    value === 'super_mexicano'
+  );
 }
 
 function algoFromOption(option: unknown): MexicanoAlgo {
@@ -135,6 +143,7 @@ function algoFromOption(option: unknown): MexicanoAlgo {
   if (option === 'balanced') return 'swiss';
   if (option === 'court_priority') return 'rei';
   if (option === 'super8') return 'super8';
+  if (option === 'super_mexicano') return 'super_mexicano';
   return 'classic';
 }
 
