@@ -362,11 +362,11 @@ export function SetupScreen(props: SetupScreenProps) {
                   {mixedA >= 2 && mixedB >= 2 && mixedA !== mixedB ? <div className="pp-alert">{copy.mixedUneven}</div> : null}
                 </div>
               ) : null}
-              <div data-am-finals-panel="1" style={{ marginTop: 10, padding: '10px 12px', borderRadius: 10, border: '1px solid rgba(247, 136, 18, 0.4)', background: 'rgba(10, 31, 86, 0.45)', display: 'grid', gap: 8 }}>
+              <div data-am-finals-panel="1" style={{ marginTop: 10, padding: '10px 12px', borderRadius: 10, border: '1px solid rgba(247, 136, 18, 0.4)', background: 'rgba(10, 31, 86, 0.45)', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 8, minWidth: 0 }}>
                 {groups.length > 0 ? (
                   <>
                     <div style={{ fontWeight: 800, fontSize: 13, color: '#FFFFFF' }}>{copy.finalsPerGroupTitle}</div>
-                    <div style={{ display: 'grid', gap: 8 }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 8, minWidth: 0 }}>
                       {groups.map((group) => {
                         const groupPlayers = draft.players.filter((player) => player.groupId === group.id).length;
                         const groupTeams = Math.floor(groupPlayers / 2);
@@ -377,19 +377,20 @@ export function SetupScreen(props: SetupScreenProps) {
                           <div
                             key={group.id}
                             data-am-group-finals={group.id}
-                            style={{ display: 'grid', gap: 6, padding: '8px 10px', borderRadius: 8, background: 'rgba(7, 25, 71, 0.65)', border: '1px solid rgba(255, 255, 255, 0.12)' }}
+                            style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 6, minWidth: 0, padding: '8px 10px', borderRadius: 8, background: 'rgba(7, 25, 71, 0.65)', border: '1px solid rgba(255, 255, 255, 0.12)' }}
                           >
-                            <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, cursor: 'pointer', fontWeight: 800, fontSize: 13, color: '#FFFFFF' }}>
-                              <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                            <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, minWidth: 0, cursor: 'pointer', fontWeight: 800, fontSize: 13, color: '#FFFFFF' }}>
+                              <span style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, flex: '1 1 auto' }}>
                                 <input
                                   type="checkbox"
                                   data-am-finals-toggle={group.id}
                                   checked={enabled}
+                                  style={{ flexShrink: 0 }}
                                   onChange={(event) => updateGroupFinals(group.id, { finalsEnabled: event.target.checked })}
                                 />
-                                <span>{group.name}</span>
+                                <span style={{ minWidth: 0, overflowWrap: 'anywhere', wordBreak: 'break-word' }}>{group.name}</span>
                               </span>
-                              <span className="pp-hint" style={{ fontSize: 11 }}>
+                              <span className="pp-hint" style={{ fontSize: 11, flexShrink: 0 }}>
                                 {groupTeams} {copy.team}
                               </span>
                             </label>
@@ -748,7 +749,7 @@ export function SetupScreen(props: SetupScreenProps) {
           <div style={{ fontSize: 16, fontWeight: 900, fontStyle: 'italic', color: '#FF9B1A' }}>
             {copy.participantsTitle} · {draft.courts.length} {draft.courts.length === 1 ? copy.courtWord : copy.courtsWord}
           </div>
-          {groups.length > 0 ? <div className="pp-hint">{groups.map((group) => group.name).join(', ')}</div> : null}
+          {groups.length > 0 ? <div className="pp-hint" style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{groups.map((group) => group.name).join(', ')}</div> : null}
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8, maxWidth: 420, marginBottom: 12 }}>
           <div>

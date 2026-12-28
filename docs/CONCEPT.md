@@ -792,3 +792,9 @@ The visual appearance takes over the two Parahyba Padel flyers directly: deep na
 - Group headings tolerate trailing punctuation such as ".". A heading of the form "Nível <category>" or "Categoria <category>" is normalized to the category name ("Intermediário"), while non-category levels such as "Nível 2" keep their name.
 - Group palette order (client and server allowlists): emerald, sky, violet, amber, rose, cyan, lime, coral, indigo, teal, fuchsia, gold (displayed as orange `#FD7E14`), slate, red. Stored palette ids are unchanged, so saved group colors remain valid.
 - The import card title is "Importar Gripo / WhatsApp" in all 11 languages.
+
+## Mobile layout polish for Setup groups and long group names (v0.13.6)
+
+- Below `480 px` viewport width, player reassignment rows in `GroupDeactivateDialog` stack vertically so each target `<select>` spans the full dialog width, keeping `"Nenhum grupo"` (`pt-BR`) and all other 10 language labels fully visible at `320 px` and `390 px` without changing the desktop layout or single-row Setup group controls.
+- Group filter pills (`.pp-pill`), colored group badges (`.pp-group-badge`), and their flex headers across Setup, PlayerBoard, live view, standings, and Club TV mode constrain width cleanly with ellipsis or `overflow-wrap: anywhere` and `title` tooltips so long group names (45+ characters, including unbroken words) never cause horizontal page overflow.
+

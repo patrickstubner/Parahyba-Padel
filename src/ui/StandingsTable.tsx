@@ -49,7 +49,7 @@ export function StandingsTable({ copy, state, phase }: StandingsTableProps) {
             {copy.allFilter}
           </button>
           {state.groups.map((group) => (
-            <button key={group.id} type="button" className={filter === group.id ? 'pp-pill is-active' : 'pp-pill'} onClick={() => setFilter(group.id)}>
+            <button key={group.id} type="button" className={filter === group.id ? 'pp-pill is-active' : 'pp-pill'} title={group.name} onClick={() => setFilter(group.id)}>
               <GroupColorDot color={groupColorOf(state.groups, group.id)} />
               {group.name}
             </button>
@@ -61,9 +61,9 @@ export function StandingsTable({ copy, state, phase }: StandingsTableProps) {
         return (
           <div key={group.id || 'open'} style={grouped ? { border: '1.5px solid rgba(247, 136, 18, 0.4)', borderRadius: 10, overflow: 'hidden', marginBottom: 8 } : undefined}>
             {grouped ? (
-              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '5px 8px', background: 'rgba(247, 136, 18, 0.12)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, minWidth: 0, padding: '5px 8px', background: 'rgba(247, 136, 18, 0.12)' }}>
                 <GroupBadge name={group.name} color={groupColorOf(state.groups, group.id)} testId={group.id} />
-                <span style={{ background: '#F78812', color: '#051338', fontWeight: 900, fontSize: 11, padding: '1px 8px', borderRadius: 999 }}>
+                <span style={{ background: '#F78812', color: '#051338', fontWeight: 900, fontSize: 11, padding: '1px 8px', borderRadius: 999, flexShrink: 0 }}>
                   {state.players.filter((player) => player.groupId === group.id).length} {copy.playersWord}
                 </span>
               </div>

@@ -254,4 +254,21 @@ describe('setup group rows and deactivation dialog', () => {
       expect(groupOf(member.name)).toBeNull();
     }
   });
+
+  it('keeps mobile CSS rules for full-width deactivation selects at <=480px and non-overflowing long group pills/badges (Issue #108)', () => {
+    const css = readFileSync(new URL('./App.css', import.meta.url), 'utf8');
+    expect(css).toMatch(/@media\s*\(max-width:\s*480px\)\s*\{[^}]*\.pp-group-deactivate-player\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/s);
+    expect(css).toMatch(/\.pp-pill\s*\{[^}]*max-width:\s*100%[^}]*overflow:\s*hidden[^}]*text-overflow:\s*ellipsis/s);
+    expect(css).toMatch(/\.pp-group-badge\s*\{[^}]*max-width:\s*100%[^}]*overflow-wrap:\s*anywhere/s);
+
+    openThreeGroupSetup(4);
+    const longName = 'SuperTorneioParahybaPadelCategoriaAvancada2026';
+    const nameInput = screen.getByDisplayValue('Iniciante') as HTMLInputElement;
+    fireEvent.change(nameInput, { target: { value: longName } });
+    const badge = document.querySelector('[data-group-badge]') as HTMLElement | null;
+    expect(badge).not.toBeNull();
+    expect(badge!.textContent).toBe(longName);
+    expect(badge!.getAttribute('title')).toBe(longName);
+  });
 });
+
