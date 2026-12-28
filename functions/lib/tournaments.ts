@@ -70,6 +70,7 @@ interface PodiumGroupRow {
   id: string;
   name: string;
   color: string | null;
+  court_priorities: string | null;
 }
 
 interface PodiumPlayerRow {
@@ -139,7 +140,11 @@ async function loadTournamentPodium(db: D1Database, tournamentId: string): Promi
         'SELECT format, score_unit, score_mode, target_value FROM tournaments WHERE id = ?',
         [tournamentId],
       ),
-      queryAll<PodiumGroupRow>(db, 'SELECT id, name, color FROM groups WHERE tournament_id = ? ORDER BY rowid ASC', [tournamentId]),
+      queryAll<PodiumGroupRow>(
+        db,
+        'SELECT id, name, color, court_priorities FROM groups WHERE tournament_id = ? ORDER BY rowid ASC',
+        [tournamentId],
+      ),
       queryAll<PodiumPlayerRow>(
         db,
         'SELECT id, name, group_id, active, joined_from_round FROM players WHERE tournament_id = ? ORDER BY rowid ASC',
@@ -182,11 +187,32 @@ async function loadTournamentPodium(db: D1Database, tournamentId: string): Promi
         ? { placementRank: m.placement_rank }
         : {}),
     }));
+    const courtPriorities: Record<string, number[]> = {};
+    for (const g of groups) {
+      if (!g.court_priorities) continue;
+      try {
+        const parsed: unknown = JSON.parse(g.court_priorities);
+        if (!Array.isArray(parsed)) continue;
+        const seen = new Set<number>();
+        const list: number[] = [];
+        for (const entry of parsed.slice(0, 32)) {
+          if (typeof entry === 'number' && Number.isInteger(entry) && entry >= 1 && entry <= 32 && !seen.has(entry)) {
+            seen.add(entry);
+            list.push(entry);
+          }
+        }
+        if (list.length > 0) {
+          courtPriorities[unscopeRowId(tournamentId, g.id)] = list;
+        }
+      } catch {
+        // Ignore malformed legacy values.
+      }
+    }
     const state: TournamentState = {
       config: {
         format,
         americanoVariant,
-        mexicanoOption: 'ranked',
+        mexicanoOption: mode === 'mexicano_super_mexicano' ? 'super_mexicano' : 'ranked',
         useElo: mode === 'mexicano_elo',
         scoreUnit: meta.score_unit === 'points' ? 'points' : 'games',
         scoreMode: meta.score_mode === 'target' ? 'target' : 'total',
@@ -211,7 +237,7 @@ async function loadTournamentPodium(db: D1Database, tournamentId: string): Promi
       })),
       matches: engineMatches,
       groupRounds: {},
-      courtPriorities: {},
+      courtPriorities,
       mixedPools: {},
     };
     return podiumForTournamentState(state);
@@ -623,6 +649,7 @@ const ALLOWED_PAIRING_MODES = new Set([
   'mexicano_balanced',
   'mexicano_court_priority',
   'mexicano_super8',
+  'mexicano_super_mexicano',
   'mexicano_elo',
 ]);
 
@@ -664,7 +691,7 @@ interface ParsedSnapshot {
   pairingMode: string;
   isTest: boolean;
   isPrivateTest: boolean;
-  groups: Array<{ id: string; name: string; courtCount: number; color: string | null }>;
+  groups: Array<{ id: string; name: string; courtCount: number; color: string | null; courtPriorities: number[] | null }>;
   courts: Array<{ number: number; name: string; livestreamUrl: string | null }>;
   players: Array<{ id: string; name: string; groupId: string | null; active: boolean; joinedFromRound: number }>;
   rounds: Array<{ groupId: string | null; roundNumber: number; pairingMode: string }>;
@@ -780,9 +807,27 @@ function parseSnapshotBody(body: Record<string, unknown>): ParsedSnapshot | null
     if (!isIntegerInRange(courtCount, 1, 32)) {
       return null;
     }
+    let groupPriorities: number[] | null = null;
+    if (raw.courtPriorities !== undefined && raw.courtPriorities !== null) {
+      if (!Array.isArray(raw.courtPriorities) || raw.courtPriorities.length > 32) {
+        return null;
+      }
+      const seen = new Set<number>();
+      const parsed: number[] = [];
+      for (const entry of raw.courtPriorities) {
+        if (!isIntegerInRange(entry, 1, 32) || seen.has(entry)) {
+          return null;
+        }
+        seen.add(entry);
+        parsed.push(entry);
+      }
+      if (parsed.length > 0) {
+        groupPriorities = parsed;
+      }
+    }
     groupIds.add(raw.id);
     // Unknown or missing colors are stored as NULL instead of rejecting the whole snapshot.
-    groups.push({ id: raw.id, name, courtCount, color: sanitizeStoredGroupColor(raw.color) });
+    groups.push({ id: raw.id, name, courtCount, color: sanitizeStoredGroupColor(raw.color), courtPriorities: groupPriorities });
   }
 
   const courts: ParsedSnapshot['courts'] = [];
@@ -1145,8 +1190,15 @@ export async function handlePublishTournamentSnapshot(context: PagesContext, now
 
   for (const group of snapshot.groups) {
     statements.push({
-      sql: 'INSERT INTO groups (id, tournament_id, name, court_count, color) VALUES (?, ?, ?, ?, ?)',
-      params: [scopedChildId(tournamentId, group.id), tournamentId, group.name, group.courtCount, group.color],
+      sql: 'INSERT INTO groups (id, tournament_id, name, court_count, color, court_priorities) VALUES (?, ?, ?, ?, ?, ?)',
+      params: [
+        scopedChildId(tournamentId, group.id),
+        tournamentId,
+        group.name,
+        group.courtCount,
+        group.color,
+        group.courtPriorities ? JSON.stringify(group.courtPriorities) : null,
+      ],
     });
   }
 

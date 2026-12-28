@@ -211,12 +211,21 @@ export function TvScreen({ copy, tournament }: TvScreenProps) {
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(360px, 100%), 1fr))', gap: 16, alignItems: 'start' }}>
         <div className="pp-card" style={{ marginBottom: 0 }}>
-          <div style={{ fontSize: 19, fontWeight: 900, fontStyle: 'italic', color: '#FF9B1A', marginBottom: 10 }}>
+          <div style={{ fontSize: 19, fontWeight: 900, fontStyle: 'italic', color: '#FF9B1A', marginBottom: state.config.format === 'mexicano' && state.config.mexicanoOption === 'super_mexicano' && !state.config.useElo ? 4 : 10 }}>
             {copy.tvStandings}
             {groupLabel ? ` · ${groupLabel.toUpperCase()}` : ''}
           </div>
+          {state.config.format === 'mexicano' && state.config.mexicanoOption === 'super_mexicano' && !state.config.useElo ? (
+            <div className="pp-hint" data-tv-super-mexicano-note="1" style={{ marginBottom: 10 }}>
+              {copy.superMexicanoBonusNote}
+            </div>
+          ) : null}
           {standingsGroups.map((group) => {
             const rows = group ? rowsFor(state, group.id) : standings;
+            const showTvBonus =
+              state.config.format === 'mexicano' &&
+              state.config.mexicanoOption === 'super_mexicano' &&
+              !state.config.useElo;
             return (
               <div
                 key={group?.id ?? 'open'}
@@ -239,6 +248,11 @@ export function TvScreen({ copy, tournament }: TvScreenProps) {
                     <th style={{ padding: '8px 6px' }}>{copy.rankPos}</th>
                     <th style={{ padding: '8px 6px' }}>{teamMode ? copy.team : copy.player}</th>
                     <th style={{ padding: '8px 6px', textAlign: 'right' }}>{unit.toUpperCase()}</th>
+                    {showTvBonus ? (
+                      <th style={{ padding: '8px 6px', textAlign: 'right' }} data-tv-col-bonus="1" title={copy.bonusPoints} aria-label={copy.bonusPoints}>
+                        {copy.bonusShort.toUpperCase()}
+                      </th>
+                    ) : null}
                     <th style={{ padding: '8px 6px', textAlign: 'right' }}>+/-</th>
                     <th style={{ padding: '8px 6px', textAlign: 'right' }}>{copy.winsShort}</th>
                     <th style={{ padding: '8px 6px', textAlign: 'right' }}>{copy.lossesShort}</th>
@@ -257,6 +271,20 @@ export function TvScreen({ copy, tournament }: TvScreenProps) {
                       <td style={{ padding: '10px 6px', fontWeight: 900, color: row.rank === 1 ? '#D8F028' : '#FF9B1A' }}>{row.rank}.</td>
                       <td style={{ padding: '10px 6px', fontWeight: 800 }}>{row.name}</td>
                       <td style={{ padding: '10px 6px', textAlign: 'right', fontWeight: 900, fontSize: 18, fontVariantNumeric: 'tabular-nums' }}>{row.points}</td>
+                      {showTvBonus ? (
+                        <td
+                          data-tv-cell-bonus="1"
+                          style={{
+                            padding: '10px 6px',
+                            textAlign: 'right',
+                            fontWeight: row.bonus > 0 ? 800 : 500,
+                            color: row.bonus > 0 ? '#D8F028' : '#C9D8F5',
+                            fontVariantNumeric: 'tabular-nums',
+                          }}
+                        >
+                          {row.bonus > 0 ? `+${row.bonus}` : '0'}
+                        </td>
+                      ) : null}
                       <td
                         style={{
                           padding: '10px 6px',

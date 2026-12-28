@@ -24,6 +24,7 @@ interface GroupRow {
   id: string;
   name: string;
   color: string | null;
+  court_priorities: string | null;
 }
 
 interface CourtRow {
@@ -84,7 +85,7 @@ function unscopeNullableId(tournamentId: string, rawId: string | null): string |
 
 function deriveFormatDetails(format: string, rounds: RoundRow[]): {
   americanoVariant?: 'team' | 'individual' | 'mixed';
-  mexicanoOption?: 'ranked' | 'random' | 'rematch_avoidance' | 'balanced' | 'court_priority' | 'super8';
+  mexicanoOption?: 'ranked' | 'random' | 'rematch_avoidance' | 'balanced' | 'court_priority' | 'super8' | 'super_mexicano';
   useElo?: boolean;
 } {
   const mode = rounds[0]?.pairing_mode ?? '';
@@ -101,6 +102,7 @@ function deriveFormatDetails(format: string, rounds: RoundRow[]): {
     if (mode === 'mexicano_balanced') return { mexicanoOption: 'balanced' };
     if (mode === 'mexicano_court_priority') return { mexicanoOption: 'court_priority' };
     if (mode === 'mexicano_super8') return { mexicanoOption: 'super8' };
+    if (mode === 'mexicano_super_mexicano') return { mexicanoOption: 'super_mexicano' };
     if (mode === 'mexicano_ranked') return { mexicanoOption: 'ranked' };
   }
   return {};
@@ -172,7 +174,11 @@ export async function loadPublicTournament(
   }
 
   const [groups, courts, players, matches, rounds] = await Promise.all([
-    queryAll<GroupRow>(db, 'SELECT id, name, color FROM groups WHERE tournament_id = ? ORDER BY rowid ASC', [tournament.id]),
+    queryAll<GroupRow>(
+      db,
+      'SELECT id, name, color, court_priorities FROM groups WHERE tournament_id = ? ORDER BY rowid ASC',
+      [tournament.id],
+    ),
     queryAll<CourtRow>(db, 'SELECT position, name, livestream_url FROM courts WHERE tournament_id = ? ORDER BY position ASC', [tournament.id]),
     queryAll<PlayerRow>(
       db,
@@ -196,6 +202,28 @@ export async function loadPublicTournament(
   for (const match of matches) {
     const key = unscopeNullableId(tournament.id, match.group_id) ?? '';
     groupRounds[key] = Math.max(groupRounds[key] ?? 0, match.round_number);
+  }
+
+  const courtPriorities: Record<string, number[]> = {};
+  for (const group of groups) {
+    if (!group.court_priorities) continue;
+    try {
+      const parsed: unknown = JSON.parse(group.court_priorities);
+      if (!Array.isArray(parsed)) continue;
+      const seen = new Set<number>();
+      const list: number[] = [];
+      for (const entry of parsed.slice(0, 32)) {
+        if (typeof entry === 'number' && Number.isInteger(entry) && entry >= 1 && entry <= 32 && !seen.has(entry)) {
+          seen.add(entry);
+          list.push(entry);
+        }
+      }
+      if (list.length > 0) {
+        courtPriorities[unscopeId(tournament.id, group.id)] = list;
+      }
+    } catch {
+      // Ignore malformed stored JSON on legacy/corrupted rows.
+    }
   }
 
   const formatDetails = deriveFormatDetails(tournament.format, rounds);
@@ -259,6 +287,7 @@ export async function loadPublicTournament(
       return mapped;
     }),
     groupRounds,
+    ...(Object.keys(courtPriorities).length > 0 ? { courtPriorities } : {}),
   };
 }
 

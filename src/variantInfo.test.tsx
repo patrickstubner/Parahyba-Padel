@@ -41,6 +41,7 @@ describe('prototype variant explanations', () => {
       ['elo', pt.mexEloHow2, pt.mexEloGap],
       ['super8', pt.mexSuper8How1, pt.mexSuper8Gap],
       ['rei', pt.mexReiHow2, pt.mexReiGap],
+      ['super_mexicano', pt.mexSuperMexHow2, pt.mexSuperMexGap],
     ] as const;
     for (const [id, how, gap] of variants) {
       fireEvent.click(document.querySelector(`[data-algo-info-tab="${id}"]`)!);
@@ -63,7 +64,7 @@ describe('prototype variant explanations', () => {
 
     fireEvent.click(document.querySelector('[data-algo-info-tab="compare"]')!);
     const cards = document.querySelectorAll('[data-algo-compare-card]');
-    expect(cards.length).toBe(6);
+    expect(cards.length).toBe(7);
     expect(document.querySelector('[data-algo-compare="1"]')!.textContent).toContain(pt.mexCmpPartner);
     expect(document.querySelector('[data-algo-compare="1"]')!.textContent).toContain(pt.viCompareNote);
     expect(document.querySelectorAll('[data-algo-compare="1"] [data-compare-badge="good"]').length).toBeGreaterThan(0);
@@ -144,6 +145,44 @@ describe('prototype variant explanations', () => {
     expect(rules.textContent).toContain(pt.amTeamHow1);
     expect(rules.textContent).not.toContain(pt.rulesAmPartners);
     expect(rules.textContent).not.toContain('{');
+  });
+
+  it('supports Super Mexicano in setup, shows 1-court hint, renders live bonus badges and standings column, and switches live', () => {
+    render(<App />);
+    // Default setup has 2 courts -> selecting Super Mexicano does NOT show the 1-court hint.
+    fireEvent.click(document.querySelector('[data-algo-option="super_mexicano"]')!);
+    expect(document.querySelector('[data-super-mexicano-one-court-hint="1"]')).toBeNull();
+
+    // Switching to 1 court shows the 1-court hint in Setup.
+    fireEvent.click(screen.getByRole('button', { name: '−' }));
+    expect(document.querySelector('[data-super-mexicano-one-court-hint="1"]')?.textContent).toContain(pt.superMexicanoOneCourtHint);
+
+    // Back to 2 courts with 8 players and start the tournament.
+    fireEvent.click(screen.getByRole('button', { name: '+' }));
+    expect(document.querySelector('[data-super-mexicano-one-court-hint="1"]')).toBeNull();
+    addPlayers(8);
+    fireEvent.click(screen.getByRole('button', { name: /Preparar torneio/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Iniciar torneio/ }));
+
+    // Court headers show +2 and +1 bonus badges; standings show Bonus column and note.
+    expect(document.querySelector('[data-super-mexicano-bonus-badge="2"]')).not.toBeNull();
+    expect(document.querySelector('[data-super-mexicano-bonus-badge="1"]')).not.toBeNull();
+    expect(document.querySelector('[data-col-bonus="1"]')?.textContent).toContain(pt.bonusShort);
+    expect(document.querySelector('[data-super-mexicano-note="1"]')?.textContent).toContain(pt.superMexicanoBonusNote);
+
+    // "How we play here" explains Super Mexicano.
+    fireEvent.click(screen.getByText(new RegExp(pt.howWePlay)));
+    const rules = document.querySelector('[data-how-we-play="1"]') as HTMLElement;
+    expect(rules.getAttribute('data-how-we-play-variant')).toBe('super_mexicano');
+    expect(rules.textContent).toContain(pt.mexSuperMexHow2);
+
+    // Switching live to Classic hides the bonus column and badges; switching back restores them.
+    fireEvent.click(document.querySelector('[data-algo-live="1"] [data-algo-option="classic"]')!);
+    expect(document.querySelector('[data-col-bonus="1"]')).toBeNull();
+    expect(document.querySelector('[data-super-mexicano-bonus-badge="2"]')).toBeNull();
+    fireEvent.click(document.querySelector('[data-algo-live="1"] [data-algo-option="super_mexicano"]')!);
+    expect(document.querySelector('[data-col-bonus="1"]')).not.toBeNull();
+    expect(document.querySelector('[data-super-mexicano-bonus-badge="2"]')).not.toBeNull();
   });
 });
 

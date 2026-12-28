@@ -19,7 +19,7 @@ export interface TournamentSnapshotPayload {
   pairingMode: PairingMode;
   isTest: boolean;
   isPrivateTest: boolean;
-  groups: Array<{ id: string; name: string; courtCount: number; color?: string }>;
+  groups: Array<{ id: string; name: string; courtCount: number; color?: string; courtPriorities?: number[] }>;
   courts: Array<{ number: number; name: string; livestreamUrl: string | null }>;
   players: Array<{ id: string; name: string; groupId: string | null; active: boolean; joinedFromRound: number }>;
   matches: Array<{
@@ -67,6 +67,8 @@ function pairingModeForTournament(tournament: StoredTournament): PairingMode {
       return 'mexicano_court_priority';
     case 'super8':
       return 'mexicano_super8';
+    case 'super_mexicano':
+      return 'mexicano_super_mexicano';
     default:
       return 'mexicano_ranked';
   }
@@ -105,12 +107,18 @@ export function buildTournamentSnapshot(tournament: StoredTournament): Tournamen
     pairingMode: pairingModeForTournament(tournament),
     isTest: tournament.isTest === true,
     isPrivateTest: tournament.isPrivateTest === true,
-    groups: engine.groups.map((group) => ({
-      id: group.id,
-      name: group.name,
-      courtCount: Math.max(1, engine.courtPriorities[group.id]?.length || defaultCourtCount),
-      ...(isGroupColorId(group.color) ? { color: group.color } : {}),
-    })),
+    groups: engine.groups.map((group) => {
+      const priorities = engine.courtPriorities[group.id]?.filter(
+        (n, idx, list) => Number.isInteger(n) && n >= 1 && n <= 32 && list.indexOf(n) === idx,
+      );
+      return {
+        id: group.id,
+        name: group.name,
+        courtCount: Math.max(1, priorities?.length || defaultCourtCount),
+        ...(isGroupColorId(group.color) ? { color: group.color } : {}),
+        ...(priorities && priorities.length > 0 ? { courtPriorities: priorities } : {}),
+      };
+    }),
     courts,
     players: engine.players.map((player) => ({
       id: player.id,

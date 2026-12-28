@@ -38,7 +38,8 @@ export type MexicanoOption =
   | 'rematch_avoidance'
   | 'balanced'
   | 'court_priority'
-  | 'super8';
+  | 'super8'
+  | 'super_mexicano';
 
 export type MexicanoAlgoInput =
   | MexicanoOption
@@ -58,6 +59,7 @@ export type PairingMode =
   | 'mexicano_balanced'
   | 'mexicano_court_priority'
   | 'mexicano_super8'
+  | 'mexicano_super_mexicano'
   | 'mexicano_elo';
 
 export interface Player {
@@ -119,6 +121,8 @@ export interface StandingRow {
   groupId: string | null;
   points: number;
   realPoints: number;
+  /** Extra points awarded for top-court wins in Super Mexicano (0 in other modes). */
+  bonus: number;
   diff: number;
   wins: number;
   draws: number;
