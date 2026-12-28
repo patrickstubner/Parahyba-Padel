@@ -4,6 +4,13 @@ All notable changes to Parahyba Padel are documented in this file.
 
 ## [Unreleased]
 
+## [0.13.6] — 2026-12-28
+
+### Fixed
+- **ISO/IEC 18004 4-module QR quiet zone on pro flyer templates (#109):** `drawQr()` in `src/lib/flyerGenerator.ts` now uses `FLYER_QR_QUIET_MODULES = 4` (previously 3), disables canvas shadows on the white QR plate, clamps the rounded corner radius away from the quiet zone, and snaps QR modules to uniform integer pixel sizes so all four sides keep a pure white quiet zone of at least 4 modules.
+- **QR card clearance on slanted and bracketed templates (#109):** `drawProQrCard()` in `src/lib/flyerTemplates.ts` enlarges the QR card slightly (`QR_TOP = 1120`, `QR_HEIGHT = 306`, QR plate `274 px`) and offsets `qrX` past the slanted left edge on the Torneio (`angled`) template so the white quiet zone stays unobstructed across Stadium, Torneio, Sunset, and Night Court. Flyers without a link are unchanged.
+- Covered by geometry unit tests in `src/flyerTemplates.test.tsx` and verified by decoding rendered 1080x1920 and 50%-scaled (540x960) PNGs of all four templates.
+
 ## [0.13.5] — 2026-12-27
 
 ### Fixed

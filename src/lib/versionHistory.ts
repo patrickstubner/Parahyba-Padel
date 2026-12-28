@@ -19,6 +19,91 @@ export interface ChangelogEntry {
 /** Shipped product milestones for the real app, newest first. */
 export const VERSION_HISTORY: ChangelogEntry[] = [
   {
+    "id": "flyer-qr-quiet-zone",
+    "version": "0.13.6",
+    "date": "28.12.2026",
+    "kind": "feature",
+    "text": {
+      "pt-BR": {
+        "title": "QR Code dos flyers com margem branca padrão para leitura mais confiável",
+        "items": [
+          "Os QR Codes nos quatro modelos de flyer (Stadium, Torneio, Sunset e Night Court) agora têm margem branca (quiet zone) de pelo menos 4 módulos em todos os lados, conforme o padrão ISO/IEC 18004, com módulos alinhados em pixels inteiros.",
+          "O cartão do QR Code foi levemente ampliado e afastado da borda inclinada do modelo Torneio, mantendo o código grande e totalmente limpo para leitura pela câmera do celular no pôster completo."
+        ]
+      },
+      "de": {
+        "title": "Flyer-QR-Codes mit standardkonformem weissem Rand für zuverlässiges Scannen",
+        "items": [
+          "Die QR-Codes auf allen vier Flyer-Vorlagen (Stadium, Torneio, Sunset und Night Court) haben jetzt auf allen vier Seiten eine weisse Ruhezone (Quiet Zone) von mindestens 4 Modulen nach ISO/IEC 18004 mit scharf auf ganze Pixel ausgerichteten Modulen.",
+          "Die QR-Karte wurde leicht vergrössert und von der schrägen Kante der Torneio-Vorlage abgerückt, damit der Code im Vollbild-Poster gross und zuverlässig mit dem Handy scanbar bleibt."
+        ]
+      },
+      "en": {
+        "title": "Flyer QR codes with standard 4-module white quiet zone for reliable scanning",
+        "items": [
+          "QR codes on all four flyer templates (Stadium, Torneio, Sunset, and Night Court) now use an ISO/IEC 18004 white quiet zone of at least 4 modules on every side with crisp integer-aligned modules.",
+          "The QR card was slightly enlarged and inset clear of the slanted Torneio border so the code stays large and reliably scannable on full posters and smaller previews."
+        ]
+      },
+      "es": {
+        "title": "Códigos QR en los flyers con margen blanco estándar para un escaneo fiable",
+        "items": [
+          "Los códigos QR de las cuatro plantillas de flyer (Stadium, Torneio, Sunset y Night Court) ahora tienen una zona tranquila blanca de al menos 4 módulos en cada lado según ISO/IEC 18004, con módulos alineados en píxeles enteros.",
+          "La tarjeta del QR se amplió ligeramente y se separó del borde inclinado del modelo Torneio para mantener el código grande y fácil de escanear en el póster completo."
+        ]
+      },
+      "fr": {
+        "title": "QR codes des flyers avec marge blanche standard pour un scan plus fiable",
+        "items": [
+          "Les QR codes des quatre modèles de flyer (Stadium, Torneio, Sunset et Night Court) disposent désormais d'une zone calme blanche d'au moins 4 modules de chaque côté selon la norme ISO/IEC 18004, avec des modules nets alignés sur des pixels entiers.",
+          "La carte QR a été légèrement agrandie et décalée du bord incliné du modèle Torneio afin que le code reste grand et facile à scanner sur l'affiche complète."
+        ]
+      },
+      "it": {
+        "title": "Codici QR dei flyer con margine bianco standard per una scansione più affidabile",
+        "items": [
+          "I codici QR su tutti e quattro i modelli di flyer (Stadium, Torneio, Sunset e Night Court) hanno ora una quiet zone bianca di almeno 4 moduli su ogni lato secondo lo standard ISO/IEC 18004, con moduli nitidi allineati a pixel interi.",
+          "La scheda QR è stata leggermente ingrandita e distanziata dal bordo inclinato del modello Torneio, mantenendo il codice grande e facilmente scansionabile sul poster completo."
+        ]
+      },
+      "nl": {
+        "title": "Flyer-QR-codes met standaard witte rand voor betrouwbaarder scannen",
+        "items": [
+          "QR-codes op alle vier de flyersjablonen (Stadium, Torneio, Sunset en Night Court) hebben nu aan elke zijde een witte stille zone van minstens 4 modules volgens ISO/IEC 18004, met scherp op hele pixels uitgelijnde modules.",
+          "De QR-kaart is iets vergroot en vrij geplaatst van de schuine rand bij het Torneio-sjabloon, zodat de code groot en betrouwbaar scanbaar blijft op de volledige poster."
+        ]
+      },
+      "pl": {
+        "title": "Kody QR na plakatach ze standardowym białym marginesem dla pewnego skanowania",
+        "items": [
+          "Kody QR na wszystkich czterech szablonach plakatów (Stadium, Torneio, Sunset i Night Court) mają teraz białą strefę ciszy o szerokości co najmniej 4 modułów z każdej strony zgodnie z ISO/IEC 18004 oraz moduły wyrównane do pełnych pikseli.",
+          "Karta kodu QR została lekko powiększona i odsunięta od ukośnej krawędzi szablonu Torneio, dzięki czemu kod pozostaje duży i pewnie skanuje się na pełnym plakacie."
+        ]
+      },
+      "ru": {
+        "title": "QR-коды на флаерах со стандартной белой рамкой для надёжного сканирования",
+        "items": [
+          "QR-коды во всех четырёх шаблонах флаеров (Stadium, Torneio, Sunset и Night Court) теперь имеют белую защитную зону не менее 4 модулей с каждой стороны по стандарту ISO/IEC 18004 и чёткое выравнивание модулей по целым пикселям.",
+          "Карточка QR-кода слегка увеличена и отодвинута от наклонного края шаблона Torneio, чтобы код оставался крупным и уверенно считывался камерой на полном постере."
+        ]
+      },
+      "sv": {
+        "title": "QR-koder på flyers med standard vit marginal för mer pålitlig skanning",
+        "items": [
+          "QR-koderna i alla fyra flyermallarna (Stadium, Torneio, Sunset och Night Court) har nu en vit tyst zon på minst 4 moduler på varje sida enligt ISO/IEC 18004 med skarpa heltalspixelmoduler.",
+          "QR-kortet har förstorats något och flyttats in från den sneda kanten i Torneio-mallen så att koden förblir stor och lätt att skanna på hela affischen."
+        ]
+      },
+      "ht": {
+        "title": "Kòd QR sou flayè yo ak maj blan estanda pou skane pi fasil",
+        "items": [
+          "Kòd QR sou tout kat modèl flayè yo (Stadium, Torneio, Sunset ak Night Court) kounye a gen yon zòn blan omwen 4 modil sou chak bò dapre estanda ISO/IEC 18004, ak modil ki aliyen nèt sou piksèl antye.",
+          "Kat kòd QR la vin yon ti jan pi gwo epi li lwen kwen panche modèl Torneio a pou kòd la rete gwo epi fasil pou skane ak telefòn sou afich konplè a."
+        ]
+      }
+    }
+  },
+  {
     "id": "import-recall-and-colors",
     "version": "0.13.5",
     "date": "27.12.2026",

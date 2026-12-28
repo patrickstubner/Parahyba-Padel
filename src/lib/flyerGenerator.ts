@@ -477,23 +477,37 @@ export function fitText(ctx: Ctx, text: string, maxWidth: number, weight: number
 
 
 
+/** ISO/IEC 18004 minimum quiet zone around QR codes (4 modules on every side). */
+export const FLYER_QR_QUIET_MODULES = 4;
+
 export function drawQr(ctx: Ctx, matrix: boolean[][], x: number, y: number, size: number): void {
   const n = matrix.length;
-  const quiet = 3;
-  const cell = size / (n + quiet * 2);
+  const quiet = FLYER_QR_QUIET_MODULES;
+  const totalModules = n + quiet * 2;
+  const intCell = Math.floor(size / totalModules);
+  const cell = intCell >= 2 ? intCell : size / totalModules;
+  const gridSize = n * cell;
+  const offset = intCell >= 2 ? Math.floor((size - gridSize) / 2) : quiet * cell;
+  const radius = Math.min(14, Math.max(0, Math.floor(offset * 0.45)));
+
+  ctx.save();
+  ctx.shadowBlur = 0;
+  ctx.shadowColor = 'transparent';
   ctx.fillStyle = FLYER_COLORS.white;
-  roundRect(ctx, x, y, size, size, 18);
+  roundRect(ctx, x, y, size, size, radius);
   ctx.fill();
+
   ctx.fillStyle = FLYER_COLORS.navy;
   for (let row = 0; row < n; row++) {
+    const py = y + offset + row * cell;
     for (let col = 0; col < n; col++) {
       if (matrix[row]?.[col]) {
-        const px = x + (col + quiet) * cell;
-        const py = y + (row + quiet) * cell;
-        ctx.fillRect(Math.floor(px), Math.floor(py), Math.ceil(cell + 0.5), Math.ceil(cell + 0.5));
+        const px = x + offset + col * cell;
+        ctx.fillRect(px, py, cell, cell);
       }
     }
   }
+  ctx.restore();
 }
 
 export interface DrawFlyerOptions {

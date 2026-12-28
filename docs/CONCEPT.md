@@ -792,3 +792,9 @@ The visual appearance takes over the two Parahyba Padel flyers directly: deep na
 - Group headings tolerate trailing punctuation such as ".". A heading of the form "Nível <category>" or "Categoria <category>" is normalized to the category name ("Intermediário"), while non-category levels such as "Nível 2" keep their name.
 - Group palette order (client and server allowlists): emerald, sky, violet, amber, rose, cyan, lime, coral, indigo, teal, fuchsia, gold (displayed as orange `#FD7E14`), slate, red. Stored palette ids are unchanged, so saved group colors remain valid.
 - The import card title is "Importar Gripo / WhatsApp" in all 11 languages.
+
+## Wider QR quiet zone on pro flyer templates (v0.13.6)
+
+- `drawQr()` in `src/lib/flyerGenerator.ts` uses an ISO/IEC 18004 quiet zone of at least 4 modules (`FLYER_QR_QUIET_MODULES = 4`) on all four sides, snaps modules to crisp uniform integer pixel sizes, clears canvas shadows before painting the white background, and caps the plate corner radius so corners stay outside the quiet zone.
+- `drawProQrCard()` in `src/lib/flyerTemplates.ts` enlarges the QR card slightly (`QR_TOP = 1120`, `QR_HEIGHT = 306`, QR plate `274 px`) and shifts the QR box past the slanted left border on the Torneio (`angled`) template so all four templates keep an unobstructed white quiet zone and scan reliably at full poster size and downscaled sizes.
+
