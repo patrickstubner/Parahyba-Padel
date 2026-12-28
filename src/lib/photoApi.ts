@@ -41,8 +41,83 @@ export class PhotoApiFailure extends Error {
 
 const CLOUDINARY_DELIVERY = /^https:\/\/res\.cloudinary\.com\/[A-Za-z0-9_-]{1,64}\/image\/upload\//;
 
+/** Single canonical Free-Tier-friendly thumbnail transformation shared by gallery and manage grids. */
+export const PHOTO_THUMB_TRANSFORM = 'c_fill,w_400,h_300,f_auto,q_auto';
+
+const CLOUDINARY_THUMB_PATH =
+  /^\/([A-Za-z0-9_-]{1,64})\/image\/upload\/((?:v\d{1,20}\/)?[A-Za-z0-9_./-]+\.(?:webp|jpg|jpeg|png))$/;
+
 export function isCloudinaryDeliveryUrl(value: unknown): value is string {
-  return typeof value === 'string' && value.length <= 512 && CLOUDINARY_DELIVERY.test(value);
+  if (
+    typeof value !== 'string' ||
+    value.length > 512 ||
+    value.includes('..') ||
+    value.includes('\\') ||
+    !CLOUDINARY_DELIVERY.test(value)
+  ) {
+    return false;
+  }
+  try {
+    const parsed = new URL(value);
+    return (
+      parsed.protocol === 'https:' &&
+      parsed.hostname === 'res.cloudinary.com' &&
+      parsed.port === '' &&
+      parsed.username === '' &&
+      parsed.password === ''
+    );
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Derives a lighter 400x300 Cloudinary thumbnail delivery URL for gallery/manage grid tiles.
+ * Strictly allows only https://res.cloudinary.com/<cloud>/image/upload/... paths without
+ * credentials, custom ports, query strings, fragments, or path traversal; otherwise falls
+ * back to the original URL unchanged.
+ */
+export function photoThumbnailUrl(url: string): string {
+  if (typeof url !== 'string' || url.length === 0 || url.length > 512) {
+    return url;
+  }
+  if (url.includes('..') || url.includes('\\')) {
+    return url;
+  }
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return url;
+  }
+  if (
+    parsed.protocol !== 'https:' ||
+    parsed.hostname !== 'res.cloudinary.com' ||
+    parsed.port !== '' ||
+    parsed.username !== '' ||
+    parsed.password !== '' ||
+    parsed.search !== '' ||
+    parsed.hash !== ''
+  ) {
+    return url;
+  }
+  const segments = parsed.pathname.split('/');
+  if (segments.slice(1).some((segment) => segment === '' || segment === '.' || segment === '..')) {
+    return url;
+  }
+  const cloudSegment = segments[1];
+  if (cloudSegment && parsed.pathname.startsWith(`/${cloudSegment}/image/upload/${PHOTO_THUMB_TRANSFORM}/`)) {
+    return `https://res.cloudinary.com${parsed.pathname}`;
+  }
+  const match = CLOUDINARY_THUMB_PATH.exec(parsed.pathname);
+  if (!match) {
+    return url;
+  }
+  const [, cloudName, rest] = match;
+  if (!cloudName || !rest) {
+    return url;
+  }
+  return `https://res.cloudinary.com/${cloudName}/image/upload/${PHOTO_THUMB_TRANSFORM}/${rest}`;
 }
 
 function parsePhoto(raw: unknown): GalleryPhoto | null {

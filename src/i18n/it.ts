@@ -485,6 +485,7 @@ export const it: CopyBundle = {
   overviewOpen: "Apri",
   overviewOpenEdit: "Apri / Modifica",
   overviewViewResults: "Vedi risultati",
+  overviewPublicLink: "Pagina risultati",
   overviewDelete: "Elimina",
   overviewDeleteConfirm: "Eliminare il torneo «{title}»? L’azione non può essere annullata.",
   overviewDeleteYes: "Elimina definitivamente",
@@ -496,6 +497,7 @@ export const it: CopyBundle = {
   overviewPlayers: "giocatori",
   overviewGroups: "gruppi",
   overviewFilterAll: "Tutti",
+  overviewFilterWinners: "Vincitori",
   overviewFilterClub: "Club",
   overviewFilterTest: "Test",
   overviewTestMode: "Modalità test",
@@ -979,4 +981,6 @@ export const it: CopyBundle = {
   gripoPlayersOnly: "Solo giocatori (ignora gruppi)",
   gripoIncludeGroup: "Includi gruppo {name}",
   gripoIncludePlayer: "Includi giocatore {name}",
+  gripoReservesLabel: "Riserve / lista d’attesa",
+  gripoReservesHint: "Deselezionati per impostazione predefinita — seleziona chi deve giocare.",
 };

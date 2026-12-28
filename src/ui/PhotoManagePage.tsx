@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { CopyBundle, Locale } from '../i18n.ts';
 import { fetchRemoteTournaments } from '../lib/tournamentApi.ts';
-import { deletePhoto, fetchGallery, updatePhoto, type GalleryPhoto } from '../lib/photoApi.ts';
+import { deletePhoto, fetchGallery, photoThumbnailUrl, updatePhoto, type GalleryPhoto } from '../lib/photoApi.ts';
 import { PhotoMeta, formatTakenAt } from './PhotoGallery.tsx';
 
 interface PhotoManagePageProps {
@@ -25,6 +25,7 @@ export function PhotoManagePage({ copy, locale, onBack }: PhotoManagePageProps) 
   const [busy, setBusy] = useState(false);
   const [freed, setFreed] = useState<{ count: number; bytes: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [failedThumbs, setFailedThumbs] = useState<ReadonlySet<string>>(() => new Set());
 
   const load = useCallback(async () => {
     const result = await loadGroups();
@@ -153,10 +154,26 @@ export function PhotoManagePage({ copy, locale, onBack }: PhotoManagePageProps) 
                 <div className="pp-photo-manage-grid">
                   {g.photos.map((p, index) => {
                     const on = selected.includes(p.id);
+                    const thumbSrc = failedThumbs.has(p.id) ? p.url : photoThumbnailUrl(p.url);
                     return (
                       <div key={p.id} className={'pp-photo-manage-item' + (on ? ' is-selected' : '')} data-manage-photo={p.id}>
                         <label className="pp-photo-manage-thumb">
-                          <img src={p.url} alt={p.caption ?? copy.photoAlt.replace('{n}', String(index + 1))} loading="lazy" decoding="async" />
+                          <img
+                            src={thumbSrc}
+                            alt={p.caption ?? copy.photoAlt.replace('{n}', String(index + 1))}
+                            loading="lazy"
+                            decoding="async"
+                            onError={() => {
+                              if (thumbSrc !== p.url) {
+                                setFailedThumbs((prev) => {
+                                  if (prev.has(p.id)) return prev;
+                                  const next = new Set(prev);
+                                  next.add(p.id);
+                                  return next;
+                                });
+                              }
+                            }}
+                          />
                           <input
                             type="checkbox"
                             data-manage-photo-check={p.id}

@@ -485,6 +485,7 @@ export const ht: CopyBundle = {
   overviewOpen: "Louvri",
   overviewOpenEdit: "Louvri / Modifye",
   overviewViewResults: "Gade rezilta",
+  overviewPublicLink: "Paj rezilta",
   overviewDelete: "Efase",
   overviewDeleteConfirm: "Efase tounwa «{title}»? Ou pa ka defèt aksyon sa a.",
   overviewDeleteYes: "Efase nèt",
@@ -496,6 +497,7 @@ export const ht: CopyBundle = {
   overviewPlayers: "jwè",
   overviewGroups: "gwoup",
   overviewFilterAll: "Tout",
+  overviewFilterWinners: "Ganyan yo",
   overviewFilterClub: "Klib",
   overviewFilterTest: "Tès",
   overviewTestMode: "Mòd tès",
@@ -979,4 +981,6 @@ export const ht: CopyBundle = {
   gripoPlayersOnly: "Jwè sèlman (inyore gwoup)",
   gripoIncludeGroup: "Mete gwoup {name}",
   gripoIncludePlayer: "Mete jwè {name}",
+  gripoReservesLabel: "Ranplasan / lis datant",
+  gripoReservesHint: "Dekoche pa defo — koche moun ki dwe jwe yo.",
 };

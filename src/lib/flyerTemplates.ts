@@ -44,8 +44,8 @@ const PRO = {
 } as const;
 
 /** QR card placement: right above the court / net / ball zone of the background photos. */
-const QR_TOP = 1136;
-const QR_HEIGHT = 292;
+const QR_TOP = 1120;
+const QR_HEIGHT = 306;
 /** Footer sits directly under the QR card, ending above y = 1480 so the court stays open. */
 const FOOTER_Y = 1458;
 /** Content above the QR card must end before this y. */
@@ -723,11 +723,12 @@ function drawProQrCard(ctx: Ctx, p: Prepared, content: FlyerContent, style: QrCa
     ctx.restore();
   }
 
-  const qrSize = h - 44;
-  const qrX = x + 30 + slant / 2;
-  const qrY = top + (h - qrSize) / 2;
+  const qrPadY = 16;
+  const qrSize = h - qrPadY * 2;
+  const qrX = x + 28 + Math.max(0, slant);
+  const qrY = top + qrPadY;
   drawQr(ctx, qrMatrix, qrX, qrY, qrSize);
-  drawQrTexts(ctx, p, content, qrX + qrSize + 40, x + w - 36 + slant / 2, top, h);
+  drawQrTexts(ctx, p, content, qrX + qrSize + 36, x + w - 36 + slant / 2, top, h);
 }
 
 function drawProFooter(ctx: Ctx, footer: string): void {

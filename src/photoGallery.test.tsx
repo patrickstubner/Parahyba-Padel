@@ -245,3 +245,99 @@ describe('system status photo management entry', () => {
     expect(onManagePhotos).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('gallery thumbnail URLs and fallbacks', () => {
+  it('derives lighter 400x300 Cloudinary thumbnail URLs and rejects unexpected or malformed hosts', async () => {
+    const { PHOTO_THUMB_TRANSFORM, photoThumbnailUrl } = await import('./lib/photoApi.ts');
+
+    expect(photoThumbnailUrl(URL_A)).toBe(
+      `https://res.cloudinary.com/parahyba/image/upload/${PHOTO_THUMB_TRANSFORM}/v1/parahyba-padel/t1/aaaaaaaa.webp`,
+    );
+    // Versionless legacy upload path is supported too.
+    expect(photoThumbnailUrl('https://res.cloudinary.com/parahyba/image/upload/parahyba-padel/t1/legacy.webp')).toBe(
+      `https://res.cloudinary.com/parahyba/image/upload/${PHOTO_THUMB_TRANSFORM}/parahyba-padel/t1/legacy.webp`,
+    );
+    // Idempotent if already transformed.
+    const already = `https://res.cloudinary.com/parahyba/image/upload/${PHOTO_THUMB_TRANSFORM}/v1/parahyba-padel/t1/aaaaaaaa.webp`;
+    expect(photoThumbnailUrl(already)).toBe(already);
+
+    // Malformed, non-Cloudinary, credentialed, custom-port, query/hash, or traversal URLs stay untouched.
+    const unsafe = [
+      'http://res.cloudinary.com/parahyba/image/upload/v1/parahyba-padel/t1/a.webp',
+      'https://evil.example/parahyba/image/upload/v1/parahyba-padel/t1/a.webp',
+      'https://res.cloudinary.com.evil.example/parahyba/image/upload/v1/parahyba-padel/t1/a.webp',
+      'https://user:pass@res.cloudinary.com/parahyba/image/upload/v1/parahyba-padel/t1/a.webp',
+      'https://res.cloudinary.com:8443/parahyba/image/upload/v1/parahyba-padel/t1/a.webp',
+      'https://res.cloudinary.com/parahyba/image/upload/v1/../secret/a.webp',
+      'https://res.cloudinary.com/parahyba/image/upload/v1/parahyba-padel/t1/a.webp?foo=1',
+      'https://res.cloudinary.com/parahyba/image/upload/w_200,h_200/v1/parahyba-padel/t1/a.webp',
+      'data:image/svg+xml,<svg/>',
+      'ftp://res.cloudinary.com/parahyba/image/upload/v1/parahyba-padel/t1/a.webp',
+      'not a url',
+    ];
+    for (const candidate of unsafe) {
+      expect(photoThumbnailUrl(candidate)).toBe(candidate);
+    }
+  });
+
+  it('uses thumbnail URL in the gallery grid, falls back to original on error, and keeps the full URL in the lightbox', async () => {
+    const { PHOTO_THUMB_TRANSFORM } = await import('./lib/photoApi.ts');
+    rs.stubGlobal(
+      'fetch',
+      rs.fn(async () =>
+        json({
+          slug: 't1',
+          title: 'T1',
+          canManage: false,
+          cloudinaryConfigured: true,
+          photos: [managerPhoto],
+        }),
+      ),
+    );
+    render(<PhotoGallery copy={COPY['pt-BR']} locale="pt-BR" slug="t1" organizer={false} />);
+    await waitFor(() => expect(document.querySelector('[data-photo-card="photo-a"]')).not.toBeNull());
+
+    const thumbImg = document.querySelector('.pp-photo-thumb img') as HTMLImageElement;
+    expect(thumbImg.getAttribute('src')).toBe(
+      `https://res.cloudinary.com/parahyba/image/upload/${PHOTO_THUMB_TRANSFORM}/v1/parahyba-padel/t1/aaaaaaaa.webp`,
+    );
+
+    // Lightbox must always use the full stored photo URL.
+    fireEvent.click(document.querySelector('.pp-photo-thumb') as HTMLElement);
+    const lightboxImg = document.querySelector('[data-photo-lightbox="1"] img') as HTMLImageElement;
+    expect(lightboxImg.getAttribute('src')).toBe(URL_A);
+    fireEvent.click(document.querySelector('[data-photo-lightbox-close="1"]') as HTMLElement);
+
+    // If thumbnail fails to load, the grid tile falls back to the original stored URL.
+    fireEvent.error(thumbImg);
+    expect(thumbImg.getAttribute('src')).toBe(URL_A);
+  });
+
+  it('uses thumbnail URL on the photo management page and falls back to original on error', async () => {
+    const { PHOTO_THUMB_TRANSFORM } = await import('./lib/photoApi.ts');
+    rs.stubGlobal(
+      'fetch',
+      rs.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url === '/api/tournaments') {
+          return json({
+            tournaments: [
+              { id: 't1', slug: 't1', title: 'Copa A', eventDate: '2026-12-19', format: 'americano', status: 'completed', playerCount: 8, groupCount: 0 },
+            ],
+          });
+        }
+        return json({ slug: 't1', title: 'Copa A', canManage: true, cloudinaryConfigured: true, photos: [managerPhoto] });
+      }),
+    );
+    render(<PhotoManagePage copy={COPY.en} locale="en" onBack={() => undefined} />);
+    await waitFor(() => expect(document.querySelector('[data-manage-photo="photo-a"]')).not.toBeNull());
+
+    const manageImg = document.querySelector('.pp-photo-manage-thumb img') as HTMLImageElement;
+    expect(manageImg.getAttribute('src')).toBe(
+      `https://res.cloudinary.com/parahyba/image/upload/${PHOTO_THUMB_TRANSFORM}/v1/parahyba-padel/t1/aaaaaaaa.webp`,
+    );
+
+    fireEvent.error(manageImg);
+    expect(manageImg.getAttribute('src')).toBe(URL_A);
+  });
+});

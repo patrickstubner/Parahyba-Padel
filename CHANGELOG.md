@@ -4,6 +4,18 @@ All notable changes to Parahyba Padel are documented in this file.
 
 ## [Unreleased]
 
+## [0.13.7] — 2026-12-28
+
+### Added
+- **Winner archive in the tournament overview (Issue `#117`):** Completed and archived tournaments now display their top-3 podium directly in `src/ui/TournamentOverview.tsx` (per colored group via `GroupBadge`, or as a single podium for ungrouped tournaments, supporting both individual and fixed-team standings). Added shared `src/lib/podium.ts` reused on both client (`src/state/tournamentCatalog.ts`) and server (`functions/lib/tournaments.ts`) with zero D1 schema migrations, honoring voided matches, substitutions, and knockout finals while keeping strict `WHERE is_test = 0` and private-test isolation. Added a `🏆 Winners` chronological filter pill (`overviewFilterWinners`) and a direct `↗ Results page` link (`overviewPublicLink`) to `/t/<slug>` in all 11 languages.
+- **Unchecked `Suplentes` / `Reservas` section in Gripo / WhatsApp import (Issue `#113`):** `src/lib/gripoImport.ts` now routes players listed under reserve / waiting-list headings (`Suplentes`, `Reservas`, `Lista de espera`, `Waitlist`, `Warteliste`, etc.) into `ParsedRoster.reserves` across text, OCR, CSV, and Excel inputs until the next real group heading. `src/ui/GripoImportCard.tsx` renders them in a dedicated dashed section unchecked by default (`gripoReservesLabel`, `gripoReservesHint` in all 11 languages) so organizers can opt in individual reserves before applying.
+
+### Changed
+- **Lighter `400×300` Cloudinary thumbnails in photo grids (Issue `#111`):** Added `PHOTO_THUMB_TRANSFORM = 'c_fill,w_400,h_300,f_auto,q_auto'` and hardened `photoThumbnailUrl()` / `isCloudinaryDeliveryUrl()` in `src/lib/photoApi.ts` (rejecting raw-URL `..`/`\` traversal before `new URL()`), wired into `src/ui/PhotoGallery.tsx` and `src/ui/PhotoManagePage.tsx` with one-time `onError` fallback to the original `photo.url`, while keeping the full-resolution WebP in the lightbox.
+
+### Fixed
+- **4-module QR quiet zone on pro flyer templates (Issue `#109`):** Raised `QR_QUIET_MODULES` to `4` in `src/lib/flyerGenerator.ts` (`drawQr`) and `src/lib/flyerTemplates.ts`, ensuring reliable full-poster QR scanning across all four pro flyer templates (`Stadium`, `Torneio`, `Sunset`, `Night Court`).
+
 ## [0.13.6] — 2026-12-28
 
 ### Fixed
