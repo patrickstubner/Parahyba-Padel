@@ -979,4 +979,6 @@ export const en: CopyBundle = {
   gripoPlayersOnly: "Players only (ignore groups)",
   gripoIncludeGroup: "Include group {name}",
   gripoIncludePlayer: "Include player {name}",
+  gripoReservesLabel: "Reserves / waitlist",
+  gripoReservesHint: "Unchecked by default — tick anyone who should join.",
 };

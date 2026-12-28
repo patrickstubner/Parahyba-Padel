@@ -979,4 +979,6 @@ export const ht: CopyBundle = {
   gripoPlayersOnly: "Jwè sèlman (inyore gwoup)",
   gripoIncludeGroup: "Mete gwoup {name}",
   gripoIncludePlayer: "Mete jwè {name}",
+  gripoReservesLabel: "Ranplasan / lis datant",
+  gripoReservesHint: "Dekoche pa defo — koche moun ki dwe jwe yo.",
 };

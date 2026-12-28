@@ -4,6 +4,13 @@ All notable changes to Parahyba Padel are documented in this file.
 
 ## [Unreleased]
 
+## [0.13.6] — 2026-12-28
+
+### Added
+- **Separate unchecked reserves / waitlist section in Gripo / WhatsApp import (`#113`):** `src/lib/gripoImport.ts` now detects reserve/waitlist headings (`Suplentes`, `Reserva(s)`, `Lista de espera`, `Espera`, `Waitlist`, `Reserve(s)`, `Substitute(s)`, `Warteliste`, `Ersatz`, with or without colons, decorations, or inline lists) across copy & paste, OCR text, CSV/TSV, and Excel workbooks, collecting following names into `ParsedRoster.reserves` instead of attaching them to the group above. Reserve sections end automatically at the next real group heading while keeping full duplicate detection and name cleanup.
+- **Unchecked-by-default preview section (`src/ui/GripoImportCard.tsx`):** Reserves appear in a dedicated dashed section (`Reserves / waitlist`) with reversible checkboxes unchecked by default — including when "Players only (ignore groups)" is active — so unticked reserves are skipped while ticked reserves are imported cleanly.
+- Added `gripoReservesLabel` and `gripoReservesHint` across all 11 supported languages (`pt-BR`, `de` with Swiss `ss`, `en`, `es`, `fr`, `it`, `nl`, `pl`, `ru`, `sv`, `ht`), updated version history, and added unit + UI tests in `src/gripoImport.test.tsx`.
+
 ## [0.13.5] — 2026-12-27
 
 ### Fixed

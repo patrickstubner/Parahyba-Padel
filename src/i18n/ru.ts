@@ -979,4 +979,6 @@ export const ru: CopyBundle = {
   gripoPlayersOnly: "Только игроки (без групп)",
   gripoIncludeGroup: "Включить группу {name}",
   gripoIncludePlayer: "Включить игрока {name}",
+  gripoReservesLabel: "Запасные / лист ожидания",
+  gripoReservesHint: "По умолчанию сняты — отметьте тех, кто будет играть.",
 };

@@ -14,6 +14,7 @@ import {
   parseDelimitedRoster,
   parseExcelRoster,
   parseRosterFile,
+  parseRosterMatrix,
   parseTextRoster,
 } from './lib/gripoImport.ts';
 import { emptyDraft } from './state/templates.ts';
@@ -324,8 +325,8 @@ describe('Gripo import: WhatsApp OCR noise and group detection', () => {
       'Diego Pereira',
       'Eduardo Ramos',
       'Fernanda Costa',
-      'Gustavo Lima',
     ]);
+    expect(res.roster.reserves).toEqual(['Gustavo Lima']);
   });
 
   it('filters WhatsApp chat chrome such as group info header, day separators, and media labels', () => {
@@ -362,7 +363,8 @@ describe('Gripo import: WhatsApp OCR noise and group detection', () => {
     expect(res.ok).toBe(true);
     if (!res.ok) return;
     expect(res.roster.groups).toEqual([]);
-    expect(res.roster.ungrouped).toEqual(['Ana Paula', 'Bruno T.', 'Carla N.']);
+    expect(res.roster.ungrouped).toEqual(['Ana Paula', 'Bruno T.']);
+    expect(res.roster.reserves).toEqual(['Carla N.']);
   });
 
   it('still detects genuine Gripo group headings from screenshots and pasted lists', () => {
@@ -511,7 +513,7 @@ function rosterOf(text: string) {
 
 function allPlayers(text: string): string[] {
   const roster = rosterOf(text);
-  return [...roster.groups.flatMap((group) => group.players), ...roster.ungrouped];
+  return [...roster.groups.flatMap((group) => group.players), ...roster.ungrouped, ...roster.reserves];
 }
 
 describe('Gripo import recall: WhatsApp copy-paste and OCR (v0.13.5)', () => {
@@ -737,5 +739,122 @@ describe('Gripo import recall: WhatsApp copy-paste and OCR (v0.13.5)', () => {
     expect(allPlayers(`${'a'.repeat(2_000)} (pago)`)).toEqual([capped]);
     expect(allPlayers(`${'a'.repeat(2_000)} [confirmada]`)).toEqual([capped]);
     expect(performance.now() - started).toBeLessThan(500);
+  });
+});
+
+describe('Gripo import: separate unchecked reserves section (#113)', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  it('separates Suplentes from the previous group and ends the reserve section at the next real group heading', () => {
+    const roster = rosterOf(
+      [
+        'Grupo A:',
+        '1. Ana Paula',
+        '2. Bruno Costa',
+        'Suplentes:',
+        '3. 🎾 Carla Dias',
+        '4. =Diego Lima (reserva)',
+        'Grupo B:',
+        '5. Eduardo Alves',
+      ].join('\n'),
+    );
+    expect(roster.groups).toEqual([
+      { key: 'grupo a', name: 'Grupo A', players: ['Ana Paula', 'Bruno Costa'] },
+      { key: 'grupo b', name: 'Grupo B', players: ['Eduardo Alves'] },
+    ]);
+    expect(roster.ungrouped).toEqual([]);
+    expect(roster.reserves).toEqual(['Carla Dias', 'Diego Lima']);
+  });
+
+  it.each([
+    'Suplentes:',
+    'Suplentes',
+    'Reservas:',
+    'Reserva',
+    'Lista de espera:',
+    'Espera',
+    'Reserve:',
+    'Reserves',
+    'Substitutes:',
+    'Warteliste:',
+    'Ersatz',
+    '--- Warteliste ---',
+  ])('recognizes reserve heading "%s" without inventing a group', (heading) => {
+    const roster = rosterOf(['Iniciante:', 'Ana Paula', heading, 'Bruno Costa', 'Carla Dias'].join('\n'));
+    expect(roster.groups).toEqual([{ key: 'iniciante', name: 'Iniciante', players: ['Ana Paula'] }]);
+    expect(roster.reserves).toEqual(['Bruno Costa', 'Carla Dias']);
+  });
+
+  it('supports inline reserves, reserve-only lists, duplicates across regular and reserve players, and CSV matrices', () => {
+    const inline = rosterOf(['Iniciante:', 'Ana Paula', 'Suplentes: Bruno Costa, Ana Paula, Carla Dias'].join('\n'));
+    expect(inline.groups).toEqual([{ key: 'iniciante', name: 'Iniciante', players: ['Ana Paula'] }]);
+    expect(inline.reserves).toEqual(['Bruno Costa', 'Carla Dias']);
+    expect(inline.duplicateCount).toBe(1);
+
+    const reservesOnly = rosterOf(['Lista de espera:', '1. Sofia Melo', '2. Tiago Reis'].join('\n'));
+    expect(reservesOnly.groups).toEqual([]);
+    expect(reservesOnly.ungrouped).toEqual([]);
+    expect(reservesOnly.reserves).toEqual(['Sofia Melo', 'Tiago Reis']);
+
+    const csv = parseDelimitedRoster('Grupo,Jogador\nGrupo A,Ana Paula\nGrupo A,Bruno Costa\nSuplentes,Carla Dias\nReservas,Diego Lima');
+    expect(csv.ok).toBe(true);
+    if (csv.ok) {
+      expect(csv.roster.groups).toEqual([{ key: 'grupo a', name: 'Grupo A', players: ['Ana Paula', 'Bruno Costa'] }]);
+      expect(csv.roster.reserves).toEqual(['Carla Dias', 'Diego Lima']);
+    }
+
+    const colMatrix = parseRosterMatrix([
+      ['Grupo A', 'Suplentes'],
+      ['Ana Paula', 'Carla Dias'],
+      ['Bruno Costa', 'Diego Lima'],
+    ]);
+    expect(colMatrix.ok).toBe(true);
+    if (colMatrix.ok) {
+      expect(colMatrix.roster.groups).toEqual([{ key: 'grupo a', name: 'Grupo A', players: ['Ana Paula', 'Bruno Costa'] }]);
+      expect(colMatrix.roster.reserves).toEqual(['Carla Dias', 'Diego Lima']);
+    }
+  });
+
+  it('shows reserves unchecked by default in preview, keeps them unchecked in Players only, and imports only ticked reserves', () => {
+    render(<App />);
+    fireEvent.click(document.querySelector('[data-gripo-paste-btn="1"]') as HTMLElement);
+    const textarea = screen.getByLabelText(COPY['pt-BR'].gripoPasteBtn);
+    fireEvent.change(textarea, {
+      target: {
+        value: ['Grupo A:', '1. Ana Paula', '2. Bruno Costa', 'Suplentes:', '3. Carla Dias', '4. Diego Lima'].join('\n'),
+      },
+    });
+    fireEvent.click(document.querySelector('[data-gripo-parse-btn="1"]') as HTMLElement);
+
+    const reservesBox = document.querySelector('[data-gripo-preview-reserves="1"]');
+    expect(reservesBox).not.toBeNull();
+    const reserveChecks = [...document.querySelectorAll('input[data-gripo-reserve-check="1"]')] as HTMLInputElement[];
+    expect(reserveChecks).toHaveLength(2);
+    expect(reserveChecks.every((cb) => !cb.checked)).toBe(true);
+
+    // Apply button counts only the 2 checked regular players, not the 2 unchecked reserves.
+    const applyBtn = document.querySelector('[data-gripo-apply-btn="1"]') as HTMLButtonElement;
+    expect(applyBtn.textContent).toContain('2');
+
+    // Toggling "Players only" keeps reserves unchecked.
+    const playersOnlyInput = document.querySelector('[data-gripo-players-only="1"] input') as HTMLInputElement;
+    fireEvent.click(playersOnlyInput);
+    expect(playersOnlyInput.checked).toBe(true);
+    expect(reserveChecks.every((cb) => !cb.checked)).toBe(true);
+    expect(applyBtn.textContent).toContain('2');
+
+    // Tick the first reserve (Carla Dias) and leave the second (Diego Lima) unticked.
+    fireEvent.click(reserveChecks[0]!);
+    expect(reserveChecks[0]?.checked).toBe(true);
+    expect(reserveChecks[1]?.checked).toBe(false);
+    expect(applyBtn.textContent).toContain('3');
+
+    fireEvent.click(applyBtn);
+    expect(screen.getByText('Ana Paula')).toBeInTheDocument();
+    expect(screen.getByText('Bruno Costa')).toBeInTheDocument();
+    expect(screen.getByText('Carla Dias')).toBeInTheDocument();
+    expect(screen.queryByText('Diego Lima')).not.toBeInTheDocument();
   });
 });

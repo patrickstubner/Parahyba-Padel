@@ -979,4 +979,6 @@ export const ptBR: CopyBundle = {
   gripoPlayersOnly: "Somente jogadores (ignorar grupos)",
   gripoIncludeGroup: "Incluir grupo {name}",
   gripoIncludePlayer: "Incluir jogador {name}",
+  gripoReservesLabel: "Suplentes / lista de espera",
+  gripoReservesHint: "Desmarcados por padrão — marque quem for jogar.",
 };

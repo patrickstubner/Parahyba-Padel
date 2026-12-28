@@ -979,4 +979,6 @@ export const nl: CopyBundle = {
   gripoPlayersOnly: "Alleen spelers (groepen negeren)",
   gripoIncludeGroup: "Groep {name} opnemen",
   gripoIncludePlayer: "Speler {name} opnemen",
+  gripoReservesLabel: "Reserves / wachtlijst",
+  gripoReservesHint: "Standaard uitgevinkt — vink aan wie mee moet spelen.",
 };

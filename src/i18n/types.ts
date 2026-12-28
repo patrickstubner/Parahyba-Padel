@@ -979,4 +979,6 @@ export interface CopyBundle {
   gripoPlayersOnly: string;
   gripoIncludeGroup: string;
   gripoIncludePlayer: string;
+  gripoReservesLabel: string;
+  gripoReservesHint: string;
 }

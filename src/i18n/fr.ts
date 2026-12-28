@@ -979,4 +979,6 @@ export const fr: CopyBundle = {
   gripoPlayersOnly: "Joueurs uniquement (ignorer les groupes)",
   gripoIncludeGroup: "Inclure le groupe {name}",
   gripoIncludePlayer: "Inclure le joueur {name}",
+  gripoReservesLabel: "Remplaçants / liste d’attente",
+  gripoReservesHint: "Décochés par défaut — cochez ceux qui doivent jouer.",
 };

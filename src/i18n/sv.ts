@@ -979,4 +979,6 @@ export const sv: CopyBundle = {
   gripoPlayersOnly: "Endast spelare (ignorera grupper)",
   gripoIncludeGroup: "Ta med grupp {name}",
   gripoIncludePlayer: "Ta med spelare {name}",
+  gripoReservesLabel: "Reserver / väntelista",
+  gripoReservesHint: "Avmarkerade som standard — bocka för de som ska spela.",
 };

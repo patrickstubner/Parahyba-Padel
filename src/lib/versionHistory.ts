@@ -19,6 +19,102 @@ export interface ChangelogEntry {
 /** Shipped product milestones for the real app, newest first. */
 export const VERSION_HISTORY: ChangelogEntry[] = [
   {
+    "id": "gripo-reserves-section",
+    "version": "0.13.6",
+    "date": "28.12.2026",
+    "kind": "feature",
+    "text": {
+      "pt-BR": {
+        "title": "Seção separada de suplentes e lista de espera na importação",
+        "items": [
+          "Títulos como «Suplentes», «Reservas», «Lista de espera», «Espera», «Warteliste» ou «Substitutes» na importação Gripo / WhatsApp agora colocam os nomes abaixo deles em uma seção separada «Suplentes / lista de espera», em vez de anexá-los ao grupo anterior.",
+          "Todos os suplentes começam desmarcados por padrão com caixas reversíveis, para que o organizador possa marcar facilmente quem realmente vai jogar — inclusive com «Somente jogadores (ignorar grupos)» ativo.",
+          "A seção de suplentes termina automaticamente no próximo título de grupo real e funciona em copiar e colar, CSV/Excel e texto OCR."
+        ]
+      },
+      "de": {
+        "title": "Eigener Reserve- und Wartelisten-Bereich beim Import",
+        "items": [
+          "Überschriften wie «Suplentes», «Reservas», «Lista de espera», «Warteliste», «Reserve» oder «Ersatz» im Gripo-/WhatsApp-Import sammeln nachfolgende Namen jetzt in einem eigenen Bereich «Reserve / Warteliste», statt sie der vorherigen Gruppe zuzuordnen.",
+          "Alle Reserve-Einträge sind standardmässig abgewählt und lassen sich per Checkbox einfach zuschalten — auch wenn «Nur Spieler (ohne Gruppen)» aktiv ist.",
+          "Der Reserve-Bereich endet automatisch bei der nächsten echten Gruppenüberschrift und funktioniert bei Kopieren & Einfügen, CSV/Excel und OCR-Text."
+        ]
+      },
+      "en": {
+        "title": "Separate reserves and waitlist section in roster import",
+        "items": [
+          "Headings such as \"Suplentes\", \"Reservas\", \"Lista de espera\", \"Waitlist\", \"Reserves\", \"Substitutes\", \"Warteliste\" or \"Ersatz\" in Gripo / WhatsApp import now collect following names into a dedicated \"Reserves / waitlist\" section instead of attaching them to the group above.",
+          "Reserve entries start unchecked by default with reversible checkboxes so organizers can easily tick anyone who should join — including when \"Players only (ignore groups)\" is enabled.",
+          "The reserve section ends automatically at the next real group heading and works across copy & paste, CSV/Excel, and screenshot OCR."
+        ]
+      },
+      "es": {
+        "title": "Sección separada de reservas y lista de espera al importar",
+        "items": [
+          "Encabezados como «Suplentes», «Reservas», «Lista de espera», «Espera», «Warteliste» o «Substitutes» en la importación de Gripo / WhatsApp ahora agrupan los nombres siguientes en una sección separada «Reservas / lista de espera» en lugar de añadirlos al grupo anterior.",
+          "Las reservas empiezan desmarcadas por defecto con casillas reversibles para marcar fácilmente a quien vaya a jugar, incluso con «Solo jugadores (ignorar grupos)» activo.",
+          "La sección de reservas termina automáticamente en el siguiente encabezado de grupo real y funciona en copiar y pegar, CSV/Excel y texto OCR."
+        ]
+      },
+      "fr": {
+        "title": "Section dédiée aux remplaçants et à la liste d’attente à l’import",
+        "items": [
+          "Les titres tels que « Suplentes », « Reservas », « Lista de espera », « Reserves », « Substitutes » ou « Warteliste » dans l’import Gripo / WhatsApp placent désormais les noms suivants dans une section séparée « Remplaçants / liste d’attente » au lieu de les rattacher au groupe précédent.",
+          "Les remplaçants sont décochés par défaut avec des cases réversibles pour sélectionner facilement ceux qui jouent, y compris avec l’option « Joueurs uniquement (ignorer les groupes) ».",
+          "La section de réserve se termine automatiquement au prochain vrai titre de groupe et fonctionne pour le copier-coller, CSV/Excel et l’OCR."
+        ]
+      },
+      "it": {
+        "title": "Sezione separata per riserve e lista d’attesa nell’importazione",
+        "items": [
+          "Intestazioni come «Suplentes», «Reservas», «Lista de espera», «Reserves», «Substitutes» o «Warteliste» nell’importazione Gripo / WhatsApp raccolgono ora i nomi successivi in una sezione separata «Riserve / lista d’attesa» invece di aggiungerli al gruppo precedente.",
+          "Le riserve sono deselezionate per impostazione predefinita con caselle reversibili per selezionare facilmente chi deve giocare, anche con «Solo giocatori (ignora gruppi)» attivo.",
+          "La sezione riserve termina automaticamente alla successiva intestazione di gruppo reale e funziona con copia e incolla, CSV/Excel e testo OCR."
+        ]
+      },
+      "nl": {
+        "title": "Aparte sectie voor reserves en wachtlijst bij importeren",
+        "items": [
+          "Koppen zoals «Suplentes», «Reservas», «Lista de espera», «Reserves», «Substitutes» of «Warteliste» in de Gripo-/WhatsApp-import plaatsen de volgende namen nu in een aparte sectie «Reserves / wachtlijst» in plaats van bij de vorige groep.",
+          "Reserves zijn standaard uitgevinkt met omkeerbare selectievakjes, zodat je eenvoudig kunt aanvinken wie mee mag spelen — ook als «Alleen spelers (groepen negeren)» aan staat.",
+          "De reservesectie stopt automatisch bij de volgende echte groepskop en werkt voor kopiëren en plakken, CSV/Excel en OCR-tekst."
+        ]
+      },
+      "pl": {
+        "title": "Oddzielna sekcja rezerwowych i listy rezerwowej przy imporcie",
+        "items": [
+          "Nagłówki takie jak «Suplentes», «Reservas», «Lista de espera», «Reserves», «Substitutes» lub «Warteliste» w imporcie Gripo / WhatsApp umieszczają teraz kolejne nazwiska w osobnej sekcji «Rezerwowi / lista rezerwowa» zamiast dopisywać je do poprzedniej grupy.",
+          "Rezerwowi są domyślnie odznaczeni i mają odwracalne pola wyboru, więc łatwo zaznaczyć osoby, które mają zagrać — także przy włączonej opcji «Tylko gracze (ignoruj grupy)».",
+          "Sekcja rezerwowych kończy się automatycznie przy kolejnym prawdziwym nagłówku grupy i działa dla kopiuj i wklej, CSV/Excel oraz tekstu OCR."
+        ]
+      },
+      "ru": {
+        "title": "Отдельный раздел запасных и листа ожидания при импорте",
+        "items": [
+          "Заголовки вроде «Suplentes», «Reservas», «Lista de espera», «Reserves», «Substitutes» или «Warteliste» в импорте Gripo / WhatsApp теперь помещают следующие за ними имена в отдельный раздел «Запасные / лист ожидания», а не в предыдущую группу.",
+          "Запасные по умолчанию сняты с помощью обратимых флажков, чтобы можно было легко отметить тех, кто будет играть — в том числе при включённой опции «Только игроки (без групп)».",
+          "Раздел запасных автоматически заканчивается на следующем настоящем заголовке группы и работает для копирования и вставки, CSV/Excel и OCR."
+        ]
+      },
+      "sv": {
+        "title": "Separat avsnitt för reserver och väntelista vid import",
+        "items": [
+          "Rubriker som «Suplentes», «Reservas», «Lista de espera», «Reserves», «Substitutes» eller «Warteliste» i Gripo-/WhatsApp-importen samlar nu efterföljande namn i ett eget avsnitt «Reserver / väntelista» i stället för att lägga dem i föregående grupp.",
+          "Reserver är avmarkerade som standard med omvändbara kryssrutor så att arrangören enkelt kan bocka för dem som ska spela — även när «Endast spelare (ignorera grupper)» är aktivt.",
+          "Reservavsnittet avslutas automatiskt vid nästa riktiga grupprubrik och fungerar för kopiera och klistra in, CSV/Excel och OCR-text."
+        ]
+      },
+      "ht": {
+        "title": "Seksyon separe pou ranplasan ak lis datant nan enpòtasyon an",
+        "items": [
+          "Tit tankou «Suplentes», «Reservas», «Lista de espera», «Reserves», «Substitutes» oswa «Warteliste» nan enpòtasyon Gripo / WhatsApp la kounye a mete non ki vini apre yo nan yon seksyon separe «Ranplasan / lis datant» olye yo antre nan gwoup anvan an.",
+          "Ranplasan yo dekoche pa defo ak kaz ki ka re-koche pou òganizatè a chwazi fasilman moun ki dwe jwe yo — menm lè «Jwè sèlman (inyore gwoup)» aktive.",
+          "Seksyon ranplasan an fini otomatikman nan pwochen vrè tit gwoup la epi li mache pou kopye-kole, CSV/Excel ak tèks OCR."
+        ]
+      }
+    }
+  },
+  {
     "id": "import-recall-and-colors",
     "version": "0.13.5",
     "date": "27.12.2026",
