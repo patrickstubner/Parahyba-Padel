@@ -4,6 +4,14 @@ All notable changes to Parahyba Padel are documented in this file.
 
 ## [Unreleased]
 
+## [0.13.6] — 2026-12-28
+
+### Changed
+- **Lighter thumbnails in photo gallery & manage grids (`#111`):** Added strict `photoThumbnailUrl()` derivation (`c_fill,w_400,h_300,f_auto,q_auto`) in `src/lib/photoApi.ts` and wired it into `src/ui/PhotoGallery.tsx` and `src/ui/PhotoManagePage.tsx` with automatic one-time `onError` fallback to the original stored URL. The lightbox keeps showing the full stored WebP image.
+- **Strict Cloudinary delivery URL validation:** `photoThumbnailUrl()` and `isCloudinaryDeliveryUrl()` strictly enforce `https://res.cloudinary.com/<cloud>/image/upload/...` with no credentials, custom ports, query strings, fragments, or path traversal; unexpected or malformed URLs fall back unchanged and never load from another host.
+- **Free Tier efficiency:** Using a single deterministic transformation (`c_fill,w_400,h_300,f_auto,q_auto`) generates only one cached derivative per photo (1,000 unique transformations = 1 Cloudinary credit; cached repeats cost 0 transformations) while cutting gallery grid bandwidth roughly 85–90%.
+- Added unit tests in `src/photoGallery.test.tsx` and updated version history in all 11 languages.
+
 ## [0.13.5] — 2026-12-27
 
 ### Fixed

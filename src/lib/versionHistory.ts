@@ -19,6 +19,102 @@ export interface ChangelogEntry {
 /** Shipped product milestones for the real app, newest first. */
 export const VERSION_HISTORY: ChangelogEntry[] = [
   {
+    "id": "photo-gallery-thumbnails",
+    "version": "0.13.6",
+    "date": "28.12.2026",
+    "kind": "feature",
+    "text": {
+      "pt-BR": {
+        "title": "Miniaturas mais leves na galeria de fotos",
+        "items": [
+          "A grade da galeria de fotos e a página «Gerenciar fotos» agora carregam miniaturas 400×300 leves do Cloudinary em vez da imagem completa em cada quadro, economizando dados móveis.",
+          "Ao tocar em uma foto, a visualização ampliada (lightbox) continua exibindo a foto WebP completa armazenada.",
+          "Se uma miniatura não carregar ou a URL não corresponder ao padrão esperado do Cloudinary, o app volta automaticamente para a URL original."
+        ]
+      },
+      "de": {
+        "title": "Leichtere Vorschaubilder in der Fotogalerie",
+        "items": [
+          "Das Galerieraster und die Seite «Fotos verwalten» laden jetzt leichte 400×300-Vorschaubilder von Cloudinary statt für jede Kachel das volle Foto, was mobiles Datenvolumen spart.",
+          "Beim Öffnen eines Fotos zeigt die Grossansicht (Lightbox) weiterhin das vollständig gespeicherte WebP-Foto.",
+          "Falls ein Vorschaubild nicht geladen werden kann oder eine URL nicht dem erwarteten Cloudinary-Muster entspricht, greift automatisch ein Fallback auf die Original-URL."
+        ]
+      },
+      "en": {
+        "title": "Lighter thumbnails in the photo gallery",
+        "items": [
+          "The tournament photo gallery grid and the \"Manage photos\" page now load lightweight 400x300 Cloudinary thumbnails instead of the full stored image for every tile, saving mobile data.",
+          "Opening a photo in the lightbox still displays the full stored WebP image.",
+          "If a thumbnail fails to load or a URL does not match the expected Cloudinary delivery pattern, the app automatically falls back to the original URL."
+        ]
+      },
+      "es": {
+        "title": "Miniaturas más ligeras en la galería de fotos",
+        "items": [
+          "La cuadrícula de la galería de fotos y la página «Gestionar fotos» ahora cargan miniaturas ligeras de 400×300 de Cloudinary en lugar de la imagen completa por cada recuadro, ahorrando datos móviles.",
+          "Al abrir una foto, la vista ampliada (lightbox) sigue mostrando la foto WebP completa guardada.",
+          "Si una miniatura no se puede cargar o la URL no coincide con el patrón esperado de Cloudinary, la app vuelve automáticamente a la URL original."
+        ]
+      },
+      "fr": {
+        "title": "Miniatures plus légères dans la galerie photo",
+        "items": [
+          "La grille de la galerie photo et la page « Gérer les photos » chargent désormais des miniatures Cloudinary légères de 400×300 au lieu de l’image complète pour chaque vignette, afin d’économiser les données mobiles.",
+          "L’ouverture d’une photo en plein écran (lightbox) affiche toujours l’image WebP complète enregistrée.",
+          "Si une miniature ne charge pas ou si l’URL ne correspond pas au format Cloudinary attendu, l’application revient automatiquement à l’URL d’origine."
+        ]
+      },
+      "it": {
+        "title": "Miniature più leggere nella galleria foto",
+        "items": [
+          "La griglia della galleria foto e la pagina «Gestisci foto» caricano ora miniature leggere 400×300 da Cloudinary invece della foto completa per ogni riquadro, risparmiando dati mobili.",
+          "Aprendo una foto, la vista ingrandita (lightbox) continua a mostrare l’immagine WebP completa salvata.",
+          "Se una miniatura non si carica o l’URL non corrisponde al formato Cloudinary atteso, l’app torna automaticamente all’URL originale."
+        ]
+      },
+      "nl": {
+        "title": "Lichtere miniaturen in de fotogalerij",
+        "items": [
+          "Het fotogalerijraster en de pagina «Foto’s beheren» laden nu lichte 400×300-miniaturen van Cloudinary in plaats van de volledige opgeslagen foto voor elke tegel, wat mobiele data bespaart.",
+          "Bij het openen van een foto toont de lightbox nog steeds de volledige opgeslagen WebP-foto.",
+          "Als een miniatuur niet kan worden geladen of een URL niet aan het verwachte Cloudinary-patroon voldoet, valt de app automatisch terug op de originele URL."
+        ]
+      },
+      "pl": {
+        "title": "Lżejsze miniatury w galerii zdjęć",
+        "items": [
+          "Siatka galerii zdjęć i strona «Zarządzaj zdjęciami» ładują teraz lekkie miniatury 400×300 z Cloudinary zamiast pełnego zdjęcia dla każdego kafelka, oszczędzając transfer mobilny.",
+          "Po otwarciu zdjęcia podgląd pełnoekranowy (lightbox) nadal wyświetla pełny zapisany plik WebP.",
+          "Jeśli miniatura nie załaduje się lub adres URL nie pasuje do oczekiwanego wzorca Cloudinary, aplikacja automatycznie wraca do oryginalnego adresu URL."
+        ]
+      },
+      "ru": {
+        "title": "Более лёгкие миниатюры в фотогалерее",
+        "items": [
+          "Сетка фотогалереи и страница «Управление фото» теперь загружают лёгкие миниатюры 400×300 с Cloudinary вместо полного изображения для каждой плитки, экономя мобильный трафик.",
+          "При открытии фото в полноэкранном просмотре (лайтбоксе) по-прежнему показывается полное сохранённое WebP-изображение.",
+          "Если миниатюра не загружается или URL не соответствует ожидаемому шаблону Cloudinary, приложение автоматически использует исходный URL."
+        ]
+      },
+      "sv": {
+        "title": "Lättare miniatyrer i fotogalleriet",
+        "items": [
+          "Fotogalleriets rutnät och sidan «Hantera foton» laddar nu lätta 400×300-miniatyrer från Cloudinary i stället för hela den sparade bilden för varje ruta, vilket sparar mobildata.",
+          "När en bild öppnas i lightboxen visas fortfarande den fullständiga sparade WebP-bilden.",
+          "Om en miniatyr inte kan laddas eller en URL inte matchar förväntat Cloudinary-mönster faller appen automatiskt tillbaka på original-URL:en."
+        ]
+      },
+      "ht": {
+        "title": "Minyati ki pi lejè nan galri foto a",
+        "items": [
+          "Griy galri foto a ak paj «Jere foto» yo kounye a chaje minyati 400×300 ki lejè soti nan Cloudinary olye imaj konplè a pou chak kare, sa ki ekonomize done mobil.",
+          "Lè ou louvri yon foto, gwo afichaj la (lightbox) toujou montre foto WebP konplè ki anrejistre a.",
+          "Si yon minyati pa rive chaje oswa URL la pa koresponn ak fòma Cloudinary ki atann nan, aplikasyon an retounen otomatikman sou URL orijinal la."
+        ]
+      }
+    }
+  },
+  {
     "id": "import-recall-and-colors",
     "version": "0.13.5",
     "date": "27.12.2026",

@@ -744,6 +744,13 @@ The visual appearance takes over the two Parahyba Padel flyers directly: deep na
 - The import preview replaces the destructive remove buttons with reversible checkboxes per group and per player. Unchecked rows stay visible (dimmed, struck through) and can be re-checked before importing; unchecking a group excludes the group and its players.
 - When groups were detected, a "Players only (ignore groups)" toggle imports all checked players without creating or assigning groups, which suits WhatsApp lists that all come from the same chat group. Labels are available in all 11 languages.
 
+## Lighter thumbnails in the tournament photo gallery grid (v0.13.6)
+
+- The tournament photo gallery grid and the "Manage photos" page derive a single lightweight 400x300 Cloudinary thumbnail URL (`c_fill,w_400,h_300,f_auto,q_auto`) directly from the stored Cloudinary delivery URL, saving roughly 85-90% of mobile bandwidth when browsing multi-photo galleries.
+- Opening a photo in the lightbox still loads the full stored WebP image (up to 1600 px, ~300 KB).
+- Cloudinary Free Tier (25 rolling 30-day credits; 1 credit = 1,000 unique transformations, 1 GB storage, or 1 GB image bandwidth): using a single fixed transformation string creates only one cached derivative per photo (0.001 credits once, 0 transformations on cached repeat views), which drastically reduces overall bandwidth credits.
+- URL derivation strictly allows only `https://res.cloudinary.com/<cloud>/image/upload/...` with no credentials, custom ports, query strings, fragments, or path traversal; unexpected URLs and failed thumbnail loads (`onError`) fall back automatically to the original stored URL.
+
 ## Smart photo compression to about 300 KB (v0.13.3)
 
 - After testing v0.13.2, the organizer noticed that one test photo had already been saved at low quality, and asked for a target size that loads quickly on the web while keeping good quality. The chosen target is about 300 KB per photo at up to 1600 px on the longest edge (soft bound 350 KB).
