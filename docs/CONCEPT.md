@@ -816,4 +816,12 @@ The visual appearance takes over the two Parahyba Padel flyers directly: deep na
   - **Draws, voided matches, bye compensation, and 1-court rounds/groups** always earn **`0` bonus**. With only 1 court open, Super Mexicano behaves identically to Classic Mexicano and displays a clear 1-court hint in Setup and Live mode.
 - **Standings, tie-breaks & transparency:** Total points equal `realPoints + bonus + compensation`. Score difference (`+/−`) stays pure match difference so ties on total points are broken fairly by match margin and wins. Past score corrections, voids/restores, and player substitutions update bonuses immediately. `StandingsTable` (organizer live & spectator `/t/:slug`) and `TvScreen` (16:9 Club TV) show a dedicated `Bonus` column and rule note, top-court match headers show `⭐ +2` / `⭐ +1` badges, and both `InfoDialogs` and `"How we play here"` explain the variant in all 11 languages.
 
+## Shareable 9:16 podium / results graphic (v0.13.9)
+
+- **Availability & spectator decision:** The collapsible **Share results (9:16 Story)** card (`src/ui/ResultsShareCard.tsx`) appears exclusively on finished tournaments (`phase === 'finished'`) right below the podium card. Both organizers and spectators on finished public `/t/<slug>` links may download or share the PNG — it uses only public read-only data already displayed on screen, performs zero uploads or tracking, and never writes to `localStorage` or IndexedDB in spectator mode.
+- **Privacy on private/test tournaments:** Private test tournaments remain inaccessible (`404`) to unauthorized viewers. Even for the creator viewing their own private test tournament, the optional QR code / link toggle is disabled so `#key=...` secrets are never accidentally printed onto a shareable Story image.
+- **1080 × 1920 Canvas design & parity:** `src/lib/resultsGraphic.ts` reuses the 4 club templates (`Stadium`, `Torneio`, `Sunset`, `Night Court`), court photos, club emblem, group color palette, and the live standings engine (`computeStandings` / `computeTeamStandings`), ensuring exact parity with the live podium including fixed teams, grouped tournaments, voided matches, player substitutions, and knockout finals. QR codes enforce a 4-module quiet zone (`RESULTS_QR_QUIET_MODULES = 4`) and strict `http(s)://` validation.
+- **Download & Share:** Produces `parahyba-padel-<slug>-results.png` (`1080 × 1920`). The Share button is shown only when `navigator.share` and `navigator.canShare({ files })` support file sharing.
+
+
 

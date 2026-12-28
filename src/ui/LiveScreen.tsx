@@ -59,6 +59,7 @@ import { LiveSyncIndicator } from './LiveSyncIndicator.tsx';
 import { GroupBadge, GroupBadgeFor, GroupColorDot, GroupColorPicker } from './GroupBadge.tsx';
 import { groupColorOf, resolveGroupColors, type GroupColorId } from '../lib/groupColors.ts';
 import type { LiveSyncStatus } from '../lib/liveSync.ts';
+import { ResultsShareCard } from './ResultsShareCard.tsx';
 
 interface LiveScreenProps {
   copy: CopyBundle;
@@ -231,6 +232,7 @@ function pruneRoundCompletion(base: StoredTournament): StoredTournament {
 
 export function LiveScreen({
   copy,
+  locale,
   tournament,
   pendingScores,
   readOnly = false,
@@ -1988,17 +1990,20 @@ export function LiveScreen({
       ) : null}
 
       {phase === 'finished' ? (
-        <section className="pp-card pp-podium">
-          <div className="pp-section-title">{'🏆 ' + copy.podium}</div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 }}>
-            {podium.map((row, index) => (
-              <div key={row.playerId} style={{ background: index === 0 ? 'linear-gradient(180deg, rgba(247,136,18,0.28), rgba(10,31,86,0.9))' : '#0A1F56', border: index === 0 ? '2px solid #D8F028' : '1.5px solid rgba(247, 136, 18, 0.55)', borderRadius: 14, padding: '12px 8px', textAlign: 'center' }}>
-                <div style={{ fontWeight: 900, color: index === 0 ? '#D8F028' : '#FF9B1A' }}>{index + 1}º</div>
-                <div style={{ fontWeight: 900, marginTop: 4 }}>{row.name}</div>
-              </div>
-            ))}
-          </div>
-        </section>
+        <>
+          <section className="pp-card pp-podium">
+            <div className="pp-section-title">{'🏆 ' + copy.podium}</div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 }}>
+              {podium.map((row, index) => (
+                <div key={row.playerId} style={{ background: index === 0 ? 'linear-gradient(180deg, rgba(247,136,18,0.28), rgba(10,31,86,0.9))' : '#0A1F56', border: index === 0 ? '2px solid #D8F028' : '1.5px solid rgba(247, 136, 18, 0.55)', borderRadius: 14, padding: '12px 8px', textAlign: 'center' }}>
+                  <div style={{ fontWeight: 900, color: index === 0 ? '#D8F028' : '#FF9B1A' }}>{index + 1}º</div>
+                  <div style={{ fontWeight: 900, marginTop: 4 }}>{row.name}</div>
+                </div>
+              ))}
+            </div>
+          </section>
+          <ResultsShareCard copy={copy} locale={locale} tournament={tournament} readOnly={readOnly} />
+        </>
       ) : null}
 
       <div className="pp-split">
