@@ -1005,4 +1005,11 @@ export const pl: CopyBundle = {
   gripoIncludePlayer: "Uwzględnij gracza {name}",
   gripoReservesLabel: "Rezerwowi / lista rezerwowa",
   gripoReservesHint: "Domyślnie odznaczeni — zaznacz osoby, które mają zagrać.",
+  preStartBadge: "Wkrótce start",
+  preStartHint: "Rundy, korty i tabela na żywo pojawią się tutaj automatycznie po starcie turnieju — bez ręcznego odświeżania.",
+  preStartPlayersTitle: "Zapisani gracze",
+  preStartNoPlayers: "Zapisani gracze pojawią się tutaj od razu po dodaniu.",
+  shareLinkOffline: "Jesteś offline. Połącz się ponownie, aby zsynchronizować turniej przed udostępnieniem linku.",
+  shareLinkUnsynced: "Trwa synchronizacja turnieju z serwerem. Poczekaj chwilę i spróbuj skopiować link ponownie.",
+  flyerUseTournamentLink: "Użyj linku turnieju",
 };

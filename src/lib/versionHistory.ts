@@ -19,6 +19,102 @@ export interface ChangelogEntry {
 /** Shipped product milestones for the real app, newest first. */
 export const VERSION_HISTORY: ChangelogEntry[] = [
   {
+    "id": "pre-start-preview",
+    "version": "0.13.11",
+    "date": "28.12.2026",
+    "kind": "feature",
+    "text": {
+      "pt-BR": {
+        "title": "Prévia pública antes do início nos links compartilhados",
+        "items": [
+          "Links compartilhados de torneios (/t/<slug>) agora abrem uma página pública de prévia «Começa em breve» assim que o torneio é preparado, exibindo título, data, horário, formato, grupos com cores e jogadores inscritos em vez de erro 404.",
+          "Assim que o organizador clica em «Iniciar torneio», quem já está na prévia passa automaticamente para a visão ao vivo sem recarregar a página.",
+          "Copiar o link ou inserir o link do torneio no flyer só copia um endereço sincronizado e exibe um aviso claro se o aparelho estiver offline ou ainda sincronizando. Torneios de teste privados continuam totalmente protegidos."
+        ]
+      },
+      "de": {
+        "title": "Öffentliche Vorschau vor Turnierstart auf geteilten Links",
+        "items": [
+          "Geteilte Turnier-Links (/t/<slug>) zeigen schon direkt nach dem Vorbereiten eine öffentliche «Startet bald»-Vorschau mit Titel, Datum, Uhrzeit, Format, farbigen Gruppen und angemeldeten Spielern statt 404.",
+          "Sobald das Turnier gestartet wird, wechseln Zuschauer auf der Vorschauseite automatisch in die Live-Ansicht, ohne manuell neu zu laden.",
+          "Beim Teilen des Links oder beim Übernehmen in den Flyer wird nur noch eine synchronisierte Adresse kopiert; offline oder vor Abschluss der Synchronisierung erscheint ein klarer Hinweis. Private Test-Turniere bleiben vollständig geschützt."
+        ]
+      },
+      "en": {
+        "title": "Public pre-start preview on shared tournament links",
+        "items": [
+          "Shared tournament links (/t/<slug>) now show a public \"Starting soon\" preview page as soon as a tournament is prepared, displaying the title, date, time, format, colored groups, and registered players instead of 404.",
+          "Once the organizer clicks \"Start tournament\", spectators already viewing the preview transition automatically to the live view without reloading.",
+          "Copying the share link or using the tournament link in the flyer only uses a synced URL and shows a clear notice if the device is offline or still syncing. Private test tournaments remain strictly protected."
+        ]
+      },
+      "es": {
+        "title": "Vista previa pública antes del inicio en enlaces compartidos",
+        "items": [
+          "Los enlaces compartidos del torneo (/t/<slug>) muestran ahora una vista previa pública «Comienza pronto» en cuanto se prepara el torneo, con título, fecha, horario, formato, grupos con colores y jugadores inscritos en lugar de 404.",
+          "En cuanto el organizador inicia el torneo, los espectadores que ya están en la vista previa pasan automáticamente a la vista en vivo sin recargar.",
+          "Al copiar el enlace o usarlo en el flyer solo se utiliza una dirección sincronizada y se muestra un aviso claro si el dispositivo está sin conexión o aún sincronizando. Los torneos de prueba privados siguen completamente protegidos."
+        ]
+      },
+      "fr": {
+        "title": "Aperçu public avant le début sur les liens partagés",
+        "items": [
+          "Les liens partagés du tournoi (/t/<slug>) affichent désormais un aperçu public « Début imminent » dès la préparation, avec titre, date, horaires, format, groupes colorés et joueurs inscrits au lieu d’une erreur 404.",
+          "Dès que l’organisateur lance le tournoi, les spectateurs déjà sur l’aperçu basculent automatiquement vers la vue en direct sans recharger.",
+          "La copie du lien ou son ajout au flyer n’utilise qu’une adresse synchronisée et affiche un avis clair hors ligne ou pendant la synchronisation. Les tournois tests privés restent strictement protégés."
+        ]
+      },
+      "it": {
+        "title": "Anteprima pubblica prima dell’inizio sui link condivisi",
+        "items": [
+          "I link condivisi del torneo (/t/<slug>) mostrano ora un’anteprima pubblica «Inizia presto» subito dopo la preparazione, con titolo, data, orario, formato, gruppi colorati e giocatori iscritti invece di 404.",
+          "Appena l’organizzatore avvia il torneo, gli spettatori già sull’anteprima passano automaticamente alla vista live senza ricaricare la pagina.",
+          "La copia del link o l’inserimento nel flyer usa solo un indirizzo sincronizzato e mostra un avviso chiaro offline o durante la sincronizzazione. I tornei di prova privati restano completamente protetti."
+        ]
+      },
+      "nl": {
+        "title": "Openbare voorvertoning voor de start op gedeelde links",
+        "items": [
+          "Gedeelde toernooilinks (/t/<slug>) tonen nu direct na het voorbereiden een openbare «Begint binnenkort»-voorvertoning met titel, datum, tijd, format, gekleurde groepen en ingeschreven spelers in plaats van 404.",
+          "Zodra de organisator het toernooi start, schakelen toeschouwers op de voorvertoning automatisch door naar de live weergave zonder te herladen.",
+          "Bij het kopiëren of invoegen in de flyer wordt alleen een gesynchroniseerde link gebruikt, met een duidelijke melding bij offline status of lopende synchronisatie. Privé-testtoernooien blijven volledig beschermd."
+        ]
+      },
+      "pl": {
+        "title": "Publiczny podgląd przed startem dla udostępnionych linków",
+        "items": [
+          "Udostępnione linki turnieju (/t/<slug>) pokazują teraz publiczny podgląd «Wkrótce start» od razu po przygotowaniu turnieju, z tytułem, datą, godziną, formatem, kolorowymi grupami i zapisanymi graczami zamiast błędu 404.",
+          "Gdy organizator uruchomi turniej, widzowie na stronie podglądu automatycznie przechodzą do widoku na żywo bez ręcznego odświeżania.",
+          "Kopiowanie linku lub wstawienie go na ulotkę używa wyłącznie zsynchronizowanego adresu i wyświetla czytelny komunikat w trybie offline lub podczas synchronizacji. Prywatne turnieje testowe pozostają w pełni chronione."
+        ]
+      },
+      "ru": {
+        "title": "Публичный предпросмотр до начала по общим ссылкам",
+        "items": [
+          "Общие ссылки на турнир (/t/<slug>) теперь сразу после подготовки открывают страницу «Скоро начало» с названием, датой, временем, форматом, цветными группами и списком игроков вместо ошибки 404.",
+          "Как только организатор запускает турнир, зрители на странице предпросмотра автоматически переходят в режим онлайн-турнира без обновления страницы.",
+          "Копирование ссылки или вставка во флаер использует только синхронизированный адрес и показывает понятное предупреждение офлайн или во время синхронизации. Приватные тестовые турниры по-прежнему полностью защищены."
+        ]
+      },
+      "sv": {
+        "title": "Offentlig förhandsvisning före start på delade länkar",
+        "items": [
+          "Delade turneringslänkar (/t/<slug>) visar nu en offentlig «Startar snart»-förhandsvisning så snart turneringen förbereds, med titel, datum, tid, format, färgade grupper och anmälda spelare i stället för 404.",
+          "Så fort arrangören startar turneringen växlar åskådare på förhandsvisningen automatiskt till livevyn utan manuell omladdning.",
+          "Kopiering av länken eller infogning i flyern använder bara en synkad adress och visar en tydlig varning offline eller under pågående synkning. Privata testturneringar förblir helt skyddade."
+        ]
+      },
+      "ht": {
+        "title": "Apèsi piblik anvan kòmansman sou lyen pataje yo",
+        "items": [
+          "Lyen tounwa pataje yo (/t/<slug>) kounye a montre yon paj apèsi piblik «Ap kòmanse talè» depi tounwa a prepare, ak tit, dat, lè, fòma, gwoup ki gen koulè ak jwè ki enskri yo olye erè 404.",
+          "Kou òganizatè a kòmanse tounwa a, espektatè ki deja sou paj apèsi a pase otomatikman nan paj an dirèk la san yo pa bezwen rechaje.",
+          "Kopye lyen an oswa mete li sou afich la itilize sèlman yon adrès ki senkronize epi montre yon avètisman klè si aparèy la pa konekte oswa ap senkronize toujou. Tounwa tès prive yo rete byen pwoteje."
+        ]
+      }
+    }
+  },
+  {
     "id": "harden-xlsx-import",
     "version": "0.13.10",
     "date": "28.12.2026",

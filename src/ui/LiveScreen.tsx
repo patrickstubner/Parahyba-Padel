@@ -71,6 +71,9 @@ interface LiveScreenProps {
   liveSyncStatus?: LiveSyncStatus;
   viewerFilter?: string;
   shareHref?: string;
+  /** Reason the share link cannot be copied yet (offline or unsynced draft). */
+  shareBlockedReason?: string | null;
+  onShareBlocked?: (reason: string) => void;
   /** Private test tournaments: TV link that carries the secret view key. */
   tvShareHref?: string;
   onViewerFilter?: (value: string) => void;
@@ -240,6 +243,8 @@ export function LiveScreen({
   liveSyncStatus = 'idle',
   viewerFilter = '',
   shareHref,
+  shareBlockedReason = null,
+  onShareBlocked,
   tvShareHref,
   onViewerFilter,
   onPending,
@@ -1877,9 +1882,19 @@ export function LiveScreen({
           <button
             type="button"
             className="pp-link-btn"
+            data-share-link="1"
             style={{ color: '#D8F028' }}
             onClick={() => {
-              void navigator.clipboard?.writeText(shareHref ?? window.location.href);
+              if (shareBlockedReason || !shareHref) {
+                const reason = shareBlockedReason ?? copy.shareLinkUnsynced;
+                if (onShareBlocked) {
+                  onShareBlocked(reason);
+                } else {
+                  onToast(reason);
+                }
+                return;
+              }
+              void navigator.clipboard?.writeText(shareHref);
               setCopied(true);
               window.setTimeout(() => setCopied(false), 2400);
             }}
@@ -1893,6 +1908,14 @@ export function LiveScreen({
               data-tv-share-link="1"
               style={{ color: '#D8F028' }}
               onClick={() => {
+                if (shareBlockedReason) {
+                  if (onShareBlocked) {
+                    onShareBlocked(shareBlockedReason);
+                  } else {
+                    onToast(shareBlockedReason);
+                  }
+                  return;
+                }
                 void navigator.clipboard?.writeText(tvShareHref);
                 setTvCopied(true);
                 window.setTimeout(() => setTvCopied(false), 2400);

@@ -1005,4 +1005,11 @@ export const ht: CopyBundle = {
   gripoIncludePlayer: "Mete jwè {name}",
   gripoReservesLabel: "Ranplasan / lis datant",
   gripoReservesHint: "Dekoche pa defo — koche moun ki dwe jwe yo.",
+  preStartBadge: "Ap kòmanse talè",
+  preStartHint: "Wonn yo, teren yo ak klasman an dirèk ap parèt isit la otomatikman lè tounwa a kòmanse — san ou pa bezwen rechaje paj la.",
+  preStartPlayersTitle: "Jwè ki enskri yo",
+  preStartNoPlayers: "Jwè ki enskri yo ap parèt isit la kou yo ajoute yo.",
+  shareLinkOffline: "Ou pa konekte. Rekonekte pou tounwa a ka senkronize anvan ou pataje lyen an.",
+  shareLinkUnsynced: "Tounwa a ap senkronize ak sèvè a toujou. Tann yon ti moman epi eseye kopye lyen an ankò.",
+  flyerUseTournamentLink: "Sèvi ak lyen tounwa a",
 };

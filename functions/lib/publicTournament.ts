@@ -134,8 +134,8 @@ function quotedEtag(version: number): string {
   return `"${version}"`;
 }
 
-/** Spectator GET /api/t/:slug may return only non-draft schema statuses. */
-const PUBLIC_SPECTATOR_STATUSES = ['live', 'completed', 'archived'] as const;
+/** Spectator GET /api/t/:slug serves public pre-start drafts (metadata only) and active/completed/archived tournaments. */
+const PUBLIC_SPECTATOR_STATUSES = ['draft', 'live', 'completed', 'archived'] as const;
 
 function ifNoneMatchHits(header: string | null, version: number): boolean {
   if (!header) {
@@ -166,12 +166,18 @@ export async function loadPublicTournament(
         db,
         `SELECT id, slug, title, event_date, format, score_unit, score_mode, target_value, start_time, end_time, status, version
          FROM tournaments
-         WHERE is_test = ? AND is_private_test = ? AND slug = ? AND status IN (?, ?, ?)`,
+         WHERE is_test = ? AND is_private_test = ? AND slug = ? AND status IN (?, ?, ?, ?)`,
         [0, 0, slug, ...PUBLIC_SPECTATOR_STATUSES],
       );
   if (!tournament) {
     return null;
   }
+
+  const normalizedStatus =
+    tournament.status === 'live' || tournament.status === 'completed' || tournament.status === 'archived'
+      ? tournament.status
+      : 'draft';
+  const isPublicDraft = !privateAccess && normalizedStatus === 'draft';
 
   const [groups, courts, players, matches, rounds] = await Promise.all([
     queryAll<GroupRow>(
@@ -185,23 +191,27 @@ export async function loadPublicTournament(
       'SELECT id, name, group_id, active, joined_from_round FROM players WHERE tournament_id = ? ORDER BY name ASC',
       [tournament.id],
     ),
-    queryAll<MatchRow>(
-      db,
-      `SELECT id, group_id, round_number, court_number, team_a_p1, team_a_p2, team_b_p1, team_b_p2, score_a, score_b, status, voided, stage, placement_rank
-       FROM matches WHERE tournament_id = ? ORDER BY round_number ASC, court_number ASC`,
-      [tournament.id],
-    ),
+    isPublicDraft
+      ? Promise.resolve<MatchRow[]>([])
+      : queryAll<MatchRow>(
+          db,
+          `SELECT id, group_id, round_number, court_number, team_a_p1, team_a_p2, team_b_p1, team_b_p2, score_a, score_b, status, voided, stage, placement_rank
+           FROM matches WHERE tournament_id = ? ORDER BY round_number ASC, court_number ASC`,
+          [tournament.id],
+        ),
     queryAll<RoundRow>(db, 'SELECT group_id, round_number, pairing_mode FROM rounds WHERE tournament_id = ? ORDER BY round_number DESC', [tournament.id]),
   ]);
 
-  const groupRounds: Record<string, number> = { '': 0 };
-  for (const round of rounds) {
-    const key = unscopeNullableId(tournament.id, round.group_id) ?? '';
-    groupRounds[key] = Math.max(groupRounds[key] ?? 0, round.round_number);
-  }
-  for (const match of matches) {
-    const key = unscopeNullableId(tournament.id, match.group_id) ?? '';
-    groupRounds[key] = Math.max(groupRounds[key] ?? 0, match.round_number);
+  const groupRounds: Record<string, number> = isPublicDraft ? {} : { '': 0 };
+  if (!isPublicDraft) {
+    for (const round of rounds) {
+      const key = unscopeNullableId(tournament.id, round.group_id) ?? '';
+      groupRounds[key] = Math.max(groupRounds[key] ?? 0, round.round_number);
+    }
+    for (const match of matches) {
+      const key = unscopeNullableId(tournament.id, match.group_id) ?? '';
+      groupRounds[key] = Math.max(groupRounds[key] ?? 0, match.round_number);
+    }
   }
 
   const courtPriorities: Record<string, number[]> = {};
@@ -233,8 +243,7 @@ export async function loadPublicTournament(
     title: tournament.title,
     eventDate: tournament.event_date,
     format: tournament.format === 'mexicano' ? 'mexicano' : 'americano',
-    status:
-      tournament.status === 'live' || tournament.status === 'completed' || tournament.status === 'archived' ? tournament.status : 'draft',
+    status: normalizedStatus,
     version: tournament.version,
     scoreUnit: tournament.score_unit === 'points' ? 'points' : 'games',
     scoreMode: tournament.score_mode === 'target' ? 'target' : 'total',
@@ -249,6 +258,13 @@ export async function loadPublicTournament(
         : { id: unscopeId(tournament.id, group.id), name: group.name };
     }),
     courts: courts.map((court) => {
+      if (isPublicDraft) {
+        return {
+          number: court.position,
+          name: court.name,
+          livestreamUrl: null,
+        };
+      }
       const checked = validateLivestreamUrl(court.livestream_url);
       return {
         number: court.position,
@@ -263,29 +279,31 @@ export async function loadPublicTournament(
       active: player.active === 1,
       joinedFromRound: player.joined_from_round,
     })),
-    matches: matches.map((match) => {
-      const mapped: Record<string, unknown> = {
-        id: unscopeId(tournament.id, match.id),
-        groupId: unscopeNullableId(tournament.id, match.group_id),
-        roundNumber: match.round_number,
-        courtNumber: match.court_number,
-        teamA: [unscopeId(tournament.id, match.team_a_p1), unscopeId(tournament.id, match.team_a_p2)],
-        teamB: [unscopeId(tournament.id, match.team_b_p1), unscopeId(tournament.id, match.team_b_p2)],
-        scoreA: match.score_a,
-        scoreB: match.score_b,
-        status: match.status === 'live' || match.status === 'done' ? match.status : 'scheduled',
-      };
-      if (match.voided === 1) {
-        mapped.voided = true;
-      }
-      if (match.stage && KNOCKOUT_STAGES.has(match.stage)) {
-        mapped.stage = match.stage;
-      }
-      if (typeof match.placement_rank === 'number' && Number.isInteger(match.placement_rank) && match.placement_rank >= 1) {
-        mapped.placementRank = match.placement_rank;
-      }
-      return mapped;
-    }),
+    matches: isPublicDraft
+      ? []
+      : matches.map((match) => {
+          const mapped: Record<string, unknown> = {
+            id: unscopeId(tournament.id, match.id),
+            groupId: unscopeNullableId(tournament.id, match.group_id),
+            roundNumber: match.round_number,
+            courtNumber: match.court_number,
+            teamA: [unscopeId(tournament.id, match.team_a_p1), unscopeId(tournament.id, match.team_a_p2)],
+            teamB: [unscopeId(tournament.id, match.team_b_p1), unscopeId(tournament.id, match.team_b_p2)],
+            scoreA: match.score_a,
+            scoreB: match.score_b,
+            status: match.status === 'live' || match.status === 'done' ? match.status : 'scheduled',
+          };
+          if (match.voided === 1) {
+            mapped.voided = true;
+          }
+          if (match.stage && KNOCKOUT_STAGES.has(match.stage)) {
+            mapped.stage = match.stage;
+          }
+          if (typeof match.placement_rank === 'number' && Number.isInteger(match.placement_rank) && match.placement_rank >= 1) {
+            mapped.placementRank = match.placement_rank;
+          }
+          return mapped;
+        }),
     groupRounds,
     ...(Object.keys(courtPriorities).length > 0 ? { courtPriorities } : {}),
   };

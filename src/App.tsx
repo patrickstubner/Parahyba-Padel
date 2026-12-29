@@ -28,6 +28,7 @@ import { InstallGuidePage } from './ui/InstallGuidePage.tsx';
 import { isIosDevice, promptPwaInstall, usePwaInstall } from './lib/usePwaInstall.ts';
 import { SetupScreen } from './ui/SetupScreen.tsx';
 import { LiveScreen } from './ui/LiveScreen.tsx';
+import { PreStartPreview } from './ui/PreStartPreview.tsx';
 import { TvScreen } from './ui/TvScreen.tsx';
 import { SystemStatusPage } from './ui/SystemStatusPage.tsx';
 import { PhotoGallery } from './ui/PhotoGallery.tsx';
@@ -91,9 +92,26 @@ function readOnline(): boolean {
   return typeof navigator === 'undefined' ? true : navigator.onLine;
 }
 
+function draftBelongsToTournament(draft: SetupDraft, tournament: StoredTournament | null): boolean {
+  if (!tournament) {
+    return false;
+  }
+  const draftTitle = draft.title.trim() || 'Parahyba Open';
+  const tournamentTitle = tournament.title.trim() || 'Parahyba Open';
+  return (
+    draftTitle === tournamentTitle &&
+    (draft.eventDate || '') === (tournament.eventDate || '') &&
+    (draft.startTime || '') === (tournament.startTime || '') &&
+    (draft.endTime || '') === (tournament.endTime || '')
+  );
+}
+
 export function App() {
   const fallback = useMemo(() => fallbackSession(), []);
   const [session, setSession] = useState<AppSession>(() => loadSession(fallback));
+  const [draftTournamentId, setDraftTournamentId] = useState<string | null>(() =>
+    draftBelongsToTournament(session.draft, session.tournament) ? (session.tournament?.id ?? null) : null,
+  );
   const [menuOpen, setMenuOpen] = useState(false);
   const [toast, setToast] = useState('');
   const [online, setOnline] = useState(readOnline);
@@ -199,7 +217,10 @@ export function App() {
     session,
     online,
     fallback,
-    onHydrate: (next) => setSession(next),
+    onHydrate: (next) => {
+      setSession(next);
+      setDraftTournamentId(draftBelongsToTournament(next.draft, next.tournament) ? (next.tournament?.id ?? null) : null);
+    },
     canPublishRemote,
     onPrivateViewKey: (slug, key) => {
       rememberTestKey(slug, key);
@@ -358,7 +379,12 @@ export function App() {
     onToast: showToast,
   });
 
-  const inviteSlug = session.tournament?.slug ?? session.tournament?.id ?? 'torneio';
+  const inviteSlug =
+    session.tournament?.slug && session.tournament.slug !== 'torneio'
+      ? session.tournament.slug
+      : session.tournament?.id && session.tournament.id !== 'torneio'
+        ? session.tournament.id
+        : null;
   const invitePanel = (
       <InvitePanel
         copy={copy}
@@ -581,6 +607,7 @@ export function App() {
     setPendingStart(null);
     setMenuOpen(false);
     setAdminOpen(false);
+    setDraftTournamentId(tournament.id);
     update({ draft, tournament, view: 'live', pendingScores: {} });
   }
 
@@ -607,6 +634,7 @@ export function App() {
     }
     setAppPage(null);
     setAdminOpen(false);
+    setDraftTournamentId(null);
     update({ tournament: local, view: 'live', pendingScores: {} });
     showToast(local.isTest ? copy.overviewOpenedTest : copy.overviewOpened);
   }
@@ -624,6 +652,7 @@ export function App() {
       }
     }
     if (session.tournament?.id === item.id) {
+      setDraftTournamentId(null);
       update({ tournament: null, view: 'overview', pendingScores: {} });
     }
     await deleteLocalTournament(item.id);
@@ -644,6 +673,7 @@ export function App() {
     setAppPage((page) => (page === 'users' ? null : page));
     setRemoteOverview([]);
     if (session.tournament?.isTest) {
+      setDraftTournamentId(null);
       const remaining = (await loadLocalTournaments()).find((row) => row.isTest !== true);
       if (remaining) {
         update({ tournament: remaining, view: 'overview', pendingScores: {} });
@@ -707,8 +737,34 @@ export function App() {
       : activeTournament?.isPrivateTest
         ? spectatorTestKey
         : null;
-  const shareHref = activeTournament ? withTestKeyFragment(spectatorUrl(activeTournament.slug), shareKey) : undefined;
-  const tvShareHref = activeTournament?.isPrivateTest ? withTestKeyFragment(tvUrl(activeTournament.slug), shareKey) : undefined;
+  const validActiveSlug =
+    activeTournament?.slug && activeTournament.slug !== 'torneio' ? activeTournament.slug : null;
+  const activeSlugSynced = Boolean(validActiveSlug && (offlineSync.syncedSlugs.has(validActiveSlug) || remoteMatch));
+  const shareHref = validActiveSlug ? withTestKeyFragment(spectatorUrl(validActiveSlug), shareKey) : undefined;
+  const tvShareHref =
+    validActiveSlug && activeTournament?.isPrivateTest ? withTestKeyFragment(tvUrl(validActiveSlug), shareKey) : undefined;
+  const shareBlockedReason: string | null = publicReadOnly
+    ? null
+    : !validActiveSlug
+      ? copy.shareLinkUnsynced
+      : !online && !activeSlugSynced
+        ? copy.shareLinkOffline
+        : !activeSlugSynced
+          ? copy.shareLinkUnsynced
+          : null;
+  const setupDraftMatchesActiveTournament = Boolean(
+    session.tournament &&
+      draftTournamentId === session.tournament.id &&
+      draftBelongsToTournament(session.draft, session.tournament),
+  );
+  const setupTournamentShareUrl = setupDraftMatchesActiveTournament ? (shareHref ?? null) : null;
+  const handleShareBlocked = (reason: string) => {
+    if (online && canPublishRemote) {
+      offlineSync.syncNow();
+    }
+    showToast(reason);
+  };
+  const showSpectatorPreStart = Boolean(spectator && activeTournament && activeTournament.phase === 'upcoming');
 
   return (
     <div className={tvOpen ? 'pp-root is-tv' : 'pp-root'} data-spectator={spectator ? '1' : undefined} data-public-tv={publicTv ? '1' : undefined}>
@@ -757,6 +813,9 @@ export function App() {
                 setAppPage(null);
                 setPhotosFromSystem(false);
                 leaveAdminRoute();
+                if (view === 'setup') {
+                  setDraftTournamentId(null);
+                }
                 update({ view });
                 setMenuOpen(false);
               }}
@@ -909,11 +968,24 @@ export function App() {
                   setTestMode(false);
                 }
               }}
+              tournamentShareUrl={setupTournamentShareUrl}
+              tournamentShareBlockedReason={shareBlockedReason}
+              onShareBlocked={handleShareBlocked}
               coOrganizersSlot={coSlot}
             />
           ) : null}
 
-          {!resetActive && !tvOpen && !inviteRoute && !appPage && (session.view === 'live' || spectator) && activeTournament && !(adminRoute && !loginSignedIn) ? (
+          {!resetActive && !tvOpen && !inviteRoute && !appPage && showSpectatorPreStart && activeTournament && !(adminRoute && !loginSignedIn) ? (
+            <PreStartPreview
+              copy={copy}
+              locale={session.locale}
+              tournament={activeTournament}
+              liveSyncStatus={refresh.liveSyncStatus}
+              shareHref={shareHref}
+            />
+          ) : null}
+
+          {!resetActive && !tvOpen && !inviteRoute && !appPage && (session.view === 'live' || spectator) && activeTournament && !showSpectatorPreStart && !(adminRoute && !loginSignedIn) ? (
             <LiveScreen
               copy={copy}
               locale={session.locale}
@@ -924,6 +996,8 @@ export function App() {
               liveSyncStatus={refresh.liveSyncStatus}
               viewerFilter={viewerFilter}
               shareHref={shareHref}
+              shareBlockedReason={shareBlockedReason}
+              onShareBlocked={handleShareBlocked}
               tvShareHref={tvShareHref}
               onViewerFilter={setViewerFilter}
               onPending={(pendingScores: Record<string, ScoreDraft>) => {
@@ -1029,6 +1103,7 @@ export function App() {
                 }
                 setTestMode(false);
                 setPrivateTestChoice(false);
+                setDraftTournamentId(null);
                 update({ view: 'setup', draft: emptyDraft(todayIso()) });
               }}
               onCreateTest={() => {
@@ -1037,6 +1112,7 @@ export function App() {
                 }
                 setTestMode(true);
                 setPrivateTestChoice(true);
+                setDraftTournamentId(null);
                 update({ view: 'setup', draft: emptyDraft(todayIso()) });
               }}
               onDelete={(item) => {
@@ -1139,8 +1215,10 @@ export function App() {
               copy={copy}
               hostPath={
                 typeof window === 'undefined'
-                  ? invitePath(route.kind === 'invite' ? route.slug : 'torneio')
-                  : `${window.location.host}${invitePath(route.kind === 'invite' ? route.slug : 'torneio')}`
+                  ? route.kind === 'invite'
+                    ? invitePath(route.slug)
+                    : '/'
+                  : `${window.location.host}${route.kind === 'invite' ? invitePath(route.slug) : '/'}`
               }
               state={invites.activation === 'idle' ? 'confirm' : invites.activation}
               deadReason={invites.deadReason}

@@ -1005,4 +1005,11 @@ export const fr: CopyBundle = {
   gripoIncludePlayer: "Inclure le joueur {name}",
   gripoReservesLabel: "Remplaçants / liste d’attente",
   gripoReservesHint: "Décochés par défaut — cochez ceux qui doivent jouer.",
+  preStartBadge: "Début imminent",
+  preStartHint: "Les tours, les terrains et le classement en direct s’afficheront ici automatiquement dès le début du tournoi — sans recharger la page.",
+  preStartPlayersTitle: "Joueurs inscrits",
+  preStartNoPlayers: "Les joueurs inscrits apparaîtront ici dès qu’ils seront ajoutés.",
+  shareLinkOffline: "Vous êtes hors ligne. Reconnectez-vous afin que le tournoi se synchronise avant de partager le lien.",
+  shareLinkUnsynced: "Synchronisation du tournoi avec le serveur en cours. Patientez un instant puis copiez à nouveau le lien.",
+  flyerUseTournamentLink: "Utiliser le lien du tournoi",
 };

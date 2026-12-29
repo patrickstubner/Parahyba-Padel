@@ -21,6 +21,11 @@ interface FlyerGeneratorCardProps {
   copy: CopyBundle;
   locale: Locale;
   draft: SetupDraft;
+  /** Synced tournament spectator link (when a prepared tournament exists). */
+  tournamentShareUrl?: string | null;
+  /** Reason the tournament link cannot be copied/used yet (offline or unsynced). */
+  tournamentShareBlockedReason?: string | null;
+  onShareBlocked?: (reason: string) => void;
 }
 
 type ShareState = 'idle' | 'unsupported' | 'failed';
@@ -88,7 +93,14 @@ function downloadBlob(blob: Blob, fileName: string): void {
 }
 
 /** Collapsible setup card: live 9:16 flyer preview with PNG download and Web Share. */
-export function FlyerGeneratorCard({ copy, locale, draft }: FlyerGeneratorCardProps) {
+export function FlyerGeneratorCard({
+  copy,
+  locale,
+  draft,
+  tournamentShareUrl = null,
+  tournamentShareBlockedReason = null,
+  onShareBlocked,
+}: FlyerGeneratorCardProps) {
   const [open, setOpen] = useState(false);
   const [link, setLink] = useState('');
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -99,6 +111,15 @@ export function FlyerGeneratorCard({ copy, locale, draft }: FlyerGeneratorCardPr
   // Groups are left off the flyer by default; the organizer opts in with the toggle.
   const [showGroups, setShowGroups] = useState(false);
   const renderSeq = useRef(0);
+  const lastInsertedShareUrl = useRef<string | null>(null);
+
+  useEffect(() => {
+    const inserted = lastInsertedShareUrl.current;
+    if (inserted && inserted !== tournamentShareUrl) {
+      setLink((current) => (current === inserted ? '' : current));
+      lastInsertedShareUrl.current = null;
+    }
+  }, [tournamentShareUrl]);
 
   const linkCheck = validateFlyerLink(link);
   const linkInvalid = linkCheck.status === 'invalid';
@@ -218,9 +239,28 @@ export function FlyerGeneratorCard({ copy, locale, draft }: FlyerGeneratorCardPr
           </p>
           <div className="pp-flyer-layout">
             <div className="pp-flyer-controls">
-              <label className="pp-label" htmlFor="pp-flyer-link">
-                {copy.flyerLinkLabel}
-              </label>
+              <div className="pp-flyer-link-row">
+                <label className="pp-label" htmlFor="pp-flyer-link" style={{ margin: 0 }}>
+                  {copy.flyerLinkLabel}
+                </label>
+                {tournamentShareUrl ? (
+                  <button
+                    type="button"
+                    className="pp-pill"
+                    data-flyer-use-tournament-link="1"
+                    onClick={() => {
+                      if (tournamentShareBlockedReason) {
+                        onShareBlocked?.(tournamentShareBlockedReason);
+                        return;
+                      }
+                      lastInsertedShareUrl.current = tournamentShareUrl;
+                      setLink(tournamentShareUrl);
+                    }}
+                  >
+                    {'🔗 ' + copy.flyerUseTournamentLink}
+                  </button>
+                ) : null}
+              </div>
               <input
                 id="pp-flyer-link"
                 className={linkInvalid ? 'pp-input is-invalid' : 'pp-input'}

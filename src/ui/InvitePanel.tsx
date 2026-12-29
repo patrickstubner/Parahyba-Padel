@@ -7,7 +7,7 @@ import { InviteQr } from './InviteQr.tsx';
 interface InvitePanelProps {
   copy: CopyBundle;
   title: string;
-  slug: string;
+  slug: string | null;
   organizers: OrganizerRecord[];
   secrets: Record<string, InviteSecrets>;
   apiUnavailable: boolean;
@@ -197,7 +197,7 @@ export function InvitePanel({
                   ) : null}
                 </span>
               </div>
-              {cardOpen ? (
+              {cardOpen && slug ? (
                 <InviteShareCard copy={copy} title={title} slug={slug} organizer={row} secrets={secrets[row.id]!} onClose={() => onToggleCard(row.id)} onCopy={onCopy} />
               ) : null}
             </div>

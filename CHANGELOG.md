@@ -4,6 +4,14 @@ All notable changes to Parahyba Padel are documented in this file.
 
 ## [Unreleased]
 
+## [0.13.11] — 2026-12-28
+
+### Added
+- **Public pre-start preview page on `/t/:slug` (`#118`):** `functions/lib/publicTournament.ts` now serves non-test, non-private tournaments in `draft` status with pre-start metadata only (`slug`, `title`, `eventDate`, `startTime`, `endTime`, `format`, `scoreUnit`, `scoreMode`, `targetValue`, format details, colored `groups`, `courts` names without unstarted livestream URLs, and registered `players`), stripping pre-generated `matches` and `groupRounds` while preserving strict `is_test = 0` and `is_private_test = 0` isolation.
+- **Spectator "Starting soon" screen:** New `src/ui/PreStartPreview.tsx` renders a mobile-safe pre-start preview (zero horizontal overflow at 320 px and 390 px) showing the tournament title, localized date/time, format & scoring summary, colored group badges, and registered players — without empty round tables, standings, score inputs, or organizer actions. When the organizer starts the tournament (`draft` -> `live`), viewers already on `/t/:slug` automatically transition into the live tournament view via live sync / ETag polling.
+- **Synced share-link guards:** `src/state/useOfflineSync.ts` exposes confirmed `syncedSlugs`; `src/App.tsx`, `src/ui/LiveScreen.tsx`, `src/ui/InvitePanel.tsx`, and `src/ui/FlyerGeneratorCard.tsx` never copy a placeholder `/t/torneio` or `window.location.href` fallback, and show honest offline or unsynced notices instead of silently copying a broken link.
+- Added all 7 new pre-start preview and share-link guard labels across all 11 supported languages (`pt-BR`, `de`, `en`, `es`, `fr`, `it`, `nl`, `pl`, `ru`, `sv`, `ht`) plus API and E2E tests in `tests/unit/publicTournamentApi.test.ts` and `src/livePublishE2E.test.tsx`.
+
 ## [0.13.10] — 2026-12-28
 
 ### Security
