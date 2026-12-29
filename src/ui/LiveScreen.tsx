@@ -30,6 +30,7 @@ import {
   switchMexicanoOption,
   upcomingAmericanoSchedule,
   teamAmericanoMeta,
+  isFixedTeamConfig,
   isPlayedMatch,
   isSettledMatch,
   setEngineGroupColor,
@@ -104,6 +105,7 @@ function currentMexicanoAlgo(config: TournamentState['config']): MexicanoAlgo {
   if (config.mexicanoOption === 'court_priority') return 'rei';
   if (config.mexicanoOption === 'super8') return 'super8';
   if (config.mexicanoOption === 'super_mexicano') return 'super_mexicano';
+  if (config.mexicanoOption === 'team') return 'team';
   return 'classic';
 }
 
@@ -484,7 +486,7 @@ export function LiveScreen({
     );
   }
 
-  const teamMode = state.config.format === 'americano' && state.config.americanoVariant === 'team';
+  const teamMode = isFixedTeamConfig(state.config);
 
   function rosterEntries(groupId: string | null): Array<{ key: string; ids: string[]; label: string }> {
     const members = state.players.filter((player) => player.active && player.groupId === groupId);
@@ -1732,7 +1734,7 @@ export function LiveScreen({
   }, [grouped, phase, state, tournament.eventDate, tournament.roundCompletedAt, tournament.startTime, tournament.startedAt]);
 
   const podium = useMemo(() => {
-    if (state.config.format === 'americano' && state.config.americanoVariant === 'team') {
+    if (isFixedTeamConfig(state.config)) {
       return computeTeamStandings(state).slice(0, 3);
     }
     return computeStandings(state).slice(0, 3);
@@ -2523,6 +2525,10 @@ export function LiveScreen({
               const switched = switchMexicanoOption(state, mapped.useElo ? 'elo' : mapped.mexicanoOption);
               if (switched.ok) {
                 onTournament({ ...tournament, engine: switched.value });
+              } else if (switched.error.code === 'INVALID_PLAYER_COUNT') {
+                onToast(copy.evenTeams);
+              } else if (switched.error.code === 'SUPER8_REQUIRES_EIGHT') {
+                onToast(copy.super8NeedEight);
               }
             }}
             onInfo={() => setAlgoInfo((open) => !open)}

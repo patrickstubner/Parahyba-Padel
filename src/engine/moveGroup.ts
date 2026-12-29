@@ -2,6 +2,7 @@ import { generateRound, rebuildUnplayedFinalRound, voidMatch } from './engine.ts
 import { matchId } from './ids.ts';
 import { finalsStatus } from './finals.ts';
 import { err, ok, type Result } from './errors.ts';
+import { isFixedTeamConfig } from './options.ts';
 import { isPlayedMatch, isVoidedMatch } from './scoring.ts';
 import { fixedTeamsOf } from './standings.ts';
 import { personOf } from './substitutePlayer.ts';
@@ -198,7 +199,7 @@ export function movePlayerToGroup(
     return err('GROUP_MOVE_INVALID', 'player is already in this group');
   }
 
-  const teamMode = state.config.format === 'americano' && state.config.americanoVariant === 'team';
+  const teamMode = isFixedTeamConfig(state.config);
   let moved: Player[] = [player];
   if (teamMode) {
     const teams = fixedTeamsOf(activeInGroup(state.players, sourceGroupId).map((item) => item.id));

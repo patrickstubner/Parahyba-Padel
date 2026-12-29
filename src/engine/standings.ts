@@ -344,15 +344,28 @@ function computeTeamStandingsInternal(
     }
   }
 
+  const byePts = byeCompensationPoints(state.config.format, state.config.targetValue);
+  const maxPlayed = new Map<string, number>();
+  if (byePts > 0) {
+    for (const team of teamDefs) {
+      const acc = map.get(team.key);
+      if (!acc) continue;
+      const key = grouped ? (team.groupId ?? '') : '';
+      maxPlayed.set(key, Math.max(maxPlayed.get(key) ?? 0, acc.played));
+    }
+  }
+
   const rows: TeamStandingRow[] = teamDefs.map((team) => {
     const acc = map.get(team.key) ?? emptyAcc();
+    const compensation =
+      byePts > 0 ? Math.max(0, (maxPlayed.get(grouped ? (team.groupId ?? '') : '') ?? 0) - acc.played) * byePts : 0;
     return {
       rank: 0,
       playerId: team.key,
       name: team.label,
       groupId: team.groupId,
       playerIds: team.ids,
-      points: acc.points,
+      points: acc.points + compensation,
       realPoints: acc.points,
       bonus: 0,
       diff: acc.diff,
@@ -360,7 +373,7 @@ function computeTeamStandingsInternal(
       draws: acc.draws,
       losses: acc.losses,
       played: acc.played,
-      compensation: 0,
+      compensation,
     };
   });
 

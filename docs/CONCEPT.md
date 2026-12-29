@@ -828,3 +828,16 @@ The visual appearance takes over the two Parahyba Padel flyers directly: deep na
 - Before `read-excel-file` decompresses an uploaded `.xlsx` file, `src/lib/gripoImport.ts` (`validateXlsxZipArchive`) inspects the ZIP End Of Central Directory, Central Directory entries, and local file headers without decompressing any payload. Archives are rejected with `invalid_xlsx` when the declared total uncompressed size exceeds 20 MB, any single entry exceeds 10 MB, the archive has more than 256 entries, or the archive is malformed, truncated, encrypted, multi-disk, uses ZIP64, contains overlapping local payloads, or declares inconsistent local vs. central-directory sizes.
 - `canonicalGroupHeading()` uses a prototype-safe `ReadonlyMap` lookup for built-in category names (`CANONICAL_CATEGORY_NAMES`), so headings such as "Nível constructor", "Categoria __proto__", and "Level toString" keep their literal text and never resolve inherited `Object.prototype` properties.
 
+## Setup team-pairing tool and Team Mexicano (v0.13.13)
+
+- **Interactive Setup team-pairing tool (`#112`):** Whenever fixed two-player teams are active in Setup (**Team Americano** or **Team Mexicano**), `src/ui/TeamPairingTool.tsx` renders directly below `PlayerBoard` (per active group when grouped, or for the full open list). Because fixed teams are represented by consecutive pairs in player order `(1+2, 3+4, …)` with zero D1 schema changes, all pairing edits stay immediately synchronized with `PlayerBoard` `T1`/`T2` badges, Team Americano previews, engine creation, spectator `/t/:slug`, and Club TV `/tv/:slug`:
+  - **Tap-to-pair / swap (`pairOrSwapTeamPlayers`):** Tap player A, then tap player B in the same group to pair them via one symmetric swap in list order (also works with a trailing unpaired odd player).
+  - **Random pairs (`shuffleTeamPairs`):** Shuffles players within a group (leaving other groups untouched) to generate fresh fixed pairs.
+  - **Reset order (`restoreTeamOrder`):** Restores the pre-edit player order captured before pairing-tool edits (keeping any newly added players at the end). Leaving the tool untouched preserves the default `(1+2, 3+4, …)` order.
+- **Team Mexicano pairing rule (`planTeamMexicano`, persisted as `mexicano_team`):**
+  - Fixed two-player pairs stay together for the entire tournament (including `🎲` random rounds, player substitutions, presence toggles, and group moves); odd player counts are rejected on creation and live switch.
+  - Standings are computed per team (`computeTeamStandings`) with automatic bye compensation (`byeCompensationPoints`) when resting teams occur, and `0` bonus points.
+  - In each round, if more teams exist than available court spots, teams with fewer played matches are scheduled first (tie-broken by team standings). Scheduled teams are sorted by team standings and paired `#1 vs. #2` on Court 1, `#3 vs. #4` on Court 2, etc. When 2+ courts play in a round, adjacent `#2` and `#3` swap (`#1 vs. #3` and `#2 vs. #4`) whenever that strictly lowers repeat/back-to-back opponent penalty.
+  - `GET /api/t/:slug` (`functions/lib/publicTournament.ts`) loads players with `ORDER BY rowid ASC` so non-alphabetical configured pairs match identically across organizer, spectator, Club TV, Winner Archive, and 9:16 Results Graphic.
+
+

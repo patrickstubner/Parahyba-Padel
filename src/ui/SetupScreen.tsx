@@ -13,6 +13,7 @@ import {
   assignDefaultGroups,
 
   deactivateGroupWithReassignment,
+  isFixedTeamDraft,
   parseTargetDraft,
   reorderGroup,
   renameDraftGroup,
@@ -29,6 +30,7 @@ import { groupColorOf, resolveGroupColors } from '../lib/groupColors.ts';
 import { GroupDeactivateDialog } from './GroupDeactivateDialog.tsx';
 import { MergeDialog } from './MergeDialog.tsx';
 import { PlayerBoard } from './PlayerBoard.tsx';
+import { TeamPairingTool } from './TeamPairingTool.tsx';
 import { TemplateBar } from './TemplateBar.tsx';
 import type { ReactNode } from 'react';
 
@@ -166,8 +168,8 @@ export function SetupScreen(props: SetupScreenProps) {
   const livestreamBadIndex = draft.courts.findIndex((court) => court.livestreamUrl.trim().length > 0 && !validateLivestreamUrl(court.livestreamUrl).ok);
   const smallGroupsBlock =
     groups.length >= 2 && groups.some((group) => draft.players.filter((player) => player.groupId === group.id).length < 4);
-  const teamAmericano = draft.format === 'americano' && draft.americanoVariant === 'team';
-  const teamOdd = teamAmericano && !smallGroupsBlock && (groups.length === 0
+  const fixedTeams = isFixedTeamDraft(draft);
+  const teamOdd = fixedTeams && !smallGroupsBlock && (groups.length === 0
     ? draft.players.length >= 4 && draft.players.length % 2 === 1
     : groups.some((group) => {
         const count = draft.players.filter((player) => player.groupId === group.id).length;
@@ -310,6 +312,16 @@ export function SetupScreen(props: SetupScreenProps) {
               {draft.mexicanoAlgo === 'super_mexicano' && draft.courts.length < 2 ? (
                 <div className="pp-hint" data-super-mexicano-one-court-hint="1" style={{ marginTop: 6 }}>
                   {copy.superMexicanoOneCourtHint}
+                </div>
+              ) : null}
+              {draft.mexicanoAlgo === 'team' &&
+              (groups.length === 0
+                ? draft.players.length % 2 === 1
+                : groups.some((group) => draft.players.filter((player) => player.groupId === group.id).length % 2 === 1)) ? (
+                <div className="pp-alert" data-mex-team-odd-warn="1" style={{ marginTop: 8 }}>
+                  {groups.length === 0
+                    ? `${copy.oddPlayers}${draft.players[draft.players.length - 1]?.name ?? ''}${copy.noPartner}`
+                    : copy.evenTeams}
                 </div>
               ) : null}
               {algoInfo ? <AlgoInfo copy={copy} current={draft.mexicanoAlgo} onClose={() => setAlgoInfo(false)} /> : null}
@@ -804,6 +816,7 @@ export function SetupScreen(props: SetupScreenProps) {
           onChange={props.onChange}
           onToast={props.onToast}
         />
+        <TeamPairingTool copy={copy} draft={draft} onChange={props.onChange} />
         {playersIssue ? (
           <div className="pp-alert" data-players-required="1" role="alert">
             {playersIssue.message}

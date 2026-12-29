@@ -3,7 +3,7 @@ import { pairKey } from './ids.ts';
 import { shuffle } from './rng.ts';
 import { isPlayedMatch } from './scoring.ts';
 import { playedCountMap, pointsMap, rankIndexMap } from './standings.ts';
-import type { CourtPlan, Match, MexicanoOption, StandingRow } from './types.ts';
+import type { CourtPlan, Match, MexicanoOption, StandingRow, TeamStandingRow } from './types.ts';
 import { SUPER8_PLAYER_COUNT } from './types.ts';
 
 const TEAM_SPLITS: Array<[[number, number], [number, number]]> = [
@@ -570,10 +570,137 @@ export function planCourtPriorityMexicano(
   return plans.length === nCourts ? plans : classic();
 }
 
+/**
+ * Team Mexicano: fixed 2-player pairs (ordered consecutively in `pool`) stay intact and are
+ * ranked by team standings. Teams with the fewest played matches are picked first (match-count
+ * fairness, at most 1 match apart), ordered by current team rank (strongest on court 1, etc.),
+ * and paired #1 vs #2, #3 vs #4, ... Within each adjacent 2-court block (4 teams), swapping #2
+ * and #3 is applied when it strictly reduces immediate back-to-back or total opponent rematches
+ * while keeping top teams on top courts. Random rounds shuffle within equal-played buckets.
+ */
+export function planTeamMexicano(args: {
+  pool: string[];
+  teamStandings: readonly TeamStandingRow[];
+  maxCourts: number;
+  history: readonly Match[];
+  random: boolean;
+  rng: () => number;
+}): CourtPlan[] {
+  const { pool, teamStandings, maxCourts, history, random, rng } = args;
+  const teams: Array<[string, string]> = [];
+  for (let i = 0; i + 1 < pool.length; i += 2) {
+    teams.push([pool[i]!, pool[i + 1]!]);
+  }
+  const courtSlots = Math.min(maxCourts, Math.floor(teams.length / 2));
+  if (courtSlots < 1) {
+    return [];
+  }
+
+  const standingByMember = new Map<string, { rankIndex: number; played: number }>();
+  teamStandings.forEach((row, index) => {
+    for (const id of row.playerIds) {
+      standingByMember.set(id, { rankIndex: index, played: row.played });
+    }
+  });
+
+  const indexed = teams.map((pair, originalIndex) => {
+    const info = standingByMember.get(pair[0]) ?? standingByMember.get(pair[1]);
+    return {
+      pair,
+      key: pairKey(pair[0], pair[1]),
+      played: info?.played ?? 0,
+      rankIndex: info?.rankIndex ?? Number.MAX_SAFE_INTEGER,
+      originalIndex,
+    };
+  });
+
+  // Fairness: teams with fewer played matches play first.
+  const byFairness = [...indexed].sort(
+    (a, b) => a.played - b.played || a.rankIndex - b.rankIndex || a.originalIndex - b.originalIndex,
+  );
+
+  if (random) {
+    // Preserve fairness buckets (fewest played first) while randomizing within each played count.
+    const groupsByPlayed = new Map<number, typeof indexed>();
+    for (const item of byFairness) {
+      const bucket = groupsByPlayed.get(item.played) ?? [];
+      bucket.push(item);
+      groupsByPlayed.set(item.played, bucket);
+    }
+    const chosen: typeof indexed = [];
+    for (const played of [...groupsByPlayed.keys()].sort((a, b) => a - b)) {
+      const bucket = shuffle(groupsByPlayed.get(played) ?? [], rng);
+      for (const item of bucket) {
+        if (chosen.length < courtSlots * 2) {
+          chosen.push(item);
+        }
+      }
+    }
+    const shuffled = shuffle(chosen, rng);
+    const plans: CourtPlan[] = [];
+    for (let i = 0; i + 1 < shuffled.length; i += 2) {
+      plans.push({ teamA: shuffled[i]!.pair, teamB: shuffled[i + 1]!.pair });
+    }
+    return plans;
+  }
+
+  const chosen = byFairness.slice(0, courtSlots * 2);
+  // Order active teams by current standings rank so top teams play on the highest-priority court.
+  const ordered = [...chosen].sort((a, b) => a.rankIndex - b.rankIndex || a.originalIndex - b.originalIndex);
+
+  // Build opponent repeat counts & immediate-rematch set from played history.
+  const vsCount = new Map<string, number>();
+  const lastRound = history.reduce((max, m) => (isPlayedMatch(m) ? Math.max(max, m.roundNumber) : max), 0);
+  const lastRoundPairs = new Set<string>();
+  const teamOfMember = new Map<string, string>();
+  for (const item of indexed) {
+    teamOfMember.set(item.pair[0], item.key);
+    teamOfMember.set(item.pair[1], item.key);
+  }
+  for (const match of history) {
+    if (!isPlayedMatch(match)) continue;
+    const ka = teamOfMember.get(match.teamA[0]) ?? teamOfMember.get(match.teamA[1]);
+    const kb = teamOfMember.get(match.teamB[0]) ?? teamOfMember.get(match.teamB[1]);
+    if (!ka || !kb || ka === kb) continue;
+    const k = pairKey(ka, kb);
+    vsCount.set(k, (vsCount.get(k) ?? 0) + 1);
+    if (match.roundNumber === lastRound) {
+      lastRoundPairs.add(k);
+    }
+  }
+
+  const pairPenalty = (a: string, b: string) =>
+    (vsCount.get(pairKey(a, b)) ?? 0) * 10 + (lastRoundPairs.has(pairKey(a, b)) ? 25 : 0);
+
+  // Match adjacent ranked teams (#1 vs #2 on Court 1, #3 vs #4 on Court 2, ...).
+  // For each consecutive pair of courts (4 teams), swap #2 and #3 if doing so strictly avoids an
+  // immediate rematch or lowers opponent repeats while keeping top teams on top courts.
+  const arranged = [...ordered];
+  for (let i = 0; i + 3 < arranged.length; i += 4) {
+    const t0 = arranged[i]!;
+    const t1 = arranged[i + 1]!;
+    const t2 = arranged[i + 2]!;
+    const t3 = arranged[i + 3]!;
+    const baseCost = pairPenalty(t0.key, t1.key) + pairPenalty(t2.key, t3.key);
+    const swapCost = pairPenalty(t0.key, t2.key) + pairPenalty(t1.key, t3.key);
+    if (baseCost > 0 && swapCost < baseCost) {
+      arranged[i + 1] = t2;
+      arranged[i + 2] = t1;
+    }
+  }
+
+  const plans: CourtPlan[] = [];
+  for (let i = 0; i + 1 < arranged.length; i += 2) {
+    plans.push({ teamA: arranged[i]!.pair, teamB: arranged[i + 1]!.pair });
+  }
+  return plans;
+}
+
 export function planMexicano(args: {
   round: number;
   pool: string[];
   standings: StandingRow[];
+  teamStandings?: readonly TeamStandingRow[];
   maxCourts: number;
   option: MexicanoOption;
   history: readonly Match[];
@@ -581,9 +708,19 @@ export function planMexicano(args: {
   useElo: boolean;
   rng: () => number;
 }): CourtPlan[] {
-  const { round, pool, standings, maxCourts, option, history, random, useElo, rng } = args;
+  const { round, pool, standings, teamStandings, maxCourts, option, history, random, useElo, rng } = args;
   if (pool.length < 4 || maxCourts < 1) {
     return [];
+  }
+  if (option === 'team' && !useElo) {
+    return planTeamMexicano({
+      pool,
+      teamStandings: teamStandings ?? [],
+      maxCourts,
+      history,
+      random,
+      rng,
+    });
   }
   if (option === 'super8') {
     return planSuper8(round, pool, maxCourts);

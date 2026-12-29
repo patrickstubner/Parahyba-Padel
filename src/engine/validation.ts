@@ -1,7 +1,7 @@
 import { err, ok, type Result } from './errors.ts';
 import { sanitizeGroupColor } from '../lib/groupColors.ts';
 import { isNonEmptyName, isValidEngineId } from './ids.ts';
-import { isEloAlgo, normalizeMexicanoOption } from './options.ts';
+import { isEloAlgo, isFixedTeamConfig, normalizeMexicanoOption } from './options.ts';
 import { validateTargetValue } from './scoring.ts';
 import type {
   AmericanoFinalsMode,
@@ -217,11 +217,11 @@ export function validateTournamentInput(input: TournamentInput): Result<Tourname
     }
   }
 
-  if (americanoVariant === 'team' && input.format === 'americano') {
+  if (isFixedTeamConfig({ format: input.format, americanoVariant, mexicanoOption, useElo })) {
     const pools = groups.length === 0 ? [activePlayers] : groups.map((group) => activePlayers.filter((p) => p.groupId === group.id));
     for (const pool of pools) {
       if (pool.length >= MIN_PLAYERS && pool.length % 2 === 1) {
-        return err('INVALID_PLAYER_COUNT', 'Team-Americano requires an even number of players so every player has a partner');
+        return err('INVALID_PLAYER_COUNT', 'Fixed team formats require an even number of players so every player has a partner');
       }
     }
   }

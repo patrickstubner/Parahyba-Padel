@@ -1,3 +1,4 @@
+import { isFixedTeamConfig } from '../engine/options.ts';
 import { isPlayedMatch } from '../engine/scoring.ts';
 import { computeStandings, computeTeamStandings } from '../engine/standings.ts';
 import type { TournamentState } from '../engine/types.ts';
@@ -21,13 +22,13 @@ const MAX_LABEL_LENGTH = 120;
  * Returns an empty list if no non-voided match has been played yet.
  */
 export function podiumForTournamentState(state: TournamentState): PodiumEntry[] {
-  const isTeamAmericano = state.config.format === 'americano' && state.config.americanoVariant === 'team';
+  const fixedTeam = isFixedTeamConfig(state.config);
 
   if (state.groups.length === 0) {
     if (!state.matches.some((match) => isPlayedMatch(match))) {
       return [];
     }
-    const rows = isTeamAmericano ? computeTeamStandings(state) : computeStandings(state);
+    const rows = fixedTeam ? computeTeamStandings(state) : computeStandings(state);
     const places = rows
       .filter((row) => row.played > 0)
       .slice(0, MAX_PODIUM_PLACES)
@@ -42,7 +43,7 @@ export function podiumForTournamentState(state: TournamentState): PodiumEntry[] 
     if (!hasPlayed) {
       continue;
     }
-    const rows = isTeamAmericano ? computeTeamStandings(state, group.id) : computeStandings(state, group.id);
+    const rows = fixedTeam ? computeTeamStandings(state, group.id) : computeStandings(state, group.id);
     const places = rows
       .filter((row) => row.played > 0)
       .slice(0, MAX_PODIUM_PLACES)

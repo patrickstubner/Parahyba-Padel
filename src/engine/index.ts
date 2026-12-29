@@ -9,7 +9,7 @@ export { renamePlayer, MAX_PLAYER_NAME_LENGTH } from './renamePlayer.ts';
 export type { RenamePlayerError, RenamePlayerErrorCode, RenamePlayerResult } from './renamePlayer.ts';
 export type { MovePlayerOptions, MovePlayerResult } from './moveGroup.ts';
 export { createRng, shuffle } from './rng.ts';
-export { byeCompensationPoints, isMexicanoAlgoInput, normalizeMexicanoOption, pairingModeFor } from './options.ts';
+export { byeCompensationPoints, isFixedTeamConfig, isMexicanoAlgoInput, normalizeMexicanoOption, pairingModeFor } from './options.ts';
 export { teamAmericanoMeta, planTeamAmericano, planIndividualAmericano, planMixedAmericano } from './americano.ts';
 export {
   americanoGroupRounds,
@@ -48,7 +48,7 @@ export type {
   MexicanoCatchUpStatus,
   SetPlayerPresenceResult,
 } from './lateArrivals.ts';
-export { planMexicano, planRankedMexicano, planRandomMexicano, planSuper8 } from './mexicano.ts';
+export { planMexicano, planRankedMexicano, planRandomMexicano, planSuper8, planTeamMexicano } from './mexicano.ts';
 export { allocateCourts, assignCourtsByPriority, assignRankedCourts, priorityOrder } from './courts.ts';
 export { suggestedMergedName, setGroupColor as setEngineGroupColor } from './groups.ts';
 export type { EngineError, EngineErrorCode, Result } from './errors.ts';

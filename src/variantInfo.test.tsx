@@ -42,6 +42,7 @@ describe('prototype variant explanations', () => {
       ['super8', pt.mexSuper8How1, pt.mexSuper8Gap],
       ['rei', pt.mexReiHow2, pt.mexReiGap],
       ['super_mexicano', pt.mexSuperMexHow2, pt.mexSuperMexGap],
+      ['team', pt.mexTeamHow1, pt.mexTeamGap],
     ] as const;
     for (const [id, how, gap] of variants) {
       fireEvent.click(document.querySelector(`[data-algo-info-tab="${id}"]`)!);
@@ -64,7 +65,7 @@ describe('prototype variant explanations', () => {
 
     fireEvent.click(document.querySelector('[data-algo-info-tab="compare"]')!);
     const cards = document.querySelectorAll('[data-algo-compare-card]');
-    expect(cards.length).toBe(7);
+    expect(cards.length).toBe(8);
     expect(document.querySelector('[data-algo-compare="1"]')!.textContent).toContain(pt.mexCmpPartner);
     expect(document.querySelector('[data-algo-compare="1"]')!.textContent).toContain(pt.viCompareNote);
     expect(document.querySelectorAll('[data-algo-compare="1"] [data-compare-badge="good"]').length).toBeGreaterThan(0);

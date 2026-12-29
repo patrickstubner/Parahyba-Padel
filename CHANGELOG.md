@@ -4,6 +4,14 @@ All notable changes to Parahyba Padel are documented in this file.
 
 ## [Unreleased]
 
+## [0.13.13] — 2026-12-29
+
+### Added
+- **Setup team-pairing tool for fixed teams (Issue `#112`):** Added `src/ui/TeamPairingTool.tsx` and pure list-order helpers (`isFixedTeamDraft`, `pairOrSwapTeamPlayers`, `shuffleTeamPairs`, `restoreTeamOrder`) in `src/state/draftOps.ts`. Shown in Setup below `PlayerBoard` whenever fixed teams are active (both Team Americano and Team Mexicano, ungrouped or per active group). Organizers can tap two players to pair them or swap partners via a single symmetric swap (including trailing unpaired odd players), click **Random pairs** to shuffle within a group, or click **Reset order** to restore the pre-edit list order. `PlayerBoard` now shows live `T1`/`T2` badges in both ungrouped and grouped mode; untouched drafts preserve the default `(1+2, 3+4, …)` order.
+- **Team Mexicano mode (Issue `#112`):** Added `'team'` (`mexicano_team`, zero D1 schema migrations) as a Mexicano variant in Setup, live Mexicano switching, public snapshots, InfoDialogs, and `"How we play here"`. Fixed pairs stay intact for the entire tournament (including random rounds, substitutions, presence toggles, and group moves); `planTeamMexicano()` in `src/engine/mexicano.ts` orders teams by current team standings (`#1 vs. #2` on Court 1, `#3 vs. #4` on Court 2, etc.), swaps `#2` and `#3` on 2+ courts when that avoids an immediate rematch, prioritizes teams with fewer played matches, and grants automatic bye compensation in `computeTeamStandings()` (`0` bonus). Odd player counts are rejected on creation and live switch with a clear warning.
+- **Fixed-team parity across Spectator, Club TV, Winner Archive & 9:16 Results Graphic:** Updated `StandingsTable`, `TvScreen`, `LiveScreen`, `src/lib/podium.ts`, `src/lib/resultsGraphic.ts`, and `functions/lib/tournaments.ts` to use `isFixedTeamConfig()`, and updated `functions/lib/publicTournament.ts` to query `players` with `ORDER BY rowid ASC` so configured fixed pairs match identically across organizer, spectator (`/t/:slug`), and Club TV (`/tv/:slug`).
+- Added all 17 new UI strings and the `v0.13.13` version history entry across all 11 supported languages (`pt-BR`, `de` with Swiss `ss`, `en`, `es`, `fr`, `it`, `nl`, `pl`, `ru`, `sv`, `ht`); covered by `tests/unit/engine/teamMexicano.test.ts` and `src/teamPairingTool.test.tsx`.
+
 ## [0.13.12] — 2026-12-29
 
 ### Fixed

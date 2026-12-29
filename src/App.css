@@ -4133,3 +4133,216 @@ form .pp-label[for='login-email'] {
   gap: 6px;
   margin-bottom: 4px;
 }
+
+.pp-team-pair-box {
+  margin-top: 12px;
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(247, 136, 18, 0.45);
+  background: rgba(7, 25, 71, 0.65);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.pp-team-pair-top {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.pp-team-pair-title {
+  font-size: 13.5px;
+  font-weight: 900;
+  color: #ff9b1a;
+  overflow-wrap: anywhere;
+}
+
+.pp-team-pair-sections {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  min-width: 0;
+}
+
+.pp-team-pair-section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(5, 19, 56, 0.65);
+  border: 1px solid rgba(201, 216, 245, 0.14);
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.pp-team-pair-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 8px;
+  min-width: 0;
+}
+
+.pp-team-pair-head-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pp-team-pair-count {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #c9d8f5;
+  white-space: nowrap;
+}
+
+.pp-team-pair-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pp-team-pair-action-btn {
+  min-height: 32px;
+  padding: 4px 10px;
+  font-size: 12px;
+  max-width: 100%;
+}
+
+.pp-team-pair-action-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.pp-team-pair-prompt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  background: rgba(216, 240, 40, 0.14);
+  border: 1px solid rgba(216, 240, 40, 0.6);
+  color: #d8f028;
+  font-size: 12px;
+  font-weight: 800;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pp-team-pair-cancel {
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: none;
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.pp-team-pair-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  min-width: 0;
+}
+
+.pp-team-pair-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 9px;
+  background: rgba(10, 31, 86, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.pp-team-pair-row.is-unpaired {
+  border-color: rgba(247, 136, 18, 0.55);
+  background: rgba(247, 136, 18, 0.08);
+}
+
+.pp-team-pair-badge {
+  flex: 0 0 auto;
+  font-size: 11px;
+  font-weight: 900;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(216, 240, 40, 0.16);
+  color: #d8f028;
+}
+
+.pp-team-pair-badge.is-unpaired {
+  background: rgba(247, 136, 18, 0.2);
+  color: #ff9b1a;
+}
+
+.pp-team-pair-players {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.pp-team-pair-btn {
+  flex: 1 1 110px;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 36px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(201, 216, 245, 0.24);
+  background: rgba(5, 19, 56, 0.85);
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 800;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pp-team-pair-btn:hover {
+  border-color: rgba(216, 240, 40, 0.7);
+}
+
+.pp-team-pair-btn.is-selected {
+  border-color: #d8f028;
+  background: rgba(216, 240, 40, 0.2);
+  color: #d8f028;
+}
+
+.pp-team-pair-amp {
+  flex: 0 0 auto;
+  font-size: 12px;
+  font-weight: 900;
+  color: #ff9b1a;
+}
+
+.pp-team-pair-unpaired-label {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #ff9b1a;
+  overflow-wrap: anywhere;
+}
+

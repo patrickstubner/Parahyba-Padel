@@ -212,7 +212,8 @@ async function loadTournamentPodium(db: D1Database, tournamentId: string): Promi
       config: {
         format,
         americanoVariant,
-        mexicanoOption: mode === 'mexicano_super_mexicano' ? 'super_mexicano' : 'ranked',
+        mexicanoOption:
+          mode === 'mexicano_super_mexicano' ? 'super_mexicano' : mode === 'mexicano_team' ? 'team' : 'ranked',
         useElo: mode === 'mexicano_elo',
         scoreUnit: meta.score_unit === 'points' ? 'points' : 'games',
         scoreMode: meta.score_mode === 'target' ? 'target' : 'total',
@@ -650,6 +651,7 @@ const ALLOWED_PAIRING_MODES = new Set([
   'mexicano_court_priority',
   'mexicano_super8',
   'mexicano_super_mexicano',
+  'mexicano_team',
   'mexicano_elo',
 ]);
 

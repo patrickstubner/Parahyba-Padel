@@ -6,7 +6,7 @@ import { err, ok, type Result } from './errors.ts';
 import { mergeGroups, renameGroup } from './groups.ts';
 import { isNonEmptyName, isValidEngineId, matchId } from './ids.ts';
 import { planMexicano } from './mexicano.ts';
-import { isEloAlgo, normalizeMexicanoOption, pairingModeFor } from './options.ts';
+import { isEloAlgo, isFixedTeamConfig, normalizeMexicanoOption, pairingModeFor } from './options.ts';
 import { createRng } from './rng.ts';
 import { isPlayedMatch, isSettledMatch, isVoidedMatch, validateScorePair } from './scoring.ts';
 import { computeStandings, computeTeamStandings } from './standings.ts';
@@ -194,11 +194,13 @@ function plansForPool(
   }
 
   const standings = computeStandings(state, groupId);
+  const teamStandings = mexicanoOption === 'team' && !useElo ? computeTeamStandings(state, groupId) : undefined;
   const history = state.matches.filter((match) => (groupId === null ? match.groupId === null : match.groupId === groupId));
   const plans = planMexicano({
     round: roundNumber,
     pool,
     standings,
+    teamStandings,
     maxCourts,
     option: mexicanoOption,
     history,
@@ -329,7 +331,12 @@ export function generateRound(state: TournamentState, options: GenerateRoundOpti
     return planned.error;
   }
   if (hasSubstitutions(state)) {
-    const teamMode = state.config.format === 'americano' && planned.americanoVariant === 'team';
+    const teamMode = isFixedTeamConfig({
+      format: state.config.format,
+      americanoVariant: planned.americanoVariant,
+      mexicanoOption: planned.mexicanoOption,
+      useElo: planned.useElo,
+    });
     planned = {
       ...planned,
       plans: generatingFinals
@@ -824,17 +831,30 @@ export function switchMexicanoOption(state: TournamentState, option: MexicanoAlg
   if (!useElo && !mexicanoOption) {
     return err('INVALID_INPUT', 'unknown Mexicano pairing option');
   }
-  if ((mexicanoOption ?? state.config.mexicanoOption) === 'super8') {
+  const resolvedOption = mexicanoOption ?? state.config.mexicanoOption;
+  if (!useElo && resolvedOption === 'super8') {
     const active = state.players.filter((player) => player.active);
     if (state.groups.length === 0 && active.length !== SUPER8_PLAYER_COUNT) {
       return err('SUPER8_REQUIRES_EIGHT', 'Super 8 requires exactly 8 players');
+    }
+  }
+  if (!useElo && resolvedOption === 'team') {
+    const active = state.players.filter((player) => player.active);
+    const pools =
+      state.groups.length === 0
+        ? [active]
+        : state.groups.map((group) => active.filter((player) => player.groupId === group.id));
+    for (const pool of pools) {
+      if (pool.length >= MIN_PLAYERS && pool.length % 2 === 1) {
+        return err('INVALID_PLAYER_COUNT', 'Team Mexicano requires an even number of active players per group');
+      }
     }
   }
   return ok({
     ...state,
     config: {
       ...state.config,
-      mexicanoOption: mexicanoOption ?? state.config.mexicanoOption,
+      mexicanoOption: resolvedOption,
       useElo,
     },
   });

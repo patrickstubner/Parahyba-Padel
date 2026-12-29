@@ -134,7 +134,8 @@ function isMexicanoAlgo(value: unknown): value is MexicanoAlgo {
     value === 'elo' ||
     value === 'super8' ||
     value === 'rei' ||
-    value === 'super_mexicano'
+    value === 'super_mexicano' ||
+    value === 'team'
   );
 }
 
@@ -144,6 +145,7 @@ function algoFromOption(option: unknown): MexicanoAlgo {
   if (option === 'court_priority') return 'rei';
   if (option === 'super8') return 'super8';
   if (option === 'super_mexicano') return 'super_mexicano';
+  if (option === 'team') return 'team';
   return 'classic';
 }
 

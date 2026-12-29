@@ -210,6 +210,8 @@ describe('how we play variant resolution', () => {
     expect(howWePlayVariant({ ...base, mexicanoOption: 'rematch_avoidance' })).toBe('rematch_avoidance');
     expect(howWePlayVariant({ ...base, mexicanoOption: 'court_priority' })).toBe('court_priority');
     expect(howWePlayVariant({ ...base, mexicanoOption: 'super8' })).toBe('super8');
+    expect(howWePlayVariant({ ...base, mexicanoOption: 'super_mexicano' })).toBe('super_mexicano');
+    expect(howWePlayVariant({ ...base, mexicanoOption: 'team' })).toBe('mexicano_team');
     expect(howWePlayVariant({ ...base, mexicanoOption: 'random' })).toBe('random');
     expect(howWePlayVariant({ ...base, mexicanoOption: 'ranked', useElo: true })).toBe('elo');
     expect(howWePlayVariant({ ...base, mexicanoOption: 'balanced', useElo: true })).toBe('elo');
@@ -231,6 +233,8 @@ describe('how we play variant resolution', () => {
       { ...base, mexicanoOption: 'rematch_avoidance' },
       { ...base, mexicanoOption: 'court_priority' },
       { ...base, mexicanoOption: 'super8' },
+      { ...base, mexicanoOption: 'super_mexicano' },
+      { ...base, mexicanoOption: 'team' },
       { ...base, mexicanoOption: 'random' },
       { ...base, useElo: true },
       { ...base, format: 'americano', americanoVariant: 'team' },

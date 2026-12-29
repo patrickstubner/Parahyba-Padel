@@ -1,3 +1,4 @@
+import { isFixedTeamConfig } from '../engine/options.ts';
 import { computeStandings, computeTeamStandings } from '../engine/standings.ts';
 import type { StandingRow, TournamentState } from '../engine/types.ts';
 import type { CopyBundle, Locale } from '../i18n.ts';
@@ -90,10 +91,10 @@ export function resultsFileName(title: string): string {
  * (honoring fixed teams, grouped tournaments, voided matches, substitutions, and knockout finals).
  */
 export function extractResultsGroups(state: TournamentState): ResultsPodiumGroup[] {
-  const isTeamAmericano = state.config.format === 'americano' && state.config.americanoVariant === 'team';
+  const fixedTeam = isFixedTeamConfig(state.config);
 
   if (state.groups.length === 0) {
-    const rows = (isTeamAmericano ? computeTeamStandings(state) : computeStandings(state)).map(toResultsRow);
+    const rows = (fixedTeam ? computeTeamStandings(state) : computeStandings(state)).map(toResultsRow);
     return [
       {
         groupId: null,
@@ -107,7 +108,7 @@ export function extractResultsGroups(state: TournamentState): ResultsPodiumGroup
   const colors = resolveGroupColors(state.groups);
   return state.groups
     .map((group) => {
-      const rows = (isTeamAmericano ? computeTeamStandings(state, group.id) : computeStandings(state, group.id)).map(
+      const rows = (fixedTeam ? computeTeamStandings(state, group.id) : computeStandings(state, group.id)).map(
         toResultsRow,
       );
       const color = colors.get(group.id);

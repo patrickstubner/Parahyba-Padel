@@ -59,6 +59,7 @@ export interface CopyBundle {
   algoSuper8: string;
   algoRei: string;
   algoSuperMexicano: string;
+  algoTeamMexicano: string;
   bonusPoints: string;
   bonusShort: string;
   superMexicanoBonusNote: string;
@@ -835,6 +836,15 @@ export interface CopyBundle {
   mexSuperMexWeakness1: string;
   mexSuperMexWeakness2: string;
   mexSuperMexGap: string;
+  mexTeamHow1: string;
+  mexTeamHow2: string;
+  mexTeamHow3: string;
+  mexTeamExample1: string;
+  mexTeamStrength1: string;
+  mexTeamStrength2: string;
+  mexTeamWeakness1: string;
+  mexTeamWeakness2: string;
+  mexTeamGap: string;
   mexCmpPartner: string;
   mexCmpStartLuck: string;
   mexCmpClarity: string;
@@ -864,6 +874,7 @@ export interface CopyBundle {
   mexWhenSuper8: string;
   mexWhenRei: string;
   mexWhenSuperMex: string;
+  mexWhenTeam: string;
   amTeamHow1: string;
   amTeamHow2: string;
   amTeamHow3: string;
@@ -1013,4 +1024,10 @@ export interface CopyBundle {
   shareLinkOffline: string;
   shareLinkUnsynced: string;
   flyerUseTournamentLink: string;
+  teamPairTitle: string;
+  teamPairHint: string;
+  teamPairSelectPartner: string;
+  teamPairRandom: string;
+  teamPairReset: string;
+  teamPairUnpaired: string;
 }
