@@ -1738,12 +1738,33 @@ export function LiveScreen({
     return computeStandings(state).slice(0, 3);
   }, [state]);
 
+  function isCurrentMatch(match: Match): boolean {
+    if (match.groupId !== null && state.waitingGroups?.includes(match.groupId)) {
+      return false;
+    }
+    return match.roundNumber === currentRound(state, match.groupId);
+  }
+
+  function courtTaken(match: Match, courtNumber: number): boolean {
+    return state.matches.some(
+      (other) =>
+        other.id !== match.id &&
+        other.courtNumber === courtNumber &&
+        isCurrentMatch(other) &&
+        isOpenMatch(other, draftFor(other, pendingScores)) &&
+        !tournament.queuedMatchIds.includes(other.id),
+    );
+  }
+
   function renderMatch(match: Match) {
     const draft = draftFor(match, pendingScores);
     const court = state.courts.find((item) => item.number === match.courtNumber);
     const stream = livestreamHref(tournament.livestreams[String(match.courtNumber)]);
     const blocked = court?.closed === true;
-    const queued = tournament.queuedMatchIds.includes(match.id);
+    const waiting =
+      tournament.queuedMatchIds.includes(match.id) &&
+      isOpenMatch(match, draft) &&
+      courtTaken(match, match.courtNumber);
     const scoreA = draft.scoreA ?? 0;
     const scoreB = draft.scoreB ?? 0;
     return (
@@ -1787,32 +1808,39 @@ export function LiveScreen({
             ) : null}
           </span>
         </div>
-        {phase === 'live' && isOpenMatch(match, draft) && (blocked || queued || courtMoveFor === match.id) ? (
+        {phase === 'live' && isOpenMatch(match, draft) && (blocked || waiting || courtMoveFor === match.id) ? (
           <div className="pp-alert" data-court-notice={match.id}>
-            {blocked ? <div>{'⚠ ' + copy.courtBlockedNotice}</div> : null}
-            {queued ? <div>{'⏳ ' + copy.courtWaiting + (court?.name ?? '')}</div> : null}
+            {blocked ? <div data-court-blocked={match.id}>{'⚠ ' + copy.courtBlockedNotice}</div> : null}
+            {waiting ? <div data-court-waiting={match.id}>{'⏳ ' + copy.courtWaiting + (court?.name ?? '')}</div> : null}
             {scoresEditable && (blocked || courtMoveFor === match.id) ? (
               <div className="pp-inline" style={{ marginTop: 6 }}>
                 <span className="pp-hint">{copy.moveTo}</span>
                 {state.courts
                   .filter((item) => !item.closed && item.number !== match.courtNumber)
-                  .map((item) => (
-                    <button
-                      key={item.number}
-                      type="button"
-                      className="pp-pill"
-                      onClick={() => {
-                        const moved = moveMatchCourt(state, match.id, item.number);
-                        if (moved.ok) {
-                          onTournament({ ...tournament, engine: moved.value });
-                          setCourtMoveFor(null);
-                          onToast(copy.matchMoved + item.name);
-                        }
-                      }}
-                    >
-                      {item.name}
-                    </button>
-                  ))}
+                  .map((item) => {
+                    const occupied = courtTaken(match, item.number);
+                    return (
+                      <button
+                        key={item.number}
+                        type="button"
+                        className="pp-pill"
+                        data-court-move-to={item.number}
+                        onClick={() => {
+                          const moved = moveMatchCourt(state, match.id, item.number);
+                          if (moved.ok) {
+                            const nextQueued = occupied
+                              ? [...new Set([...tournament.queuedMatchIds, match.id])]
+                              : tournament.queuedMatchIds.filter((id) => id !== match.id);
+                            onTournament({ ...tournament, engine: moved.value, queuedMatchIds: nextQueued });
+                            setCourtMoveFor(null);
+                            onToast((occupied ? copy.matchWaits : copy.matchMoved) + item.name);
+                          }
+                        }}
+                      >
+                        {occupied ? `${item.name} · ${copy.afterMatch}` : item.name}
+                      </button>
+                    );
+                  })}
               </div>
             ) : null}
           </div>

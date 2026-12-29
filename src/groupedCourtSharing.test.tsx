@@ -204,6 +204,59 @@ describe('grouped court locking and round closing UI', () => {
     expect(startBtn?.textContent).toBe(`${COPY.de.groupStartRound} (Iniciantes) →`);
   });
 
+  it('queues a match moved from a blocked court onto an occupied court, lets the finished court-2 group close its round without stealing Court 2, and resumes once the queued match finishes', () => {
+    const initial = buildGroupedTournament(3);
+    let latest: StoredTournament = initial;
+    render(<LiveHarness initial={initial} onState={(next) => { latest = next; }} />);
+
+    // Identify which group is on Court 1, Court 2, and Court 3 initially.
+    const court2GroupId = initial.engine.matches.find((match) => match.courtNumber === 2)!.groupId!;
+    const court3Match = initial.engine.matches.find((match) => match.courtNumber === 3)!;
+    const court3GroupId = court3Match.groupId!;
+    const court2GroupName = initial.engine.groups.find((group) => group.id === court2GroupId)!.name;
+
+    // Block Court 3 while all 3 matches are still 0 : 0.
+    fireEvent.click(document.querySelector('[data-court-toggle="3"]') as HTMLButtonElement);
+    expect(document.querySelector(`[data-court-blocked="${court3Match.id}"]`)).not.toBeNull();
+
+    // Move Court 3's open match onto occupied Court 2 -> button must indicate "· danach".
+    const notice = document.querySelector(`[data-court-notice="${court3Match.id}"]`) as HTMLElement;
+    const moveToCourt2 = within(notice).getByRole('button', { name: `Court 2 · ${COPY.de.afterMatch}` });
+    fireEvent.click(moveToCourt2);
+
+    // Moved match is now queued on Court 2 and displays "⏳ Wartet auf Court 2".
+    expect(latest.queuedMatchIds).toContain(court3Match.id);
+    expect(document.querySelector(`[data-court-waiting="${court3Match.id}"]`)?.textContent).toBe(`⏳ ${COPY.de.courtWaiting}Court 2`);
+    expect(screen.getByTestId('last-toast').textContent).toBe(`${COPY.de.matchWaits}Court 2`);
+
+    // Court 2's running group finishes its match (4 : 2):
+    // - the queued match is now live on Court 2, so its "⏳ Wartet auf Quadra 2" notice clears;
+    // - Court 2's finished group sees 0 free courts (Court 1 busy, Court 2 now held by moved match, Court 3 blocked),
+    //   so its button is clickable as "Runde abschliessen (<group>)".
+    scoreGroupFirstMatch(court2GroupId, 4);
+    expect(document.querySelector(`[data-court-waiting="${court3Match.id}"]`)).toBeNull();
+
+    const finishCourt2Group = document.querySelector(`[data-group-finish="${court2GroupId}"]`) as HTMLButtonElement | null;
+    expect(finishCourt2Group).not.toBeNull();
+    expect(finishCourt2Group?.disabled).toBe(false);
+    expect(finishCourt2Group?.textContent).toBe(`${COPY.de.groupFinishRound} (${court2GroupName})`);
+
+    // Clicking "Runde abschliessen" closes Court 2's finished round into Past Rounds without overwriting Court 2.
+    fireEvent.click(finishCourt2Group!);
+    expect(latest.engine.waitingGroups).toEqual([court2GroupId]);
+    expect(latest.engine.groupRounds[court2GroupId]).toBe(1);
+    const activeCourt2Matches = latest.engine.matches.filter(
+      (match) => match.courtNumber === 2 && match.status !== 'done',
+    );
+    expect(activeCourt2Matches.map((match) => match.id)).toEqual([court3Match.id]);
+
+    // Once the moved match on Court 2 finishes (4 : 2), the waiting group immediately gets "Runde starten →".
+    scoreGroupFirstMatch(court3GroupId, 4);
+    const startWaitingBtn = document.querySelector(`[data-group-next="${court2GroupId}"]`) as HTMLButtonElement | null;
+    expect(startWaitingBtn).not.toBeNull();
+    expect(startWaitingBtn?.textContent).toBe(`${COPY.de.groupStartRound} (${court2GroupName}) →`);
+  });
+
   it('preserves valid waitingGroups and strips invalid entries in parseSession', () => {
     const initial = buildGroupedTournament(3);
     const fallback: AppSession = {
