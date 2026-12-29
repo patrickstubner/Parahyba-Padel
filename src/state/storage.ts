@@ -321,7 +321,20 @@ export function parseSession(raw: unknown, fallback: AppSession): AppSession {
       eventDate: typeof raw.tournament.eventDate === 'string' ? raw.tournament.eventDate : fallback.draft.eventDate,
       completedAt: typeof raw.tournament.completedAt === 'string' ? raw.tournament.completedAt : null,
       livestreams: readLivestreams(raw.tournament.livestreams),
-      engine: { ...raw.tournament.engine, groups: withGroupColors(raw.tournament.engine.groups) },
+      engine: (() => {
+        const groupIds = new Set(raw.tournament.engine.groups.map((group) => group.id));
+        const rawWaiting = (raw.tournament.engine as { waitingGroups?: unknown }).waitingGroups;
+        const waitingGroups = Array.isArray(rawWaiting)
+          ? [...new Set(rawWaiting.filter((item): item is string => typeof item === 'string' && groupIds.has(item)))]
+          : [];
+        const baseEngine = { ...raw.tournament.engine, groups: withGroupColors(raw.tournament.engine.groups) };
+        if (waitingGroups.length > 0) {
+          return { ...baseEngine, waitingGroups };
+        }
+        const { waitingGroups: _dropWaiting, ...cleanedEngine } = baseEngine;
+        void _dropWaiting;
+        return cleanedEngine;
+      })(),
       phase:
         raw.tournament.phase === 'upcoming' || raw.tournament.phase === 'finished' || raw.tournament.phase === 'live'
           ? raw.tournament.phase

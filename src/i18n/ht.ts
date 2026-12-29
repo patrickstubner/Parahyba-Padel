@@ -271,6 +271,7 @@ export const ht: CopyBundle = {
   groupWaitingCourt: "Ap tann yon teren lib",
   groupStartRound: "Kòmanse wonn",
   groupNextRound: "Pwochen wonn",
+  groupFinishRound: "Fini wonn nan",
   oneMatchOpen: "Rete 1 match",
   matchesOpen: " match ki rete",
   groupTooSmall: "Mwens pase 4 jwè: gwoup sa a pa jwe kounye a.",

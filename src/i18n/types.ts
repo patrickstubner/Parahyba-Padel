@@ -270,6 +270,7 @@ export interface CopyBundle {
   groupWaitingCourt: string;
   groupStartRound: string;
   groupNextRound: string;
+  groupFinishRound: string;
   oneMatchOpen: string;
   matchesOpen: string;
   groupTooSmall: string;

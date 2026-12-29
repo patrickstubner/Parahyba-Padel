@@ -271,6 +271,7 @@ export const sv: CopyBundle = {
   groupWaitingCourt: "Väntar på ledig bana",
   groupStartRound: "Starta rond",
   groupNextRound: "Nästa rond",
+  groupFinishRound: "Avsluta rond",
   oneMatchOpen: "1 match kvar",
   matchesOpen: " matcher kvar",
   groupTooSmall: "Färre än 4 spelare: den här gruppen spelar inte just nu.",

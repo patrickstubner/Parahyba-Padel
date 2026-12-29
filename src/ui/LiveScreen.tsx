@@ -3,7 +3,10 @@ import type { CopyBundle, Locale } from '../i18n.ts';
 import {
   addLateJoiner,
   applyScore,
+  availableCourtsForGroupRound,
+  closeGroupRound,
   computeAmericanoRoundEtas,
+  eligiblePlayers,
   estimateMexicanoCatchUp,
   setPlayerPresence,
   temporarilyDisabledPlayers,
@@ -28,6 +31,7 @@ import {
   upcomingAmericanoSchedule,
   teamAmericanoMeta,
   isPlayedMatch,
+  isSettledMatch,
   setEngineGroupColor,
   superMexicanoCourtBonus,
 } from '../engine/index.ts';
@@ -138,6 +142,9 @@ function currentRound(state: TournamentState, groupId: string | null): number {
 }
 
 function currentMatches(state: TournamentState, groupId: string | null): Match[] {
+  if (groupId !== null && state.waitingGroups?.includes(groupId)) {
+    return [];
+  }
   const round = currentRound(state, groupId);
   return state.matches.filter(
     (match) => match.roundNumber === round && (groupId === null ? match.groupId === null : match.groupId === groupId),
@@ -1436,13 +1443,53 @@ export function LiveScreen({
     );
   }
 
+  function finishRoundIntoWaiting(groupId: string, leavingMatches: Match[]) {
+    const closed = closeGroupRound(state, groupId);
+    if (!closed.ok) {
+      onToast(copy.errorGeneric);
+      return;
+    }
+    startLeaving(groupId, leavingMatches);
+    const finishedRound = currentRound(state, groupId);
+    const nextTournament = withRoundCompletion(
+      {
+        ...tournament,
+        engine: closed.value,
+      },
+      closed.value,
+      groupId,
+      finishedRound,
+    );
+    onTournament(nextTournament, {});
+    const name = groupLabel(groupId);
+    onToast(name ? `${name}: ${copy.groupWaitingCourt}` : copy.groupWaitingCourt);
+  }
+
   function advance(groupId: string | null, random = false) {
     if (recalcPrompt && recalcPrompt.groupId === (grouped ? groupId : null)) {
       setRecalcPrompt(null);
     }
     const leavingMatches = currentMatches(state, groupId);
+    if (
+      grouped &&
+      groupId !== null &&
+      leavingMatches.length > 0 &&
+      leavingMatches.every(isSettledMatch) &&
+      availableCourtsForGroupRound(state, groupId).length === 0
+    ) {
+      finishRoundIntoWaiting(groupId, leavingMatches);
+      return;
+    }
     const generated = generateRound(state, grouped ? { groupId, random } : { random });
     if (!generated.ok) {
+      if (generated.error.code === 'INVALID_COURT' && grouped && groupId !== null) {
+        if (leavingMatches.length > 0 && leavingMatches.every(isSettledMatch)) {
+          finishRoundIntoWaiting(groupId, leavingMatches);
+          return;
+        }
+        onToast(copy.noFreeCourt);
+        return;
+      }
       const fs = finalsStatus(state, groupId);
       onToast(fs.inFinals && !fs.finalsComplete ? copy.finalsPendingScores : copy.errorGeneric);
       return;
@@ -1485,8 +1532,12 @@ export function LiveScreen({
       if (!grouped && match.roundNumber >= currentRound(state, null)) {
         continue;
       }
-      if (grouped && match.roundNumber >= currentRound(state, match.groupId)) {
-        continue;
+      if (grouped) {
+        const isWaiting = match.groupId !== null && (state.waitingGroups?.includes(match.groupId) ?? false);
+        const round = currentRound(state, match.groupId);
+        if (isWaiting ? match.roundNumber > round : match.roundNumber >= round) {
+          continue;
+        }
       }
       const list = byRound.get(match.roundNumber) ?? [];
       list.push(match);
@@ -2089,12 +2140,25 @@ export function LiveScreen({
                   (group) => currentMatches(state, group.id),
                   state.courts,
                 ).map((group) => {
-                  const matches = sortMatchesByCourtSetup(currentMatches(state, group.id).filter(matchVisible), state.courts);
+                  const allGroupMatches = currentMatches(state, group.id);
+                  const matches = sortMatchesByCourtSetup(allGroupMatches.filter(matchVisible), state.courts);
                   const groupLeaving = leavingByGroup[group.id];
                   const groupOutgoing = groupLeaving?.matches ?? null;
-                  const done = matches.filter((match) => match.status === 'done').length;
-                  const ready = matches.length === 0 || matches.every((match) => match.status === 'done');
+                  const done = allGroupMatches.filter(isSettledMatch).length;
+                  const ready = allGroupMatches.length === 0 || allGroupMatches.every(isSettledMatch);
                   const groupFinals = finalsStatus(state, group.id);
+                  const hasFreeCourt = availableCourtsForGroupRound(state, group.id).length > 0;
+                  const eligibleCount = eligiblePlayers(state.players, currentRound(state, group.id) + 1, group.id).length;
+                  const canCloseWaiting = allGroupMatches.length > 0 && ready && !hasFreeCourt;
+                  const waitingForCourt = allGroupMatches.length === 0 && !hasFreeCourt && eligibleCount >= 4;
+                  const emptyNotice =
+                    allGroupMatches.length === 0
+                      ? eligibleCount < 4
+                        ? copy.groupTooSmall
+                        : !hasFreeCourt
+                          ? copy.noFreeCourt
+                          : ''
+                      : '';
                   return (
                     <div key={group.id} data-round-block={group.id} style={{ border: '1.5px solid rgba(247, 136, 18, 0.4)', borderRadius: 12, padding: 8, minWidth: 0 }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginBottom: 8, minWidth: 0 }}>
@@ -2109,7 +2173,7 @@ export function LiveScreen({
                           ) : null}
                         </span>
                         <span className="pp-badge">
-                          {done}/{matches.length} {copy.groupDone}
+                          {waitingForCourt ? copy.groupWaitingCourt : `${done}/${allGroupMatches.length} ${copy.groupDone}`}
                         </span>
                       </div>
                       <div className="pp-round-stage">
@@ -2119,18 +2183,34 @@ export function LiveScreen({
                           </div>
                         ) : null}
                         <div key={groupLeaving ? `in-${groupLeaving.token}` : 'current'} className={groupOutgoing ? 'pp-round-in' : undefined}>
-                          {filterOn && matches.length === 0 ? <ViewerFilterEmpty copy={copy} section={'group-' + group.id} query={viewerFilter} /> : matches.map((match) => renderMatch(match))}
+                          {filterOn && matches.length === 0 ? (
+                            <ViewerFilterEmpty copy={copy} section={'group-' + group.id} query={viewerFilter} />
+                          ) : emptyNotice ? (
+                            <div className="pp-hint" data-group-empty-notice={group.id} style={{ padding: '6px 2px' }}>
+                              {emptyNotice}
+                            </div>
+                          ) : (
+                            matches.map((match) => renderMatch(match))
+                          )}
                         </div>
                       </div>
-                      {phase === 'live' && !readOnly ? (
+                      {phase === 'live' && !readOnly && (allGroupMatches.length > 0 || eligibleCount >= 4) ? (
                         <div className="pp-inline" style={{ marginTop: 8 }}>
                           {groupFinals.finalsComplete ? (
                             <span className="pp-hint" style={{ color: '#D8F028', fontWeight: 800 }}>
                               {'🏆 ' + copy.finalsCompleteNotice}
                             </span>
+                          ) : waitingForCourt ? (
+                            <button type="button" className="pp-pill" data-group-waiting={group.id} disabled style={{ flex: 1 }}>
+                              {copy.groupWaitingCourt}
+                            </button>
+                          ) : canCloseWaiting ? (
+                            <button type="button" className="pp-btn" data-group-finish={group.id} style={{ flex: 1 }} onClick={() => advance(group.id)}>
+                              {`${copy.groupFinishRound} (${group.name})`}
+                            </button>
                           ) : ready ? (
-                            <button type="button" className="pp-btn" style={{ flex: 1 }} onClick={() => advance(group.id)}>
-                              {matches.length === 0
+                            <button type="button" className="pp-btn" data-group-next={group.id} style={{ flex: 1 }} onClick={() => advance(group.id)}>
+                              {allGroupMatches.length === 0
                                 ? `${copy.groupStartRound} (${group.name}) →`
                                 : groupFinals.enabled && !groupFinals.inFinals && groupFinals.nextStage
                                   ? `🏆 ${copy.finalsStartNext} (${group.name}) →`
@@ -2140,10 +2220,10 @@ export function LiveScreen({
                             </button>
                           ) : (
                             <button type="button" className="pp-pill" disabled style={{ flex: 1 }}>
-                              {matches.length - done === 1 ? copy.oneMatchOpen : `${copy.mergeNeedPlayers}${matches.length - done}${copy.matchesOpen}`}
+                              {allGroupMatches.length - done === 1 ? copy.oneMatchOpen : `${copy.mergeNeedPlayers}${allGroupMatches.length - done}${copy.matchesOpen}`}
                             </button>
                           )}
-                          {state.config.format === 'mexicano' && ready ? (
+                          {state.config.format === 'mexicano' && ready && hasFreeCourt && !groupFinals.finalsComplete && eligibleCount >= 4 ? (
                             <button type="button" className="pp-pill" style={{ border: '1.5px solid #D8F028', color: '#D8F028' }} onClick={() => advance(group.id, true)}>
                               🎲
                             </button>

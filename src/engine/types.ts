@@ -163,6 +163,11 @@ export interface TournamentState {
   matches: Match[];
   /** Independent round counters. Key `''` is the open tournament. */
   groupRounds: Record<string, number>;
+  /**
+   * Groups whose current round is completely finished and explicitly closed by the
+   * organizer while waiting for a free court to start `groupRounds[id] + 1`.
+   */
+  waitingGroups?: string[];
   courtPriorities: Record<string, number[]>;
   mixedPools: Record<string, MixedPool>;
 }

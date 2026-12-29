@@ -1,14 +1,14 @@
 import { planIndividualAmericano, planMixedAmericano, planTeamAmericano } from './americano.ts';
 import { planSmartAmericanoRound } from './smartAmericano.ts';
 import { americanoGroupRounds, finalsStatus, planNextFinalsRound, resolveGroupFinalsConfig } from './finals.ts';
-import { assignCourtsByPriority, assignRankedCourts, allocateCourts, priorityOrder } from './courts.ts';
+import { assignRankedCourts, allocateCourts, priorityOrder } from './courts.ts';
 import { err, ok, type Result } from './errors.ts';
 import { mergeGroups, renameGroup } from './groups.ts';
 import { isNonEmptyName, isValidEngineId, matchId } from './ids.ts';
 import { planMexicano } from './mexicano.ts';
 import { isEloAlgo, normalizeMexicanoOption, pairingModeFor } from './options.ts';
 import { createRng } from './rng.ts';
-import { isPlayedMatch, isVoidedMatch, validateScorePair } from './scoring.ts';
+import { isPlayedMatch, isSettledMatch, isVoidedMatch, validateScorePair } from './scoring.ts';
 import { computeStandings, computeTeamStandings } from './standings.ts';
 import type {
   AmericanoVariant,
@@ -36,12 +36,122 @@ function currentRoundOf(state: TournamentState, groupId: string | null): number 
   return state.groupRounds[key] ?? 0;
 }
 
-function occupiedCourtNumbers(state: TournamentState, groupId: string | null): Set<number> {
+function isWaitingGroup(state: TournamentState, groupId: string | null): boolean {
+  return groupId !== null && (state.waitingGroups?.includes(groupId) ?? false);
+}
+
+function withWaitingGroups(state: TournamentState, waiting: string[] | undefined): TournamentState {
+  if (waiting && waiting.length > 0) {
+    return { ...state, waitingGroups: waiting };
+  }
+  if (!('waitingGroups' in state)) {
+    return state;
+  }
+  const { waitingGroups: _drop, ...rest } = state;
+  void _drop;
+  return rest;
+}
+
+function withoutWaitingGroup(state: TournamentState, groupId: string | null): string[] | undefined {
+  if (groupId === null || !state.waitingGroups || !state.waitingGroups.includes(groupId)) {
+    return state.waitingGroups;
+  }
+  const next = state.waitingGroups.filter((id) => id !== groupId);
+  return next.length > 0 ? next : undefined;
+}
+
+/** Courts currently holding an unfinished match of another group (never stealable). */
+function hardOccupiedCourtNumbers(state: TournamentState, groupId: string | null): Set<number> {
   return new Set(
     state.matches
-      .filter((match) => match.status !== 'done' && match.groupId !== groupId)
+      .filter((match) => !isSettledMatch(match) && match.groupId !== groupId)
       .map((match) => match.courtNumber),
   );
+}
+
+/**
+ * Courts holding another non-waiting group's already-finished current-round match.
+ * Kept free for that group unless `groupId` needs a court because its own court is closed or shared.
+ */
+function softOccupiedCourtNumbers(state: TournamentState, groupId: string | null): Set<number> {
+  const soft = new Set<number>();
+  for (const match of state.matches) {
+    if (match.groupId === null || match.groupId === groupId) {
+      continue;
+    }
+    if (isWaitingGroup(state, match.groupId)) {
+      continue;
+    }
+    if (match.roundNumber === currentRoundOf(state, match.groupId) && isSettledMatch(match)) {
+      soft.add(match.courtNumber);
+    }
+  }
+  return soft;
+}
+
+/**
+ * Ordered open court numbers available for `groupId`'s next round.
+ * Truly free courts (including `groupId`'s own open courts and vacated/unlocked courts) come first
+ * in `groupId`'s priority order, followed by courts with another group's already-finished round.
+ * Courts with an unfinished match of another group are excluded.
+ */
+export function availableCourtsForGroupRound(state: TournamentState, groupId: string | null): number[] {
+  if (state.groups.length === 0) {
+    return priorityOrder(state.courts, state.courtPriorities[OPEN_GROUP_KEY]);
+  }
+  if (groupId === null || !state.groups.some((group) => group.id === groupId)) {
+    return [];
+  }
+  const hardOccupied = hardOccupiedCourtNumbers(state, groupId);
+  const softOccupied = softOccupiedCourtNumbers(state, groupId);
+  const ordered = priorityOrder(state.courts, state.courtPriorities[groupId]).filter(
+    (court) => !hardOccupied.has(court),
+  );
+  return [
+    ...ordered.filter((court) => !softOccupied.has(court)),
+    ...ordered.filter((court) => softOccupied.has(court)),
+  ];
+}
+
+/**
+ * Fair court cap for one group's round when no explicit `courtLimit` is given.
+ * Prevents a larger group from grabbing multiple shared courts and starving other active groups.
+ */
+function groupedFairCourtLimit(
+  state: TournamentState,
+  groupId: string,
+  openCourtCount: number,
+  mexicanoOption: TournamentState['config']['mexicanoOption'],
+): number {
+  const activePlayable = state.groups.filter((group) => {
+    if (group.id === groupId) {
+      return true;
+    }
+    if (finalsStatus(state, group.id).finalsComplete) {
+      return false;
+    }
+    const groupFinals = resolveGroupFinalsConfig(state, group.id).enabled;
+    const nextGroupRound = currentRoundOf(state, group.id) + 1;
+    if (!groupFinals && state.config.maxRounds !== null && nextGroupRound > state.config.maxRounds) {
+      return false;
+    }
+    const eligibleCount = eligiblePlayers(state.players, nextGroupRound, group.id).length;
+    if (state.config.format === 'mexicano' && mexicanoOption === 'super8') {
+      return eligibleCount === SUPER8_PLAYER_COUNT;
+    }
+    return eligibleCount >= MIN_PLAYERS;
+  });
+
+  if (openCourtCount <= activePlayable.length) {
+    return 1;
+  }
+
+  const sizes = activePlayable.map(
+    (group) => eligiblePlayers(state.players, currentRoundOf(state, group.id) + 1, group.id).length,
+  );
+  const shares = allocateCourts(sizes, openCourtCount);
+  const index = activePlayable.findIndex((group) => group.id === groupId);
+  return Math.max(1, shares[index] ?? 1);
 }
 
 function poolIds(state: TournamentState, roundNumber: number, groupId: string | null): string[] {
@@ -170,18 +280,20 @@ export function generateRound(state: TournamentState, options: GenerateRoundOpti
     return err('INVALID_COURT', 'at least one court must stay open');
   }
 
-  const occupiedCourts = occupiedCourtNumbers(state, groupId);
-  const usableCourts = grouped
-    ? availableCourts.filter((court) => !occupiedCourts.has(court.number))
-    : availableCourts;
-  if (usableCourts.length === 0) {
+  const availableCourtNumbers = grouped
+    ? availableCourtsForGroupRound(state, groupId)
+    : priorityOrder(state.courts, state.courtPriorities[OPEN_GROUP_KEY]);
+  if (availableCourtNumbers.length === 0) {
     return err('INVALID_COURT', 'no free court is available for this round');
   }
-  const courtLimit =
-    typeof options.courtLimit === 'number' && Number.isInteger(options.courtLimit) && options.courtLimit > 0
-      ? options.courtLimit
-      : usableCourts.length;
-  const maxCourts = Math.min(usableCourts.length, courtLimit, Math.floor(pool.length / 4));
+  const hasExplicitCourtLimit =
+    typeof options.courtLimit === 'number' && Number.isInteger(options.courtLimit) && options.courtLimit > 0;
+  const courtLimit = hasExplicitCourtLimit
+    ? (options.courtLimit as number)
+    : grouped && groupId !== null
+      ? groupedFairCourtLimit(state, groupId, availableCourts.length, mexicanoOption)
+      : availableCourtNumbers.length;
+  const maxCourts = Math.min(availableCourtNumbers.length, courtLimit, Math.floor(pool.length / 4));
   if (maxCourts < 1) {
     return err('INVALID_COURT', 'no court is available for this group round');
   }
@@ -239,32 +351,13 @@ export function generateRound(state: TournamentState, options: GenerateRoundOpti
     return err('INVALID_STATE', 'could not build pairings for this round');
   }
 
-  const preferred = groupId ? state.courtPriorities[groupId] : state.courtPriorities[OPEN_GROUP_KEY];
-  const preferredOrder = priorityOrder(state.courts, preferred);
-  const usableNumbers = new Set(usableCourts.map((court) => court.number));
-  const availableCourtNumbers = preferredOrder.filter((court) => usableNumbers.has(court));
   const assigned = generatingFinals
     ? planned.plans.map((plan, index) => ({
         ...plan,
         courtNumber: availableCourtNumbers[index % availableCourtNumbers.length] ?? availableCourtNumbers[0] ?? 1,
       }))
     : assignRankedCourts(planned.plans, availableCourtNumbers.slice(0, planned.plans.length));
-  let matches = buildMatches(groupId, nextRound, assigned);
-
-  if (grouped && state.groups.length >= 2 && availableCourts.length > 1 && Object.keys(state.courtPriorities).length > 0) {
-    const playerGroups: Record<string, string> = {};
-    for (const player of state.players) {
-      if (player.groupId) playerGroups[player.id] = player.groupId;
-    }
-    matches = assignCourtsByPriority(
-      matches,
-      state.groups.map((group) => group.id),
-      playerGroups,
-      state.courts,
-      state.courtPriorities,
-      [...occupiedCourts],
-    );
-  }
+  const matches = buildMatches(groupId, nextRound, assigned);
 
   const pairingMode = pairingModeFor(
     state.config.format,
@@ -274,21 +367,24 @@ export function generateRound(state: TournamentState, options: GenerateRoundOpti
     planned.useElo,
   );
 
-  const nextState: TournamentState = {
-    ...state,
-    status: 'live',
-    config: {
-      ...state.config,
-      americanoVariant,
-      mexicanoOption: planned.mexicanoOption,
-      useElo: planned.useElo,
+  const nextState: TournamentState = withWaitingGroups(
+    {
+      ...state,
+      status: 'live',
+      config: {
+        ...state.config,
+        americanoVariant,
+        mexicanoOption: planned.mexicanoOption,
+        useElo: planned.useElo,
+      },
+      matches: [...state.matches, ...matches],
+      groupRounds: {
+        ...state.groupRounds,
+        [groupId ?? OPEN_GROUP_KEY]: nextRound,
+      },
     },
-    matches: [...state.matches, ...matches],
-    groupRounds: {
-      ...state.groupRounds,
-      [groupId ?? OPEN_GROUP_KEY]: nextRound,
-    },
-  };
+    withoutWaitingGroup(state, groupId),
+  );
 
   return ok({
     state: nextState,
@@ -300,6 +396,32 @@ export function generateRound(state: TournamentState, options: GenerateRoundOpti
       byes: sittingOut(pool, planned.plans),
     },
   });
+}
+
+/**
+ * Closes a group's finished current round and marks the group as waiting for a free court
+ * without advancing `groupRounds[groupId]`. The next `generateRound` call for that group
+ * will start `groupRounds[groupId] + 1` and clear the waiting marker.
+ */
+export function closeGroupRound(state: TournamentState, groupId: string): Result<TournamentState> {
+  if (state.status === 'completed') {
+    return err('INVALID_STATE', 'cannot close a round for a completed tournament');
+  }
+  if (state.groups.length === 0 || !state.groups.some((group) => group.id === groupId)) {
+    return err('INVALID_GROUP', `unknown group ${groupId}`);
+  }
+  if (isWaitingGroup(state, groupId)) {
+    return ok(state);
+  }
+  const round = currentRoundOf(state, groupId);
+  const current = state.matches.filter((match) => match.roundNumber === round && belongsToGroup(match, groupId));
+  if (round < 1 || current.length === 0) {
+    return err('INVALID_STATE', 'there is no active round to close for this group');
+  }
+  if (!current.every(isSettledMatch)) {
+    return err('INVALID_STATE', 'all matches in the current round must be finished before closing the round');
+  }
+  return ok(withWaitingGroups(state, [...(state.waitingGroups ?? []), groupId]));
 }
 
 export function generateAllGroupRounds(
@@ -395,7 +517,8 @@ export function applyScore(
     return err('KNOCKOUT_DOWNSTREAM_STARTED', 'the winner of this knockout match cannot change because a later final round already has scores');
   }
 
-  const updated: TournamentState = {
+  const reopenedCurrentRound = nextA === 0 && nextB === 0 && match.roundNumber === currentRound && isWaitingGroup(state, groupId);
+  const updatedBase: TournamentState = {
     ...state,
     matches: state.matches.map((item) =>
       item.id === matchIdValue
@@ -408,6 +531,9 @@ export function applyScore(
         : item,
     ),
   };
+  const updated: TournamentState = reopenedCurrentRound
+    ? withWaitingGroups(updatedBase, withoutWaitingGroup(updatedBase, groupId))
+    : updatedBase;
 
   // Keep an unplayed later knockout round consistent with corrected earlier results.
   if (
@@ -479,7 +605,8 @@ export function setMatchVoided(state: TournamentState, matchIdValue: string, voi
     return err('KNOCKOUT_DOWNSTREAM_STARTED', 'this knockout match cannot be voided or restored because a later final round already has scores');
   }
 
-  const updated: TournamentState = {
+  const reopenedCurrentRound = !voided && zeroScore(match) && match.roundNumber === currentRound && isWaitingGroup(state, groupId);
+  const updatedBase: TournamentState = {
     ...state,
     matches: state.matches.map((item) => {
       if (item.id !== matchIdValue) return item;
@@ -491,6 +618,9 @@ export function setMatchVoided(state: TournamentState, matchIdValue: string, voi
       return { ...rest, status: zeroScore(item) ? 'scheduled' : 'done' };
     }),
   };
+  const updated: TournamentState = reopenedCurrentRound
+    ? withWaitingGroups(updatedBase, withoutWaitingGroup(updatedBase, groupId))
+    : updatedBase;
 
   // Voiding an earlier knockout match leaves its stage without a decided winner, so the
   // unplayed later knockout round(s) built from that winner are rolled back instead of rebuilt.
@@ -559,6 +689,9 @@ function resolveRoundGroup(state: TournamentState, groupId: string | null): { ok
 }
 
 function currentRoundMatches(state: TournamentState, groupId: string | null): Match[] {
+  if (isWaitingGroup(state, groupId)) {
+    return [];
+  }
   const round = currentRoundOf(state, groupId);
   return state.matches.filter((match) => match.roundNumber === round && belongsToGroup(match, groupId));
 }

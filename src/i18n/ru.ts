@@ -271,6 +271,7 @@ export const ru: CopyBundle = {
   groupWaitingCourt: "Ожидает свободный корт",
   groupStartRound: "Начать раунд",
   groupNextRound: "Следующий раунд",
+  groupFinishRound: "Завершить раунд",
   oneMatchOpen: "Остался 1 матч",
   matchesOpen: " матчей открыто",
   groupTooSmall: "Меньше 4 игроков: эта группа сейчас не играет.",
