@@ -19,6 +19,91 @@ export interface ChangelogEntry {
 /** Shipped product milestones for the real app, newest first. */
 export const VERSION_HISTORY: ChangelogEntry[] = [
   {
+    "id": "flyer-custom-note",
+    "version": "0.13.15",
+    "date": "29.12.2026",
+    "kind": "feature",
+    "text": {
+      "pt-BR": {
+        "title": "Texto personalizado opcional em todos os modelos de flyer",
+        "items": [
+          "Novo campo de texto livre (até 240 caracteres com quebras de linha preservadas) no gerador de flyers para adicionar informações como inscrição, premiação, ponto de encontro ou confraternização.",
+          "Cada um dos sete modelos exibe o texto dentro de um painel integrado ao próprio visual — vidro fosco, moldura editorial ou placas chanfradas em 3D — com quebra automática e sem sobrepor grupos ou QR code."
+        ]
+      },
+      "de": {
+        "title": "Optionaler Zusatztext für alle Flyer-Vorlagen",
+        "items": [
+          "Neues mehrzeiliges Textfeld (bis 240 Zeichen mit erhaltenen Zeilenumbrüchen) im Flyer-Generator für eigene Hinweise wie Startgeld, Preise, Treffpunkt oder BBQ.",
+          "Alle sieben Vorlagen stellen den Text im jeweils eigenen Design dar — von Mattglas über Editorial-Linien bis zu abgeschrägten 3D-Plaketten — mit automatischem Umbruch und sauberem Abstand zu Gruppen und QR-Code."
+        ]
+      },
+      "en": {
+        "title": "Optional custom text on all flyer templates",
+        "items": [
+          "Added a multi-line custom text area (up to 240 characters preserving line breaks) to the tournament flyer generator for details such as entry fee, prizes, meeting point, or BBQ.",
+          "All seven templates render the note inside a matching styled callout panel — frosted glass, editorial bars, or beveled 3D plaques — with automatic wrapping and zero overlap with groups or the QR card."
+        ]
+      },
+      "es": {
+        "title": "Texto personalizado opcional en todas las plantillas de flyer",
+        "items": [
+          "Nuevo campo de texto multilínea (hasta 240 caracteres conservando saltos de línea) en el generador de flyers para añadir inscripción, premios, punto de encuentro o barbacoa.",
+          "Las siete plantillas muestran el texto en un panel acorde a su diseño — vidrio esmerilado, líneas editoriales o placas biseladas en 3D — con ajuste automático y sin solaparse con grupos ni el código QR."
+        ]
+      },
+      "fr": {
+        "title": "Texte personnalisé facultatif sur tous les modèles de flyer",
+        "items": [
+          "Nouveau champ de texte multiligne (jusqu'à 240 caractères en conservant les retours à la ligne) dans le générateur de flyers pour préciser inscription, récompenses, rendez-vous ou barbecue.",
+          "Les sept modèles affichent le texte dans un panneau harmonisé à leur style — verre dépoli, filets éditoriaux ou plaques biseautées 3D — avec retour à la ligne automatique et sans chevauchement avec les groupes ou le QR code."
+        ]
+      },
+      "it": {
+        "title": "Testo personalizzato opzionale su tutti i modelli di flyer",
+        "items": [
+          "Nuovo campo di testo multilinea (fino a 240 caratteri mantenendo gli a capo) nel generatore di flyer per aggiungere quota di iscrizione, premi, ritrovo o grigliata.",
+          "Tutti e sette i modelli mostrano il testo in un pannello coordinato al proprio stile — vetro satinato, linee editoriali o targhe smussate 3D — con a capo automatico e senza sovrapposizioni con gruppi o codice QR."
+        ]
+      },
+      "nl": {
+        "title": "Optionele vrije tekst op alle flyersjablonen",
+        "items": [
+          "Nieuw tekstvak met meerdere regels (tot 240 tekens met behoud van regelafbrekingen) in de flyergenerator voor inschrijfgeld, prijzen, verzamelpunt of BBQ.",
+          "Alle zeven sjablonen tonen de tekst in een bijpassend paneel — matglas, editoriale lijnen of afgeschuinde 3D-plaquettes — met automatische tekstomloop zonder overlap met groepen of de QR-code."
+        ]
+      },
+      "pl": {
+        "title": "Opcjonalny własny tekst na wszystkich szablonach ulotek",
+        "items": [
+          "Nowe wielowierszowe pole tekstowe (do 240 znaków z zachowaniem podziałów wierszy) w generatorze ulotek na wpisowe, nagrody, miejsce zbiórki lub grilla.",
+          "Wszystkie siedem szablonów wyświetla tekst w dopasowanym panelu — matowe szkło, linie redakcyjne lub fazowane tabliczki 3D — z automatycznym zawijaniem i bez nachodzenia na grupy ani kod QR."
+        ]
+      },
+      "ru": {
+        "title": "Необязательный дополнительный текст на всех шаблонах флаера",
+        "items": [
+          "В генераторе флаеров появилось многострочное текстовое поле (до 240 символов с сохранением переносов строк) для взноса, призов, места встречи или барбекю.",
+          "Все семь шаблонов отображают текст в фирменной панели в своём стиле — матовое стекло, редакционные линии или 3D-плашки — с автопереносом и без перекрытия групп и QR-кода."
+        ]
+      },
+      "sv": {
+        "title": "Valfri egen text på alla flyermallar",
+        "items": [
+          "Nytt flerradigt textfält (upp till 240 tecken med bevarade radbrytningar) i flyergeneratorn för anmälningsavgift, priser, samlingsplats eller grillkväll.",
+          "Alla sju mallar visar texten i en panel som matchar mallens stil — frostat glas, redaktionella linjer eller fasade 3D-plaketter — med automatisk radbrytning utan att krocka med grupper eller QR-kod."
+        ]
+      },
+      "ht": {
+        "title": "Tèks pèsonalize opsyonèl sou tout modèl flayè yo",
+        "items": [
+          "Nouvo zòn tèks plizyè liy (jiska 240 karaktè ki kenbe so liy yo) nan jeneratè flayè a pou ajoute frè enskripsyon, pri, pwen rankont oswa babekyou.",
+          "Tout sèt modèl yo montre tèks la nan yon panèl ki ale ak pwòp stil yo — vè mat, liy editoryal oswa plak 3D — san li pa janm kouvri gwoup yo ni kòd QR la."
+        ]
+      }
+    }
+  },
+  {
     "id": "flyer-3d-depth-templates",
     "version": "0.13.14",
     "date": "29.12.2026",

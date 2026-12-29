@@ -937,6 +937,9 @@ export interface CopyBundle {
   flyerLinkPlaceholder: string;
   flyerLinkHint: string;
   flyerLinkInvalid: string;
+  flyerNoteLabel: string;
+  flyerNotePlaceholder: string;
+  flyerNoteHint: string;
   flyerPreviewAlt: string;
   flyerDownload: string;
   flyerShare: string;

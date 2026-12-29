@@ -4,8 +4,10 @@ import type { CopyBundle, Locale } from '../i18n.ts';
 import { howWePlayRules } from '../lib/howWePlay.ts';
 import {
   FLYER_TEMPLATE_IDS,
+  MAX_FLYER_NOTE_LENGTH,
   flyerFileName,
   loadSavedFlyerTemplate,
+  sanitizeFlyerNote,
   saveFlyerTemplate,
   type FlyerTemplateId,
   formatFlyerDate,
@@ -31,8 +33,15 @@ interface FlyerGeneratorCardProps {
 type ShareState = 'idle' | 'unsupported' | 'failed';
 
 /** Builds the localized flyer texts from the current setup draft (players are not required). */
-export function flyerContentFromDraft(copy: CopyBundle, locale: Locale, draft: SetupDraft, link: string): FlyerContent {
+export function flyerContentFromDraft(
+  copy: CopyBundle,
+  locale: Locale,
+  draft: SetupDraft,
+  link: string,
+  note = '',
+): FlyerContent {
   const checked = validateFlyerLink(link);
+  const cleanNote = sanitizeFlyerNote(note);
   const rules = howWePlayRules(copy, {
     format: draft.format,
     americanoVariant: draft.americanoVariant,
@@ -57,6 +66,7 @@ export function flyerContentFromDraft(copy: CopyBundle, locale: Locale, draft: S
     scanHint: copy.flyerScanHint,
     footer: copy.flyerFooter,
     brand: 'PARAHYBA PADEL',
+    ...(cleanNote ? { note: cleanNote } : {}),
     labels: {
       date: copy.flyerDateLabel,
       time: copy.flyerTimeLabel,
@@ -103,6 +113,7 @@ export function FlyerGeneratorCard({
 }: FlyerGeneratorCardProps) {
   const [open, setOpen] = useState(false);
   const [link, setLink] = useState('');
+  const [note, setNote] = useState('');
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [blob, setBlob] = useState<Blob | null>(null);
   const [failed, setFailed] = useState(false);
@@ -123,7 +134,7 @@ export function FlyerGeneratorCard({
 
   const linkCheck = validateFlyerLink(link);
   const linkInvalid = linkCheck.status === 'invalid';
-  const draftContent = useMemo(() => flyerContentFromDraft(copy, locale, draft, link), [copy, locale, draft, link]);
+  const draftContent = useMemo(() => flyerContentFromDraft(copy, locale, draft, link, note), [copy, locale, draft, link, note]);
   const hasActiveGroups = draftContent.groups.length > 0;
   const groupsVisible = showGroups && hasActiveGroups;
   // Without groups, every template lays out date, time and format on its own and skips the groups heading and badges.
@@ -287,6 +298,32 @@ export function FlyerGeneratorCard({
                   {copy.flyerLinkInvalid}
                 </div>
               ) : null}
+              <div className="pp-flyer-note-wrap">
+                <div className="pp-flyer-note-row">
+                  <label className="pp-label" htmlFor="pp-flyer-note" style={{ margin: 0 }}>
+                    {copy.flyerNoteLabel}
+                  </label>
+                  {note.length > 0 ? (
+                    <span className="pp-flyer-note-count" aria-live="polite">
+                      {note.length}/{MAX_FLYER_NOTE_LENGTH}
+                    </span>
+                  ) : null}
+                </div>
+                <textarea
+                  id="pp-flyer-note"
+                  className="pp-input pp-flyer-note-input"
+                  rows={3}
+                  maxLength={MAX_FLYER_NOTE_LENGTH}
+                  value={note}
+                  placeholder={copy.flyerNotePlaceholder}
+                  aria-describedby="pp-flyer-note-hint"
+                  data-flyer-note="1"
+                  onChange={(event) => setNote(event.target.value)}
+                />
+                <div className="pp-hint" id="pp-flyer-note-hint" style={{ marginTop: 6 }}>
+                  {copy.flyerNoteHint}
+                </div>
+              </div>
               <div className="pp-flyer-templates" role="radiogroup" aria-labelledby="pp-flyer-template-label" data-flyer-templates="1">
                 <div className="pp-label" id="pp-flyer-template-label">
                   {copy.flyerTemplateLabel}

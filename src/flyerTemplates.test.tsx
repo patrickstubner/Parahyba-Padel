@@ -8,10 +8,12 @@ import {
   FLYER_QR_QUIET_MODULES,
   FLYER_TEMPLATE_IDS,
   FLYER_TEMPLATE_STORAGE_KEY,
+  MAX_FLYER_NOTE_LENGTH,
   drawFlyer,
   drawQr,
   isFlyerTemplateId,
   loadSavedFlyerTemplate,
+  sanitizeFlyerNote,
   sanitizeFlyerTemplate,
   saveFlyerTemplate,
   type FlyerContent,
@@ -506,4 +508,57 @@ describe('flyer QR quiet zone geometry (Issue #109)', () => {
     }
   });
 });
+
+describe('custom flyer note textarea and rendering on all templates', () => {
+  it('sanitizes custom flyer text while keeping intentional line breaks and enforcing max length', () => {
+    expect(sanitizeFlyerNote(null)).toBe('');
+    expect(sanitizeFlyerNote('   \n  \r\n  ')).toBe('');
+    expect(sanitizeFlyerNote('  Inscrição R$ 80\u0000\r\n\r\n\r\n  Chopp & BBQ inclusos  \n')).toBe(
+      'Inscrição R$ 80\n\nChopp & BBQ inclusos',
+    );
+    expect(sanitizeFlyerNote('A'.repeat(MAX_FLYER_NOTE_LENGTH + 80)).length).toBe(MAX_FLYER_NOTE_LENGTH);
+  });
+
+  it('draws the custom multi-line note across all seven templates with and without groups', () => {
+    const note = 'Inscrição R$ 80 · Chopp incluso\nPremiação 1º, 2º e 3º lugar';
+    for (const template of FLYER_TEMPLATE_IDS) {
+      texts = [];
+      draw({ ...base, note }, template);
+      const joined = texts.join('\n');
+      expect(joined, `${template} line 1`).toContain('Inscrição R$ 80');
+      expect(joined, `${template} line 2`).toContain('Premiação 1º, 2º e 3º lugar');
+
+      texts = [];
+      draw({ ...base, groups: [], note }, template);
+      const joinedNoGroups = texts.join('\n');
+      expect(joinedNoGroups, `${template} no-groups line 1`).toContain('Inscrição R$ 80');
+      expect(joinedNoGroups, `${template} no-groups line 2`).toContain('Premiação 1º, 2º e 3º lugar');
+    }
+  });
+
+  it('updates the live flyer preview when typing in the custom note textarea and provides copy in all 11 languages', async () => {
+    for (const locale of LOCALES) {
+      const copy = COPY[locale];
+      expect(copy.flyerNoteLabel.trim().length, `${locale} flyerNoteLabel`).toBeGreaterThan(0);
+      expect(copy.flyerNotePlaceholder.trim().length, `${locale} flyerNotePlaceholder`).toBeGreaterThan(0);
+      expect(copy.flyerNoteHint.trim().length, `${locale} flyerNoteHint`).toBeGreaterThan(0);
+    }
+
+    render(<App />);
+    const card = openFlyer();
+    const first = await previewImage();
+    const firstSrc = first.getAttribute('src');
+    const textarea = card.querySelector('textarea[data-flyer-note="1"]') as HTMLTextAreaElement;
+    expect(textarea).not.toBeNull();
+    texts = [];
+    fireEvent.change(textarea, { target: { value: 'Startgeld CHF 25\nApéro & Preise inklusive' } });
+    await waitFor(() => {
+      const img = document.querySelector('img[data-flyer-preview="1"]') as HTMLImageElement | null;
+      expect(img?.getAttribute('src')).not.toBe(firstSrc);
+      expect(texts.join('\n')).toContain('Startgeld CHF 25');
+      expect(texts.join('\n')).toContain('Apéro & Preise inklusive');
+    });
+  });
+});
+
 

@@ -1,14 +1,13 @@
 import { qrEncode } from './qrEncode.ts';
 import { GROUP_COLOR_STYLES, isGroupColorId } from './groupColors.ts';
 import {
-
   drawLogoBadge,
   drawQr,
   fitText,
   flyerFont,
   layoutFlyerChips,
-
   roundRect,
+  sanitizeFlyerNote,
   wrapFlyerText,
   type DrawFlyerOptions,
   type FlyerChipLayout,
@@ -61,6 +60,7 @@ interface Prepared {
   title: string;
   subtitle: string;
   venue: string;
+  note: string;
   dateText: string;
   timeText: string;
   formatText: string;
@@ -84,6 +84,7 @@ function prepare(ctx: Ctx, content: FlyerContent): Prepared {
     title: clean(content.title),
     subtitle: clean(content.subtitle),
     venue: clean(content.venue),
+    note: sanitizeFlyerNote(content.note),
     dateText: clean(content.dateText),
     timeText: clean(content.timeText),
     formatText: clean(content.formatText),
@@ -833,6 +834,229 @@ function stackBlocks(blocks: MiddleBlock[], top: number, bottom: number, minGap:
   }
 }
 
+interface NoteLayout {
+  lines: string[];
+  size: number;
+  lineHeight: number;
+}
+
+/** Wraps multi-line custom note text preserving explicit line breaks and fitting within maxLines. */
+function layoutNoteLines(
+  ctx: Ctx,
+  note: string,
+  maxWidth: number,
+  maxLines: number,
+  startSize: number,
+  minSize: number,
+  weight: number,
+): NoteLayout {
+  const paragraphs = note.split('\n');
+  const measurer: FlyerTextMeasurer = {
+    measure: (text, font) => {
+      ctx.font = font;
+      return ctx.measureText(text).width;
+    },
+  };
+  const wrapAt = (size: number): string[] => {
+    const font = flyerFont(weight, size);
+    const out: string[] = [];
+    for (const para of paragraphs) {
+      if (para.length === 0) {
+        out.push('');
+      } else {
+        out.push(...wrapFlyerText(para, font, maxWidth, measurer));
+      }
+    }
+    return out;
+  };
+  for (let size = startSize; size >= minSize; size -= 2) {
+    const lines = wrapAt(size);
+    if (lines.length <= maxLines) {
+      return { lines, size, lineHeight: Math.round(size * 1.32) };
+    }
+  }
+  const lines = wrapAt(minSize).slice(0, maxLines);
+  if (lines.length === maxLines) {
+    let last = lines[maxLines - 1] ?? '';
+    ctx.font = flyerFont(weight, minSize);
+    while (last.length > 1 && ctx.measureText(`${last.trimEnd()}…`).width > maxWidth) {
+      last = last.slice(0, -1);
+    }
+    lines[maxLines - 1] = last ? `${last.trimEnd()}…` : '…';
+  }
+  return { lines, size: minSize, lineHeight: Math.round(minSize * 1.32) };
+}
+
+/**
+ * Appends a template-matched custom note panel to `blocks` when `p.note` is non-empty.
+ * Respects the remaining vertical budget above CONTENT_BOTTOM so it never collides with groups or QR.
+ */
+function maybePushCustomNoteBlock(
+  ctx: Ctx,
+  p: Prepared,
+  blocks: MiddleBlock[],
+  middleTop: number,
+  template: FlyerTemplateId,
+): void {
+  if (!p.note) {
+    return;
+  }
+  const usedSoFar = blocks.reduce((sum, block) => sum + block.height, 0) + blocks.length * 14;
+  const reserveGroups = p.groups.length > 0 ? 105 : 12;
+  const avail = CONTENT_BOTTOM - middleTop - usedSoFar - reserveGroups;
+  const maxLines = avail >= 175 ? 4 : avail >= 115 ? 3 : 2;
+  const startSize = maxLines >= 4 ? 32 : maxLines === 3 ? 28 : 24;
+  const minSize = 19;
+  const boxW = W - 160;
+  const boxX = (W - boxW) / 2;
+  const padX = template === 'coastal' ? 56 : 44;
+  const padY = maxLines >= 3 ? 20 : 14;
+  const weight = template === 'coastal' ? 600 : 700;
+  const layout = layoutNoteLines(ctx, p.note, boxW - padX * 2, maxLines, startSize, minSize, weight);
+  const textH = layout.lines.reduce((sum, line) => sum + (line === '' ? Math.round(layout.lineHeight * 0.55) : layout.lineHeight), 0);
+  const is3d = template === 'arena3d' || template === 'grandslam' || template === 'palmcourt';
+  const boxH = Math.max(60, textH + padY * 2);
+  const totalH = boxH + (is3d ? 8 : 0);
+
+  blocks.push({
+    height: totalH,
+    draw: (top) => {
+      ctx.save();
+      let textColor: string = PRO.offWhite;
+
+      if (template === 'arena3d') {
+        drawBevelSurface(
+          ctx,
+          () => chamferRect(ctx, boxX, top, boxW, boxH, 18),
+          { x: boxX, y: top, w: boxW, h: boxH },
+          {
+            depth: 8,
+            faceStops: [
+              [0, 'rgba(16, 40, 92, 0.88)'],
+              [1, 'rgba(5, 14, 38, 0.94)'],
+            ],
+            edgeStops: [
+              [0, '#07132B'],
+              [0.5, '#255294'],
+              [1, '#061128'],
+            ],
+            rimTop: 'rgba(255, 255, 255, 0.52)',
+            rimMid: 'rgba(255, 155, 26, 0.82)',
+            rimBottom: 'rgba(10, 26, 62, 0.9)',
+            rimWidth: 2.5,
+            sheenAlpha: 0.14,
+          },
+        );
+        textColor = '#EEF4FF';
+      } else if (template === 'grandslam') {
+        drawBevelSurface(
+          ctx,
+          () => chamferRect(ctx, boxX, top, boxW, boxH, 20),
+          { x: boxX, y: top, w: boxW, h: boxH },
+          {
+            depth: 8,
+            faceStops: [
+              [0, 'rgba(20, 29, 50, 0.90)'],
+              [1, 'rgba(7, 11, 22, 0.96)'],
+            ],
+            edgeStops: [
+              [0, '#3C2708'],
+              [0.5, '#B07B20'],
+              [1, '#3C2708'],
+            ],
+            rimTop: 'rgba(255, 240, 184, 0.62)',
+            rimMid: 'rgba(232, 179, 74, 0.82)',
+            rimBottom: 'rgba(92, 58, 12, 0.85)',
+            rimWidth: 2.5,
+            sheenAlpha: 0.13,
+          },
+        );
+        // Subtle gold diamond accent at top border center.
+        polygon(ctx, [[CX, top - 6], [CX + 7, top], [CX, top + 6], [CX - 7, top]]);
+        ctx.fillStyle = '#FFE799';
+        ctx.fill();
+        textColor = '#F5E7C4';
+      } else if (template === 'palmcourt') {
+        drawBevelSurface(
+          ctx,
+          () => roundRect(ctx, boxX, top, boxW, boxH, 26),
+          { x: boxX, y: top, w: boxW, h: boxH },
+          {
+            depth: 8,
+            faceStops: [
+              [0, 'rgba(9, 64, 92, 0.85)'],
+              [1, 'rgba(4, 28, 48, 0.92)'],
+            ],
+            edgeStops: [
+              [0, '#021B2B'],
+              [0.5, '#1A9BA6'],
+              [1, '#021B2B'],
+            ],
+            rimTop: 'rgba(186, 250, 248, 0.62)',
+            rimMid: 'rgba(41, 211, 200, 0.82)',
+            rimBottom: 'rgba(5, 58, 76, 0.9)',
+            rimWidth: 2.5,
+            sheenAlpha: 0.16,
+          },
+        );
+        textColor = '#F0FCFF';
+      } else if (template === 'coastal') {
+        roundRect(ctx, boxX, top, boxW, boxH, 18);
+        ctx.fillStyle = 'rgba(4, 14, 36, 0.82)';
+        ctx.fill();
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = 'rgba(240, 106, 20, 0.72)';
+        ctx.stroke();
+        // Matching vertical editorial accent rules inside left & right edges.
+        const ruleH = Math.max(24, boxH - 36);
+        const ruleY = top + (boxH - ruleH) / 2;
+        ctx.fillStyle = PRO.orangeEditorial;
+        ctx.fillRect(boxX + 18, ruleY, 5, ruleH);
+        ctx.fillRect(boxX + boxW - 23, ruleY, 5, ruleH);
+        textColor = PRO.offWhite;
+      } else if (template === 'court') {
+        roundRect(ctx, boxX, top, boxW, boxH, 24);
+        ctx.shadowColor = PRO.glow;
+        ctx.shadowBlur = 22;
+        ctx.fillStyle = 'rgba(6, 21, 51, 0.80)';
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = PRO.orangeLight;
+        ctx.stroke();
+        textColor = PRO.offWhite;
+      } else if (template === 'angled') {
+        glassPanel(ctx, boxX, top, boxW, boxH, 20);
+        // Matching orange top accent bar.
+        roundRect(ctx, CX - 64, top + 6, 128, 5, 3);
+        ctx.fillStyle = PRO.orangeLight;
+        ctx.fill();
+        textColor = PRO.white;
+      } else {
+        // classic (Stadium)
+        roundRect(ctx, boxX, top, boxW, boxH, 22);
+        paintPanel(ctx, 'glass', top, boxH, false);
+        textColor = PRO.offWhite;
+      }
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = textColor;
+      ctx.font = flyerFont(weight, layout.size);
+      let ty = top + (boxH - textH) / 2;
+      for (const line of layout.lines) {
+        if (line === '') {
+          ty += Math.round(layout.lineHeight * 0.55);
+        } else {
+          ctx.fillText(line, CX, ty + layout.lineHeight / 2, boxW - padX * 2);
+          ty += layout.lineHeight;
+        }
+      }
+      ctx.restore();
+    },
+  });
+}
+
 /* ------------------------------------------------------------------ */
 /* Template 1 - classic: Stadium Night / Parahyba Signature            */
 /* ------------------------------------------------------------------ */
@@ -926,6 +1150,7 @@ function drawClassic(ctx: Ctx, content: FlyerContent, logo: Logo, background: Fl
     });
   }
   const middleTop = frameTop + frameH + 10;
+  maybePushCustomNoteBlock(ctx, p, blocks, middleTop, 'classic');
   const theme: ChipTheme = { align: 'center', left: 80, width: W - 160 };
   const fixed = blocks.reduce((s, b) => s + b.height, 0) + blocks.length * 30;
   const headingH = 54;
@@ -1085,6 +1310,7 @@ function drawAngled(ctx: Ctx, content: FlyerContent, logo: Logo, background: Fly
     });
   }
 
+  maybePushCustomNoteBlock(ctx, p, blocks, middleTop, 'angled');
   const theme: ChipTheme = { align: 'center', left: 80, width: W - 160 };
   const fixed = blocks.reduce((s, b) => s + b.height, 0) + blocks.length * 30;
   const headingH = 54;
@@ -1196,6 +1422,7 @@ function drawCourt(ctx: Ctx, content: FlyerContent, logo: Logo, background: Flye
       },
     });
   }
+  maybePushCustomNoteBlock(ctx, p, blocks, y, 'court');
   const theme: ChipTheme = { align: 'center', left: 80, width: W - 160 };
   const fixed = blocks.reduce((s, b) => s + b.height, 0) + blocks.length * 30;
   const headingH = 54;
@@ -1303,6 +1530,7 @@ function drawCoastal(ctx: Ctx, content: FlyerContent, logo: Logo, background: Fl
       },
     });
   }
+  maybePushCustomNoteBlock(ctx, p, blocks, y, 'coastal');
   const theme: ChipTheme = { align: 'center', left: 80, width: W - 160 };
   const fixed = blocks.reduce((s, b) => s + b.height, 0) + blocks.length * 30;
   const headingH = 54;
@@ -2114,6 +2342,7 @@ function drawArena3d(ctx: Ctx, content: FlyerContent, logo: Logo, background: Fl
   }
 
   const middleTop = frameTop + frameH + 22;
+  maybePushCustomNoteBlock(ctx, p, blocks, middleTop, 'arena3d');
   const theme: ChipTheme = { align: 'center', left: 80, width: W - 160 };
   const fixed = blocks.reduce((s, b) => s + b.height, 0) + blocks.length * 28;
   const headingH = 54;
@@ -2397,6 +2626,7 @@ function drawGrandSlam(ctx: Ctx, content: FlyerContent, logo: Logo, background: 
   }
 
   const middleTop = frameTop + frameH + 22;
+  maybePushCustomNoteBlock(ctx, p, blocks, middleTop, 'grandslam');
   const theme: ChipTheme = { align: 'center', left: 80, width: W - 160 };
   const fixed = blocks.reduce((s, b) => s + b.height, 0) + blocks.length * 26;
   const headingH = 54;
@@ -2596,6 +2826,7 @@ function drawPalmCourt(ctx: Ctx, content: FlyerContent, logo: Logo, background: 
     });
   }
 
+  maybePushCustomNoteBlock(ctx, p, blocks, y, 'palmcourt');
   const theme: ChipTheme = { align: 'center', left: 80, width: W - 160 };
   const fixed = blocks.reduce((s, b) => s + b.height, 0) + blocks.length * 26;
   const headingH = 54;

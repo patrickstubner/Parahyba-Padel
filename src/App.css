@@ -3107,6 +3107,36 @@ form .pp-label[for='login-email'] {
   }
 }
 
+.pp-flyer-note-wrap {
+  margin-top: 12px;
+  min-width: 0;
+}
+
+.pp-flyer-note-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.pp-flyer-note-count {
+  font-size: 12px;
+  font-weight: 700;
+  color: rgba(201, 216, 245, 0.8);
+  font-variant-numeric: tabular-nums;
+}
+
+.pp-flyer-note-input {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 78px;
+  resize: vertical;
+  line-height: 1.4;
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+
 /* Flyer template picker (v0.10.0). */
 .pp-flyer-templates {
   margin-top: 12px;

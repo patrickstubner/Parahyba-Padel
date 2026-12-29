@@ -847,3 +847,5 @@ The visual appearance takes over the two Parahyba Padel flyers directly: deep na
   - `grandslam` (**Grand Slam**, `/flyer-bg/grandslam.webp`): golden championship stadium with double-bezel obsidian-and-gold hero crest, 9-step brushed-gold extruded title, and overlapping Z-depth date/info plaques.
   - `palmcourt` (**Palm Court**, `/flyer-bg/palmcourt.webp`): coastal twilight court with foreground palm silhouettes, open-air 3D extruded typography, glowing turquoise-to-coral accent bar, and frosted-teal 3D glass cards.
 - All three preserve the shared `QR_TOP = 1120` / `FOOTER_Y = 1458` layout contract so the lower court and padel ball remain unobstructed and future below-footer blocks stay collision-free.
+- **Optional custom multi-line flyer text (`v0.13.15`):** `FlyerGeneratorCard` offers a multi-line `<textarea>` (up to 240 characters, sanitized via `sanitizeFlyerNote()` while preserving explicit line breaks). All seven templates render non-empty notes via `maybePushCustomNoteBlock()` in their own visual style (frosted glass, orange accent bar, editorial side rules, or 3D bevel plaques) inside the `stackBlocks()` middle budget above `CONTENT_BOTTOM`.
+
