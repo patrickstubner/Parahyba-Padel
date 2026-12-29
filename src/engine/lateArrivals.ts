@@ -9,6 +9,7 @@ import {
   parseScheduledEndMs,
   type RoundCompletedAtMap,
 } from './scheduleEta.ts';
+import { isFixedTeamConfig } from './options.ts';
 import { isPlayedMatch, isVoidedMatch } from './scoring.ts';
 import { isSubstitutedOut } from './smartAmericano.ts';
 import { fixedTeamsOf } from './standings.ts';
@@ -97,7 +98,7 @@ function currentMatchesOf(state: TournamentState, groupId: string | null): Match
 }
 
 function isTeamMode(state: TournamentState): boolean {
-  return state.config.format === 'americano' && state.config.americanoVariant === 'team';
+  return isFixedTeamConfig(state.config);
 }
 
 function hasGeneratedKnockout(state: TournamentState, groupId: string | null): boolean {

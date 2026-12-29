@@ -3,7 +3,7 @@ import { withGroupColors, type GroupColorId } from '../lib/groupColors.ts';
 import type { AmericanoFinalsMode, AmericanoVariant, ScoreMode, ScoreUnit, TournamentFormat } from '../engine/types.ts';
 import { areStorageWritesEnabled } from './storageGate.ts';
 
-export type MexicanoAlgo = 'classic' | 'rotation' | 'swiss' | 'elo' | 'super8' | 'rei' | 'super_mexicano';
+export type MexicanoAlgo = 'classic' | 'rotation' | 'swiss' | 'elo' | 'super8' | 'rei' | 'super_mexicano' | 'team';
 
 export interface SetupPlayer {
   id: string;
@@ -39,7 +39,7 @@ export interface SetupDraft {
   finalsEnabled: boolean;
   finalsMode: AmericanoFinalsMode;
   mexicanoAlgo: MexicanoAlgo;
-  mexicanoOption: 'ranked' | 'random' | 'rematch_avoidance' | 'balanced' | 'court_priority' | 'super8' | 'super_mexicano';
+  mexicanoOption: 'ranked' | 'random' | 'rematch_avoidance' | 'balanced' | 'court_priority' | 'super8' | 'super_mexicano' | 'team';
   useElo: boolean;
   scoreUnit: ScoreUnit;
   scoreMode: ScoreMode;
@@ -187,6 +187,7 @@ export function mexicanoAlgoToOption(algo: MexicanoAlgo): SetupDraft['mexicanoOp
   if (algo === 'rei') return 'court_priority';
   if (algo === 'super8') return 'super8';
   if (algo === 'super_mexicano') return 'super_mexicano';
+  if (algo === 'team') return 'team';
   return 'ranked';
 }
 

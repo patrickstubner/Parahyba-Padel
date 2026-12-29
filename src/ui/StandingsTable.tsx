@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { CopyBundle } from '../i18n.ts';
-import { computeStandings, computeTeamStandings } from '../engine/index.ts';
+import { computeStandings, computeTeamStandings, isFixedTeamConfig } from '../engine/index.ts';
 import { drawsPossible } from '../engine/scoring.ts';
 import type { StandingRow, TournamentState } from '../engine/types.ts';
 import type { TournamentPhase } from '../state/storage.ts';
@@ -14,7 +14,7 @@ interface StandingsTableProps {
 }
 
 function rowsFor(state: TournamentState, groupId?: string | null): StandingRow[] {
-  if (state.config.format === 'americano' && state.config.americanoVariant === 'team') {
+  if (isFixedTeamConfig(state.config)) {
     return computeTeamStandings(state, groupId);
   }
   return computeStandings(state, groupId);
@@ -26,7 +26,7 @@ export function StandingsTable({ copy, state, phase }: StandingsTableProps) {
   const showDraw =
     drawsPossible(state.config.scoreMode, state.config.targetValue) ||
     state.matches.some((match) => match.scoreA !== null && match.scoreA === match.scoreB && (match.scoreA ?? 0) > 0);
-  const teamMode = state.config.format === 'americano' && state.config.americanoVariant === 'team';
+  const teamMode = isFixedTeamConfig(state.config);
   const showBonus =
     state.config.format === 'mexicano' &&
     state.config.mexicanoOption === 'super_mexicano' &&

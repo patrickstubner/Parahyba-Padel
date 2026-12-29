@@ -1,4 +1,4 @@
-import type { AmericanoVariant, MexicanoAlgoInput, MexicanoOption, PairingMode, TournamentFormat } from './types.ts';
+import type { AmericanoVariant, MexicanoAlgoInput, MexicanoOption, PairingMode, TournamentConfig, TournamentFormat } from './types.ts';
 
 const MEXICANO_ALIASES = new Map<string, MexicanoOption>([
   ['ranked', 'ranked'],
@@ -13,6 +13,9 @@ const MEXICANO_ALIASES = new Map<string, MexicanoOption>([
   ['super8', 'super8'],
   ['super_mexicano', 'super_mexicano'],
   ['supermexicano', 'super_mexicano'],
+  ['team', 'team'],
+  ['team_mexicano', 'team'],
+  ['teammexicano', 'team'],
 ]);
 
 export function normalizeMexicanoOption(value: unknown): MexicanoOption | null {
@@ -30,6 +33,16 @@ export function isMexicanoAlgoInput(value: unknown): value is MexicanoAlgoInput 
   return typeof value === 'string' && (MEXICANO_ALIASES.has(value) || value === 'elo');
 }
 
+/** True when fixed 2-player teams are the ranking and pairing unit (Team Americano or Team Mexicano). */
+export function isFixedTeamConfig(
+  config: Pick<TournamentConfig, 'format' | 'americanoVariant' | 'mexicanoOption' | 'useElo'>,
+): boolean {
+  if (config.format === 'americano') {
+    return config.americanoVariant === 'team';
+  }
+  return config.mexicanoOption === 'team' && !config.useElo;
+}
+
 export function pairingModeFor(
   format: TournamentFormat,
   americanoVariant: AmericanoVariant,
@@ -42,6 +55,8 @@ export function pairingModeFor(
     if (americanoVariant === 'mixed') return 'americano_mixed';
     return 'americano_team';
   }
+  // Keep mexicano_team even on random rounds so snapshots and TV/spectator views stay in team mode.
+  if (mexicanoOption === 'team' && !useElo) return 'mexicano_team';
   if (random || mexicanoOption === 'random') return 'mexicano_random';
   if (useElo) return 'mexicano_elo';
   if (mexicanoOption === 'rematch_avoidance') return 'mexicano_rematch_avoidance';

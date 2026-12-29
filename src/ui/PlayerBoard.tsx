@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import type { CopyBundle } from '../i18n.ts';
-import { addPlayerToDraft, movePlayerInDraft, removePlayerFromDraft, reorderPlayer, activeGroups } from '../state/draftOps.ts';
+import { addPlayerToDraft, isFixedTeamDraft, movePlayerInDraft, removePlayerFromDraft, reorderPlayer, activeGroups } from '../state/draftOps.ts';
 import type { SetupDraft } from '../state/templates.ts';
 import { GroupBadge, GroupColorDot } from './GroupBadge.tsx';
 import { groupColorOf } from '../lib/groupColors.ts';
@@ -362,6 +362,22 @@ export function PlayerBoard({ copy, draft, maxReached, onChange, onToast, nameIn
                             <span style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 6, padding: '4px 6px 4px 9px' }}>
                               <span style={{ color: '#FFD08A', fontWeight: 900, fontSize: 12 }}>{pos + 1}.</span>
                               <span className="pp-ellipsis">{player.name}</span>
+                              {isFixedTeamDraft(draft) ? (
+                                <span
+                                  data-team-badge={Math.floor(pos / 2) + 1}
+                                  style={{
+                                    fontSize: 10.5,
+                                    fontWeight: 900,
+                                    padding: '1px 5px',
+                                    borderRadius: 999,
+                                    flexShrink: 0,
+                                    background: pos + 1 < members.length || pos % 2 === 1 ? 'rgba(216, 240, 40, 0.16)' : 'rgba(247, 136, 18, 0.2)',
+                                    color: pos + 1 < members.length || pos % 2 === 1 ? '#D8F028' : '#FF9B1A',
+                                  }}
+                                >
+                                  {pos + 1 < members.length || pos % 2 === 1 ? `T${Math.floor(pos / 2) + 1}` : '–'}
+                                </span>
+                              ) : null}
                               {isNew ? (
                                 <span style={{ background: '#38BDF8', color: '#051338', fontSize: 9, fontWeight: 900, padding: '1px 5px', borderRadius: 999 }}>{copy.newBadge}</span>
                               ) : null}
@@ -479,7 +495,7 @@ export function PlayerBoard({ copy, draft, maxReached, onChange, onToast, nameIn
                   <span style={{ color: '#FF9B1A', marginRight: 5 }}>{index + 1}.</span>
                   {player.name}
                 </span>
-                {draft.format === 'americano' && draft.americanoVariant === 'team' ? (
+                {isFixedTeamDraft(draft) ? (
                   <span
                     data-team-badge={Math.floor(index / 2) + 1}
                     style={{

@@ -69,6 +69,8 @@ function pairingModeForTournament(tournament: StoredTournament): PairingMode {
       return 'mexicano_super8';
     case 'super_mexicano':
       return 'mexicano_super_mexicano';
+    case 'team':
+      return 'mexicano_team';
     default:
       return 'mexicano_ranked';
   }

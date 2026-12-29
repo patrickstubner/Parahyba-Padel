@@ -85,7 +85,7 @@ function unscopeNullableId(tournamentId: string, rawId: string | null): string |
 
 function deriveFormatDetails(format: string, rounds: RoundRow[]): {
   americanoVariant?: 'team' | 'individual' | 'mixed';
-  mexicanoOption?: 'ranked' | 'random' | 'rematch_avoidance' | 'balanced' | 'court_priority' | 'super8' | 'super_mexicano';
+  mexicanoOption?: 'ranked' | 'random' | 'rematch_avoidance' | 'balanced' | 'court_priority' | 'super8' | 'super_mexicano' | 'team';
   useElo?: boolean;
 } {
   const mode = rounds[0]?.pairing_mode ?? '';
@@ -103,6 +103,7 @@ function deriveFormatDetails(format: string, rounds: RoundRow[]): {
     if (mode === 'mexicano_court_priority') return { mexicanoOption: 'court_priority' };
     if (mode === 'mexicano_super8') return { mexicanoOption: 'super8' };
     if (mode === 'mexicano_super_mexicano') return { mexicanoOption: 'super_mexicano' };
+    if (mode === 'mexicano_team') return { mexicanoOption: 'team' };
     if (mode === 'mexicano_ranked') return { mexicanoOption: 'ranked' };
   }
   return {};
@@ -188,7 +189,7 @@ export async function loadPublicTournament(
     queryAll<CourtRow>(db, 'SELECT position, name, livestream_url FROM courts WHERE tournament_id = ? ORDER BY position ASC', [tournament.id]),
     queryAll<PlayerRow>(
       db,
-      'SELECT id, name, group_id, active, joined_from_round FROM players WHERE tournament_id = ? ORDER BY name ASC',
+      'SELECT id, name, group_id, active, joined_from_round FROM players WHERE tournament_id = ? ORDER BY rowid ASC',
       [tournament.id],
     ),
     isPublicDraft

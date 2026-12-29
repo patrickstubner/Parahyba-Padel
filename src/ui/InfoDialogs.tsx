@@ -3,7 +3,7 @@ import type { CopyBundle } from '../i18n.ts';
 import type { AmericanoVariant } from '../engine/types.ts';
 import type { MexicanoAlgo } from '../state/templates.ts';
 
-const MEX_IDS: MexicanoAlgo[] = ['classic', 'rotation', 'swiss', 'elo', 'super8', 'rei', 'super_mexicano'];
+const MEX_IDS: MexicanoAlgo[] = ['classic', 'rotation', 'swiss', 'elo', 'super8', 'rei', 'super_mexicano', 'team'];
 const AM_IDS: AmericanoVariant[] = ['team', 'individual', 'mixed'];
 
 type Tone = 'good' | 'bad' | 'neutral';
@@ -23,6 +23,7 @@ function algoName(copy: CopyBundle, algo: MexicanoAlgo): string {
   if (algo === 'elo') return copy.algoElo;
   if (algo === 'super8') return copy.algoSuper8;
   if (algo === 'super_mexicano') return copy.algoSuperMexicano;
+  if (algo === 'team') return copy.algoTeamMexicano;
   return copy.algoRei;
 }
 
@@ -147,6 +148,13 @@ function mexDetails(copy: CopyBundle): Record<MexicanoAlgo, Detail> {
       weakness: [copy.mexSuperMexWeakness1, copy.mexSuperMexWeakness2],
       gap: copy.mexSuperMexGap,
     },
+    team: {
+      how: [copy.mexTeamHow1, copy.mexTeamHow2, copy.mexTeamHow3],
+      example: [copy.mexTeamExample1],
+      strength: [copy.mexTeamStrength1, copy.mexTeamStrength2],
+      weakness: [copy.mexTeamWeakness1, copy.mexTeamWeakness2],
+      gap: copy.mexTeamGap,
+    },
   };
 }
 
@@ -179,13 +187,13 @@ function amDetails(copy: CopyBundle): Record<AmericanoVariant, Detail> {
 /** Comparison rows with the badge tones of the prototype (column order = MEX_IDS). */
 function mexCompareRows(copy: CopyBundle): CompareRow[] {
   return [
-    [copy.mexCmpPartner, [copy.lvlLow, 'bad'], [copy.lvlVeryHigh, 'good'], [copy.lvlHigh, 'good'], [copy.lvlHigh, 'good'], [copy.lvlMax, 'neutral'], [copy.lvlMedium, 'neutral'], [copy.lvlLow, 'bad']],
-    [copy.mexCmpStartLuck, [copy.lvlLow, 'bad'], [copy.lvlMedium, 'neutral'], [copy.lvlHigh, 'good'], [copy.lvlHigh, 'good'], [copy.lvlHigh, 'good'], [copy.lvlHigh, 'good'], [copy.lvlMedium, 'neutral']],
-    [copy.mexCmpClarity, [copy.lvlVeryHigh, 'good'], [copy.lvlMedium, 'neutral'], [copy.lvlMedium, 'neutral'], [copy.lvlLow, 'bad'], [copy.lvlVeryHigh, 'good'], [copy.lvlVeryHigh, 'good'], [copy.lvlVeryHigh, 'good']],
-    [copy.mexCmpTrueSkill, [copy.lvlMediumF, 'neutral'], [copy.lvlGood, 'good'], [copy.lvlGood, 'good'], [copy.lvlVeryGood, 'good'], [copy.lvlLowF, 'bad'], [copy.lvlGood, 'good'], [copy.lvlVeryGood, 'good']],
-    [copy.mexCmpLargeGap, [copy.lvlSensitive, 'bad'], [copy.lvlSensitive, 'bad'], [copy.lvlGood, 'good'], [copy.lvlVeryGood, 'good'], [copy.lvlMediumF, 'neutral'], [copy.lvlGood, 'good'], [copy.lvlVeryGood, 'good']],
-    [copy.mexCmpSmallGap, [copy.lvlSolid, 'good'], [copy.lvlBest, 'good'], [copy.lvlGood, 'good'], [copy.lvlLittleBenefit, 'bad'], [copy.lvlVeryGood, 'good'], [copy.lvlVeryGood, 'good'], [copy.lvlGood, 'good']],
-    [copy.mexCmpWhen, [copy.mexWhenClassic, 'neutral'], [copy.mexWhenRotation, 'neutral'], [copy.mexWhenSwiss, 'neutral'], [copy.mexWhenElo, 'neutral'], [copy.mexWhenSuper8, 'neutral'], [copy.mexWhenRei, 'neutral'], [copy.mexWhenSuperMex, 'neutral']],
+    [copy.mexCmpPartner, [copy.lvlLow, 'bad'], [copy.lvlVeryHigh, 'good'], [copy.lvlHigh, 'good'], [copy.lvlHigh, 'good'], [copy.lvlMax, 'neutral'], [copy.lvlMedium, 'neutral'], [copy.lvlLow, 'bad'], [copy.amFormatTeam, 'neutral']],
+    [copy.mexCmpStartLuck, [copy.lvlLow, 'bad'], [copy.lvlMedium, 'neutral'], [copy.lvlHigh, 'good'], [copy.lvlHigh, 'good'], [copy.lvlHigh, 'good'], [copy.lvlHigh, 'good'], [copy.lvlMedium, 'neutral'], [copy.lvlHigh, 'good']],
+    [copy.mexCmpClarity, [copy.lvlVeryHigh, 'good'], [copy.lvlMedium, 'neutral'], [copy.lvlMedium, 'neutral'], [copy.lvlLow, 'bad'], [copy.lvlVeryHigh, 'good'], [copy.lvlVeryHigh, 'good'], [copy.lvlVeryHigh, 'good'], [copy.lvlVeryHigh, 'good']],
+    [copy.mexCmpTrueSkill, [copy.lvlMediumF, 'neutral'], [copy.lvlGood, 'good'], [copy.lvlGood, 'good'], [copy.lvlVeryGood, 'good'], [copy.lvlLowF, 'bad'], [copy.lvlGood, 'good'], [copy.lvlVeryGood, 'good'], [copy.lvlVeryGood, 'good']],
+    [copy.mexCmpLargeGap, [copy.lvlSensitive, 'bad'], [copy.lvlSensitive, 'bad'], [copy.lvlGood, 'good'], [copy.lvlVeryGood, 'good'], [copy.lvlMediumF, 'neutral'], [copy.lvlGood, 'good'], [copy.lvlVeryGood, 'good'], [copy.lvlGood, 'good']],
+    [copy.mexCmpSmallGap, [copy.lvlSolid, 'good'], [copy.lvlBest, 'good'], [copy.lvlGood, 'good'], [copy.lvlLittleBenefit, 'bad'], [copy.lvlVeryGood, 'good'], [copy.lvlVeryGood, 'good'], [copy.lvlGood, 'good'], [copy.lvlVeryGood, 'good']],
+    [copy.mexCmpWhen, [copy.mexWhenClassic, 'neutral'], [copy.mexWhenRotation, 'neutral'], [copy.mexWhenSwiss, 'neutral'], [copy.mexWhenElo, 'neutral'], [copy.mexWhenSuper8, 'neutral'], [copy.mexWhenRei, 'neutral'], [copy.mexWhenSuperMex, 'neutral'], [copy.mexWhenTeam, 'neutral']],
   ];
 }
 

@@ -1,6 +1,7 @@
 import { err, ok, type Result } from './errors.ts';
 import { isNonEmptyName } from './ids.ts';
 import { isDecidedKnockoutMatch, loserOf } from './finals.ts';
+import { isFixedTeamConfig } from './options.ts';
 import { fixedTeamsOf } from './standings.ts';
 import { isVoidedMatch } from './scoring.ts';
 import type { Match, MixedPool, Player, TournamentState } from './types.ts';
@@ -186,7 +187,7 @@ function matchPlayers(match: Match): string[] {
 }
 
 function isTeamMode(state: TournamentState): boolean {
-  return state.config.format === 'americano' && state.config.americanoVariant === 'team';
+  return isFixedTeamConfig(state.config);
 }
 
 function isMixed(state: TournamentState): boolean {

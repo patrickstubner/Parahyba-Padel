@@ -126,6 +126,146 @@ export function reorderPlayer(draft: SetupDraft, playerId: string, direction: -1
   return movePlayerInDraft(draft, playerId, player.groupId, index + direction);
 }
 
+/** True when the setup draft uses fixed two-player teams (Team Americano or Team Mexicano). */
+export function isFixedTeamDraft(draft: Pick<SetupDraft, 'format' | 'americanoVariant' | 'mexicanoAlgo' | 'useElo'>): boolean {
+  if (draft.format === 'americano') {
+    return draft.americanoVariant === 'team';
+  }
+  return draft.mexicanoAlgo === 'team' && !draft.useElo;
+}
+
+function scopeIndicesForGroup(draft: SetupDraft, groupId: string | null): number[] {
+  const grouped = activeGroups(draft).length > 0;
+  const indices: number[] = [];
+  for (let i = 0; i < draft.players.length; i += 1) {
+    const player = draft.players[i]!;
+    if (!grouped || player.groupId === groupId) {
+      indices.push(i);
+    }
+  }
+  return indices;
+}
+
+function teamPairSignature(players: readonly SetupPlayer[]): string {
+  const pairs: string[] = [];
+  for (let i = 0; i + 1 < players.length; i += 2) {
+    const a = players[i]!.id;
+    const b = players[i + 1]!.id;
+    pairs.push(a < b ? `${a}:${b}` : `${b}:${a}`);
+  }
+  if (players.length % 2 === 1) {
+    pairs.push(`_${players[players.length - 1]!.id}`);
+  }
+  return pairs.sort().join('|');
+}
+
+/**
+ * Pairs two players in the same group (or ungrouped list) as fixed partners via one symmetric swap
+ * in player list order. Works for both even and odd player counts; no-op if already partners or
+ * in different groups.
+ */
+export function pairOrSwapTeamPlayers(draft: SetupDraft, playerIdA: string, playerIdB: string): SetupDraft {
+  if (playerIdA === playerIdB) {
+    return draft;
+  }
+  const playerA = draft.players.find((item) => item.id === playerIdA);
+  const playerB = draft.players.find((item) => item.id === playerIdB);
+  if (!playerA || !playerB) {
+    return draft;
+  }
+  const grouped = activeGroups(draft).length > 0;
+  if (grouped && playerA.groupId !== playerB.groupId) {
+    return draft;
+  }
+  const indices = scopeIndicesForGroup(draft, grouped ? playerA.groupId : null);
+  const posA = indices.findIndex((idx) => draft.players[idx]?.id === playerIdA);
+  const posB = indices.findIndex((idx) => draft.players[idx]?.id === playerIdB);
+  if (posA < 0 || posB < 0 || Math.floor(posA / 2) === Math.floor(posB / 2)) {
+    return draft;
+  }
+  const partnerPosA = posA % 2 === 0 ? posA + 1 : posA - 1;
+  let swapIdx1: number;
+  let swapIdx2: number;
+  if (partnerPosA < indices.length) {
+    swapIdx1 = indices[partnerPosA]!;
+    swapIdx2 = indices[posB]!;
+  } else {
+    const partnerPosB = posB % 2 === 0 ? posB + 1 : posB - 1;
+    swapIdx1 = indices[partnerPosB]!;
+    swapIdx2 = indices[posA]!;
+  }
+  const nextPlayers = [...draft.players];
+  const temp = nextPlayers[swapIdx1]!;
+  nextPlayers[swapIdx1] = nextPlayers[swapIdx2]!;
+  nextPlayers[swapIdx2] = temp;
+  return { ...draft, players: nextPlayers };
+}
+
+/**
+ * Randomly shuffles players within a group (or the full list when ungrouped) to form new fixed pairs.
+ * Leaves players in other groups completely untouched.
+ */
+export function shuffleTeamPairs(draft: SetupDraft, groupId: string | null, rng?: () => number): SetupDraft {
+  const indices = scopeIndicesForGroup(draft, groupId);
+  if (indices.length < 3) {
+    return draft;
+  }
+  const original = indices.map((idx) => draft.players[idx]!);
+  const beforeSig = teamPairSignature(original);
+  const random = rng ?? Math.random;
+  const maxAttempts = rng === undefined && indices.length >= 4 ? 4 : 1;
+  let shuffled = [...original];
+  for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+    shuffled = [...original];
+    for (let i = shuffled.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(random() * (i + 1));
+      const tmp = shuffled[i]!;
+      shuffled[i] = shuffled[j]!;
+      shuffled[j] = tmp;
+    }
+    if (teamPairSignature(shuffled) !== beforeSig) {
+      break;
+    }
+  }
+  const nextPlayers = [...draft.players];
+  for (let i = 0; i < indices.length; i += 1) {
+    nextPlayers[indices[i]!] = shuffled[i]!;
+  }
+  return { ...draft, players: nextPlayers };
+}
+
+/**
+ * Restores players within a group (or ungrouped list) to a previously captured ID order.
+ * Players added after the snapshot stay at the end in their current relative order.
+ */
+export function restoreTeamOrder(draft: SetupDraft, savedIds: readonly string[], groupId: string | null): SetupDraft {
+  const indices = scopeIndicesForGroup(draft, groupId);
+  if (indices.length < 2) {
+    return draft;
+  }
+  const rank = new Map(savedIds.map((id, index) => [id, index]));
+  const members = indices.map((idx, pos) => ({ player: draft.players[idx]!, pos }));
+  const sorted = [...members].sort((a, b) => {
+    const rankA = rank.get(a.player.id);
+    const rankB = rank.get(b.player.id);
+    if (rankA !== undefined && rankB !== undefined) {
+      return rankA - rankB;
+    }
+    if (rankA !== undefined) return -1;
+    if (rankB !== undefined) return 1;
+    return a.pos - b.pos;
+  });
+  const unchanged = sorted.every((entry, idx) => entry.player.id === draft.players[indices[idx]!]?.id);
+  if (unchanged) {
+    return draft;
+  }
+  const nextPlayers = [...draft.players];
+  for (let i = 0; i < indices.length; i += 1) {
+    nextPlayers[indices[i]!] = sorted[i]!.player;
+  }
+  return { ...draft, players: nextPlayers };
+}
+
 /**
  * Moves one entry of an ordered list one position up (-1) or down (+1).
  * Returns a new array; out-of-range moves and unknown ids return a shallow copy unchanged.

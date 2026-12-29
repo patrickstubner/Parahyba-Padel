@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { CopyBundle } from '../i18n.ts';
-import { computeAmericanoRoundEtas, computeStandings, computeTeamStandings, finalsStatus, generateAllGroupRounds, generateRound } from '../engine/index.ts';
+import { computeAmericanoRoundEtas, computeStandings, computeTeamStandings, finalsStatus, generateAllGroupRounds, generateRound, isFixedTeamConfig } from '../engine/index.ts';
 import { knockoutStageLabel } from './finalsLabels.ts';
 import { GroupBadge, GroupColorDot } from './GroupBadge.tsx';
 import { groupColorOf } from '../lib/groupColors.ts';
@@ -24,7 +24,7 @@ function currentRound(state: TournamentState, groupId: string | null): number {
 }
 
 function rowsFor(state: TournamentState, groupId?: string | null): StandingRow[] {
-  if (state.config.format === 'americano' && state.config.americanoVariant === 'team') {
+  if (isFixedTeamConfig(state.config)) {
     return computeTeamStandings(state, groupId);
   }
   return computeStandings(state, groupId);
@@ -37,7 +37,7 @@ export function TvScreen({ copy, tournament }: TvScreenProps) {
   const [groupFilter, setGroupFilter] = useState('all');
   const round = currentRound(state, grouped ? (groupFilter !== 'all' ? groupFilter : state.groups[0]?.id ?? null) : null);
   const unit = state.config.scoreUnit === 'points' ? copy.points : copy.gamesUnit;
-  const teamMode = state.config.format === 'americano' && state.config.americanoVariant === 'team';
+  const teamMode = isFixedTeamConfig(state.config);
   const groupLabel = grouped && groupFilter !== 'all' ? (state.groups.find((group) => group.id === groupFilter)?.name ?? copy.allGroups) : grouped ? copy.allGroups : '';
 
   const liveMatches = state.matches.filter((match) => {

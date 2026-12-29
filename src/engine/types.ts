@@ -39,7 +39,8 @@ export type MexicanoOption =
   | 'balanced'
   | 'court_priority'
   | 'super8'
-  | 'super_mexicano';
+  | 'super_mexicano'
+  | 'team';
 
 export type MexicanoAlgoInput =
   | MexicanoOption
@@ -47,6 +48,7 @@ export type MexicanoAlgoInput =
   | 'rotation'
   | 'swiss'
   | 'rei'
+  | 'team_mexicano'
   | 'elo';
 
 export type PairingMode =
@@ -60,6 +62,7 @@ export type PairingMode =
   | 'mexicano_court_priority'
   | 'mexicano_super8'
   | 'mexicano_super_mexicano'
+  | 'mexicano_team'
   | 'mexicano_elo';
 
 export interface Player {

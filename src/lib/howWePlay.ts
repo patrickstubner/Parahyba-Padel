@@ -9,6 +9,7 @@ export type HowWePlayVariant =
   | 'court_priority'
   | 'super8'
   | 'super_mexicano'
+  | 'mexicano_team'
   | 'random'
   | 'elo'
   | 'team'
@@ -42,6 +43,7 @@ export function howWePlayVariant(config: VariantConfig): HowWePlayVariant {
   if (config.mexicanoOption === 'balanced') return 'balanced';
   if (config.mexicanoOption === 'court_priority') return 'court_priority';
   if (config.mexicanoOption === 'super_mexicano') return 'super_mexicano';
+  if (config.mexicanoOption === 'team') return 'mexicano_team';
   return 'ranked';
 }
 
@@ -71,6 +73,10 @@ export function howWePlayRules(copy: CopyBundle, config: VariantConfig): HowWePl
     case 'super_mexicano':
       variantName = copy.algoSuperMexicano;
       lines = [copy.mexSuperMexHow1, copy.mexSuperMexHow2, copy.mexSuperMexHow3, copy.mexSuperMexHow4];
+      break;
+    case 'mexicano_team':
+      variantName = copy.algoTeamMexicano;
+      lines = [copy.mexTeamHow1, copy.mexTeamHow2, copy.mexTeamHow3];
       break;
     case 'random':
       variantName = copy.rulesRandomName;

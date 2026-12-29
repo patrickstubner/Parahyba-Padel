@@ -19,6 +19,102 @@ export interface ChangelogEntry {
 /** Shipped product milestones for the real app, newest first. */
 export const VERSION_HISTORY: ChangelogEntry[] = [
   {
+    "id": "team-pairing-and-team-mexicano",
+    "version": "0.13.13",
+    "date": "29.12.2026",
+    "kind": "feature",
+    "text": {
+      "pt-BR": {
+        "title": "Formação de duplas no setup e novo modo Team Mexicano",
+        "items": [
+          "Novo painel de formação de duplas na configuração (Team-Americano e Team Mexicano): toque em dois jogadores para parear ou trocar parceiros, sorteie duplas aleatórias ou restaure a ordem original da lista — por grupo ou no torneio aberto.",
+          "Novo modo Team Mexicano: duplas fixas jogam juntas o torneio inteiro, com confrontos dinâmicos pela tabela de duplas (#1 vs. #2 na quadra 1, #3 vs. #4 na quadra 2), prevenção automática de revanche a partir de 2 quadras e compensação justa de folga.",
+          "Tabela por duplas, pódio, gráfico 9:16 de resultados, página pública (/t/:slug) e Club TV (/tv/:slug) preservam a ordem exata das duplas configuradas."
+        ]
+      },
+      "de": {
+        "title": "Setup-Tool für Team-Paarung und neuer Modus Team-Mexicano",
+        "items": [
+          "Neues Team-Paarungs-Tool im Setup (für Team-Americano und Team-Mexicano): zwei Spieler antippen zum Paaren oder Tauschen, zufällige Paare auslosen oder die ursprüngliche Listenreihenfolge zurücksetzen — pro Gruppe oder offen.",
+          "Neuer Modus Team-Mexicano: feste Zweier-Teams bleiben das ganze Turnier zusammen, spielen nach aktuellem Team-Ranking gegeneinander (#1 gegen #2 auf Platz 1, #3 gegen #4 auf Platz 2), vermeiden ab 2 Plätzen direkte Wiederholungen und erhalten fairen Freilos-Ausgleich.",
+          "Team-Tabelle, Podium, 9:16-Ergebnisgrafik, Zuschauer-Link (/t/:slug) und Club-TV (/tv/:slug) übernehmen die konfigurierte Team-Reihenfolge exakt."
+        ]
+      },
+      "en": {
+        "title": "Setup team-pairing tool and new Team Mexicano mode",
+        "items": [
+          "New interactive team-pairing tool in Setup (for both Team Americano and Team Mexicano): tap two players to pair or swap partners, generate random pairs, or reset to list order — per group or ungrouped.",
+          "New Team Mexicano mode: fixed pairs stay together for the whole tournament, play dynamic rounds ranked by team standings (#1 vs. #2 on court 1, #3 vs. #4 on court 2), avoid immediate rematches from 2+ courts, and receive fair bye compensation.",
+          "Team standings, podiums, 9:16 results graphics, public spectator pages (/t/:slug), and Club TV (/tv/:slug) preserve the exact configured pair order."
+        ]
+      },
+      "es": {
+        "title": "Herramienta de emparejamiento en configuración y nuevo modo Team Mexicano",
+        "items": [
+          "Nueva herramienta de emparejamiento en configuración (para Team Americano y Team Mexicano): toca dos jugadores para emparejarlos o intercambiar parejas, genera parejas al azar o restablece el orden de la lista, por grupo o abierto.",
+          "Nuevo modo Team Mexicano: parejas fijas juegan juntas todo el torneo con rondas dinámicas según la clasificación por equipos (#1 vs. #2 en pista 1, #3 vs. #4 en pista 2), control de revanchas desde 2 pistas y compensación justa de descanso.",
+          "La tabla por equipos, el podio, el gráfico 9:16, la vista pública (/t/:slug) y Club TV (/tv/:slug) conservan el orden exacto de las parejas configuradas."
+        ]
+      },
+      "fr": {
+        "title": "Outil de formation des équipes et nouveau mode Team Mexicano",
+        "items": [
+          "Nouvel outil de formation des équipes dans la configuration (Team Americano et Team Mexicano) : touchez deux joueurs pour les associer ou échanger leurs partenaires, tirez des paires au sort ou réinitialisez l’ordre initial, par groupe ou en ouvert.",
+          "Nouveau mode Team Mexicano : des paires fixes jouent ensemble tout le tournoi avec des tours dynamiques selon le classement par équipe (#1 contre #2 sur le court 1, #3 contre #4 sur le court 2), évitement de revanche dès 2 courts et compensation d’exemption équitable.",
+          "Le classement par équipe, le podium, le visuel 9:16, la page spectateurs (/t/:slug) et Club TV (/tv/:slug) conservent exactement l’ordre des paires configurées."
+        ]
+      },
+      "it": {
+        "title": "Strumento composizione coppie nel setup e nuova modalità Team Mexicano",
+        "items": [
+          "Nuovo pannello di composizione coppie nella configurazione (Team Americano e Team Mexicano): tocca due giocatori per abbinarli o scambiare i compagni, crea coppie casuali o ripristina l’ordine della lista, per gruppo o torneo aperto.",
+          "Nuova modalità Team Mexicano: coppie fisse giocano insieme tutto il torneo con turni dinamici in base alla classifica a coppie (#1 vs. #2 sul campo 1, #3 vs. #4 sul campo 2), prevenzione delle rivincite da 2 campi e compensazione equa dei riposi.",
+          "Classifica a coppie, podio, grafica 9:16, pagina spettatori (/t/:slug) e Club TV (/tv/:slug) mantengono esattamente l’ordine delle coppie configurate."
+        ]
+      },
+      "nl": {
+        "title": "Teamindeling-tool in de opstelling en nieuwe modus Team-Mexicano",
+        "items": [
+          "Nieuwe teamindeling-tool in de opstelling (voor Team-Americano en Team-Mexicano): tik op twee spelers om ze te koppelen of partners te wisselen, maak willekeurige paren of herstel de oorspronkelijke volgorde — per groep of open.",
+          "Nieuwe modus Team-Mexicano: vaste paren spelen het hele toernooi samen met dynamische rondes op teamstand (#1 tegen #2 op baan 1, #3 tegen #4 op baan 2), automatische rematch-vermijding vanaf 2 banen en eerlijke bye-compensatie.",
+          "Teamranglijst, podium, 9:16-uitslagenafbeelding, publiekspagina (/t/:slug) en Club TV (/tv/:slug) behouden exact de ingestelde teamvolgorde."
+        ]
+      },
+      "pl": {
+        "title": "Narzędzie dobierania par w konfiguracji i nowy tryb Team Mexicano",
+        "items": [
+          "Nowe narzędzie dobierania par w ustawieniach (dla Team Americano i Team Mexicano): stuknij dwóch graczy, aby ich połączyć lub zamienić partnerów, wylosuj pary albo przywróć pierwotną kolejność listy — dla grup lub turnieju otwartego.",
+          "Nowy tryb Team Mexicano: stałe pary grają razem przez cały turniej w dynamicznych rundach według tabeli drużyn (#1 vs #2 na korcie 1, #3 vs #4 na korcie 2), unikają natychmiastowych rewanżów od 2 kortów i otrzymują sprawiedliwą rekompensatę za pauzę.",
+          "Tabela drużynowa, podium, grafika 9:16, widok widza (/t/:slug) i Club TV (/tv/:slug) zachowują dokładnie ustawioną kolejność par."
+        ]
+      },
+      "ru": {
+        "title": "Инструмент формирования пар в настройках и новый режим Team Mexicano",
+        "items": [
+          "Новая панель формирования пар в настройках (для Team Americano и Team Mexicano): нажмите на двух игроков для объединения или обмена партнёрами, распределите пары случайно или сбросьте к исходному порядку списка — по группам или в открытом турнире.",
+          "Новый режим Team Mexicano: фиксированные пары играют вместе весь турнир в динамичных раундах по командной таблице (#1 против #2 на корте 1, #3 против #4 на корте 2), избегая повторных матчей подряд на 2+ кортах и с честной компенсацией паузы.",
+          "Командная таблица, пьедестал, графика 9:16, страница зрителей (/t/:slug) и Club TV (/tv/:slug) точно сохраняют заданный порядок пар."
+        ]
+      },
+      "sv": {
+        "title": "Lagparningsverktyg i inställningarna och nytt läge Team-Mexicano",
+        "items": [
+          "Nytt verktyg för lagparning i inställningarna (för Team-Americano och Team-Mexicano): tryck på två spelare för att para ihop eller byta partner, slumpa par eller återställ listordningen — per grupp eller öppet.",
+          "Nytt läge Team-Mexicano: fasta lag spelar ihop hela turneringen med dynamiska ronder efter lagtabellen (#1 mot #2 på bana 1, #3 mot #4 på bana 2), undviker direkta returmöten från 2 banor och får rättvis vilokompensation.",
+          "Lagtabell, prispall, 9:16-resultatgrafik, publiksida (/t/:slug) och Club TV (/tv/:slug) bevarar exakt den inställda parordningen."
+        ]
+      },
+      "ht": {
+        "title": "Zouti fòmasyon ekip nan konfigirasyon an ak nouvo mòd Team Mexicano",
+        "items": [
+          "Nouvo zouti fòmasyon ekip nan konfigirasyon an (pou Team Americano ak Team Mexicano): tape de jwè pou mete yo ansanm oswa chanje patnè, tire pè o aza oubyen retabli lòd orijinal lis la — pa gwoup oswa ouvè.",
+          "Nouvo mòd Team Mexicano: pè fiks jwe ansanm pandan tout tounwa a ak wonn dinamik selon klasman ekip yo (#1 kont #2 sou teren 1, #3 kont #4 sou teren 2), evite revanch touswit depi 2 teren epi bay konpansasyon jis pou repo.",
+          "Klasman ekip, podyòm, grafik 9:16, paj piblik (/t/:slug) ak Club TV (/tv/:slug) kenbe egzakteman lòd pè ki konfigire yo."
+        ]
+      }
+    }
+  },
+  {
     "id": "grouped-court-sharing-fix",
     "version": "0.13.12",
     "date": "29.12.2026",
