@@ -4,6 +4,11 @@ All notable changes to Parahyba Padel are documented in this file.
 
 ## [Unreleased]
 
+## [0.13.15] — 2026-12-29
+
+### Added
+- **Optional custom multi-line flyer text across all seven templates (`src/ui/FlyerGeneratorCard.tsx`, `src/lib/flyerGenerator.ts`, `src/lib/flyerTemplates.ts`):** Added a `<textarea>` (`data-flyer-note="1"`, up to `MAX_FLYER_NOTE_LENGTH = 240` characters with live counter) and pure `sanitizeFlyerNote()` helper (strips control characters, normalizes horizontal whitespace per line, preserves explicit line breaks). Every template (`classic`, `angled`, `court`, `coastal`, `arena3d`, `grandslam`, `palmcourt`) renders the custom note via `maybePushCustomNoteBlock()` in its own matching design language (frosted glass, orange accent bar, editorial side rules, or chamfered/rounded 3D bevel plaques) with automatic wrapping, compact vertical budgeting above `CONTENT_BOTTOM`, and zero overlap with groups or the QR card. Updated all 11 locales, version history, CSS (0 px mobile overflow at 390 px), and `src/flyerTemplates.test.tsx`.
+
 ## [0.13.14] — 2026-12-29
 
 ### Added

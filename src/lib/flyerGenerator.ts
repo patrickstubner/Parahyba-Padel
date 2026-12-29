@@ -7,6 +7,8 @@ export const FLYER_HEIGHT = 1920;
 
 /** Longest accepted info/registration link (QR versions up to 20 hold about 660 bytes). */
 export const MAX_FLYER_LINK_LENGTH = 600;
+/** Longest accepted custom flyer note text (multi-line plain text). */
+export const MAX_FLYER_NOTE_LENGTH = 240;
 
 export const FLYER_COLORS = {
   bgTop: '#040E2B',
@@ -366,6 +368,46 @@ export function layoutFlyerChips(
   return { rows: [], fontSize, chipHeight: Math.round(fontSize * 1.9), gap: 14, hidden: clean.length };
 }
 
+/**
+ * Cleans optional multi-line custom flyer text: strips control characters other than newlines,
+ * normalizes horizontal spaces per line while preserving intentional line breaks, and enforces
+ * MAX_FLYER_NOTE_LENGTH.
+ */
+export function sanitizeFlyerNote(value: unknown): string {
+  if (typeof value !== 'string') {
+    return '';
+  }
+  const normalized = value.replace(/\r\n?/g, '\n');
+  let cleaned = '';
+  for (const ch of normalized) {
+    const code = ch.codePointAt(0) ?? 0;
+    if (ch === '\n') {
+      cleaned += '\n';
+    } else if (code >= 0x20 && code !== 0x7f) {
+      cleaned += ch;
+    } else if (ch === '\t') {
+      cleaned += ' ';
+    }
+  }
+  const lines = cleaned
+    .split('\n')
+    .map((line) => line.replace(/[ \u00a0]+/g, ' ').trim());
+  while (lines.length > 0 && lines[0] === '') {
+    lines.shift();
+  }
+  while (lines.length > 0 && lines[lines.length - 1] === '') {
+    lines.pop();
+  }
+  const collapsed: string[] = [];
+  for (const line of lines) {
+    if (line === '' && collapsed[collapsed.length - 1] === '') {
+      continue;
+    }
+    collapsed.push(line);
+  }
+  return collapsed.join('\n').slice(0, MAX_FLYER_NOTE_LENGTH).trim();
+}
+
 export interface FlyerContent {
   title: string;
   dateText: string;
@@ -383,6 +425,8 @@ export interface FlyerContent {
   subtitle?: string;
   /** Optional venue / location (not collected by setup yet). */
   venue?: string;
+  /** Optional multi-line custom note printed on the flyer in the active template's design. */
+  note?: string;
   /** Optional localized labels for structured info grids (court template). */
   labels?: { date?: string; time?: string; format?: string; venue?: string };
 }
