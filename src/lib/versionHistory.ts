@@ -19,6 +19,102 @@ export interface ChangelogEntry {
 /** Shipped product milestones for the real app, newest first. */
 export const VERSION_HISTORY: ChangelogEntry[] = [
   {
+    "id": "story-podium-graphic",
+    "version": "0.13.9",
+    "date": "28.12.2026",
+    "kind": "feature",
+    "text": {
+      "pt-BR": {
+        "title": "Gráfico 9:16 do pódio para Instagram Stories após o torneio",
+        "items": [
+          "Ao concluir um torneio, organizadores e espectadores podem gerar no navegador um gráfico 1080 × 1920 com o pódio (1º a 3º lugar), equipes fixas ou grupos coloridos, nos 4 modelos visuais do clube.",
+          "É possível incluir opcionalmente a classificação final resumida e um QR code com margem segura para a página pública de resultados (sempre omitido em torneios de teste privados).",
+          "O PNG pode ser baixado diretamente ou compartilhado pelo menu nativo do dispositivo quando o navegador suportar envio de arquivos."
+        ]
+      },
+      "de": {
+        "title": "Teilbare 9:16 Podium-Grafik für Instagram Stories nach Turnierende",
+        "items": [
+          "Nach Turnierende können Organisatoren und Zuschauer direkt im Browser eine 1080 × 1920 Podium-Grafik (1. bis 3. Platz) für feste Teams oder farbige Gruppen in allen 4 Club-Vorlagen erstellen.",
+          "Optional lassen sich die kompakte Abschlusstabelle sowie ein QR-Code mit sicherem Rand zur öffentlichen Resultatseite einblenden (bei privaten Test-Turnieren immer ausgeblendet).",
+          "Das PNG lässt sich direkt herunterladen oder über das Teilen-Menü des Geräts versenden, sofern der Browser das Teilen von Dateien unterstützt."
+        ]
+      },
+      "en": {
+        "title": "Shareable 9:16 podium graphic for Instagram Stories after a tournament",
+        "items": [
+          "Once a tournament is finished, organizers and spectators can generate a 1080 × 1920 podium graphic (1st to 3rd place) in the browser for fixed teams or colored groups across all 4 club templates.",
+          "Optional toggles include a compact final standings table and a QR code with a 4-module quiet zone linking to the public results page (always omitted on private test tournaments).",
+          "Download the PNG directly or share it via the device share sheet whenever file sharing is supported."
+        ]
+      },
+      "es": {
+        "title": "Gráfico 9:16 del podio para Instagram Stories al finalizar el torneo",
+        "items": [
+          "Al terminar un torneo, organizadores y espectadores pueden generar en el navegador un gráfico 1080 × 1920 con el podio (1.º a 3.º puesto) para parejas fijas o grupos con color en las 4 plantillas del club.",
+          "Se puede incluir opcionalmente la clasificación final resumida y un código QR con margen seguro hacia la página pública de resultados (siempre omitido en torneos de prueba privados).",
+          "El PNG se descarga al instante o se comparte con el menú nativo del dispositivo cuando el navegador admite compartir archivos."
+        ]
+      },
+      "fr": {
+        "title": "Visuel 9:16 du podium pour Instagram Stories après le tournoi",
+        "items": [
+          "Une fois le tournoi terminé, organisateurs et spectateurs peuvent générer dans le navigateur un visuel 1080 × 1920 du podium (1re à 3e place) pour équipes fixes ou groupes colorés dans les 4 modèles du club.",
+          "Des options permettent d'ajouter un classement final compact et un QR code avec zone calme vers la page publique des résultats (toujours masqué sur les tournois de test privés).",
+          "Le PNG peut être téléchargé directement ou partagé via le menu natif lorsque le navigateur prend en charge le partage de fichiers."
+        ]
+      },
+      "it": {
+        "title": "Grafica 9:16 del podio per Instagram Stories a fine torneo",
+        "items": [
+          "Al termine di un torneo, organizzatori e spettatori possono creare nel browser una grafica 1080 × 1920 del podio (1°–3° posto) per squadre fisse o gruppi colorati nei 4 modelli del club.",
+          "È possibile includere facoltativamente la classifica finale compatta e un codice QR con margine sicuro verso la pagina pubblica dei risultati (sempre escluso nei tornei di prova privati).",
+          "Il PNG può essere scaricato subito oppure condiviso tramite il menu nativo del dispositivo quando la condivisione di file è supportata."
+        ]
+      },
+      "nl": {
+        "title": "Deelbare 9:16 podiumafbeelding voor Instagram Stories na het toernooi",
+        "items": [
+          "Na afloop van een toernooi kunnen organisatoren en toeschouwers direct in de browser een 1080 × 1920 podiumafbeelding (1e t/m 3e plaats) maken voor vaste teams of gekleurde groepen in alle 4 clubsjablonen.",
+          "Optioneel kunnen de compacte eindstand en een QR-code met ruime witte rand naar de openbare resultatenpagina worden toegevoegd (altijd verborgen bij privé-testtoernooien).",
+          "Download de PNG direct of deel deze via het deelscherm van je apparaat zodra het delen van bestanden wordt ondersteund."
+        ]
+      },
+      "pl": {
+        "title": "Grafika podium 9:16 na Instagram Stories po zakończeniu turnieju",
+        "items": [
+          "Po zakończeniu turnieju organizatorzy i widzowie mogą wygenerować w przeglądarce grafikę podium 1080 × 1920 (miejsca 1–3) dla stałych par lub kolorowych grup we wszystkich 4 szablonach klubu.",
+          "Opcjonalnie można dodać skróconą tabelę końcową oraz kod QR z bezpiecznym marginesem do publicznej strony wyników (zawsze ukryty dla prywatnych turniejów testowych).",
+          "Plik PNG można od razu pobrać lub udostępnić przez systemowe menu udostępniania, gdy przeglądarka obsługuje wysyłanie plików."
+        ]
+      },
+      "ru": {
+        "title": "Картинка пьедестала 9:16 для Instagram Stories после турнира",
+        "items": [
+          "После завершения турнира организаторы и зрители могут создать прямо в браузере картинку пьедестала 1080 × 1920 (1–3 места) для постоянных пар или цветных групп в любом из 4 шаблонов клуба.",
+          "По желанию можно добавить компактную итоговую таблицу и QR-код с защитным полем на публичную страницу результатов (всегда скрыт в приватных тестовых турнирах).",
+          "PNG можно сразу скачать или отправить через системное меню «Поделиться», если браузер поддерживает отправку файлов."
+        ]
+      },
+      "sv": {
+        "title": "Delbar 9:16 prispallsbild för Instagram Stories efter turneringen",
+        "items": [
+          "När turneringen är avslutad kan organisatörer och åskådare skapa en 1080 × 1920 prispallsbild (plats 1–3) direkt i webbläsaren för fasta lag eller färgade grupper i alla 4 klubbmallar.",
+          "Valfritt går det att ta med en kompakt sluttabell och en QR-kod med säker marginal till den publika resultatsidan (döljs alltid för privata testturneringar).",
+          "Ladda ner PNG-filen direkt eller dela via enhetens delningsmeny när fildelning stöds av webbläsaren."
+        ]
+      },
+      "ht": {
+        "title": "Grafik podyòm 9:16 pou Instagram Stories apre tounwa a",
+        "items": [
+          "Lè yon tounwa fini, òganizatè ak espektatè ka kreye dirèkteman nan navigatè a yon grafik podyòm 1080 × 1920 (1ye rive 3yèm plas) pou ekip fiks oswa gwoup ki gen koulè nan tout 4 modèl klèb la.",
+          "Ou ka chwazi ajoute yon klasman final kout ansanm ak yon kòd QR ki gen bon maj pou paj rezilta piblik la (li toujou kache sou tounwa tès prive yo).",
+          "Telechaje imaj PNG la dirèkteman oswa pataje li ak meni pataj aparèy la lè navigatè a sipòte pataje fichye."
+        ]
+      }
+    }
+  },
+  {
     "id": "super-mexicano",
     "version": "0.13.8",
     "date": "28.12.2026",

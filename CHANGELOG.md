@@ -4,6 +4,14 @@ All notable changes to Parahyba Padel are documented in this file.
 
 ## [Unreleased]
 
+## [0.13.9] — 2026-12-28
+
+### Added
+- **Shareable 9:16 podium / results graphic for Instagram Stories (Issue `#114`):** Added `src/lib/resultsGraphic.ts` and `src/ui/ResultsShareCard.tsx`, mounted on the finished tournament view (`phase === 'finished'`) directly below the podium card in `src/ui/LiveScreen.tsx`.
+- **1080 × 1920 client-side HTML5 Canvas export:** Reuses the four Parahyba Padel club templates (`Stadium`, `Torneio`, `Sunset`, `Night Court`), court background photos, club logo, group colors, and the live standings engine (honoring fixed-team Americano pairs, multi-group podiums, voided matches, player substitutions, and knockout finals). Includes optional final standings toggle and optional public results QR code with a 4-module quiet zone (`validateFlyerLink`), plus PNG download and Web Share API file sharing when supported.
+- **Privacy & spectator policy:** Available read-only to both organizers and spectators on finished public `/t/<slug>` pages (never writes `localStorage` or IndexedDB in spectator mode). Private test and test tournaments never attach a public QR code or leak `#key=...` fragments.
+- **Multilingual & tests:** Added all 6 `resultsShare*` labels and the `v0.13.9` version history entry across all 11 languages (`pt-BR`, `de` with Swiss `ss`, `en`, `es`, `fr`, `it`, `nl`, `pl`, `ru`, `sv`, `ht`); covered by `src/resultsShare.test.tsx`.
+
 ## [0.13.8] — 2026-12-28
 
 ### Added
