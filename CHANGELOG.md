@@ -4,6 +4,15 @@ All notable changes to Parahyba Padel are documented in this file.
 
 ## [Unreleased]
 
+## [0.13.16] — 2026-12-29
+
+### Added
+- **Club & tournament sponsors data model and API (Issue `#121`):** Added expand-only D1 migration `migrations/0011_sponsors.sql` (`sponsors` and `tournament_sponsor_visibility`), server-side validation/signing in `functions/lib/sponsors.ts` and `functions/lib/sponsorApi.ts`, and Pages Function endpoints under `/api/sponsors/*` (admin-only writes) and `/api/t/:slug/sponsors/*` (organizer/admin tournament manager auth with 401-before-lookup anti-oracle and private/test isolation). Sponsor links are strictly validated to `https://` without credentials (`validateLivestreamUrl`); logos accept only JPEG/PNG/WebP re-encoded to WebP via canvas (`prepareSponsorLogo`) and stored via signed Cloudinary upload under `parahyba-padel/sponsors/` (no SVG, no arbitrary external URLs, CSP unchanged).
+- **Public delivery & sponsor-aware ETag (`functions/lib/publicTournament.ts`):** `GET /api/t/:slug` now returns only public fields of active sponsors (`id`, `name`, `url`, `tagline`, `linkUrl`, `width`, `height`), omitting hidden sponsors and management metadata, gracefully falling back to `[]` if migration `0011` is not yet applied, and appending a deterministic sponsor fingerprint to the ETag whenever active sponsors exist so club sponsor edits reach spectators automatically.
+- **Spectator bar, TV mode fixed footer & all-7 flyer templates (`src/ui/SponsorBar.tsx`, `src/ui/TvSponsorFooter.tsx`, `src/lib/flyerTemplates.ts`, `src/ui/FlyerGeneratorCard.tsx`):** Quiet non-sticky bottom sponsor bar on `/t/:slug` (pre-start, live, completed; zero horizontal overflow at 320 px / 390 px; respects `prefers-reduced-motion`); narrow fixed TV mode footer with 18s rotation and locally generated QR code (`qrEncode`) without covering standings or matches; automatic `«Patrocínio / Apoio»` row below `FOOTER_Y` on all seven flyer templates (template-matched accent tint, CORS-safe logo loading, optional export toggle, zero QR collision). Renders nothing when no sponsor is active.
+- **Sponsor management & Setup controls (`src/ui/SponsorManagePage.tsx`, `src/ui/SetupSponsorsPanel.tsx`, `src/ui/AppMenu.tsx`):** Menu page to add, edit, reorder, and delete club sponsors (including Cloudinary asset cleanup) with a live spectator + TV preview, plus a Setup panel for one-click per-tournament enable/hide and optional tournament-specific sponsors. Includes a local in-browser preview mode with fictional example sponsors when migration `0011` is not yet applied.
+- Added all 39 new sponsor UI strings and the `v0.13.16` version history entry across all 11 languages (`pt-BR`, `de` with Swiss `ss`, `en`, `es`, `fr`, `it`, `nl`, `pl`, `ru`, `sv`, `ht`); covered by `tests/unit/sponsorsApi.test.ts` and `src/sponsors.test.tsx`.
+
 ## [0.13.15] — 2026-12-29
 
 ### Added

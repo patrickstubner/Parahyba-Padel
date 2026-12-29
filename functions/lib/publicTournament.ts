@@ -2,6 +2,7 @@ import { sanitizeStoredGroupColor } from './groupColors.ts';
 import { queryAll, queryFirst } from './d1.ts';
 import { TEST_KEY_HEADER, canViewPrivateTest, loadPrivateTestBySlug } from './privateTest.ts';
 import { applySecurityHeaders } from './headers.ts';
+import { loadActivePublicSponsors, sponsorEtagFingerprint, type PublicSponsorPayload } from './sponsors.ts';
 import { isValidSlug, validateLivestreamUrl } from './validation.ts';
 import type { D1Database, Env } from '../types.ts';
 
@@ -131,22 +132,23 @@ function unavailable(): Response {
   return jsonWithEtag({ error: 'unavailable' }, 503, null, 'no-store');
 }
 
-function quotedEtag(version: number): string {
-  return `"${version}"`;
+function quotedEtag(version: number, sponsorFingerprint = ''): string {
+  return sponsorFingerprint ? `"${version}-s${sponsorFingerprint}"` : `"${version}"`;
 }
 
 /** Spectator GET /api/t/:slug serves public pre-start drafts (metadata only) and active/completed/archived tournaments. */
 const PUBLIC_SPECTATOR_STATUSES = ['draft', 'live', 'completed', 'archived'] as const;
 
-function ifNoneMatchHits(header: string | null, version: number): boolean {
+function ifNoneMatchHits(header: string | null, version: number, sponsorFingerprint = ''): boolean {
   if (!header) {
     return false;
   }
-  const expected = quotedEtag(version);
+  const expected = quotedEtag(version, sponsorFingerprint);
+  const bare = sponsorFingerprint ? `${version}-s${sponsorFingerprint}` : String(version);
   return header
     .split(',')
     .map((part) => part.trim())
-    .some((part) => part === expected || part === `W/${expected}` || part === String(version));
+    .some((part) => part === expected || part === `W/${expected}` || part === bare);
 }
 
 export async function loadPublicTournament(
@@ -180,7 +182,7 @@ export async function loadPublicTournament(
       : 'draft';
   const isPublicDraft = !privateAccess && normalizedStatus === 'draft';
 
-  const [groups, courts, players, matches, rounds] = await Promise.all([
+  const [groups, courts, players, matches, rounds, sponsors] = await Promise.all([
     queryAll<GroupRow>(
       db,
       'SELECT id, name, color, court_priorities FROM groups WHERE tournament_id = ? ORDER BY rowid ASC',
@@ -201,6 +203,7 @@ export async function loadPublicTournament(
           [tournament.id],
         ),
     queryAll<RoundRow>(db, 'SELECT group_id, round_number, pairing_mode FROM rounds WHERE tournament_id = ? ORDER BY round_number DESC', [tournament.id]),
+    loadActivePublicSponsors(db, tournament.id, privateAccess),
   ]);
 
   const groupRounds: Record<string, number> = isPublicDraft ? {} : { '': 0 };
@@ -307,7 +310,13 @@ export async function loadPublicTournament(
         }),
     groupRounds,
     ...(Object.keys(courtPriorities).length > 0 ? { courtPriorities } : {}),
+    ...(sponsors.length > 0 ? { sponsors } : {}),
   };
+}
+
+function sponsorFingerprintOf(payload: Record<string, unknown>): string {
+  const raw = payload.sponsors;
+  return Array.isArray(raw) ? sponsorEtagFingerprint(raw as PublicSponsorPayload[]) : '';
 }
 
 export async function buildPublicTournamentResponse(
@@ -336,8 +345,9 @@ export async function buildPublicTournamentResponse(
       if (!privatePayload || typeof privatePayload.version !== 'number') {
         return notFound();
       }
-      const privateEtag = quotedEtag(privatePayload.version);
-      if (ifNoneMatchHits(ifNoneMatch, privatePayload.version)) {
+      const fp = sponsorFingerprintOf(privatePayload);
+      const privateEtag = quotedEtag(privatePayload.version, fp);
+      if (ifNoneMatchHits(ifNoneMatch, privatePayload.version, fp)) {
         return jsonWithEtag(null, 304, privateEtag, 'no-store');
       }
       return jsonWithEtag(privatePayload, 200, privateEtag, 'no-store');
@@ -346,8 +356,9 @@ export async function buildPublicTournamentResponse(
     if (!payload || typeof payload.version !== 'number') {
       return notFound();
     }
-    const etag = quotedEtag(payload.version);
-    if (ifNoneMatchHits(ifNoneMatch, payload.version)) {
+    const fp = sponsorFingerprintOf(payload);
+    const etag = quotedEtag(payload.version, fp);
+    if (ifNoneMatchHits(ifNoneMatch, payload.version, fp)) {
       return jsonWithEtag(null, 304, etag, 'public, max-age=0, must-revalidate');
     }
     return jsonWithEtag(payload, 200, etag, 'public, max-age=0, must-revalidate');

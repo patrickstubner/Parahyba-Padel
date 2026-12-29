@@ -1,4 +1,5 @@
 import { sanitizeGroupColor, withGroupColors, type GroupColorId } from './groupColors.ts';
+import { parsePublicSponsors, type PublicSponsor } from './sponsors.ts';
 import type { KnockoutStage, Match, MatchStatus, TournamentState } from '../engine/types.ts';
 import type { StoredTournament, TournamentPhase } from '../state/storage.ts';
 import { isValidId, isValidSlug } from '../../functions/lib/validation.ts';
@@ -47,6 +48,7 @@ export interface PublicTournamentPayload {
   }>;
   groupRounds: Record<string, number>;
   courtPriorities?: Record<string, number[]>;
+  sponsors?: PublicSponsor[];
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -228,6 +230,8 @@ export function parsePublicTournament(value: unknown): PublicTournamentPayload |
       ? value.mexicanoOption
       : undefined;
 
+  const sponsors = parsePublicSponsors(value.sponsors);
+
   return {
     slug: value.slug,
     title: value.title,
@@ -249,6 +253,7 @@ export function parsePublicTournament(value: unknown): PublicTournamentPayload |
     matches,
     groupRounds,
     ...(Object.keys(courtPriorities).length > 0 ? { courtPriorities } : {}),
+    ...(sponsors.length > 0 ? { sponsors } : {}),
   };
 }
 
@@ -319,6 +324,7 @@ export function storedTournamentFromPublic(payload: PublicTournamentPayload): St
     queuedMatchIds: [],
     version: payload.version,
     isTest: false,
+    ...(payload.sponsors && payload.sponsors.length > 0 ? { sponsors: payload.sponsors } : {}),
   };
 }
 

@@ -9,10 +9,13 @@ import { OPEN_GROUP_KEY } from '../engine/types.ts';
 import { livestreamHref } from '../lib/livestream.ts';
 import type { StoredTournament } from '../state/storage.ts';
 import { sortMatchesByCourtSetup } from '../lib/displayOrder.ts';
+import type { PublicSponsor } from '../lib/sponsors.ts';
+import { TvSponsorFooter } from './TvSponsorFooter.tsx';
 
 interface TvScreenProps {
   copy: CopyBundle;
   tournament: StoredTournament;
+  sponsors?: readonly PublicSponsor[];
 }
 
 function playerName(state: TournamentState, playerId: string): string {
@@ -30,7 +33,8 @@ function rowsFor(state: TournamentState, groupId?: string | null): StandingRow[]
   return computeStandings(state, groupId);
 }
 
-export function TvScreen({ copy, tournament }: TvScreenProps) {
+export function TvScreen({ copy, tournament, sponsors }: TvScreenProps) {
+  const tvSponsors = sponsors ?? tournament.sponsors ?? [];
   const state = tournament.engine;
   const grouped = state.groups.length > 0;
   const multiGroup = state.groups.length > 1;
@@ -126,7 +130,7 @@ export function TvScreen({ copy, tournament }: TvScreenProps) {
   }, [groupFilter, grouped, state, tournament.phase]);
 
   return (
-    <div data-tv-mode="1">
+    <div data-tv-mode="1" className={tvSponsors.length > 0 ? 'pp-tv-has-sponsors' : undefined}>
       {multiGroup ? (
         <div
           className={state.groups.length > 3 ? 'pp-tv-group-filter is-compact' : 'pp-tv-group-filter'}
@@ -443,6 +447,7 @@ export function TvScreen({ copy, tournament }: TvScreenProps) {
           </div>
         </div>
       </div>
+      <TvSponsorFooter copy={copy} sponsors={tvSponsors} />
     </div>
   );
 }

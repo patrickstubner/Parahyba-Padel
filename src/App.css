@@ -4432,3 +4432,374 @@ form .pp-label[for='login-email'] {
   overflow-wrap: anywhere;
 }
 
+/* ------------------------------------------------------------------ */
+/* Club & tournament sponsors (Issue #121)                             */
+/* ------------------------------------------------------------------ */
+
+.pp-sponsor-bar {
+  margin-top: 14px;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.pp-sponsor-bar.is-compact {
+  margin-top: 6px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(247, 136, 18, 0.35);
+  background: rgba(5, 19, 56, 0.72);
+}
+
+.pp-sponsor-bar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.pp-sponsor-bar-heading {
+  font-size: 11.5px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #ff9b1a;
+}
+
+.pp-sponsor-bar-dots {
+  display: inline-flex;
+  gap: 5px;
+}
+
+.pp-sponsor-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(201, 216, 245, 0.32);
+}
+
+.pp-sponsor-dot.is-active {
+  background: #d8f028;
+}
+
+.pp-sponsor-bar-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(126px, 1fr));
+  gap: 8px;
+  min-width: 0;
+}
+
+.pp-sponsor-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(10, 31, 86, 0.65);
+  border: 1px solid rgba(201, 216, 245, 0.16);
+  color: #ffffff;
+  text-decoration: none;
+  text-align: center;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.pp-sponsor-item.is-link:hover,
+.pp-sponsor-item.is-link:focus-visible {
+  border-color: rgba(216, 240, 40, 0.7);
+  background: rgba(14, 42, 112, 0.78);
+}
+
+.pp-sponsor-logo-wrap {
+  width: 100%;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+
+.pp-sponsor-logo {
+  max-width: 100%;
+  max-height: 52px;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: 6px;
+}
+
+.pp-sponsor-meta {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  width: 100%;
+}
+
+.pp-sponsor-name {
+  font-size: 12px;
+  font-weight: 800;
+  color: #ffffff;
+  overflow-wrap: anywhere;
+}
+
+.pp-sponsor-tagline {
+  font-size: 11px;
+  color: #c9d8f5;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+/* TV fixed bottom footer */
+.pp-tv-has-sponsors {
+  padding-bottom: 92px;
+}
+
+.pp-tv-sponsor-footer {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 8px 18px;
+  min-height: 64px;
+  background: rgba(4, 14, 43, 0.94);
+  border-top: 2px solid rgba(247, 136, 18, 0.65);
+  box-shadow: 0 -6px 22px rgba(0, 0, 0, 0.45);
+  box-sizing: border-box;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.pp-tv-sponsor-footer.is-preview {
+  position: static;
+  border-radius: 10px;
+  border: 1.5px solid rgba(247, 136, 18, 0.55);
+  box-shadow: none;
+  flex-wrap: wrap;
+}
+
+.pp-tv-sponsor-kicker {
+  flex: 0 0 auto;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #ff9b1a;
+  white-space: nowrap;
+}
+
+.pp-tv-sponsor-logos {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  min-width: 0;
+}
+
+.pp-tv-sponsor-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.08);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.pp-tv-sponsor-logo {
+  height: 36px;
+  max-width: 120px;
+  width: auto;
+  object-fit: contain;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.pp-tv-sponsor-chip-name {
+  font-size: 13px;
+  font-weight: 800;
+  color: #ffffff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pp-tv-sponsor-spotlight {
+  flex: 0 1 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.pp-tv-sponsor-slogan {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #d6e2fb;
+  overflow-wrap: anywhere;
+  max-width: 240px;
+}
+
+.pp-tv-sponsor-qr {
+  flex: 0 0 auto;
+  display: block;
+  border-radius: 6px;
+}
+
+/* Management & Setup sponsor panels */
+.pp-sponsor-notice {
+  margin: 10px 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(56, 189, 248, 0.55);
+  background: rgba(56, 189, 248, 0.1);
+  color: #e5f0ff;
+  font-size: 12.5px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pp-sponsor-form {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(247, 136, 18, 0.4);
+  background: rgba(5, 19, 56, 0.65);
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.pp-sponsor-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 8px;
+  min-width: 0;
+}
+
+.pp-sponsor-field {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.pp-sponsor-manage-list,
+.pp-setup-sponsors-list {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+  min-width: 0;
+}
+
+.pp-sponsor-manage-row,
+.pp-setup-sponsor-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(10, 31, 86, 0.65);
+  border: 1px solid rgba(201, 216, 245, 0.16);
+  min-width: 0;
+}
+
+.pp-sponsor-manage-thumb,
+.pp-setup-sponsor-thumb {
+  width: 68px;
+  height: 36px;
+  object-fit: contain;
+  border-radius: 6px;
+  background: rgba(5, 19, 56, 0.8);
+  padding: 2px;
+  flex-shrink: 0;
+}
+
+.pp-sponsor-manage-info {
+  flex: 1 1 140px;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.pp-sponsor-manage-url {
+  font-size: 11px;
+  color: #38bdf8;
+  overflow-wrap: anywhere;
+}
+
+.pp-sponsor-manage-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.pp-sponsor-preview-wrap {
+  margin-top: 14px;
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pp-setup-sponsors-body {
+  margin-top: 10px;
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.pp-setup-sponsor-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 160px;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.pp-setup-sponsor-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pp-sponsor-scope-pill {
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(247, 136, 18, 0.18);
+  color: #ffd08a;
+}
+
+@media (max-width: 480px) {
+  .pp-sponsor-bar-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pp-sponsor-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pp-tv-sponsor-footer {
+    padding: 6px 10px;
+    gap: 8px;
+  }
+}
+
+

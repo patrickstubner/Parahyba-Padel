@@ -16,6 +16,7 @@ import {
   validateFlyerLink,
   type FlyerContent,
 } from '../lib/flyerGenerator.ts';
+import type { PublicSponsor } from '../lib/sponsors.ts';
 import { activeGroups } from '../state/draftOps.ts';
 import { mexicanoAlgoToOption, type SetupDraft } from '../state/templates.ts';
 
@@ -28,6 +29,8 @@ interface FlyerGeneratorCardProps {
   /** Reason the tournament link cannot be copied/used yet (offline or unsynced). */
   tournamentShareBlockedReason?: string | null;
   onShareBlocked?: (reason: string) => void;
+  /** Active sponsors for this tournament; included automatically unless toggled off. */
+  sponsors?: readonly PublicSponsor[];
 }
 
 type ShareState = 'idle' | 'unsupported' | 'failed';
@@ -39,6 +42,7 @@ export function flyerContentFromDraft(
   draft: SetupDraft,
   link: string,
   note = '',
+  sponsors?: readonly PublicSponsor[],
 ): FlyerContent {
   const checked = validateFlyerLink(link);
   const cleanNote = sanitizeFlyerNote(note);
@@ -50,6 +54,7 @@ export function flyerContentFromDraft(
   });
   const dateText = formatFlyerDate(draft.eventDate, locale) || copy.flyerDateMissing;
   const timeText = formatFlyerTime(draft.startTime, draft.endTime, locale);
+  const sponsorItems = (sponsors ?? []).map((item) => ({ name: item.name, url: item.url }));
   return {
     title: draft.title.trim() || copy.flyerUntitled,
     dateText,
@@ -73,6 +78,7 @@ export function flyerContentFromDraft(
       venue: copy.flyerVenueLabel,
       format: copy.flyerFormatLabel,
     },
+    ...(sponsorItems.length > 0 ? { sponsors: sponsorItems, sponsorsHeading: copy.sponsorsHeading } : {}),
   };
 }
 
@@ -110,6 +116,7 @@ export function FlyerGeneratorCard({
   tournamentShareUrl = null,
   tournamentShareBlockedReason = null,
   onShareBlocked,
+  sponsors = [],
 }: FlyerGeneratorCardProps) {
   const [open, setOpen] = useState(false);
   const [link, setLink] = useState('');
@@ -121,6 +128,8 @@ export function FlyerGeneratorCard({
   const [template, setTemplate] = useState<FlyerTemplateId>(() => loadSavedFlyerTemplate());
   // Groups are left off the flyer by default; the organizer opts in with the toggle.
   const [showGroups, setShowGroups] = useState(false);
+  // Active sponsors are included on the flyer by default; organizer can leave them off for one export.
+  const [showSponsors, setShowSponsors] = useState(true);
   const renderSeq = useRef(0);
   const lastInsertedShareUrl = useRef<string | null>(null);
 
@@ -134,7 +143,11 @@ export function FlyerGeneratorCard({
 
   const linkCheck = validateFlyerLink(link);
   const linkInvalid = linkCheck.status === 'invalid';
-  const draftContent = useMemo(() => flyerContentFromDraft(copy, locale, draft, link, note), [copy, locale, draft, link, note]);
+  const activeSponsors = useMemo(() => (showSponsors ? sponsors : []), [showSponsors, sponsors]);
+  const draftContent = useMemo(
+    () => flyerContentFromDraft(copy, locale, draft, link, note, activeSponsors),
+    [copy, locale, draft, link, note, activeSponsors],
+  );
   const hasActiveGroups = draftContent.groups.length > 0;
   const groupsVisible = showGroups && hasActiveGroups;
   // Without groups, every template lays out date, time and format on its own and skips the groups heading and badges.
@@ -355,6 +368,18 @@ export function FlyerGeneratorCard({
                     onChange={(event) => setShowGroups(event.target.checked)}
                   />
                   <span>{copy.flyerShowGroups}</span>
+                </label>
+              ) : null}
+              {sponsors.length > 0 ? (
+                <label className="pp-flyer-groups-toggle" htmlFor="pp-flyer-show-sponsors" data-flyer-sponsors-toggle="1">
+                  <input
+                    id="pp-flyer-show-sponsors"
+                    type="checkbox"
+                    checked={showSponsors}
+                    data-flyer-show-sponsors="1"
+                    onChange={(event) => setShowSponsors(event.target.checked)}
+                  />
+                  <span>{copy.flyerIncludeSponsors}</span>
                 </label>
               ) : null}
               <dl className="pp-flyer-facts" data-flyer-facts="1">

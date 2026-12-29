@@ -19,6 +19,102 @@ export interface ChangelogEntry {
 /** Shipped product milestones for the real app, newest first. */
 export const VERSION_HISTORY: ChangelogEntry[] = [
   {
+    "id": "club-and-tournament-sponsors",
+    "version": "0.13.16",
+    "date": "29.12.2026",
+    "kind": "feature",
+    "text": {
+      "pt-BR": {
+        "title": "Patrocinadores do clube e do torneio no link público, modo TV e flyer",
+        "items": [
+          "Nova gestão de patrocinadores do clube no menu e controles por torneio na configuração: ative ou oculte cada patrocinador com um clique ou adicione apoio exclusivo de uma etapa.",
+          "Na página pública (/t/:slug), os patrocinadores ativos aparecem discretamente no rodapé abaixo da tabela e das fotos; no modo TV (/tv/:slug), uma faixa fixa estreita exibe os logos e um QR Code local opcional sem cobrir placares.",
+          "Todos os sete modelos de flyer incluem automaticamente a linha «Patrocínio / Apoio» no rodapé sem conflito com o QR Code, com opção de desativar para uma exportação."
+        ]
+      },
+      "de": {
+        "title": "Club- und Turnier-Sponsoren auf Zuschauer-Link, TV-Modus und Flyer",
+        "items": [
+          "Neue Club-Sponsorenverwaltung im Menü sowie Turnier-Steuerung im Setup: jeden Sponsor mit einem Klick ein- oder ausblenden oder einen eigenen Turnier-Sponsor ergänzen.",
+          "Auf dem Zuschauer-Link (/t/:slug) erscheinen aktive Sponsoren ruhig ganz unten unter Tabelle und Fotos; im TV-Modus (/tv/:slug) zeigt ein schmaler Footer Logos und optional einen lokalen QR-Code, ohne Spielstände zu verdecken.",
+          "Alle sieben Flyer-Vorlagen zeigen aktive Sponsoren automatisch in der Fusszeile ohne Kollision mit dem QR-Code; bei Bedarf lässt sich die Zeile für einen Export deaktivieren."
+        ]
+      },
+      "en": {
+        "title": "Club and tournament sponsors on the spectator link, TV mode, and flyer",
+        "items": [
+          "New club sponsors management page in the menu plus per-tournament Setup controls: enable or hide any sponsor with one click or add a tournament-specific partner.",
+          "Active sponsors appear quietly at the bottom of the spectator link (/t/:slug) below standings and photos, and in a narrow fixed footer in TV mode (/tv/:slug) with an optional locally generated QR code without covering scores.",
+          "All seven flyer templates automatically include the active sponsors row at the bottom clear of the QR code, with an optional toggle to omit them for a single export."
+        ]
+      },
+      "es": {
+        "title": "Patrocinadores del club y del torneo en el enlace público, modo TV y flyer",
+        "items": [
+          "Nueva página de gestión de patrocinadores del club en el menú y controles por torneo en la configuración: activa u oculta cada patrocinador con un clic o añade apoyo exclusivo de una etapa.",
+          "En el enlace público (/t/:slug), los patrocinadores activos aparecen discretamente al final debajo de la tabla y las fotos; en modo TV (/tv/:slug), un pie fijo estrecho muestra logos y un código QR local opcional sin tapar marcadores.",
+          "Las siete plantillas de flyer incluyen automáticamente la fila «Patrocinio / Apoyo» al pie sin chocar con el código QR, con opción de desactivarla en una exportación."
+        ]
+      },
+      "fr": {
+        "title": "Sponsors du club et du tournoi sur le lien spectateurs, le mode TV et le flyer",
+        "items": [
+          "Nouvelle page de gestion des sponsors du club dans le menu et réglages par tournoi dans la configuration : activez ou masquez chaque sponsor en un clic ou ajoutez un partenaire dédié à l’étape.",
+          "Sur le lien spectateurs (/t/:slug), les sponsors actifs s’affichent discrètement tout en bas sous le classement et les photos ; en mode TV (/tv/:slug), un pied de page fixe étroit affiche les logos et un code QR local sans masquer les scores.",
+          "Les sept modèles de flyer ajoutent automatiquement la rangée de sponsors en bas sans collision avec le code QR, avec une option pour la désactiver ponctuellement."
+        ]
+      },
+      "it": {
+        "title": "Sponsor del club e del torneo su link spettatori, modalità TV e volantino",
+        "items": [
+          "Nuova pagina di gestione degli sponsor del club nel menu e controlli per torneo nel setup: attiva o nascondi ogni sponsor con un clic oppure aggiungi uno sponsor dedicato alla tappa.",
+          "Sul link spettatori (/t/:slug) gli sponsor attivi compaiono in basso sotto classifica e foto; in modalità TV (/tv/:slug) un footer fisso sottile mostra i loghi e un codice QR locale opzionale senza coprire i punteggi.",
+          "Tutti e sette i modelli di volantino includono automaticamente la fascia sponsor in basso senza sovrapporsi al QR code, con opzione per escluderla da una singola esportazione."
+        ]
+      },
+      "nl": {
+        "title": "Club- en toernooisponsors op publiekslink, TV-modus en flyer",
+        "items": [
+          "Nieuwe beheerpagina voor clubsponsors in het menu en instellingen per toernooi in de opstelling: toon of verberg elke sponsor met één klik of voeg een toernooisponsor toe.",
+          "Op de publiekslink (/t/:slug) staan actieve sponsors rustig onderaan onder stand en foto’s; in de TV-modus (/tv/:slug) toont een smalle vaste voettekst logo’s en optioneel een lokale QR-code zonder standen te bedekken.",
+          "Alle zeven de flyer-sjablonen tonen actieve sponsors automatisch onderaan vrij van de QR-code, met een optionele schakelaar om ze voor één export weg te laten."
+        ]
+      },
+      "pl": {
+        "title": "Sponsorzy klubu i turnieju w linku widza, trybie TV i na ulotce",
+        "items": [
+          "Nowa strona zarządzania sponsorami klubu w menu oraz ustawienia per turniej w konfiguracji: włączaj lub ukrywaj sponsorów jednym kliknięciem albo dodaj partnera konkretnego turnieju.",
+          "Na stronie widza (/t/:slug) aktywni sponsorzy wyświetlają się spokojnie na dole pod tabelą i zdjęciami; w trybie TV (/tv/:slug) wąska stała stopka pokazuje logotypy i opcjonalny lokalny kod QR bez zasłaniania wyników.",
+          "Wszystkie siedem szablonów ulotek automatycznie dodają dolny pasek sponsorów bez kolizji z kodem QR, z opcją wyłączenia dla pojedynczego eksportu."
+        ]
+      },
+      "ru": {
+        "title": "Спонсоры клуба и турнира на странице зрителей, в режиме ТВ и на флаере",
+        "items": [
+          "Новая страница управления спонсорами клуба в меню и настройки для каждого турнира: включайте или скрывайте любого спонсора одним кликом либо добавьте партнёра отдельного этапа.",
+          "На странице зрителей (/t/:slug) активные спонсоры спокойно отображаются внизу под таблицей и фото; в режиме ТВ (/tv/:slug) узкая фиксированная полоса показывает логотипы и локальный QR-код, не перекрывая счёт.",
+          "Все семь шаблонов флаера автоматически добавляют нижнюю строку спонсоров без пересечения с QR-кодом, с переключателем для отключения на один экспорт."
+        ]
+      },
+      "sv": {
+        "title": "Klubb- och turneringssponsorer på publiklänk, TV-läge och affisch",
+        "items": [
+          "Ny sida för klubbsponsorer i menyn samt inställningar per turnering i setup: visa eller dölj varje sponsor med ett klick eller lägg till en turneringsspecifik partner.",
+          "På publiklänken (/t/:slug) visas aktiva sponsorer lugnt längst ned under tabell och foton; i TV-läget (/tv/:slug) visar en smal fast sidfot logotyper och en lokal QR-kod utan att täcka poäng.",
+          "Alla sju affischmallarna lägger automatiskt till sponsorraden längst ned utan krock med QR-koden, med en växel för att hoppa över sponsorer vid en enskild export."
+        ]
+      },
+      "ht": {
+        "title": "Espònsò klib ak tounwa sou lyen piblik la, mòd TV ak afich la",
+        "items": [
+          "Nouvo paj jesyon espònsò klib nan meni an ak kontwòl pou chak tounwa nan konfigirasyon an: aktive oswa kache chak espònsò ak yon klik oswa ajoute yon patnè pou etap sa a.",
+          "Sou lyen piblik la (/t/:slug), espònsò aktif yo parèt trankil anba klasman an ak foto yo; nan mòd TV (/tv/:slug), yon ba fiks anba a montre logo yo ak yon kòd QR lokal san kache nòt yo.",
+          "Tout sèt modèl afich yo ajoute otomatikman liy «Patwonaj / Sipò» anba a san kolizyon ak kòd QR la, ak yon opsyon pou dezaktive l pou yon sèl ekspòtasyon."
+        ]
+      }
+    }
+  },
+  {
     "id": "flyer-custom-note",
     "version": "0.13.15",
     "date": "29.12.2026",

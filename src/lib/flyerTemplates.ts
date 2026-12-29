@@ -2868,6 +2868,96 @@ function drawPalmCourt(ctx: Ctx, content: FlyerContent, logo: Logo, background: 
   draw3dFooter(ctx, content.footer, '#42E5DA', '#04384A');
 }
 
+/**
+ * Renders the active sponsors as a "Patrocínio / Apoio" row cleanly below FOOTER_Y (y = 1458 + 28 = 1486),
+ * never colliding with the QR card, its 4-module quiet zone, or the footer pill.
+ * Scales logos cleanly across 1 row (up to 4) or 2 rows (5..8); skips any logo that failed to load.
+ */
+function drawProSponsors(
+  ctx: Ctx,
+  content: FlyerContent,
+  sponsorLogos?: ReadonlyMap<string, CanvasImageSource & FlyerLogo>,
+  template: FlyerTemplateId = 'classic',
+): void {
+  const items = (content.sponsors ?? [])
+    .slice(0, 8)
+    .map((sponsor) => {
+      const img = sponsorLogos?.get(sponsor.url);
+      if (!img || img.width <= 0 || img.height <= 0) return null;
+      return { name: sponsor.name, img };
+    })
+    .filter((entry): entry is { name: string; img: CanvasImageSource & FlyerLogo } => entry !== null);
+
+  if (items.length === 0) {
+    return;
+  }
+
+  const x = 84;
+  const w = W - 168;
+  const top = 1540;
+  const rowsCount = items.length > 4 ? 2 : 1;
+  const rowItems: Array<typeof items> =
+    rowsCount === 2 ? [items.slice(0, Math.ceil(items.length / 2)), items.slice(Math.ceil(items.length / 2))] : [items];
+
+  const headingH = 44;
+  const slotH = rowsCount === 2 ? 96 : 112;
+  const rowGap = 16;
+  const padX = 24;
+  const padBottom = 22;
+  const boxH = headingH + rowsCount * slotH + (rowsCount - 1) * rowGap + padBottom;
+
+  const accentBorder =
+    template === 'grandslam'
+      ? 'rgba(232, 179, 74, 0.55)'
+      : template === 'palmcourt'
+        ? 'rgba(66, 229, 218, 0.50)'
+        : 'rgba(255, 138, 0, 0.45)';
+  const accentHeading =
+    template === 'grandslam' ? '#F3C355' : template === 'palmcourt' ? '#5CEBE1' : PRO.orangeLight;
+
+  ctx.save();
+  roundRect(ctx, x, top, w, boxH, 24);
+  ctx.fillStyle = 'rgba(4, 14, 43, 0.78)';
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = accentBorder;
+  ctx.stroke();
+
+  const heading = clean(content.sponsorsHeading || 'PATROCÍNIO / APOIO').toLocaleUpperCase();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = accentHeading;
+  ctx.font = flyerFont(800, 22);
+  ctx.fillText(heading, CX, top + 24, w - 48);
+
+  const innerW = w - padX * 2;
+  const colGap = 18;
+  rowItems.forEach((row, rowIndex) => {
+    const rowY = top + headingH + rowIndex * (slotH + rowGap);
+    const cols = row.length;
+    const slotW = Math.min(260, (innerW - colGap * (cols - 1)) / cols);
+    const totalRowW = cols * slotW + (cols - 1) * colGap;
+    const startX = CX - totalRowW / 2;
+
+    row.forEach((entry, colIndex) => {
+      const sx = startX + colIndex * (slotW + colGap);
+      roundRect(ctx, sx, rowY, slotW, slotH, 14);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+      ctx.fill();
+
+      const pad = 12;
+      const availW = slotW - pad * 2;
+      const availH = slotH - pad * 2;
+      const scale = Math.min(availW / entry.img.width, availH / entry.img.height);
+      const dw = entry.img.width * scale;
+      const dh = entry.img.height * scale;
+      ctx.drawImage(entry.img, sx + (slotW - dw) / 2, rowY + (slotH - dh) / 2, dw, dh);
+    });
+  });
+
+  ctx.restore();
+}
+
 /** Draws one of the seven pro poster templates. */
 export function drawTemplateFlyer(
   ctx: Ctx,
@@ -2875,6 +2965,7 @@ export function drawTemplateFlyer(
   content: FlyerContent,
   logo: Logo,
   background: FlyerBackground = null,
+  sponsorLogos?: ReadonlyMap<string, CanvasImageSource & FlyerLogo>,
 ): void {
   ctx.save();
   if (template === 'angled') {
@@ -2892,5 +2983,6 @@ export function drawTemplateFlyer(
   } else {
     drawClassic(ctx, content, logo, background);
   }
+  drawProSponsors(ctx, content, sponsorLogos, template);
   ctx.restore();
 }

@@ -4,7 +4,7 @@ import type { AppView } from '../state/storage.ts';
 import { TvIcon } from './TvIcon.tsx';
 
 /** Dedicated pages opened from the menu (each replaces the main view instead of overlaying it). */
-export type AppPage = 'system' | 'versions' | 'users' | 'photos' | 'invite' | 'admin' | 'install';
+export type AppPage = 'system' | 'versions' | 'users' | 'photos' | 'sponsors' | 'invite' | 'admin' | 'install';
 
 export type MenuAccountRole = 'administrator' | 'organizer' | 'coOrganizer';
 
@@ -23,6 +23,7 @@ export type MenuTarget =
   | 'invite'
   | 'system'
   | 'photos'
+  | 'sponsors'
   | 'users'
   | 'admin'
   | 'versions'
@@ -231,6 +232,16 @@ export function AppMenu({
           >
             <strong>{'🖼️ ' + copy.photoManageNav}</strong>
             <span>{copy.photoManageNavDetail}</span>
+          </button>
+          <button
+            type="button"
+            className={itemClass('sponsors')}
+            data-menu-sponsors="1"
+            aria-current={active === 'sponsors' ? 'page' : undefined}
+            onClick={() => onOpenPage('sponsors')}
+          >
+            <strong>{'🤝 ' + copy.sponsorsManageNav}</strong>
+            <span>{copy.sponsorsManageNavDetail}</span>
           </button>
         </>
       )}

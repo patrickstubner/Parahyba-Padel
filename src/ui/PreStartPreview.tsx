@@ -7,6 +7,7 @@ import type { LiveSyncStatus } from '../lib/liveSync.ts';
 import type { StoredTournament } from '../state/storage.ts';
 import { GroupBadge } from './GroupBadge.tsx';
 import { LiveSyncIndicator } from './LiveSyncIndicator.tsx';
+import { SponsorBar } from './SponsorBar.tsx';
 
 interface PreStartPreviewProps {
   copy: CopyBundle;
@@ -167,6 +168,7 @@ export function PreStartPreview({ copy, locale, tournament, liveSyncStatus = 'id
           </ul>
         )}
       </section>
+      <SponsorBar copy={copy} sponsors={tournament.sponsors ?? []} />
     </div>
   );
 }
