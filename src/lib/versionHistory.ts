@@ -19,6 +19,91 @@ export interface ChangelogEntry {
 /** Shipped product milestones for the real app, newest first. */
 export const VERSION_HISTORY: ChangelogEntry[] = [
   {
+    "id": "harden-xlsx-import",
+    "version": "0.13.10",
+    "date": "28.12.2026",
+    "kind": "tech",
+    "text": {
+      "pt-BR": {
+        "title": "Importação de arquivos Excel (.xlsx) e leitura de títulos mais seguras",
+        "items": [
+          "Antes de descompactar um arquivo .xlsx, o app agora verifica a estrutura ZIP (limites de tamanho descompactado total de 20 MB, 10 MB por arquivo interno e até 256 itens, além de arquivos corrompidos, ZIP64 ou tamanhos inconsistentes) e rejeita arquivos suspeitos sem processá-los.",
+          "A normalização de títulos de grupo (como \"Nível intermediário.\") agora usa um mapa seguro, evitando conflitos com nomes reservados como \"constructor\", \"__proto__\" ou \"toString\"."
+        ]
+      },
+      "de": {
+        "title": "Sichererer Excel-Import (.xlsx) und robuste Gruppentitel-Erkennung",
+        "items": [
+          "Vor dem Entpacken einer .xlsx-Datei prüft die App jetzt die ZIP-Struktur (höchstens 20 MB entpackt gesamt, 10 MB pro Einzeleintrag, 256 Einträge sowie Schutz gegen defekte Archive, ZIP64 und widersprüchliche Grössen) und lehnt verdächtige Dateien ab, ohne sie zu entpacken.",
+          "Die Normalisierung von Gruppentiteln (wie \"Nível intermediário.\") nutzt jetzt eine sichere Map, sodass reservierte Namen wie \"constructor\", \"__proto__\" oder \"toString\" unverändert bleiben."
+        ]
+      },
+      "en": {
+        "title": "Hardened Excel (.xlsx) import and safer group heading normalization",
+        "items": [
+          "Before decompressing an uploaded .xlsx file, the app now inspects its ZIP central directory and local headers (capping declared uncompressed size at 20 MB total, 10 MB per entry, and 256 entries, and rejecting malformed, ZIP64, overlapping, or inconsistent archives) before invoking the spreadsheet reader.",
+          "Group heading normalization (such as \"Nível intermediário.\") now uses a prototype-safe Map lookup so headings containing names like \"constructor\", \"__proto__\", or \"toString\" keep their literal text."
+        ]
+      },
+      "es": {
+        "title": "Importación de Excel (.xlsx) reforzada y títulos de grupo más seguros",
+        "items": [
+          "Antes de descomprimir un archivo .xlsx, la app ahora revisa la estructura ZIP (límites de 20 MB descomprimidos en total, 10 MB por archivo interno y hasta 256 entradas, además de archivos dañados, ZIP64 o tamaños inconsistentes) y rechaza archivos sospechosos sin descomprimirlos.",
+          "La normalización de encabezados de grupo (como \"Nível intermediário.\") ahora usa un mapa seguro para que nombres reservados como \"constructor\", \"__proto__\" o \"toString\" conserven su texto literal."
+        ]
+      },
+      "fr": {
+        "title": "Import Excel (.xlsx) renforcé et normalisation plus sûre des titres de groupe",
+        "items": [
+          "Avant de décompresser un fichier .xlsx, l'application vérifie désormais la structure ZIP (limites de 20 Mo décompressés au total, 10 Mo par entrée et 256 entrées, ainsi que le rejet des archives corrompues, ZIP64 ou incohérentes) sans lire le contenu.",
+          "La normalisation des titres de groupe (comme « Nível intermediário. ») utilise désormais une Map sûre afin que des noms réservés comme « constructor », « __proto__ » ou « toString » conservent leur texte littéral."
+        ]
+      },
+      "it": {
+        "title": "Importazione Excel (.xlsx) rafforzata e titoli di gruppo più sicuri",
+        "items": [
+          "Prima di decomprimere un file .xlsx, l'app ora controlla la struttura ZIP (limiti di 20 MB decompressi totali, 10 MB per voce e 256 voci, rifiutando archivi danneggiati, ZIP64 o incoerenti) senza avviare la decompressione.",
+          "La normalizzazione dei titoli di gruppo (come \"Nível intermediário.\") utilizza ora una Map sicura, mantenendo invariati titoli con nomi riservati come \"constructor\", \"__proto__\" o \"toString\"."
+        ]
+      },
+      "nl": {
+        "title": "Veiligere Excel-import (.xlsx) en robuuste groepskop-herkenning",
+        "items": [
+          "Voordat een .xlsx-bestand wordt uitgepakt, controleert de app nu de ZIP-structuur (limieten van 20 MB uitgepakt totaal, 10 MB per bestand en 256 items, plus afwijzing van beschadigde, ZIP64- of inconsistente archieven) zonder uit te pakken.",
+          "De normalisatie van groepskoppen (zoals \"Nível intermediário.\") gebruikt nu een veilige Map, zodat gereserveerde namen zoals \"constructor\", \"__proto__\" of \"toString\" letterlijk behouden blijven."
+        ]
+      },
+      "pl": {
+        "title": "Bezpieczniejszy import Excela (.xlsx) i odporne rozpoznawanie nazw grup",
+        "items": [
+          "Przed rozpakowaniem pliku .xlsx aplikacja sprawdza teraz strukturę ZIP (limity 20 MB po rozpakowaniu łącznie, 10 MB na wpis i 256 wpisów oraz odrzucanie uszkodzonych, niespójnych lub używających ZIP64 archiwów) bez dekompresji zawartości.",
+          "Normalizacja nagłówków grup (np. \"Nível intermediário.\") korzysta teraz z bezpiecznej mapy, dzięki czemu zastrzeżone nazwy jak \"constructor\", \"__proto__\" czy \"toString\" zachowują swój dosłowny tekst."
+        ]
+      },
+      "ru": {
+        "title": "Усиленная защита импорта Excel (.xlsx) и безопасная обработка заголовков групп",
+        "items": [
+          "Перед распаковкой файла .xlsx приложение теперь проверяет структуру ZIP (лимиты 20 МБ всего после распаковки, 10 МБ на запись и до 256 записей, а также отклонение повреждённых, несогласованных и ZIP64-архивов) без распаковки данных.",
+          "Нормализация заголовков групп (например, \"Nível intermediário.\") теперь использует безопасную структуру Map, поэтому зарезервированные имена вроде \"constructor\", \"__proto__\" или \"toString\" сохраняют исходный текст."
+        ]
+      },
+      "sv": {
+        "title": "Säkrare Excel-import (.xlsx) och tryggare tolkning av grupprubriker",
+        "items": [
+          "Innan en .xlsx-fil packas upp kontrollerar appen nu ZIP-strukturen (gränser på totalt 20 MB uppackat, 10 MB per post och 256 poster samt avvisning av trasiga, inkonsekventa eller ZIP64-arkiv) utan att packa upp innehållet.",
+          "Normaliseringen av grupprubriker (som \"Nível intermediário.\") använder nu en säker Map så att reserverade namn som \"constructor\", \"__proto__\" eller \"toString\" behåller sin exakta text."
+        ]
+      },
+      "ht": {
+        "title": "Enpòtasyon Excel (.xlsx) pi an sekirite ak lekti tit gwoup ki pi solid",
+        "items": [
+          "Anvan li dekonprese yon fichye .xlsx, aplikasyon an verifye estrikti ZIP la kounye a (limit 20 MB total lè li dekonprese, 10 MB pou chak fichye anndan ak 256 eleman, epi li rejte achiv ki kraze, ki gen ZIP64 oswa gwosè ki pa koresponn) san li pa dekonprese l.",
+          "Nòmalizasyon tit gwoup yo (tankou \"Nível intermediário.\") itilize yon Map ki an sekirite kounye a pou non rezève tankou \"constructor\", \"__proto__\" oswa \"toString\" rete egzakteman jan yo ekri a."
+        ]
+      }
+    }
+  },
+  {
     "id": "story-podium-graphic",
     "version": "0.13.9",
     "date": "28.12.2026",

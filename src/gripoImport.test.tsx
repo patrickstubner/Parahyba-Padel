@@ -4,18 +4,23 @@ import { App } from './App.tsx';
 import { COPY } from './i18n.ts';
 import {
   applyGripoImport,
+  canonicalGroupHeading,
   GRIPO_MAX_GROUPS,
   GRIPO_MAX_NAME_LENGTH,
   GRIPO_MAX_PLAYERS,
   GRIPO_MAX_ROWS,
   GRIPO_MAX_TEXT_BYTES,
   GRIPO_MAX_XLSX_BYTES,
+  GRIPO_MAX_XLSX_ENTRIES,
+  GRIPO_MAX_XLSX_ENTRY_UNCOMPRESSED_BYTES,
+  GRIPO_MAX_XLSX_UNCOMPRESSED_BYTES,
   normalizeImportedName,
   parseDelimitedRoster,
   parseExcelRoster,
   parseRosterFile,
   parseRosterMatrix,
   parseTextRoster,
+  validateXlsxZipArchive,
 } from './lib/gripoImport.ts';
 import { emptyDraft } from './state/templates.ts';
 
@@ -32,28 +37,130 @@ rs.mock('./lib/ocr/recognize.ts', () => ({
     ].join('\n'),
 }));
 
+const readXlsxMock = rs.fn(async () => [
+  {
+    sheet: 'Gripo Export',
+    data: [
+      ['Categoria', 'Jogador'],
+      ['Iniciante', 'Lucas M.'],
+      ['Iniciante', 'Rafael S.'],
+      ['Feminino', 'Mariana L.'],
+      ['Feminino', 'Fernanda C.'],
+    ],
+  },
+]);
+
 rs.mock('read-excel-file/universal-single-thread', () => ({
-  default: async () => [
-    {
-      sheet: 'Gripo Export',
-      data: [
-        ['Categoria', 'Jogador'],
-        ['Iniciante', 'Lucas M.'],
-        ['Iniciante', 'Rafael S.'],
-        ['Feminino', 'Mariana L.'],
-        ['Feminino', 'Fernanda C.'],
-      ],
-    },
-  ],
+  default: (...args: unknown[]) => readXlsxMock(...(args as [])),
 }));
 
+interface CraftedZipEntry {
+  name: string;
+  data?: Uint8Array;
+  method?: number;
+  flags?: number;
+  localFlags?: number;
+  cdCompressedSize?: number;
+  cdUncompressedSize?: number;
+  localCompressedSize?: number;
+  localUncompressedSize?: number;
+  cdExtra?: Uint8Array;
+  localExtra?: Uint8Array;
+  localHeaderOffsetOverride?: number;
+}
+
+function buildCraftedZip(entries: CraftedZipEntry[]): Uint8Array<ArrayBuffer> {
+  const enc = new TextEncoder();
+  const localParts: Uint8Array[] = [];
+  const cdParts: Uint8Array[] = [];
+  let offset = 0;
+
+  for (const entry of entries) {
+    const nameBytes = enc.encode(entry.name);
+    const data = entry.data ?? new Uint8Array(0);
+    const method = entry.method ?? 0;
+    const flags = entry.flags ?? 0;
+    const localFlags = entry.localFlags ?? flags;
+    const cdExtra = entry.cdExtra ?? new Uint8Array(0);
+    const localExtra = entry.localExtra ?? new Uint8Array(0);
+    const cdComp = entry.cdCompressedSize ?? data.length;
+    const cdUncomp = entry.cdUncompressedSize ?? data.length;
+    const localComp = entry.localCompressedSize ?? cdComp;
+    const localUncomp = entry.localUncompressedSize ?? cdUncomp;
+
+    const localHeader = new Uint8Array(30 + nameBytes.length + localExtra.length + data.length);
+    const lv = new DataView(localHeader.buffer);
+    lv.setUint32(0, 0x04034b50, true);
+    lv.setUint16(4, 20, true);
+    lv.setUint16(6, localFlags, true);
+    lv.setUint16(8, method, true);
+    lv.setUint32(18, localComp, true);
+    lv.setUint32(22, localUncomp, true);
+    lv.setUint16(26, nameBytes.length, true);
+    lv.setUint16(28, localExtra.length, true);
+    localHeader.set(nameBytes, 30);
+    localHeader.set(localExtra, 30 + nameBytes.length);
+    localHeader.set(data, 30 + nameBytes.length + localExtra.length);
+
+    const cdHeader = new Uint8Array(46 + nameBytes.length + cdExtra.length);
+    const cv = new DataView(cdHeader.buffer);
+    cv.setUint32(0, 0x02014b50, true);
+    cv.setUint16(4, 20, true);
+    cv.setUint16(6, 20, true);
+    cv.setUint16(8, flags, true);
+    cv.setUint16(10, method, true);
+    cv.setUint32(20, cdComp, true);
+    cv.setUint32(24, cdUncomp, true);
+    cv.setUint16(28, nameBytes.length, true);
+    cv.setUint16(30, cdExtra.length, true);
+    cv.setUint32(42, entry.localHeaderOffsetOverride ?? offset, true);
+    cdHeader.set(nameBytes, 46);
+    cdHeader.set(cdExtra, 46 + nameBytes.length);
+
+    localParts.push(localHeader);
+    cdParts.push(cdHeader);
+    offset += localHeader.length;
+  }
+
+  const cdOffset = offset;
+  const cdSize = cdParts.reduce((sum, part) => sum + part.length, 0);
+  const eocd = new Uint8Array(22);
+  const ev = new DataView(eocd.buffer);
+  ev.setUint32(0, 0x06054b50, true);
+  ev.setUint16(8, entries.length, true);
+  ev.setUint16(10, entries.length, true);
+  ev.setUint32(12, cdSize, true);
+  ev.setUint32(16, cdOffset, true);
+
+  const total = cdOffset + cdSize + eocd.length;
+  const out = new Uint8Array(total);
+  let cursor = 0;
+  for (const part of localParts) {
+    out.set(part, cursor);
+    cursor += part.length;
+  }
+  for (const part of cdParts) {
+    out.set(part, cursor);
+    cursor += part.length;
+  }
+  out.set(eocd, cursor);
+  return out;
+}
+
 function makeFakeXlsxFile(name = 'gripo.xlsx', sizeOverride?: number): File {
-  // Valid ZIP magic header PK\x03\x04
-  const bytes = new Uint8Array(sizeOverride ?? 64);
-  bytes[0] = 0x50;
-  bytes[1] = 0x4b;
-  bytes[2] = 0x03;
-  bytes[3] = 0x04;
+  if (sizeOverride !== undefined) {
+    const bytes = new Uint8Array(sizeOverride);
+    bytes[0] = 0x50;
+    bytes[1] = 0x4b;
+    bytes[2] = 0x03;
+    bytes[3] = 0x04;
+    return new File([bytes], name, {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    });
+  }
+  const bytes = buildCraftedZip([
+    { name: '[Content_Types].xml', data: new TextEncoder().encode('<Types/>') },
+  ]);
   return new File([bytes], name, {
     type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   });
@@ -856,5 +963,266 @@ describe('Gripo import: separate unchecked reserves section (#113)', () => {
     expect(screen.getByText('Bruno Costa')).toBeInTheDocument();
     expect(screen.getByText('Carla Dias')).toBeInTheDocument();
     expect(screen.queryByText('Diego Lima')).not.toBeInTheDocument();
+  });
+});
+
+describe('Gripo import hardening: .xlsx ZIP pre-checks and prototype-safe headings (Issue #110)', () => {
+  beforeEach(() => {
+    readXlsxMock.mockClear();
+  });
+
+  function asXlsxFile(bytes: Uint8Array, name = 'crafted.xlsx'): File {
+    const copy = new Uint8Array(bytes.byteLength);
+    copy.set(bytes);
+    return new File([copy], name, {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    });
+  }
+
+  it('rejects a small crafted ZIP whose single entry declares an uncompressed size above the cap without invoking read-excel-file', async () => {
+    const bombBytes = buildCraftedZip([
+      {
+        name: 'xl/worksheets/sheet1.xml',
+        data: new Uint8Array([0x03, 0x00]),
+        method: 8,
+        cdUncompressedSize: GRIPO_MAX_XLSX_ENTRY_UNCOMPRESSED_BYTES + 1,
+      },
+    ]);
+    expect(bombBytes.byteLength).toBeLessThan(256);
+    const res = await parseExcelRoster(asXlsxFile(bombBytes, 'single-bomb.xlsx'));
+    expect(res).toEqual({ ok: false, code: 'invalid_xlsx' });
+    expect(readXlsxMock).not.toHaveBeenCalled();
+  });
+
+  it('rejects a crafted ZIP whose combined declared uncompressed size exceeds the total cap without invoking read-excel-file', async () => {
+    const perEntry = Math.floor(GRIPO_MAX_XLSX_ENTRY_UNCOMPRESSED_BYTES * 0.8);
+    const bombBytes = buildCraftedZip([
+      { name: 'xl/worksheets/sheet1.xml', data: new Uint8Array([0x03, 0x00]), method: 8, cdUncompressedSize: perEntry },
+      { name: 'xl/worksheets/sheet2.xml', data: new Uint8Array([0x03, 0x00]), method: 8, cdUncompressedSize: perEntry },
+      { name: 'xl/worksheets/sheet3.xml', data: new Uint8Array([0x03, 0x00]), method: 8, cdUncompressedSize: perEntry },
+    ]);
+    expect(perEntry * 3).toBeGreaterThan(GRIPO_MAX_XLSX_UNCOMPRESSED_BYTES);
+    const res = await parseExcelRoster(asXlsxFile(bombBytes, 'total-bomb.xlsx'));
+    expect(res).toEqual({ ok: false, code: 'invalid_xlsx' });
+    expect(readXlsxMock).not.toHaveBeenCalled();
+  });
+
+  it('rejects archives with too many entries before invoking read-excel-file', async () => {
+    const entries = Array.from({ length: GRIPO_MAX_XLSX_ENTRIES + 1 }, (_, i) => ({
+      name: `xl/f${i}.xml`,
+      data: new Uint8Array([0x3c, 0x2f, 0x3e]),
+    }));
+    const bytes = buildCraftedZip(entries);
+    const res = await parseExcelRoster(asXlsxFile(bytes, 'many-entries.xlsx'));
+    expect(res).toEqual({ ok: false, code: 'invalid_xlsx' });
+    expect(readXlsxMock).not.toHaveBeenCalled();
+  });
+
+  it('rejects truncated, malformed, ZIP64, inconsistent, encrypted, and overlapping archives cleanly without throwing', async () => {
+    const valid = buildCraftedZip([
+      { name: 'xl/workbook.xml', data: new TextEncoder().encode('<workbook/>') },
+    ]);
+    expect(validateXlsxZipArchive(valid)).toBe(true);
+
+    // Truncated EOCD
+    const truncated = valid.slice(0, valid.length - 10);
+    expect(await parseExcelRoster(asXlsxFile(truncated))).toEqual({ ok: false, code: 'invalid_xlsx' });
+
+    // Magic bytes only (no central directory)
+    const magicOnly = new Uint8Array(64);
+    magicOnly.set([0x50, 0x4b, 0x03, 0x04], 0);
+    expect(await parseExcelRoster(asXlsxFile(magicOnly))).toEqual({ ok: false, code: 'invalid_xlsx' });
+
+    // Corrupted central directory header signature
+    const badCdSig = valid.slice();
+    const cdStart = new DataView(valid.buffer).getUint32(valid.length - 6, true);
+    badCdSig[cdStart] = 0x00;
+    expect(await parseExcelRoster(asXlsxFile(badCdSig))).toEqual({ ok: false, code: 'invalid_xlsx' });
+
+    // ZIP64 extra field (header id 0x0001)
+    const zip64Extra = new Uint8Array(12);
+    const zv = new DataView(zip64Extra.buffer);
+    zv.setUint16(0, 0x0001, true);
+    zv.setUint16(2, 8, true);
+    const zip64Archive = buildCraftedZip([
+      { name: 'xl/workbook.xml', data: new Uint8Array([0x3c, 0x2f, 0x3e]), cdExtra: zip64Extra },
+    ]);
+    expect(await parseExcelRoster(asXlsxFile(zip64Archive))).toEqual({ ok: false, code: 'invalid_xlsx' });
+
+    // ZIP64 0xffffffff uncompressed sentinel
+    const zip64Sentinel = buildCraftedZip([
+      { name: 'xl/workbook.xml', data: new Uint8Array([0x03, 0x00]), method: 8, cdUncompressedSize: 0xffffffff },
+    ]);
+    expect(await parseExcelRoster(asXlsxFile(zip64Sentinel))).toEqual({ ok: false, code: 'invalid_xlsx' });
+
+    // Inconsistent local vs. central directory uncompressed size (without bit 3 data descriptor)
+    const mismatchSizes = buildCraftedZip([
+      {
+        name: 'xl/workbook.xml',
+        data: new Uint8Array([0x03, 0x00]),
+        method: 8,
+        cdUncompressedSize: 2048,
+        localUncompressedSize: 16,
+      },
+    ]);
+    expect(await parseExcelRoster(asXlsxFile(mismatchSizes))).toEqual({ ok: false, code: 'invalid_xlsx' });
+
+    // STORED entry declaring compressedSize !== uncompressedSize
+    const storedMismatch = buildCraftedZip([
+      {
+        name: 'xl/workbook.xml',
+        data: new Uint8Array([0x3c, 0x2f, 0x3e]),
+        method: 0,
+        cdCompressedSize: 3,
+        cdUncompressedSize: 300,
+      },
+    ]);
+    expect(await parseExcelRoster(asXlsxFile(storedMismatch))).toEqual({ ok: false, code: 'invalid_xlsx' });
+
+    // Overlapping local header offset (non-recursive ZIP bomb pattern)
+    const overlapping = buildCraftedZip([
+      { name: 'xl/a.xml', data: new TextEncoder().encode('<a/>') },
+      { name: 'xl/b.xml', data: new TextEncoder().encode('<b/>'), localHeaderOffsetOverride: 0 },
+    ]);
+    expect(await parseExcelRoster(asXlsxFile(overlapping))).toEqual({ ok: false, code: 'invalid_xlsx' });
+
+    // Encrypted entry (bit 0 set)
+    const encrypted = buildCraftedZip([
+      { name: 'xl/workbook.xml', data: new Uint8Array([0x3c, 0x2f, 0x3e]), flags: 0x0001 },
+    ]);
+    expect(await parseExcelRoster(asXlsxFile(encrypted))).toEqual({ ok: false, code: 'invalid_xlsx' });
+
+    expect(readXlsxMock).not.toHaveBeenCalled();
+  });
+
+  it('accepts valid ZIP archives using bit 3 data descriptors (local sizes = 0)', () => {
+    const withDataDescriptor = buildCraftedZip([
+      {
+        name: 'xl/workbook.xml',
+        data: new Uint8Array([0x03, 0x00]),
+        method: 8,
+        flags: 0x0008,
+        cdCompressedSize: 2,
+        cdUncompressedSize: 32,
+        localCompressedSize: 0,
+        localUncompressedSize: 0,
+      },
+    ]);
+    expect(validateXlsxZipArchive(withDataDescriptor)).toBe(true);
+  });
+
+  it('rejects a ZIP archive hiding a second EOCD inside its archive comment pointing to an oversized central directory (EOCD differential)', async () => {
+    const enc = new TextEncoder();
+    const benign = buildCraftedZip([
+      { name: 'xl/workbook.xml', data: enc.encode('<workbook/>') },
+    ]);
+    expect(validateXlsxZipArchive(benign)).toBe(true);
+
+    // Build an oversized central directory (declaring > GRIPO_MAX_XLSX_ENTRY_UNCOMPRESSED_BYTES)
+    // embedded as payload inside the archive comment, followed by a second EOCD pointing to it.
+    const evilName = enc.encode('xl/worksheets/bomb.xml');
+    const evilCd = new Uint8Array(46 + evilName.length);
+    const evilCdView = new DataView(evilCd.buffer);
+    evilCdView.setUint32(0, 0x02014b50, true);
+    evilCdView.setUint16(4, 20, true);
+    evilCdView.setUint16(6, 20, true);
+    evilCdView.setUint16(10, 8, true); // DEFLATE
+    evilCdView.setUint32(20, 2, true);
+    evilCdView.setUint32(24, GRIPO_MAX_XLSX_ENTRY_UNCOMPRESSED_BYTES + 1, true);
+    evilCdView.setUint16(28, evilName.length, true);
+    evilCdView.setUint32(42, 0, true);
+    evilCd.set(evilName, 46);
+
+    // Case 1: Second EOCD inside the archive comment with non-matching comment length (trailing padding)
+    // — previously skipped by the guard while fflate's unzipSync selected the last EOCD in the file.
+    const commentStart = benign.length;
+    const evilCdOffset = commentStart;
+    const fakeEocdPadded = new Uint8Array(22 + 4);
+    const fv1 = new DataView(fakeEocdPadded.buffer);
+    fv1.setUint32(0, 0x06054b50, true);
+    fv1.setUint16(8, 1, true);
+    fv1.setUint16(10, 1, true);
+    fv1.setUint32(12, evilCd.length, true);
+    fv1.setUint32(16, evilCdOffset, true);
+    fv1.setUint16(20, 0, true); // declares 0 comment bytes despite 4 trailing bytes
+
+    const commentPadded = new Uint8Array(evilCd.length + fakeEocdPadded.length);
+    commentPadded.set(evilCd, 0);
+    commentPadded.set(fakeEocdPadded, evilCd.length);
+
+    const craftedPadded = new Uint8Array(benign.length + commentPadded.length);
+    craftedPadded.set(benign, 0);
+    new DataView(craftedPadded.buffer).setUint16(benign.length - 2, commentPadded.length, true);
+    craftedPadded.set(commentPadded, benign.length);
+
+    expect(validateXlsxZipArchive(craftedPadded)).toBe(false);
+    expect(await parseExcelRoster(asXlsxFile(craftedPadded, 'eocd-comment-padded.xlsx'))).toEqual({
+      ok: false,
+      code: 'invalid_xlsx',
+    });
+
+    // Case 2: Second EOCD flush at EOF inside the outer archive comment pointing to the oversized CD.
+    const fakeEocdFlush = fakeEocdPadded.slice(0, 22);
+    const commentFlush = new Uint8Array(evilCd.length + fakeEocdFlush.length);
+    commentFlush.set(evilCd, 0);
+    commentFlush.set(fakeEocdFlush, evilCd.length);
+
+    const craftedFlush = new Uint8Array(benign.length + commentFlush.length);
+    craftedFlush.set(benign, 0);
+    new DataView(craftedFlush.buffer).setUint16(benign.length - 2, commentFlush.length, true);
+    craftedFlush.set(commentFlush, benign.length);
+
+    expect(validateXlsxZipArchive(craftedFlush)).toBe(false);
+    expect(await parseExcelRoster(asXlsxFile(craftedFlush, 'eocd-comment-flush.xlsx'))).toEqual({
+      ok: false,
+      code: 'invalid_xlsx',
+    });
+    expect(readXlsxMock).not.toHaveBeenCalled();
+  });
+
+  it('keeps Object.prototype heading suffixes as literal text and trims wrapping underscores in linear time', () => {
+    const prototypeHeadings = [
+      'Nível constructor',
+      'Categoria __proto__',
+      'Level toString',
+      'Categoria valueOf',
+      'Kategorie hasOwnProperty',
+      'Level isPrototypeOf',
+    ];
+    for (const heading of prototypeHeadings) {
+      expect(canonicalGroupHeading(heading)).toBe(heading);
+    }
+
+    const roster = rosterOf(
+      [
+        'Nível constructor',
+        'Ana Paula',
+        'Categoria __proto__',
+        'Bruno T.',
+        'Level toString',
+        'Carla N.',
+        'Nível intermediário.',
+        'Diego P.',
+        '___Iniciante___',
+        'Fernanda M.',
+        'Nível 2',
+        'Eduardo R.',
+      ].join('\n'),
+    );
+
+    expect(roster.groups.map((group) => group.name)).toEqual([
+      'Nível constructor',
+      'Categoria __proto__',
+      'Level toString',
+      'Intermediário',
+      'Iniciante',
+      'Nível 2',
+    ]);
+    expect(roster.groups[0]?.players).toEqual(['Ana Paula']);
+    expect(roster.groups[1]?.players).toEqual(['Bruno T.']);
+    expect(roster.groups[2]?.players).toEqual(['Carla N.']);
+    expect(roster.groups[3]?.players).toEqual(['Diego P.']);
+    expect(roster.groups[4]?.players).toEqual(['Fernanda M.']);
+    expect(roster.groups[5]?.players).toEqual(['Eduardo R.']);
   });
 });

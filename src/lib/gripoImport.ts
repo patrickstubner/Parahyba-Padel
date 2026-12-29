@@ -7,7 +7,10 @@ import type { SetupDraft, SetupGroup, SetupPlayer } from '../state/templates.ts'
 
 /** Hardened DoS & Zip-bomb caps for client-side roster imports. */
 export const GRIPO_MAX_TEXT_BYTES = 1 * 1024 * 1024; // 1 MB
-export const GRIPO_MAX_XLSX_BYTES = 2 * 1024 * 1024; // 2 MB
+export const GRIPO_MAX_XLSX_BYTES = 2 * 1024 * 1024; // 2 MB compressed archive
+export const GRIPO_MAX_XLSX_UNCOMPRESSED_BYTES = 20 * 1024 * 1024; // 20 MB total declared uncompressed
+export const GRIPO_MAX_XLSX_ENTRY_UNCOMPRESSED_BYTES = 10 * 1024 * 1024; // 10 MB per archive entry
+export const GRIPO_MAX_XLSX_ENTRIES = 256;
 export const GRIPO_MAX_IMAGE_BYTES = 10 * 1024 * 1024; // 10 MB
 export const GRIPO_MAX_ROWS = 500;
 export const GRIPO_MAX_COLS = 30;
@@ -236,11 +239,34 @@ export function normalizeImportedName(raw: unknown): string {
   return clean;
 }
 
+function trimWrappingUnderscores(input: string): string {
+  let start = 0;
+  while (start < input.length && input.charCodeAt(start) === 95) {
+    start += 1;
+  }
+  if (start === input.length) {
+    return '';
+  }
+  let end = input.length;
+  while (end > start && input.charCodeAt(end - 1) === 95) {
+    end -= 1;
+  }
+  if (start > 0 && end < input.length) {
+    return input.slice(start, end).trim();
+  }
+  return input;
+}
+
 function cleanGroupHeading(raw: string): string {
   let s = raw.trim();
+  if (FORBIDDEN_NAMES.has(s.toLowerCase())) {
+    return '';
+  }
+  // Strip wrapping underscore borders like "___Iniciante___" in linear time without mangling literal headings such as "Categoria __proto__".
+  s = trimWrappingUnderscores(s);
   // Strip wrapping markdown / decorative borders like "--- Iniciante ---", "*Grupo A*", "[Open]", "# Feminino"
-  s = s.replace(/^(?:[#*=—–_~[(•·-]|🎾|🏆|📋|👥)+\s*/u, '');
-  s = s.replace(/\s*[#*=—–_~\]):.-]+$/u, '');
+  s = s.replace(/^(?:[#*=—–~[(•·-]|🎾|🏆|📋|👥)+\s*/u, '');
+  s = s.replace(/\s*[#*=—–~\]):.-]+$/u, '');
   // Strip trailing player count like "(8)", "(8 jogadores)", "- 6 players"
   s = s.replace(/\s*\(\s*\d+\s*(jogadores|jogadoras|players|spieler|atletas|duplas)?\s*\)$/i, '');
   s = s.replace(/\s*[-–—]\s*\d+\s*(jogadores|jogadoras|players|spieler|atletas|duplas)$/i, '');
@@ -250,34 +276,34 @@ function cleanGroupHeading(raw: string): string {
 const LEVEL_PREFIX_CATEGORY =
   /^(?:n[ií]vel|nivel|level|categoria|category|kategorie|klasse)\s+(.+)$/i;
 
-const CANONICAL_CATEGORY_NAMES: Readonly<Record<string, string>> = {
-  iniciante: 'Iniciante',
-  iniciantes: 'Iniciante',
-  intermediario: 'Intermediário',
-  intermediarios: 'Intermediário',
-  avancado: 'Avançado',
-  avancados: 'Avançado',
-  beginner: 'Beginner',
-  intermediate: 'Intermediate',
-  advanced: 'Advanced',
-  feminino: 'Feminino',
-  masculino: 'Masculino',
-  misto: 'Misto',
-  mista: 'Mista',
-};
+const CANONICAL_CATEGORY_NAMES: ReadonlyMap<string, string> = new Map([
+  ['iniciante', 'Iniciante'],
+  ['iniciantes', 'Iniciante'],
+  ['intermediario', 'Intermediário'],
+  ['intermediarios', 'Intermediário'],
+  ['avancado', 'Avançado'],
+  ['avancados', 'Avançado'],
+  ['beginner', 'Beginner'],
+  ['intermediate', 'Intermediate'],
+  ['advanced', 'Advanced'],
+  ['feminino', 'Feminino'],
+  ['masculino', 'Masculino'],
+  ['misto', 'Misto'],
+  ['mista', 'Mista'],
+]);
 
 /**
  * "Nível intermediário" / "Categoria Iniciante" name the built-in category, so the
  * heading is normalized to that category ("Intermediário") and matches the Setup group.
- * Non-category levels such as "Nível 2" stay unchanged.
+ * Non-category levels such as "Nível 2" or "Nível constructor" stay unchanged.
  */
-function canonicalGroupHeading(name: string): string {
+export function canonicalGroupHeading(name: string): string {
   const match = name.match(LEVEL_PREFIX_CATEGORY);
   if (!match) {
     return name;
   }
   const rest = foldName(match[1] ?? '').replace(/[^a-z0-9\s]/g, '').trim();
-  return CANONICAL_CATEGORY_NAMES[rest] ?? name;
+  return CANONICAL_CATEGORY_NAMES.get(rest) ?? name;
 }
 
 /**
@@ -1378,9 +1404,247 @@ function hasMagic(bytes: Uint8Array, prefix: number[]): boolean {
   return prefix.every((b, i) => bytes[i] === b);
 }
 
+const ZIP_LOCAL_FILE_HEADER_SIG = 0x04034b50;
+const ZIP_CENTRAL_DIR_HEADER_SIG = 0x02014b50;
+const ZIP_EOCD_SIG = 0x06054b50;
+const ZIP64_EOCD_LOCATOR_SIG = 0x07064b50;
+const ZIP64_EXTRA_HEADER_ID = 0x0001;
+const ZIP_EOCD_MIN_BYTES = 22;
+const ZIP_EOCD_MAX_COMMENT = 0xffff;
+const ZIP_CD_HEADER_MIN_BYTES = 46;
+const ZIP_LOCAL_HEADER_MIN_BYTES = 30;
+const ZIP_FLAG_ENCRYPTED = 0x0001;
+const ZIP_FLAG_DATA_DESCRIPTOR = 0x0008;
+const ZIP_FLAG_STRONG_ENCRYPTED = 0x0040;
+const ZIP_METHOD_STORED = 0;
+const ZIP_METHOD_DEFLATE = 8;
+
+function hasValidNonZip64ExtraField(view: DataView, start: number, length: number): boolean {
+  let pos = start;
+  const end = start + length;
+  while (pos < end) {
+    if (pos + 4 > end) {
+      return false;
+    }
+    const headerId = view.getUint16(pos, true);
+    const dataSize = view.getUint16(pos + 2, true);
+    pos += 4;
+    if (headerId === ZIP64_EXTRA_HEADER_ID || pos + dataSize > end) {
+      return false;
+    }
+    pos += dataSize;
+  }
+  return true;
+}
+
+/**
+ * Inspects a ZIP archive's End Of Central Directory, Central Directory, and local file headers
+ * without decompressing any entry. Rejects ZIP bombs (excessive declared uncompressed size,
+ * entry count, or overlapping local payloads), ZIP64 extensions, multi-disk or encrypted archives,
+ * truncated/malformed structures, and inconsistent local vs. central-directory metadata.
+ */
+export function validateXlsxZipArchive(bytes: Uint8Array): boolean {
+  const len = bytes.byteLength;
+  if (len < ZIP_EOCD_MIN_BYTES || len > GRIPO_MAX_XLSX_BYTES) {
+    return false;
+  }
+  if (!hasMagic(bytes, [0x50, 0x4b, 0x03, 0x04])) {
+    return false;
+  }
+
+  const view = new DataView(bytes.buffer, bytes.byteOffset, len);
+  const u16 = (offset: number) => view.getUint16(offset, true);
+  const u32 = (offset: number) => view.getUint32(offset, true);
+
+  // Locate the End Of Central Directory (EOCD) record using the same backward scan as fflate's unzipSync:
+  // take the FIRST EOCD signature found scanning backward from EOF and reject if its comment length does not
+  // end exactly at EOF. Skipping non-matching signatures would allow a second EOCD hidden inside an archive
+  // comment to redirect fflate to an unvalidated central directory.
+  const minEocdOffset = Math.max(0, len - ZIP_EOCD_MIN_BYTES - ZIP_EOCD_MAX_COMMENT);
+  let eocdOffset = -1;
+  for (let offset = len - ZIP_EOCD_MIN_BYTES; offset >= minEocdOffset; offset -= 1) {
+    if (u32(offset) === ZIP_EOCD_SIG) {
+      eocdOffset = offset;
+      break;
+    }
+  }
+  if (eocdOffset < 0) {
+    return false;
+  }
+  const commentLength = u16(eocdOffset + 20);
+  if (eocdOffset + ZIP_EOCD_MIN_BYTES + commentLength !== len) {
+    return false;
+  }
+
+  const diskNumber = u16(eocdOffset + 4);
+  const cdStartDisk = u16(eocdOffset + 6);
+  const entriesOnDisk = u16(eocdOffset + 8);
+  const totalEntries = u16(eocdOffset + 10);
+  const cdSize = u32(eocdOffset + 12);
+  const cdOffset = u32(eocdOffset + 16);
+
+  // Reject multi-disk archives and ZIP64 EOCD sentinels.
+  if (
+    diskNumber !== 0 ||
+    cdStartDisk !== 0 ||
+    entriesOnDisk === 0xffff ||
+    totalEntries === 0xffff ||
+    entriesOnDisk !== totalEntries ||
+    cdSize === 0xffffffff ||
+    cdOffset === 0xffffffff
+  ) {
+    return false;
+  }
+  // Reject ZIP64 EOCD Locator immediately before EOCD.
+  if (eocdOffset >= 20 && u32(eocdOffset - 20) === ZIP64_EOCD_LOCATOR_SIG) {
+    return false;
+  }
+  if (totalEntries === 0 || totalEntries > GRIPO_MAX_XLSX_ENTRIES) {
+    return false;
+  }
+  if (cdSize === 0 || cdOffset >= eocdOffset || cdOffset + cdSize !== eocdOffset) {
+    return false;
+  }
+
+  const cdEnd = cdOffset + cdSize;
+  let pos = cdOffset;
+  let totalUncompressed = 0;
+  let totalCompressed = 0;
+  const localRanges: Array<{ start: number; end: number }> = [];
+
+  for (let i = 0; i < totalEntries; i += 1) {
+    if (pos + ZIP_CD_HEADER_MIN_BYTES > cdEnd) {
+      return false;
+    }
+    if (u32(pos) !== ZIP_CENTRAL_DIR_HEADER_SIG) {
+      return false;
+    }
+
+    const flags = u16(pos + 8);
+    const method = u16(pos + 10);
+    const compressedSize = u32(pos + 20);
+    const uncompressedSize = u32(pos + 24);
+    const fileNameLength = u16(pos + 28);
+    const extraFieldLength = u16(pos + 30);
+    const fileCommentLength = u16(pos + 32);
+    const diskNumberStart = u16(pos + 34);
+    const localHeaderOffset = u32(pos + 42);
+
+    if ((flags & (ZIP_FLAG_ENCRYPTED | ZIP_FLAG_STRONG_ENCRYPTED)) !== 0) {
+      return false;
+    }
+    if (method !== ZIP_METHOD_STORED && method !== ZIP_METHOD_DEFLATE) {
+      return false;
+    }
+    if (
+      diskNumberStart !== 0 ||
+      compressedSize === 0xffffffff ||
+      uncompressedSize === 0xffffffff ||
+      localHeaderOffset === 0xffffffff
+    ) {
+      return false;
+    }
+
+    const entryEnd = pos + ZIP_CD_HEADER_MIN_BYTES + fileNameLength + extraFieldLength + fileCommentLength;
+    if (fileNameLength === 0 || entryEnd > cdEnd) {
+      return false;
+    }
+    if (!hasValidNonZip64ExtraField(view, pos + ZIP_CD_HEADER_MIN_BYTES + fileNameLength, extraFieldLength)) {
+      return false;
+    }
+
+    if (method === ZIP_METHOD_STORED && compressedSize !== uncompressedSize) {
+      return false;
+    }
+    if (uncompressedSize > GRIPO_MAX_XLSX_ENTRY_UNCOMPRESSED_BYTES) {
+      return false;
+    }
+    totalUncompressed += uncompressedSize;
+    if (totalUncompressed > GRIPO_MAX_XLSX_UNCOMPRESSED_BYTES) {
+      return false;
+    }
+    totalCompressed += compressedSize;
+    if (totalCompressed > cdOffset) {
+      return false;
+    }
+
+    // Cross-check the corresponding local file header without decompressing payload bytes.
+    if (localHeaderOffset + ZIP_LOCAL_HEADER_MIN_BYTES > cdOffset) {
+      return false;
+    }
+    if (u32(localHeaderOffset) !== ZIP_LOCAL_FILE_HEADER_SIG) {
+      return false;
+    }
+    const localFlags = u16(localHeaderOffset + 6);
+    const localMethod = u16(localHeaderOffset + 8);
+    const localCompressedSize = u32(localHeaderOffset + 18);
+    const localUncompressedSize = u32(localHeaderOffset + 22);
+    const localNameLength = u16(localHeaderOffset + 26);
+    const localExtraLength = u16(localHeaderOffset + 28);
+
+    if (
+      (localFlags & (ZIP_FLAG_ENCRYPTED | ZIP_FLAG_STRONG_ENCRYPTED)) !== 0 ||
+      localMethod !== method ||
+      localNameLength !== fileNameLength ||
+      localCompressedSize === 0xffffffff ||
+      localUncompressedSize === 0xffffffff
+    ) {
+      return false;
+    }
+
+    const localDataStart = localHeaderOffset + ZIP_LOCAL_HEADER_MIN_BYTES + localNameLength + localExtraLength;
+    const localDataEnd = localDataStart + compressedSize;
+    if (localDataEnd > cdOffset) {
+      return false;
+    }
+    if (!hasValidNonZip64ExtraField(view, localHeaderOffset + ZIP_LOCAL_HEADER_MIN_BYTES + localNameLength, localExtraLength)) {
+      return false;
+    }
+
+    // Ensure local and central-directory filenames match byte-for-byte.
+    const cdNameStart = pos + ZIP_CD_HEADER_MIN_BYTES;
+    const localNameStart = localHeaderOffset + ZIP_LOCAL_HEADER_MIN_BYTES;
+    for (let k = 0; k < fileNameLength; k += 1) {
+      if (bytes[cdNameStart + k] !== bytes[localNameStart + k]) {
+        return false;
+      }
+    }
+
+    // Verify local vs. central-directory size consistency (allowing 0 in local header when bit 3 data descriptor is set).
+    if ((localFlags & ZIP_FLAG_DATA_DESCRIPTOR) === 0) {
+      if (localCompressedSize !== compressedSize || localUncompressedSize !== uncompressedSize) {
+        return false;
+      }
+    } else if (
+      (localCompressedSize !== 0 && localCompressedSize !== compressedSize) ||
+      (localUncompressedSize !== 0 && localUncompressedSize !== uncompressedSize)
+    ) {
+      return false;
+    }
+
+    localRanges.push({ start: localHeaderOffset, end: localDataEnd });
+    pos = entryEnd;
+  }
+
+  if (pos !== cdEnd) {
+    return false;
+  }
+
+  // Reject overlapping local file entries (classic non-recursive ZIP bomb technique).
+  localRanges.sort((a, b) => a.start - b.start);
+  for (let i = 1; i < localRanges.length; i += 1) {
+    if (localRanges[i]!.start < localRanges[i - 1]!.end) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
 /**
  * Lazily parses an uploaded .xlsx file using read-excel-file/universal-single-thread.
- * Rejects legacy binary .xls (BIFF8 / OLE2) with a typed error so the UI can guide the user.
+ * Rejects legacy binary .xls (BIFF8 / OLE2) with a typed error so the UI can guide the user,
+ * and validates the ZIP central directory limits before decompressing any entry.
  */
 export async function parseExcelRoster(file: File): Promise<GripoParseResult> {
   const lowerName = file.name.toLowerCase();
@@ -1394,19 +1658,32 @@ export async function parseExcelRoster(file: File): Promise<GripoParseResult> {
     return { ok: false, code: 'file_too_large' };
   }
 
-  const head = new Uint8Array(await file.slice(0, 8).arrayBuffer());
+  let bytes: Uint8Array;
+  try {
+    bytes = new Uint8Array(await file.arrayBuffer());
+  } catch {
+    return { ok: false, code: 'invalid_xlsx' };
+  }
+
+  if (bytes.byteLength === 0) {
+    return { ok: false, code: 'empty_input' };
+  }
+  if (bytes.byteLength > GRIPO_MAX_XLSX_BYTES) {
+    return { ok: false, code: 'file_too_large' };
+  }
+
   // Legacy OLE2 Compound Document (.xls BIFF8): D0 CF 11 E0 A1 B1 1A E1
-  if (hasMagic(head, [0xd0, 0xcf, 0x11, 0xe0])) {
+  if (hasMagic(bytes, [0xd0, 0xcf, 0x11, 0xe0])) {
     return { ok: false, code: 'legacy_xls' };
   }
-  // OOXML .xlsx is a ZIP archive: PK\x03\x04
-  if (!hasMagic(head, [0x50, 0x4b, 0x03, 0x04])) {
+  // OOXML .xlsx is a ZIP archive: verify EOCD, central directory, and size caps before decompression.
+  if (!validateXlsxZipArchive(bytes)) {
     return { ok: false, code: 'invalid_xlsx' };
   }
 
   try {
     const { default: readXlsxFile } = await import('read-excel-file/universal-single-thread');
-    const sheets = await readXlsxFile(file);
+    const sheets = await readXlsxFile(bytes);
     if (!Array.isArray(sheets) || sheets.length === 0) {
       return { ok: false, code: 'empty_input' };
     }

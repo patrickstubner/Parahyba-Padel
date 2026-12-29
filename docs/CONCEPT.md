@@ -823,5 +823,8 @@ The visual appearance takes over the two Parahyba Padel flyers directly: deep na
 - **1080 × 1920 Canvas design & parity:** `src/lib/resultsGraphic.ts` reuses the 4 club templates (`Stadium`, `Torneio`, `Sunset`, `Night Court`), court photos, club emblem, group color palette, and the live standings engine (`computeStandings` / `computeTeamStandings`), ensuring exact parity with the live podium including fixed teams, grouped tournaments, voided matches, player substitutions, and knockout finals. QR codes enforce a 4-module quiet zone (`RESULTS_QR_QUIET_MODULES = 4`) and strict `http(s)://` validation.
 - **Download & Share:** Produces `parahyba-padel-<slug>-results.png` (`1080 × 1920`). The Share button is shown only when `navigator.share` and `navigator.canShare({ files })` support file sharing.
 
+## Hardened .xlsx import and prototype-safe headings (v0.13.10)
 
+- Before `read-excel-file` decompresses an uploaded `.xlsx` file, `src/lib/gripoImport.ts` (`validateXlsxZipArchive`) inspects the ZIP End Of Central Directory, Central Directory entries, and local file headers without decompressing any payload. Archives are rejected with `invalid_xlsx` when the declared total uncompressed size exceeds 20 MB, any single entry exceeds 10 MB, the archive has more than 256 entries, or the archive is malformed, truncated, encrypted, multi-disk, uses ZIP64, contains overlapping local payloads, or declares inconsistent local vs. central-directory sizes.
+- `canonicalGroupHeading()` uses a prototype-safe `ReadonlyMap` lookup for built-in category names (`CANONICAL_CATEGORY_NAMES`), so headings such as "Nível constructor", "Categoria __proto__", and "Level toString" keep their literal text and never resolve inherited `Object.prototype` properties.
 

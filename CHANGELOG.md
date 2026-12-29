@@ -4,6 +4,13 @@ All notable changes to Parahyba Padel are documented in this file.
 
 ## [Unreleased]
 
+## [0.13.10] — 2026-12-28
+
+### Security
+- **ZIP central directory pre-check for `.xlsx` imports (#110):** `validateXlsxZipArchive()` in `src/lib/gripoImport.ts` parses the ZIP End Of Central Directory, Central Directory, and local file headers without decompressing any entry before invoking `read-excel-file`. Archives exceeding declared uncompressed size caps (`GRIPO_MAX_XLSX_UNCOMPRESSED_BYTES` = 20 MB total, `GRIPO_MAX_XLSX_ENTRY_UNCOMPRESSED_BYTES` = 10 MB per entry) or entry count (`GRIPO_MAX_XLSX_ENTRIES` = 256), as well as truncated, malformed, ZIP64, encrypted, multi-disk, overlapping, or size-inconsistent archives, are rejected cleanly with `invalid_xlsx`.
+- **Prototype-safe group heading normalization (#110):** `CANONICAL_CATEGORY_NAMES` in `src/lib/gripoImport.ts` is now a `ReadonlyMap<string, string>` looked up via `.get()`, and `cleanGroupHeading()` preserves non-wrapping underscores so headings like `"Nível constructor"`, `"Categoria __proto__"`, and `"Level toString"` keep their literal text and never resolve inherited `Object.prototype` properties.
+- Covered by unit tests in `src/gripoImport.test.tsx` (proving `read-excel-file` is never invoked on rejected archives) and end-to-end unmocked `.xlsx` tests in `src/xlsxHardening.test.ts`.
+
 ## [0.13.9] — 2026-12-28
 
 ### Added
