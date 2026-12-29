@@ -239,15 +239,31 @@ export function normalizeImportedName(raw: unknown): string {
   return clean;
 }
 
+function trimWrappingUnderscores(input: string): string {
+  let start = 0;
+  while (start < input.length && input.charCodeAt(start) === 95) {
+    start += 1;
+  }
+  if (start === input.length) {
+    return '';
+  }
+  let end = input.length;
+  while (end > start && input.charCodeAt(end - 1) === 95) {
+    end -= 1;
+  }
+  if (start > 0 && end < input.length) {
+    return input.slice(start, end).trim();
+  }
+  return input;
+}
+
 function cleanGroupHeading(raw: string): string {
   let s = raw.trim();
   if (FORBIDDEN_NAMES.has(s.toLowerCase())) {
     return '';
   }
-  // Strip wrapping underscore borders like "___Iniciante___" without mangling literal headings such as "Categoria __proto__".
-  if (/^_+/.test(s) && /_+$/.test(s)) {
-    s = s.replace(/^_+\s*/, '').replace(/\s*_+$/, '');
-  }
+  // Strip wrapping underscore borders like "___Iniciante___" in linear time without mangling literal headings such as "Categoria __proto__".
+  s = trimWrappingUnderscores(s);
   // Strip wrapping markdown / decorative borders like "--- Iniciante ---", "*Grupo A*", "[Open]", "# Feminino"
   s = s.replace(/^(?:[#*=—–~[(•·-]|🎾|🏆|📋|👥)+\s*/u, '');
   s = s.replace(/\s*[#*=—–~\]):.-]+$/u, '');
@@ -1440,19 +1456,23 @@ export function validateXlsxZipArchive(bytes: Uint8Array): boolean {
   const u16 = (offset: number) => view.getUint16(offset, true);
   const u32 = (offset: number) => view.getUint32(offset, true);
 
-  // Locate the End Of Central Directory (EOCD) record from the end of the archive.
+  // Locate the End Of Central Directory (EOCD) record using the same backward scan as fflate's unzipSync:
+  // take the FIRST EOCD signature found scanning backward from EOF and reject if its comment length does not
+  // end exactly at EOF. Skipping non-matching signatures would allow a second EOCD hidden inside an archive
+  // comment to redirect fflate to an unvalidated central directory.
   const minEocdOffset = Math.max(0, len - ZIP_EOCD_MIN_BYTES - ZIP_EOCD_MAX_COMMENT);
   let eocdOffset = -1;
   for (let offset = len - ZIP_EOCD_MIN_BYTES; offset >= minEocdOffset; offset -= 1) {
     if (u32(offset) === ZIP_EOCD_SIG) {
-      const commentLength = u16(offset + 20);
-      if (offset + ZIP_EOCD_MIN_BYTES + commentLength === len) {
-        eocdOffset = offset;
-        break;
-      }
+      eocdOffset = offset;
+      break;
     }
   }
   if (eocdOffset < 0) {
+    return false;
+  }
+  const commentLength = u16(eocdOffset + 20);
+  if (eocdOffset + ZIP_EOCD_MIN_BYTES + commentLength !== len) {
     return false;
   }
 

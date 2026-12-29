@@ -1111,7 +1111,76 @@ describe('Gripo import hardening: .xlsx ZIP pre-checks and prototype-safe headin
     expect(validateXlsxZipArchive(withDataDescriptor)).toBe(true);
   });
 
-  it('keeps Object.prototype heading suffixes as literal text and never resolves inherited members', () => {
+  it('rejects a ZIP archive hiding a second EOCD inside its archive comment pointing to an oversized central directory (EOCD differential)', async () => {
+    const enc = new TextEncoder();
+    const benign = buildCraftedZip([
+      { name: 'xl/workbook.xml', data: enc.encode('<workbook/>') },
+    ]);
+    expect(validateXlsxZipArchive(benign)).toBe(true);
+
+    // Build an oversized central directory (declaring > GRIPO_MAX_XLSX_ENTRY_UNCOMPRESSED_BYTES)
+    // embedded as payload inside the archive comment, followed by a second EOCD pointing to it.
+    const evilName = enc.encode('xl/worksheets/bomb.xml');
+    const evilCd = new Uint8Array(46 + evilName.length);
+    const evilCdView = new DataView(evilCd.buffer);
+    evilCdView.setUint32(0, 0x02014b50, true);
+    evilCdView.setUint16(4, 20, true);
+    evilCdView.setUint16(6, 20, true);
+    evilCdView.setUint16(10, 8, true); // DEFLATE
+    evilCdView.setUint32(20, 2, true);
+    evilCdView.setUint32(24, GRIPO_MAX_XLSX_ENTRY_UNCOMPRESSED_BYTES + 1, true);
+    evilCdView.setUint16(28, evilName.length, true);
+    evilCdView.setUint32(42, 0, true);
+    evilCd.set(evilName, 46);
+
+    // Case 1: Second EOCD inside the archive comment with non-matching comment length (trailing padding)
+    // — previously skipped by the guard while fflate's unzipSync selected the last EOCD in the file.
+    const commentStart = benign.length;
+    const evilCdOffset = commentStart;
+    const fakeEocdPadded = new Uint8Array(22 + 4);
+    const fv1 = new DataView(fakeEocdPadded.buffer);
+    fv1.setUint32(0, 0x06054b50, true);
+    fv1.setUint16(8, 1, true);
+    fv1.setUint16(10, 1, true);
+    fv1.setUint32(12, evilCd.length, true);
+    fv1.setUint32(16, evilCdOffset, true);
+    fv1.setUint16(20, 0, true); // declares 0 comment bytes despite 4 trailing bytes
+
+    const commentPadded = new Uint8Array(evilCd.length + fakeEocdPadded.length);
+    commentPadded.set(evilCd, 0);
+    commentPadded.set(fakeEocdPadded, evilCd.length);
+
+    const craftedPadded = new Uint8Array(benign.length + commentPadded.length);
+    craftedPadded.set(benign, 0);
+    new DataView(craftedPadded.buffer).setUint16(benign.length - 2, commentPadded.length, true);
+    craftedPadded.set(commentPadded, benign.length);
+
+    expect(validateXlsxZipArchive(craftedPadded)).toBe(false);
+    expect(await parseExcelRoster(asXlsxFile(craftedPadded, 'eocd-comment-padded.xlsx'))).toEqual({
+      ok: false,
+      code: 'invalid_xlsx',
+    });
+
+    // Case 2: Second EOCD flush at EOF inside the outer archive comment pointing to the oversized CD.
+    const fakeEocdFlush = fakeEocdPadded.slice(0, 22);
+    const commentFlush = new Uint8Array(evilCd.length + fakeEocdFlush.length);
+    commentFlush.set(evilCd, 0);
+    commentFlush.set(fakeEocdFlush, evilCd.length);
+
+    const craftedFlush = new Uint8Array(benign.length + commentFlush.length);
+    craftedFlush.set(benign, 0);
+    new DataView(craftedFlush.buffer).setUint16(benign.length - 2, commentFlush.length, true);
+    craftedFlush.set(commentFlush, benign.length);
+
+    expect(validateXlsxZipArchive(craftedFlush)).toBe(false);
+    expect(await parseExcelRoster(asXlsxFile(craftedFlush, 'eocd-comment-flush.xlsx'))).toEqual({
+      ok: false,
+      code: 'invalid_xlsx',
+    });
+    expect(readXlsxMock).not.toHaveBeenCalled();
+  });
+
+  it('keeps Object.prototype heading suffixes as literal text and trims wrapping underscores in linear time', () => {
     const prototypeHeadings = [
       'Nível constructor',
       'Categoria __proto__',
@@ -1134,6 +1203,8 @@ describe('Gripo import hardening: .xlsx ZIP pre-checks and prototype-safe headin
         'Carla N.',
         'Nível intermediário.',
         'Diego P.',
+        '___Iniciante___',
+        'Fernanda M.',
         'Nível 2',
         'Eduardo R.',
       ].join('\n'),
@@ -1144,12 +1215,14 @@ describe('Gripo import hardening: .xlsx ZIP pre-checks and prototype-safe headin
       'Categoria __proto__',
       'Level toString',
       'Intermediário',
+      'Iniciante',
       'Nível 2',
     ]);
     expect(roster.groups[0]?.players).toEqual(['Ana Paula']);
     expect(roster.groups[1]?.players).toEqual(['Bruno T.']);
     expect(roster.groups[2]?.players).toEqual(['Carla N.']);
     expect(roster.groups[3]?.players).toEqual(['Diego P.']);
-    expect(roster.groups[4]?.players).toEqual(['Eduardo R.']);
+    expect(roster.groups[4]?.players).toEqual(['Fernanda M.']);
+    expect(roster.groups[5]?.players).toEqual(['Eduardo R.']);
   });
 });
