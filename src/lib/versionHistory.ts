@@ -19,6 +19,102 @@ export interface ChangelogEntry {
 /** Shipped product milestones for the real app, newest first. */
 export const VERSION_HISTORY: ChangelogEntry[] = [
   {
+    "id": "flyer-3d-depth-templates",
+    "version": "0.13.14",
+    "date": "29.12.2026",
+    "kind": "feature",
+    "text": {
+      "pt-BR": {
+        "title": "Três novos modelos de flyer em 3D com mais profundidade",
+        "items": [
+          "Três novos modelos 9:16 com efeito 3D para o gerador de flyers e o gráfico de resultados: Arena 3D (palco chanfrado com holofotes), Grand Slam (ouro escovado com placas em camadas) e Palm Court (pôr do sol tropical com palmeiras e vidro fosco).",
+          "Tipografia extrudada em 3D, painéis flutuantes com borda chanfrada, brilho diagonal, sombras profundas e novos fundos de quadra em alta definição.",
+          "Ícone de calendário corrigido e perfeitamente centralizado em todos os sete modelos de flyer."
+        ]
+      },
+      "de": {
+        "title": "Drei neue 3D-Flyer-Vorlagen mit mehr Tiefe",
+        "items": [
+          "Drei neue 9:16-Vorlagen im 3D-Look für Flyer-Generator und Ergebnisgrafik: Arena 3D (abgeschrägte Glasbühne mit Flutlicht), Grand Slam (gebürstetes Gold mit überlappenden Tiefen-Plaketten) und Palm Court (tropischer Sonnenuntergang mit Palmen-Parallax und Mattglas).",
+          "Extrudierte 3D-Überschriften, schwebende Kanten-Panels mit Lichtreflexen, weiche Tiefenschatten und drei neue hochauflösende Court-Hintergründe.",
+          "Kalender-Symbol in den Datums-Pills korrigiert und in allen sieben Flyer-Vorlagen sauber zentriert."
+        ]
+      },
+      "en": {
+        "title": "Three new 3D-depth flyer templates",
+        "items": [
+          "Added three new 9:16 3D-depth templates for both the tournament flyer generator and the results graphic: Arena 3D (chamfered glass stage with floodlights), Grand Slam (brushed gold with layered Z-depth plaques), and Palm Court (coastal twilight with palm parallax and frosted glass).",
+          "Extruded 3D typography, floating beveled plaques with diagonal specular sheen, deep ambient shadows, and three new high-resolution court background scenes.",
+          "Fixed the calendar icon proportions so it sits cleanly centered inside date pills across all seven templates."
+        ]
+      },
+      "es": {
+        "title": "Tres nuevas plantillas de flyer en 3D con mayor profundidad",
+        "items": [
+          "Tres nuevas plantillas 9:16 con efecto 3D para el generador de flyers y el gráfico de resultados: Arena 3D (escenario biselado con focos), Grand Slam (oro cepillado con placas en capas) y Palm Court (atardecer costero con palmeras y vidrio esmerilado).",
+          "Tipografía extruida en 3D, paneles flotantes con relieve, brillo diagonal, sombras profundas y tres nuevos fondos de pista en alta definición.",
+          "Icono de calendario corregido y centrado con precisión en las siete plantillas de flyer."
+        ]
+      },
+      "fr": {
+        "title": "Trois nouveaux modèles de flyer en 3D avec plus de profondeur",
+        "items": [
+          "Trois nouveaux modèles 9:16 à effet 3D pour le générateur de flyers et le visuel des résultats : Arena 3D (scène biseautée sous projecteurs), Grand Slam (or brossé à plaques superposées) et Palm Court (crépuscule tropical avec palmiers et verre dépoli).",
+          "Typographie extrudée en 3D, panneaux flottants biseautés à reflets diagonaux, ombres profondes et trois nouveaux décors de terrain haute définition.",
+          "Proportions de l'icône calendrier corrigées et centrées proprement sur les sept modèles de flyer."
+        ]
+      },
+      "it": {
+        "title": "Tre nuovi modelli di flyer 3D con maggiore profondità",
+        "items": [
+          "Tre nuovi modelli 9:16 con effetto 3D per il generatore di flyer e la grafica dei risultati: Arena 3D (palco smussato con riflettori), Grand Slam (oro spazzolato con targhe sovrapposte) e Palm Court (tramonto costiero con palme e vetro satinato).",
+          "Tipografia estrusa in 3D, pannelli sospesi con bordi smussati, riflessi diagonali, ombre profonde e tre nuovi sfondi del campo ad alta definizione.",
+          "Proporzioni dell'icona calendario corrette e centrate con precisione in tutti e sette i modelli."
+        ]
+      },
+      "nl": {
+        "title": "Drie nieuwe 3D-flyersjablonen met extra diepte",
+        "items": [
+          "Drie nieuwe 9:16-sjablonen met 3D-diepte voor de flyergenerator en de uitslagengrafiek: Arena 3D (afgeschuind glazen podium met stadionlicht), Grand Slam (geborsteld goud met gelaagde plaquettes) en Palm Court (tropische schemering met palmen en matglas).",
+          "Geëxtrudeerde 3D-typografie, zwevende afgeschuinde kaarten met diagonale glans, diepe schaduwen en drie nieuwe baanachtergronden in hoge resolutie.",
+          "Verhouding van het kalendericoon hersteld zodat het netjes gecentreerd staat in alle zeven flyersjablonen."
+        ]
+      },
+      "pl": {
+        "title": "Trzy nowe szablony ulotek 3D z większą głębią",
+        "items": [
+          "Trzy nowe szablony 9:16 z efektem 3D dla generatora ulotek i grafiki wyników: Arena 3D (fazowana szklana scena z reflektorami), Grand Slam (szczotkowane złoto z warstwowymi tabliczkami) oraz Palm Court (tropikalny zmierzch z palmami i matowym szkłem).",
+          "Wytłaczana typografia 3D, unoszące się fazowane panele z ukośnym połyskiem, głębokie cienie i trzy nowe tła kortów w wysokiej rozdzielczości.",
+          "Poprawione proporcje ikony kalendarza, dzięki czemu jest idealnie wyśrodkowana we wszystkich siedmiu szablonach."
+        ]
+      },
+      "ru": {
+        "title": "Три новых 3D-шаблона флаеров с объёмом и глубиной",
+        "items": [
+          "Добавлены три новых шаблона 9:16 с 3D-глубиной для генератора флаеров и графика результатов: Arena 3D (скошенная стеклянная сцена с прожекторами), Grand Slam (матовое золото с многослойными плашками) и Palm Court (тропический закат с пальмами и матовым стеклом).",
+          "Объёмная 3D-типографика, парящие фацетные панели с диагональным бликом, глубокие тени и три новых фона корта высокого разрешения.",
+          "Исправлены пропорции значка календаря — теперь он ровно отцентрирован во всех семи шаблонах флаеров."
+        ]
+      },
+      "sv": {
+        "title": "Tre nya 3D-flyermallar med mer djup",
+        "items": [
+          "Tre nya 9:16-mallar med 3D-djup för både flyergeneratorn och resultatgrafiken: Arena 3D (fasad glasscen med strålkastare), Grand Slam (borstat guld med överlappande plaketter) och Palm Court (tropisk skymning med palmer och frostat glas).",
+          "Extruderad 3D-typografi, svävande fasade paneler med diagonal glans, djupa skuggor och tre nya högupplösta banbakgrunder.",
+          "Kalenderikonens proportioner har rättats så att den sitter snyggt centrerad i alla sju flyermallar."
+        ]
+      },
+      "ht": {
+        "title": "Twa nouvo modèl flayè 3D ak plis pwofondè",
+        "items": [
+          "Twa nouvo modèl 9:16 an 3D pou jeneratè flayè a ak grafik rezilta a: Arena 3D (sèn an vè ak pwojektè), Grand Slam (lò bwose ak plak an kouch) ak Palm Court (solèy kouche twopikal ak pye kokoye ak vè mat).",
+          "Lèt an reliyèf 3D, panèl k ap flote ak bò koupe, klere dyagonal, lonbraj pwofon ak twa nouvo foto teren wo rezolisyon.",
+          "Pwopòsyon ikòn kalandriye a korije pou li byen santre nan tout sèt modèl flayè yo."
+        ]
+      }
+    }
+  },
+  {
     "id": "team-pairing-and-team-mexicano",
     "version": "0.13.13",
     "date": "29.12.2026",

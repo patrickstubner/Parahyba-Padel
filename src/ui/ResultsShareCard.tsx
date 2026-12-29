@@ -153,6 +153,9 @@ export function ResultsShareCard({ copy, locale, tournament, readOnly }: Results
     angled: copy.flyerTemplateAngled,
     court: copy.flyerTemplateCourt,
     coastal: copy.flyerTemplateCoastal,
+    arena3d: copy.flyerTemplateArena3d,
+    grandslam: copy.flyerTemplateGrandSlam,
+    palmcourt: copy.flyerTemplatePalmCourt,
   };
 
   const fileName = resultsFileName(tournament.title || copy.flyerUntitled);

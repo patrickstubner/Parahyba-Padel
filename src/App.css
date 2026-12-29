@@ -3236,6 +3236,62 @@ form .pp-label[for='login-email'] {
   background: #f06a14;
 }
 
+.pp-flyer-template-swatch[data-flyer-swatch='arena3d'] {
+  background:
+    linear-gradient(125deg, rgba(160, 215, 255, 0.25) 0 38%, transparent 38%),
+    linear-gradient(180deg, #050d22 0 55%, #0b2d63 82%, #071c44 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 155, 26, 0.65);
+}
+
+.pp-flyer-template-swatch[data-flyer-swatch='arena3d']::after {
+  content: '';
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  top: 10px;
+  height: 12px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, rgba(22, 52, 114, 0.95), rgba(6, 16, 44, 0.96));
+  border: 1px solid #ff9b1a;
+  box-shadow: 0 3px 0 #7a3200, 0 5px 5px rgba(0, 0, 0, 0.65);
+}
+
+.pp-flyer-template-swatch[data-flyer-swatch='grandslam'] {
+  background:
+    radial-gradient(circle at 50% 25%, rgba(255, 230, 150, 0.32), transparent 62%),
+    linear-gradient(180deg, #070b16 0 60%, #152238 86%, #081224 100%);
+  box-shadow: inset 0 0 0 1px rgba(232, 179, 74, 0.72);
+}
+
+.pp-flyer-template-swatch[data-flyer-swatch='grandslam']::after {
+  content: '';
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  top: 11px;
+  height: 10px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #fff1bd, #e8b34a 55%, #a86c10);
+  box-shadow: 0 3px 0 #4a2f06, 0 5px 5px rgba(0, 0, 0, 0.7);
+}
+
+.pp-flyer-template-swatch[data-flyer-swatch='palmcourt'] {
+  background: linear-gradient(180deg, #03172c 0 46%, #0a4966 64%, #e5834b 76%, #0d7a98 86%, #043a52 100%);
+  box-shadow: inset 0 0 0 1px rgba(66, 229, 218, 0.65);
+}
+
+.pp-flyer-template-swatch[data-flyer-swatch='palmcourt']::after {
+  content: '';
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  top: 13px;
+  height: 7px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #29d3c8, #ffe08a 52%, #ff7b38);
+  box-shadow: 0 2px 0 #04384a, 0 4px 4px rgba(0, 0, 0, 0.55);
+}
+
 @media (min-width: 520px) {
   .pp-flyer-template-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));

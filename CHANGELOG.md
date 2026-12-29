@@ -4,6 +4,18 @@ All notable changes to Parahyba Padel are documented in this file.
 
 ## [Unreleased]
 
+## [0.13.14] — 2026-12-29
+
+### Added
+- **Three new 3D-depth flyer & results templates (`Arena 3D`, `Grand Slam`, `Palm Court`):** Extended `FLYER_TEMPLATE_IDS` (`src/lib/flyerGenerator.ts`) and `src/lib/flyerTemplates.ts` from 4 to 7 templates, available in both the tournament flyer generator (`src/ui/FlyerGeneratorCard.tsx`) and the 9:16 results graphic (`src/lib/resultsGraphic.ts`, `src/ui/ResultsShareCard.tsx`):
+  - **Arena 3D (`arena3d`, `public/flyer-bg/arena3d.webp`):** Floodlit indoor glass-box arena with volumetric beam, chamfered 14 px beveled glass hero stage, 8-step extruded metallic typography, sculpted orange date banner, chamfered glass info plaques, and corner-bracketed 3D QR showcase card.
+  - **Grand Slam (`grandslam`, `public/flyer-bg/grandslam.webp`):** Symmetrical golden championship stadium with double-bezel obsidian-and-gold hero crest, 9-step brushed-gold extruded title, overlapping Z-depth gold date plaque casting a shadow onto the recessed time/format bar beneath, and gold-bezel 3D QR showcase card.
+  - **Palm Court (`palmcourt`, `public/flyer-bg/palmcourt.webp`):** Coastal Brazilian twilight padel court with foreground palm silhouettes, open-air 3D extruded typography, glowing turquoise-to-coral horizon accent bar, coral & frosted-teal 3D bevel pills, and 3D frosted QR showcase card.
+- Added 3D CSS miniature swatches in `src/App.css`, 3D-perspective offline fallback backgrounds, and localized template names across all 11 supported languages (`pt-BR`, `de`, `en`, `es`, `fr`, `it`, `nl`, `pl`, `ru`, `sv`, `ht`).
+
+### Fixed
+- **Flyer calendar icon proportions (`src/lib/flyerTemplates.ts`):** Fixed `drawIcon('calendar')` height (`size * 1.7` -> `s * 1.7`) so the calendar icon stays cleanly centered inside date pills across all seven flyer templates.
+
 ## [0.13.13] — 2026-12-29
 
 ### Added

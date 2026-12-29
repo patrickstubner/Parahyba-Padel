@@ -954,6 +954,9 @@ export interface CopyBundle {
   flyerTemplateAngled: string;
   flyerTemplateCourt: string;
   flyerTemplateCoastal: string;
+  flyerTemplateArena3d: string;
+  flyerTemplateGrandSlam: string;
+  flyerTemplatePalmCourt: string;
   resultsShareTitle: string;
   resultsShareLead: string;
   resultsShareShowStandings: string;

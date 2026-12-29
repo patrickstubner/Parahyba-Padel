@@ -840,4 +840,10 @@ The visual appearance takes over the two Parahyba Padel flyers directly: deep na
   - In each round, if more teams exist than available court spots, teams with fewer played matches are scheduled first (tie-broken by team standings). Scheduled teams are sorted by team standings and paired `#1 vs. #2` on Court 1, `#3 vs. #4` on Court 2, etc. When 2+ courts play in a round, adjacent `#2` and `#3` swap (`#1 vs. #3` and `#2 vs. #4`) whenever that strictly lowers repeat/back-to-back opponent penalty.
   - `GET /api/t/:slug` (`functions/lib/publicTournament.ts`) loads players with `ORDER BY rowid ASC` so non-alphabetical configured pairs match identically across organizer, spectator, Club TV, Winner Archive, and 9:16 Results Graphic.
 
+## 3D-depth flyer and results templates (v0.13.14)
 
+- **Seven total poster templates (`FLYER_TEMPLATE_IDS`):** Alongside `classic` (*Stadium*), `angled` (*Torneio*), `court` (*Sunset*), and `coastal` (*Night Court*), both the tournament flyer (`src/lib/flyerTemplates.ts`, `src/ui/FlyerGeneratorCard.tsx`) and the 9:16 results graphic (`src/lib/resultsGraphic.ts`, `src/ui/ResultsShareCard.tsx`) offer three 3D-depth templates backed by `1080 × 1920` same-origin WebP court backgrounds and matching 3D-perspective offline fallbacks:
+  - `arena3d` (**Arena 3D**, `/flyer-bg/arena3d.webp`): floodlit indoor arena with chamfered beveled glass hero stage, 8-step extruded typography, and corner-bracketed 3D QR showcase card.
+  - `grandslam` (**Grand Slam**, `/flyer-bg/grandslam.webp`): golden championship stadium with double-bezel obsidian-and-gold hero crest, 9-step brushed-gold extruded title, and overlapping Z-depth date/info plaques.
+  - `palmcourt` (**Palm Court**, `/flyer-bg/palmcourt.webp`): coastal twilight court with foreground palm silhouettes, open-air 3D extruded typography, glowing turquoise-to-coral accent bar, and frosted-teal 3D glass cards.
+- All three preserve the shared `QR_TOP = 1120` / `FOOTER_Y = 1458` layout contract so the lower court and padel ball remain unobstructed and future below-footer blocks stay collision-free.
