@@ -4,6 +4,7 @@ import { matchLocale } from '../i18n.ts';
 import { areStorageWritesEnabled } from './storageGate.ts';
 import { isAmericanoFinalsMode } from '../engine/index.ts';
 import type { TournamentState } from '../engine/types.ts';
+import type { PublicSponsor } from '../lib/sponsors.ts';
 import type { ScoreDraft } from './scoreDraft.ts';
 import type { MexicanoAlgo, SetupCourt, SetupDraft, SetupGroup, SetupPlayer } from './templates.ts';
 
@@ -38,6 +39,8 @@ export interface StoredTournament {
   startedAt?: number | null;
   /** Epoch ms when each round completed, keyed by group id ('' for open tournament). */
   roundCompletedAt?: Record<string, Record<number, number>>;
+  /** Active public sponsors delivered with GET /api/t/:slug (or resolved locally in preview). */
+  sponsors?: PublicSponsor[];
 }
 
 export interface AppSession {

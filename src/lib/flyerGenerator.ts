@@ -429,6 +429,10 @@ export interface FlyerContent {
   note?: string;
   /** Optional localized labels for structured info grids (court template). */
   labels?: { date?: string; time?: string; format?: string; venue?: string };
+  /** Optional active sponsors shown in the bottom "Patrocínio / Apoio" row. */
+  sponsors?: Array<{ name: string; url: string }>;
+  /** Localized heading for the sponsor row (e.g. "Patrocínio / Apoio"). */
+  sponsorsHeading?: string;
 }
 
 export interface FlyerLogo {
@@ -560,6 +564,8 @@ export interface DrawFlyerOptions {
   template?: unknown;
   /** Same-origin court background photo; null/undefined draws the gradient fallback. */
   background?: (CanvasImageSource & FlyerLogo) | null;
+  /** Pre-loaded CORS-safe sponsor logos keyed by URL. */
+  sponsorLogos?: ReadonlyMap<string, CanvasImageSource & FlyerLogo>;
 }
 
 /**
@@ -568,7 +574,7 @@ export interface DrawFlyerOptions {
  */
 export function drawFlyer(ctx: Ctx, content: FlyerContent, options: DrawFlyerOptions = {}): void {
   const template = sanitizeFlyerTemplate(options.template);
-  drawTemplateFlyer(ctx, template, content, options.logo ?? null, options.background ?? null);
+  drawTemplateFlyer(ctx, template, content, options.logo ?? null, options.background ?? null, options.sponsorLogos);
 }
 
 export const FLYER_LOGO_SRC = '/icons/icon-512.png';
@@ -651,6 +657,45 @@ export function loadFlyerBackground(template: unknown): Promise<HTMLImageElement
   return promise;
 }
 
+/**
+ * Loads sponsor logo images with `crossOrigin = 'anonymous'` so PNG export never taints the canvas.
+ * Any logo that fails to load or times out is skipped cleanly without failing flyer rendering.
+ */
+export async function loadFlyerSponsorLogos(
+  sponsors: ReadonlyArray<{ name: string; url: string }> | undefined,
+): Promise<Map<string, HTMLImageElement>> {
+  const map = new Map<string, HTMLImageElement>();
+  if (!sponsors || sponsors.length === 0 || typeof Image === 'undefined') {
+    return map;
+  }
+  const uniqueUrls = [...new Set(sponsors.map((item) => item.url).filter((url) => url.length > 0))].slice(0, 8);
+  await Promise.all(
+    uniqueUrls.map(
+      (url) =>
+        new Promise<void>((resolve) => {
+          const img = new Image();
+          if (/^https:\/\//i.test(url)) {
+            img.crossOrigin = 'anonymous';
+          }
+          const timer = setTimeout(() => resolve(), 4000);
+          img.onload = () => {
+            clearTimeout(timer);
+            if ((img.naturalWidth || img.width) > 0 && (img.naturalHeight || img.height) > 0) {
+              map.set(url, img);
+            }
+            resolve();
+          };
+          img.onerror = () => {
+            clearTimeout(timer);
+            resolve();
+          };
+          img.src = url;
+        }),
+    ),
+  );
+  return map;
+}
+
 /** Renders the flyer to a PNG blob, fully client-side. */
 export async function renderFlyerPng(content: FlyerContent, template: unknown = DEFAULT_FLYER_TEMPLATE): Promise<Blob> {
   const canvas = document.createElement('canvas');
@@ -660,8 +705,12 @@ export async function renderFlyerPng(content: FlyerContent, template: unknown = 
   if (!ctx) {
     throw new Error('canvas_unavailable');
   }
-  const [logo, background] = await Promise.all([loadFlyerLogo(), loadFlyerBackground(template)]);
-  drawFlyer(ctx, content, { logo, template, background });
+  const [logo, background, sponsorLogos] = await Promise.all([
+    loadFlyerLogo(),
+    loadFlyerBackground(template),
+    loadFlyerSponsorLogos(content.sponsors),
+  ]);
+  drawFlyer(ctx, content, { logo, template, background, sponsorLogos });
   return await new Promise<Blob>((resolve, reject) => {
     canvas.toBlob((blob) => {
       if (blob) {

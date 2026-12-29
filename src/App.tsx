@@ -33,11 +33,15 @@ import { TvScreen } from './ui/TvScreen.tsx';
 import { SystemStatusPage } from './ui/SystemStatusPage.tsx';
 import { PhotoGallery } from './ui/PhotoGallery.tsx';
 import { PhotoManagePage } from './ui/PhotoManagePage.tsx';
+import { SponsorBar } from './ui/SponsorBar.tsx';
+import { SponsorManagePage } from './ui/SponsorManagePage.tsx';
+import { SetupSponsorsPanel } from './ui/SetupSponsorsPanel.tsx';
 import { VersionHistoryPage } from './ui/VersionHistoryPage.tsx';
 import { OnlineStatus } from './ui/OnlineStatus.tsx';
 import { InviteActivation } from './ui/InviteActivation.tsx';
 import { CoOrganizerSection, InvitePanel } from './ui/InvitePanel.tsx';
 import { useOrganizerInvites } from './state/useOrganizerInvites.ts';
+import { useSponsors } from './state/useSponsors.ts';
 import { invitePath } from './lib/inviteToken.ts';
 import { fetchAdminSession, fetchOrganizerIdentity, loginAdmin, logoutAdmin, type LoginRole } from './lib/adminApi.ts';
 import type { LoginResult } from './ui/AdminLogin.tsx';
@@ -709,6 +713,8 @@ export function App() {
     ? copy.systemStatus
     : appPage === 'photos'
       ? copy.photoManageNav
+    : appPage === 'sponsors'
+      ? copy.sponsorsManageNav
     : appPage === 'versions'
       ? copy.versionsTitle
       : appPage === 'invite'
@@ -765,6 +771,11 @@ export function App() {
     showToast(reason);
   };
   const showSpectatorPreStart = Boolean(spectator && activeTournament && activeTournament.phase === 'upcoming');
+  const sponsorsState = useSponsors({
+    publicReadOnly,
+    tournamentSlug: setupDraftMatchesActiveTournament || session.view !== 'setup' ? validActiveSlug : null,
+    publicSponsors: activeTournament?.sponsors,
+  });
 
   return (
     <div className={tvOpen ? 'pp-root is-tv' : 'pp-root'} data-spectator={spectator ? '1' : undefined} data-public-tv={publicTv ? '1' : undefined}>
@@ -971,6 +982,20 @@ export function App() {
               tournamentShareUrl={setupTournamentShareUrl}
               tournamentShareBlockedReason={shareBlockedReason}
               onShareBlocked={handleShareBlocked}
+              sponsorsSlot={
+                <SetupSponsorsPanel
+                  copy={copy}
+                  clubSponsors={sponsorsState.clubSponsors}
+                  tournamentSponsors={sponsorsState.tournamentSponsors}
+                  visibilityOverrides={sponsorsState.visibilityOverrides}
+                  canAddTournamentSponsor={sponsorsState.canAddTournamentSponsor}
+                  onToggleVisibility={(sponsorId, visible) => void sponsorsState.toggleVisibility(sponsorId, visible)}
+                  onAddTournamentSponsor={(input) => sponsorsState.addTournamentSponsor(input)}
+                  onDeleteTournamentSponsor={(sponsorId) => void sponsorsState.deleteTournamentSponsor(sponsorId)}
+                  onOpenClubSponsors={() => openAppPage('sponsors')}
+                />
+              }
+              activeSponsors={sponsorsState.activeSponsors}
               coOrganizersSlot={coSlot}
             />
           ) : null}
@@ -986,53 +1011,57 @@ export function App() {
           ) : null}
 
           {!resetActive && !tvOpen && !inviteRoute && !appPage && (session.view === 'live' || spectator) && activeTournament && !showSpectatorPreStart && !(adminRoute && !loginSignedIn) ? (
-            <LiveScreen
-              copy={copy}
-              locale={session.locale}
-              tournament={activeTournament}
-              pendingScores={publicReadOnly ? {} : session.pendingScores}
-              readOnly={publicReadOnly}
-              spectator={spectator}
-              liveSyncStatus={refresh.liveSyncStatus}
-              viewerFilter={viewerFilter}
-              shareHref={shareHref}
-              shareBlockedReason={shareBlockedReason}
-              onShareBlocked={handleShareBlocked}
-              tvShareHref={tvShareHref}
-              onViewerFilter={setViewerFilter}
-              onPending={(pendingScores: Record<string, ScoreDraft>) => {
-                if (!publicReadOnly) {
-                  update({ pendingScores });
+            <>
+              <LiveScreen
+                copy={copy}
+                locale={session.locale}
+                tournament={activeTournament}
+                pendingScores={publicReadOnly ? {} : session.pendingScores}
+                readOnly={publicReadOnly}
+                spectator={spectator}
+                liveSyncStatus={refresh.liveSyncStatus}
+                viewerFilter={viewerFilter}
+                shareHref={shareHref}
+                shareBlockedReason={shareBlockedReason}
+                onShareBlocked={handleShareBlocked}
+                tvShareHref={tvShareHref}
+                onViewerFilter={setViewerFilter}
+                onPending={(pendingScores: Record<string, ScoreDraft>) => {
+                  if (!publicReadOnly) {
+                    update({ pendingScores });
+                  }
+                }}
+                onTournament={(tournament, pendingScores) => {
+                  if (!publicReadOnly) {
+                    update({ tournament: { ...tournament, version: tournament.version + 1 }, pendingScores: pendingScores ?? session.pendingScores });
+                  }
+                }}
+                onSetup={() => update({ view: 'setup' })}
+                onOpenTv={openTv}
+                onToast={showToast}
+                coOrganizersSlot={publicReadOnly ? undefined : coSlot}
+                photosSlot={
+                  activeTournament.slug ? (
+                    <PhotoGallery
+                      copy={copy}
+                      locale={session.locale}
+                      slug={activeTournament.slug}
+                      organizer={!publicReadOnly && !spectator}
+                      testKey={spectatorTestKey ?? activeTournament.privateViewKey ?? null}
+                      onToast={showToast}
+                    />
+                  ) : null
                 }
-              }}
-              onTournament={(tournament, pendingScores) => {
-                if (!publicReadOnly) {
-                  update({ tournament: { ...tournament, version: tournament.version + 1 }, pendingScores: pendingScores ?? session.pendingScores });
-                }
-              }}
-              onSetup={() => update({ view: 'setup' })}
-              onOpenTv={openTv}
-              onToast={showToast}
-              coOrganizersSlot={publicReadOnly ? undefined : coSlot}
-              photosSlot={
-                activeTournament.slug ? (
-                  <PhotoGallery
-                    copy={copy}
-                    locale={session.locale}
-                    slug={activeTournament.slug}
-                    organizer={!publicReadOnly && !spectator}
-                    testKey={spectatorTestKey ?? activeTournament.privateViewKey ?? null}
-                    onToast={showToast}
-                  />
-                ) : null
-              }
-            />
+              />
+              <SponsorBar copy={copy} sponsors={sponsorsState.activeSponsors} />
+            </>
           ) : null}
 
           {!resetActive && tvOpen && !appPage && activeTournament ? (
             <TvScreen
               copy={copy}
               tournament={activeTournament}
+              sponsors={sponsorsState.activeSponsors}
             />
           ) : null}
 
@@ -1171,6 +1200,18 @@ export function App() {
                 }
                 closeAppPage();
               }}
+            />
+          ) : null}
+
+          {appPage === 'sponsors' && !publicReadOnly ? (
+            <SponsorManagePage
+              copy={copy}
+              isSuperAdmin={isSuperAdmin}
+              previewSponsors={sponsorsState.previewClubSponsors}
+              onPreviewSponsorsChange={sponsorsState.setPreviewClubSponsors}
+              onSponsorsChanged={() => void sponsorsState.refreshSponsors()}
+              onBack={closeAppPage}
+              onToast={showToast}
             />
           ) : null}
 

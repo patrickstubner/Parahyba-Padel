@@ -247,6 +247,62 @@ export async function preparePhotoForUpload(file: File): Promise<PreparedPhoto> 
   }
 }
 
+export const MAX_SPONSOR_LOGO_RAW_BYTES = 10 * 1024 * 1024;
+export const MAX_SPONSOR_LOGO_EDGE = 600;
+export const MAX_SPONSOR_LOGO_UPLOAD_BYTES = 1 * 1024 * 1024;
+export const SPONSOR_LOGO_SOFT_MAX_BYTES = 120 * 1024;
+
+export interface PreparedSponsorLogo {
+  blob: Blob;
+  mimeType: 'image/webp';
+  width: number;
+  height: number;
+  originalBytes: number;
+  compressedBytes: number;
+}
+
+/**
+ * Validates JPEG/PNG/WebP magic bytes (rejecting SVG and other formats), scales down to logo dimensions,
+ * and re-encodes to WebP via canvas (stripping EXIF/metadata while keeping transparency).
+ */
+export async function prepareSponsorLogo(file: File): Promise<PreparedSponsorLogo> {
+  if (file.size > MAX_SPONSOR_LOGO_RAW_BYTES) throw new PhotoPrepareFailure('too_large');
+  const head = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+  const problem = validateSourceFile(file, sniffImageType(head));
+  if (problem) throw new PhotoPrepareFailure(problem);
+
+  let decoded: Awaited<ReturnType<typeof decode>>;
+  try {
+    decoded = await decode(file);
+  } catch {
+    throw new PhotoPrepareFailure('decode_failed');
+  }
+  try {
+    const ow = decoded.width;
+    const oh = decoded.height;
+    if (!ow || !oh) throw new PhotoPrepareFailure('decode_failed');
+    if (ow > MAX_SOURCE_EDGE || oh > MAX_SOURCE_EDGE || ow * oh > MAX_SOURCE_PIXELS) {
+      throw new PhotoPrepareFailure('dimensions_too_large');
+    }
+    const base = renderAt(decoded.source, ow, oh, MAX_SPONSOR_LOGO_EDGE);
+    const attempt = await encodeTowards(base, [0.9, 0.84, 0.76, 0.68, 0.58], SPONSOR_LOGO_SOFT_MAX_BYTES);
+    const chosen = attempt.fit ?? attempt.smallest;
+    if (chosen.blob.size > MAX_SPONSOR_LOGO_UPLOAD_BYTES) {
+      throw new PhotoPrepareFailure('compressed_too_large');
+    }
+    return {
+      blob: chosen.blob,
+      mimeType: 'image/webp',
+      width: chosen.width,
+      height: chosen.height,
+      originalBytes: file.size,
+      compressedBytes: chosen.blob.size,
+    };
+  } finally {
+    decoded.close();
+  }
+}
+
 export function formatPhotoSize(bytes: number, locale: Locale): string {
   void locale;
   if (bytes >= 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(1).replace('.', ',') + ' MB';

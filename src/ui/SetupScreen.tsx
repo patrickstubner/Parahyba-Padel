@@ -32,6 +32,7 @@ import { MergeDialog } from './MergeDialog.tsx';
 import { PlayerBoard } from './PlayerBoard.tsx';
 import { TeamPairingTool } from './TeamPairingTool.tsx';
 import { TemplateBar } from './TemplateBar.tsx';
+import type { PublicSponsor } from '../lib/sponsors.ts';
 import type { ReactNode } from 'react';
 
 interface SetupScreenProps {
@@ -61,6 +62,8 @@ interface SetupScreenProps {
   onMergeWithout: () => void;
   onMergeClose: () => void;
   coOrganizersSlot?: ReactNode;
+  sponsorsSlot?: ReactNode;
+  activeSponsors?: readonly PublicSponsor[];
   /** An active tournament exists: show the replace/keep confirmation next to the prepare button. */
   overwriteOpen?: boolean;
   onOverwriteConfirm?: () => void;
@@ -762,6 +765,8 @@ export function SetupScreen(props: SetupScreenProps) {
         ) : null}
       </section>
 
+      {props.sponsorsSlot ?? null}
+
       <FlyerGeneratorCard
         copy={copy}
         locale={locale}
@@ -769,6 +774,7 @@ export function SetupScreen(props: SetupScreenProps) {
         tournamentShareUrl={props.tournamentShareUrl}
         tournamentShareBlockedReason={props.tournamentShareBlockedReason}
         onShareBlocked={props.onShareBlocked}
+        sponsors={props.activeSponsors}
       />
 
       <section className="pp-card">
