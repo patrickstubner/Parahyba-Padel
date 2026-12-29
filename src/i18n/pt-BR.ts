@@ -271,6 +271,7 @@ export const ptBR: CopyBundle = {
   groupWaitingCourt: "Aguardando quadra livre",
   groupStartRound: "Iniciar rodada",
   groupNextRound: "Próxima rodada",
+  groupFinishRound: "Concluir rodada",
   oneMatchOpen: "Falta 1 jogo",
   matchesOpen: " jogos",
   groupTooSmall: "Menos de 4 jogadores: este grupo não joga agora.",

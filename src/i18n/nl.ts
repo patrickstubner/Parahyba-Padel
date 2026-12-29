@@ -271,6 +271,7 @@ export const nl: CopyBundle = {
   groupWaitingCourt: "Wacht op een vrije baan",
   groupStartRound: "Ronde starten",
   groupNextRound: "Volgende ronde",
+  groupFinishRound: "Ronde afronden",
   oneMatchOpen: "Nog 1 wedstrijd open",
   matchesOpen: " wedstrijden open",
   groupTooSmall: "Minder dan 4 spelers: deze groep speelt nu niet.",

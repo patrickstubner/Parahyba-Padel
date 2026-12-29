@@ -99,6 +99,7 @@ export function mergeGroups(
       players: nextPlayers.map((player) => ({ ...player, groupId: null })),
       courtPriorities: {},
       groupRounds: { [OPEN_GROUP_KEY]: Math.max(0, ...Object.values(state.groupRounds)) },
+      waitingGroups: undefined,
       matches: state.matches.map((match) => ({ ...match, groupId: null })),
     });
   }
@@ -112,6 +113,8 @@ export function mergeGroups(
   for (const group of nextGroups) {
     nextRounds[group.id] = group.id === target.id ? mergedRound : (state.groupRounds[group.id] ?? 0);
   }
+
+  const nextWaiting = (state.waitingGroups ?? []).filter((id) => !selectedIds.has(id));
 
   const nextConfig = state.config.groupFinals
     ? (() => {
@@ -137,6 +140,7 @@ export function mergeGroups(
     players: nextPlayers,
     courtPriorities: nextPriorities,
     groupRounds: nextRounds,
+    ...(nextWaiting.length > 0 ? { waitingGroups: nextWaiting } : { waitingGroups: undefined }),
     matches: state.matches.map((match) =>
       match.groupId !== null && selectedIds.has(match.groupId) ? { ...match, groupId: target.id } : match,
     ),

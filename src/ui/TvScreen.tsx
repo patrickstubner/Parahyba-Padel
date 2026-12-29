@@ -45,6 +45,9 @@ export function TvScreen({ copy, tournament }: TvScreenProps) {
     if (match.roundNumber !== matchRound) {
       return false;
     }
+    if (match.groupId !== null && state.waitingGroups?.includes(match.groupId)) {
+      return false;
+    }
     if (grouped && groupFilter !== 'all') {
       return match.groupId === groupFilter;
     }

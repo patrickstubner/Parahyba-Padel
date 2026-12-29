@@ -19,6 +19,102 @@ export interface ChangelogEntry {
 /** Shipped product milestones for the real app, newest first. */
 export const VERSION_HISTORY: ChangelogEntry[] = [
   {
+    "id": "grouped-court-sharing-fix",
+    "version": "0.13.12",
+    "date": "29.12.2026",
+    "kind": "feature",
+    "text": {
+      "pt-BR": {
+        "title": "Divisão justa de quadras entre grupos e conclusão de rodada sem quadra livre",
+        "items": [
+          "Ao bloquear quadras ou quando há menos quadras abertas do que grupos ativos, um grupo maior não toma mais várias quadras de uma vez nem bloqueia os outros grupos.",
+          "Se todas as quadras abertas já estiverem ocupadas, o organizador ainda pode clicar em \"Concluir rodada\" em um grupo já finalizado: o jogo vai para Rodadas anteriores e o grupo entra em \"Aguardando quadra livre\".",
+          "Assim que uma quadra termina ou é liberada novamente, o grupo em espera volta a exibir \"Iniciar rodada\" automaticamente sem perder o número da rodada."
+        ]
+      },
+      "de": {
+        "title": "Faire Platzverteilung zwischen Gruppen und Rundenabschluss ohne freien Platz",
+        "items": [
+          "Wenn Plätze gesperrt werden oder mehrere Gruppen sich offene Plätze teilen, belegt eine grössere Gruppe beim Weiterklicken nicht mehr mehrere Plätze auf einmal und blockiert keine anderen Gruppen.",
+          "Sind alle offenen Plätze bereits belegt, lässt sich eine fertig eingetragene Gruppenrunde weiterhin über \"Runde abschliessen\" sauber beenden: das Spiel wandert in Vergangene Runden und die Gruppe wartet auf einen freien Platz.",
+          "Sobald ein Spiel fertig wird oder ein gesperrter Platz wieder freigegeben wird, springt der Button der wartenden Gruppe sofort auf \"Runde starten\", ohne eine Runde zu überspringen."
+        ]
+      },
+      "en": {
+        "title": "Fair grouped court sharing and finishing rounds when no court is free",
+        "items": [
+          "When courts are blocked or active groups share fewer open courts, a larger group advancing first no longer grabs multiple courts and starves other groups.",
+          "When all open courts are already busy, organizers can still click \"Finish round\" on an already-scored group: its matches move to Past Rounds and the group cleanly waits for a free court.",
+          "As soon as another court finishes or a blocked court is reopened, the waiting group switches immediately to \"Start round\" without skipping a round number."
+        ]
+      },
+      "es": {
+        "title": "Reparto justo de pistas entre grupos y cierre de ronda sin pista libre",
+        "items": [
+          "Al bloquear pistas o cuando varios grupos comparten menos pistas abiertas, un grupo más grande ya no acapara varias pistas a la vez ni deja sin pista a los demás grupos.",
+          "Si todas las pistas abiertas están ocupadas, el organizador aún puede pulsar \"Cerrar ronda\" en un grupo ya anotado: sus partidos pasan a Rondas anteriores y el grupo espera una pista libre.",
+          "En cuanto termina otra pista o se desbloquea una pista cerrada, el grupo en espera muestra de nuevo \"Iniciar ronda\" sin saltarse ningún número de ronda."
+        ]
+      },
+      "fr": {
+        "title": "Partage équitable des terrains par groupe et clôture de tour sans terrain libre",
+        "items": [
+          "Lorsque des terrains sont bloqués ou partagés entre plusieurs groupes actifs, un groupe plus nombreux ne prend plus plusieurs terrains d’un coup au détriment des autres groupes.",
+          "Si tous les terrains ouverts sont déjà occupés, l’organisateur peut toujours cliquer sur « Terminer le tour » pour un groupe déjà saisi : ses matchs passent dans les tours précédents et le groupe attend un terrain libre.",
+          "Dès qu’un match se termine ou qu’un terrain bloqué est rouvert, le groupe en attente affiche aussitôt « Démarrer le tour » sans sauter de numéro de tour."
+        ]
+      },
+      "it": {
+        "title": "Divisione equa dei campi tra gruppi e chiusura del turno senza campo libero",
+        "items": [
+          "Quando un campo viene bloccato o più gruppi condividono meno campi aperti, un gruppo più numeroso non occupa più più campi insieme lasciando a secco gli altri gruppi.",
+          "Se tutti i campi aperti sono già occupati, l’organizzatore può comunque cliccare «Concludi turno» su un gruppo già registrato: le partite passano nei turni precedenti e il gruppo attende un campo libero.",
+          "Appena si libera un campo o viene riaperto un campo bloccato, il gruppo in attesa passa subito a «Avvia turno» senza saltare il numero del turno."
+        ]
+      },
+      "nl": {
+        "title": "Eerlijke baanverdeling tussen groepen en ronde afronden zonder vrije baan",
+        "items": [
+          "Wanneer banen geblokkeerd zijn of actieve groepen minder open banen delen, pakt een grotere groep niet langer meerdere banen tegelijk ten koste van andere groepen.",
+          "Zijn alle open banen al bezet, dan kan de organisator bij een al ingevulde groep toch op \"Ronde afronden\" klikken: de wedstrijd gaat naar Eerdere rondes en de groep wacht op een vrije baan.",
+          "Zodra een andere baan klaar is of een geblokkeerde baan weer wordt vrijgegeven, schakelt de wachtende groep direct naar \"Ronde starten\" zonder een rondenummer over te slaan."
+        ]
+      },
+      "pl": {
+        "title": "Sprawiedliwy podział kortów między grupami i zamykanie rundy bez wolnego kortu",
+        "items": [
+          "Po zablokowaniu kortów lub gdy aktywne grupy dzielą mniej otwartych kortów, większa grupa nie zajmuje już kilku kortów naraz kosztem innych grup.",
+          "Gdy wszystkie otwarte korty są zajęte, organizator nadal może kliknąć „Zakończ rundę” dla zapisanej grupy: jej mecze trafiają do Poprzednich rund, a grupa czeka na wolny kort.",
+          "Gdy tylko zakończy się inny mecz lub zablokowany kort zostanie ponownie otwarty, oczekująca grupa od razu przełącza się na „Rozpocznij rundę” bez pomijania numeru rundy."
+        ]
+      },
+      "ru": {
+        "title": "Справедливое распределение кортов между группами и завершение раунда без свободного корта",
+        "items": [
+          "При блокировке кортов или когда активные группы делят меньше открытых кортов, более крупная группа больше не занимает несколько кортов сразу и не оставляет другие группы без площадки.",
+          "Если все открытые корты заняты, организатор всё равно может нажать «Завершить раунд» для уже сыгранной группы: её матчи переносятся в Прошедшие раунды, а группа ожидает свободный корт.",
+          "Как только освобождается другой корт или разблокируется закрытый, ожидающая группа сразу переходит к «Начать раунд» без пропуска номера раунда."
+        ]
+      },
+      "sv": {
+        "title": "Rättvis banfördelning mellan grupper och avslut av rond utan ledig bana",
+        "items": [
+          "När banor spärras eller aktiva grupper delar på färre öppna banor tar en större grupp inte längre flera banor samtidigt på andra gruppers bekostnad.",
+          "Är alla öppna banor redan upptagna kan arrangören ändå klicka på \"Avsluta rond\" för en färdigregistrerad grupp: matchen flyttas till Tidigare ronder och gruppen väntar på ledig bana.",
+          "Så snart en annan bana blir klar eller en spärrad bana öppnas igen växlar den väntande gruppen direkt till \"Starta rond\" utan att hoppa över något rondnummer."
+        ]
+      },
+      "ht": {
+        "title": "Pataj teren ki jis ant gwoup yo ak fini wonn san teren lib",
+        "items": [
+          "Lè teren bloke oswa plizyè gwoup aktif pataje mwens teren ouvè, yon gwoup ki pi gwo pa pran plizyè teren an menm tan ankò pou bloke lòt gwoup yo.",
+          "Si tout teren ouvè yo deja okipe, òganizatè a ka toujou klike sou \"Fini wonn nan\" pou yon gwoup ki deja gen nòt: match la ale nan Wonn pase yo epi gwoup la ap tann yon teren lib.",
+          "Kou yon lòt match fini oswa yon teren bloke relouvri, gwoup k ap tann nan pase dirèkteman sou \"Kòmanse wonn\" san li pa sote nimewo wonn."
+        ]
+      }
+    }
+  },
+  {
     "id": "pre-start-preview",
     "version": "0.13.11",
     "date": "28.12.2026",

@@ -271,6 +271,7 @@ export const pl: CopyBundle = {
   groupWaitingCourt: "Czeka na wolny kort",
   groupStartRound: "Rozpocznij rundę",
   groupNextRound: "Następna runda",
+  groupFinishRound: "Zakończ rundę",
   oneMatchOpen: "Pozostał 1 mecz",
   matchesOpen: " mecze otwarte",
   groupTooSmall: "Mniej niż 4 graczy: ta grupa teraz nie gra.",
