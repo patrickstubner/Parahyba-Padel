@@ -92,9 +92,26 @@ function readOnline(): boolean {
   return typeof navigator === 'undefined' ? true : navigator.onLine;
 }
 
+function draftBelongsToTournament(draft: SetupDraft, tournament: StoredTournament | null): boolean {
+  if (!tournament) {
+    return false;
+  }
+  const draftTitle = draft.title.trim() || 'Parahyba Open';
+  const tournamentTitle = tournament.title.trim() || 'Parahyba Open';
+  return (
+    draftTitle === tournamentTitle &&
+    (draft.eventDate || '') === (tournament.eventDate || '') &&
+    (draft.startTime || '') === (tournament.startTime || '') &&
+    (draft.endTime || '') === (tournament.endTime || '')
+  );
+}
+
 export function App() {
   const fallback = useMemo(() => fallbackSession(), []);
   const [session, setSession] = useState<AppSession>(() => loadSession(fallback));
+  const [draftTournamentId, setDraftTournamentId] = useState<string | null>(() =>
+    draftBelongsToTournament(session.draft, session.tournament) ? (session.tournament?.id ?? null) : null,
+  );
   const [menuOpen, setMenuOpen] = useState(false);
   const [toast, setToast] = useState('');
   const [online, setOnline] = useState(readOnline);
@@ -200,7 +217,10 @@ export function App() {
     session,
     online,
     fallback,
-    onHydrate: (next) => setSession(next),
+    onHydrate: (next) => {
+      setSession(next);
+      setDraftTournamentId(draftBelongsToTournament(next.draft, next.tournament) ? (next.tournament?.id ?? null) : null);
+    },
     canPublishRemote,
     onPrivateViewKey: (slug, key) => {
       rememberTestKey(slug, key);
@@ -587,6 +607,7 @@ export function App() {
     setPendingStart(null);
     setMenuOpen(false);
     setAdminOpen(false);
+    setDraftTournamentId(tournament.id);
     update({ draft, tournament, view: 'live', pendingScores: {} });
   }
 
@@ -613,6 +634,7 @@ export function App() {
     }
     setAppPage(null);
     setAdminOpen(false);
+    setDraftTournamentId(null);
     update({ tournament: local, view: 'live', pendingScores: {} });
     showToast(local.isTest ? copy.overviewOpenedTest : copy.overviewOpened);
   }
@@ -630,6 +652,7 @@ export function App() {
       }
     }
     if (session.tournament?.id === item.id) {
+      setDraftTournamentId(null);
       update({ tournament: null, view: 'overview', pendingScores: {} });
     }
     await deleteLocalTournament(item.id);
@@ -650,6 +673,7 @@ export function App() {
     setAppPage((page) => (page === 'users' ? null : page));
     setRemoteOverview([]);
     if (session.tournament?.isTest) {
+      setDraftTournamentId(null);
       const remaining = (await loadLocalTournaments()).find((row) => row.isTest !== true);
       if (remaining) {
         update({ tournament: remaining, view: 'overview', pendingScores: {} });
@@ -725,9 +749,15 @@ export function App() {
       ? copy.shareLinkUnsynced
       : !online && !activeSlugSynced
         ? copy.shareLinkOffline
-        : canPublishRemote && !activeSlugSynced
+        : !activeSlugSynced
           ? copy.shareLinkUnsynced
           : null;
+  const setupDraftMatchesActiveTournament = Boolean(
+    session.tournament &&
+      draftTournamentId === session.tournament.id &&
+      draftBelongsToTournament(session.draft, session.tournament),
+  );
+  const setupTournamentShareUrl = setupDraftMatchesActiveTournament ? (shareHref ?? null) : null;
   const handleShareBlocked = (reason: string) => {
     if (online && canPublishRemote) {
       offlineSync.syncNow();
@@ -783,6 +813,9 @@ export function App() {
                 setAppPage(null);
                 setPhotosFromSystem(false);
                 leaveAdminRoute();
+                if (view === 'setup') {
+                  setDraftTournamentId(null);
+                }
                 update({ view });
                 setMenuOpen(false);
               }}
@@ -935,7 +968,7 @@ export function App() {
                   setTestMode(false);
                 }
               }}
-              tournamentShareUrl={shareHref ?? null}
+              tournamentShareUrl={setupTournamentShareUrl}
               tournamentShareBlockedReason={shareBlockedReason}
               onShareBlocked={handleShareBlocked}
               coOrganizersSlot={coSlot}
@@ -1070,6 +1103,7 @@ export function App() {
                 }
                 setTestMode(false);
                 setPrivateTestChoice(false);
+                setDraftTournamentId(null);
                 update({ view: 'setup', draft: emptyDraft(todayIso()) });
               }}
               onCreateTest={() => {
@@ -1078,6 +1112,7 @@ export function App() {
                 }
                 setTestMode(true);
                 setPrivateTestChoice(true);
+                setDraftTournamentId(null);
                 update({ view: 'setup', draft: emptyDraft(todayIso()) });
               }}
               onDelete={(item) => {

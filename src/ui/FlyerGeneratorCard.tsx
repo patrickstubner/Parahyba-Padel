@@ -111,6 +111,15 @@ export function FlyerGeneratorCard({
   // Groups are left off the flyer by default; the organizer opts in with the toggle.
   const [showGroups, setShowGroups] = useState(false);
   const renderSeq = useRef(0);
+  const lastInsertedShareUrl = useRef<string | null>(null);
+
+  useEffect(() => {
+    const inserted = lastInsertedShareUrl.current;
+    if (inserted && inserted !== tournamentShareUrl) {
+      setLink((current) => (current === inserted ? '' : current));
+      lastInsertedShareUrl.current = null;
+    }
+  }, [tournamentShareUrl]);
 
   const linkCheck = validateFlyerLink(link);
   const linkInvalid = linkCheck.status === 'invalid';
@@ -244,6 +253,7 @@ export function FlyerGeneratorCard({
                         onShareBlocked?.(tournamentShareBlockedReason);
                         return;
                       }
+                      lastInsertedShareUrl.current = tournamentShareUrl;
                       setLink(tournamentShareUrl);
                     }}
                   >

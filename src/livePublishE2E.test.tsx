@@ -557,4 +557,93 @@ describe('live tournament publish -> shared link -> unauthenticated spectator E2
     expect(writeText).toHaveBeenCalledTimes(1);
     expect(writeText.mock.calls[0]?.[0]).toMatch(/\/t\/t\d+$/);
   });
+
+  it('hides the flyer "Use tournament link" button when starting a new tournament while a previous tournament exists', async () => {
+    globalThis.fetch = rs.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.pathname : input.url;
+      const method = (init?.method ?? 'GET').toUpperCase();
+      if (url === '/api/admin/session') {
+        return jsonRes({
+          available: true,
+          signedIn: true,
+          isSuperAdmin: true,
+          role: 'admin',
+          email: 'patrick@parahyba.test',
+          displayName: 'Patrick',
+        });
+      }
+      if (url === '/api/auth/session') return jsonRes({ signedIn: false }, 200);
+      if (url === '/api/tournaments') return jsonRes({ ok: true, tournaments: [] });
+      if (url.endsWith('/snapshot') && method === 'PUT') {
+        return jsonRes({ ok: true, slug: 'prev-cup', status: 'draft', version: 1, updatedAt: '2026-12-27T09:00:00Z' });
+      }
+      return jsonRes({ ok: true });
+    }) as typeof fetch;
+
+    render(<App />);
+    await waitFor(() => expect(globalThis.fetch).toHaveBeenCalledWith('/api/admin/session', expect.anything()));
+
+    // Prepare and sync a first tournament ("Torneio Anterior").
+    fireEvent.change(screen.getByLabelText(COPY['pt-BR'].tournamentName), { target: { value: 'Torneio Anterior' } });
+    addPlayers(['Ana', 'Bia', 'Caio', 'Davi']);
+    fireEvent.click(screen.getByRole('button', { name: COPY['pt-BR'].prepareTournament }));
+    await waitFor(() => {
+      expect(screen.getByText(COPY['pt-BR'].onlineSynced)).toBeInTheDocument();
+    });
+
+    // Returning to setup directly from the prepared tournament still offers its synced link on the flyer card.
+    fireEvent.click(screen.getByRole('button', { name: COPY['pt-BR'].settingsPlayers }));
+    const flyerToggleSame = document.querySelector('[data-flyer-toggle="1"]') as HTMLElement;
+    fireEvent.click(flyerToggleSame);
+    const useLinkBtn = document.querySelector('[data-flyer-use-tournament-link="1"]') as HTMLElement | null;
+    expect(useLinkBtn).not.toBeNull();
+    fireEvent.click(useLinkBtn!);
+    expect((document.querySelector('[data-flyer-link="1"]') as HTMLInputElement).value).toMatch(/\/t\/t\d+$/);
+
+    // 1) Opening Menu -> "New tournament" while the previous tournament still exists must NOT offer the old tournament's link (and clears any auto-inserted old link).
+    fireEvent.click(screen.getByRole('button', { name: COPY['pt-BR'].openMenu }));
+    fireEvent.click(document.querySelector('[data-menu-setup="1"]') as HTMLElement);
+    expect(document.querySelector('[data-flyer-use-tournament-link="1"]')).toBeNull();
+    expect((document.querySelector('[data-flyer-link="1"]') as HTMLInputElement).value).toBe('');
+
+    // 2) Opening Overview -> "Create" while the previous tournament still exists must also NOT offer the old tournament's link.
+    fireEvent.click(screen.getByRole('button', { name: COPY['pt-BR'].openMenu }));
+    fireEvent.click(document.querySelector('[data-menu-overview="1"]') as HTMLElement);
+    fireEvent.click(document.querySelector('[data-overview-create="1"]') as HTMLElement);
+    const flyerToggleNew = document.querySelector('[data-flyer-toggle="1"]') as HTMLElement;
+    fireEvent.click(flyerToggleNew);
+    expect(document.querySelector('[data-flyer-use-tournament-link="1"]')).toBeNull();
+    expect((document.querySelector('[data-flyer-link="1"]') as HTMLInputElement).value).toBe('');
+  });
+
+  it('blocks copying an unsynced share link when online even if the organizer is not signed in (canPublishRemote=false)', async () => {
+    const writeText = rs.fn(async (_text: string) => undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText },
+    });
+
+    globalThis.fetch = rs.fn(async (input: RequestInfo | URL) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.pathname : input.url;
+      if (url === '/api/admin/session') return jsonRes({ available: true, signedIn: false, isSuperAdmin: false });
+      if (url === '/api/auth/session') return jsonRes({ signedIn: false });
+      if (url === '/api/tournaments') return jsonRes({ error: 'unauthorized' }, 401);
+      return jsonRes({ error: 'unauthorized' }, 401);
+    }) as typeof fetch;
+
+    render(<App />);
+    await waitFor(() => expect(globalThis.fetch).toHaveBeenCalledWith('/api/admin/session', expect.anything()));
+    addPlayers(['Ana', 'Bia', 'Caio', 'Davi']);
+    fireEvent.click(screen.getByRole('button', { name: COPY['pt-BR'].prepareTournament }));
+
+    // Online, not signed in (canPublishRemote === false), slug was never published -> MUST block copy and show shareLinkUnsynced.
+    const shareBtn = await waitFor(() => {
+      const el = document.querySelector('[data-share-link="1"]') as HTMLElement | null;
+      expect(el).not.toBeNull();
+      return el!;
+    });
+    fireEvent.click(shareBtn);
+    expect(writeText).not.toHaveBeenCalled();
+    expect(screen.getByText(COPY['pt-BR'].shareLinkUnsynced)).toBeInTheDocument();
+  });
 });
