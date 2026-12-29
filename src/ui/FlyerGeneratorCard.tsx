@@ -189,6 +189,9 @@ export function FlyerGeneratorCard({
     angled: copy.flyerTemplateAngled,
     court: copy.flyerTemplateCourt,
     coastal: copy.flyerTemplateCoastal,
+    arena3d: copy.flyerTemplateArena3d,
+    grandslam: copy.flyerTemplateGrandSlam,
+    palmcourt: copy.flyerTemplatePalmCourt,
   };
 
   const fileName = flyerFileName(draft.title.trim() || copy.flyerUntitled);

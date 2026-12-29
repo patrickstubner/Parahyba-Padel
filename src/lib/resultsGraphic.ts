@@ -179,6 +179,12 @@ function templateAccent(template: FlyerTemplateId): { glow: string; border: stri
       return { glow: 'rgba(255, 138, 0, 0.34)', border: '#FF8A00', topBg: '#12173A', bottomBg: '#1F1B47' };
     case 'coastal':
       return { glow: 'rgba(56, 189, 248, 0.24)', border: '#38BDF8', topBg: '#04122E', bottomBg: '#07224A' };
+    case 'arena3d':
+      return { glow: 'rgba(255, 155, 26, 0.34)', border: '#FF9B1A', topBg: '#050D22', bottomBg: '#0B2452' };
+    case 'grandslam':
+      return { glow: 'rgba(243, 195, 85, 0.32)', border: '#E8B34A', topBg: '#080C18', bottomBg: '#141E36' };
+    case 'palmcourt':
+      return { glow: 'rgba(66, 229, 218, 0.28)', border: '#42E5DA', topBg: '#03192C', bottomBg: '#073A54' };
     default:
       return { glow: 'rgba(247, 136, 18, 0.30)', border: '#F78812', topBg: '#040E2B', bottomBg: '#0B2563' };
   }

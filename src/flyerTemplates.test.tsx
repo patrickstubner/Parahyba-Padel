@@ -133,8 +133,8 @@ function draw(content: FlyerContent, template?: unknown): void {
 }
 
 describe('flyer template allowlist', () => {
-  it('accepts exactly the four template ids', () => {
-    expect([...FLYER_TEMPLATE_IDS]).toEqual(['classic', 'angled', 'court', 'coastal']);
+  it('accepts exactly the seven template ids', () => {
+    expect([...FLYER_TEMPLATE_IDS]).toEqual(['classic', 'angled', 'court', 'coastal', 'arena3d', 'grandslam', 'palmcourt']);
     for (const id of FLYER_TEMPLATE_IDS) {
       expect(isFlyerTemplateId(id)).toBe(true);
       expect(sanitizeFlyerTemplate(id)).toBe(id);
@@ -249,13 +249,32 @@ describe('flyer template picker in setup', () => {
     const labelId = group.getAttribute('aria-labelledby') ?? '';
     expect(document.getElementById(labelId)?.textContent).toBe(pt.flyerTemplateLabel);
     const radios = Array.from(group.querySelectorAll('[role="radio"]')) as HTMLButtonElement[];
-    expect(radios.map((radio) => radio.getAttribute('data-flyer-template'))).toEqual(['classic', 'angled', 'court', 'coastal']);
-    expect(radios.map((radio) => radio.getAttribute('aria-checked'))).toEqual(['true', 'false', 'false', 'false']);
+    expect(radios.map((radio) => radio.getAttribute('data-flyer-template'))).toEqual([
+      'classic',
+      'angled',
+      'court',
+      'coastal',
+      'arena3d',
+      'grandslam',
+      'palmcourt',
+    ]);
+    expect(radios.map((radio) => radio.getAttribute('aria-checked'))).toEqual([
+      'true',
+      'false',
+      'false',
+      'false',
+      'false',
+      'false',
+      'false',
+    ]);
     expect(radios.map((radio) => radio.textContent)).toEqual([
       pt.flyerTemplateClassic,
       pt.flyerTemplateAngled,
       pt.flyerTemplateCourt,
       pt.flyerTemplateCoastal,
+      pt.flyerTemplateArena3d,
+      pt.flyerTemplateGrandSlam,
+      pt.flyerTemplatePalmCourt,
     ]);
   });
 
@@ -288,11 +307,11 @@ describe('flyer template picker in setup', () => {
   });
 
   it('restores a saved template and ignores an invalid saved value', async () => {
-    window.localStorage.setItem(FLYER_TEMPLATE_STORAGE_KEY, 'coastal');
+    window.localStorage.setItem(FLYER_TEMPLATE_STORAGE_KEY, 'grandslam');
     const view = render(<App />);
     openFlyer();
     await previewImage();
-    expect(document.querySelector('[data-flyer-template="coastal"]')?.getAttribute('aria-checked')).toBe('true');
+    expect(document.querySelector('[data-flyer-template="grandslam"]')?.getAttribute('aria-checked')).toBe('true');
     view.unmount();
 
     window.localStorage.setItem(FLYER_TEMPLATE_STORAGE_KEY, 'neon');
@@ -306,7 +325,20 @@ describe('flyer template picker in setup', () => {
     expect(LOCALES).toHaveLength(11);
     for (const locale of LOCALES) {
       const copy = COPY[locale];
-      for (const key of ['flyerTemplateLabel', 'flyerTemplateClassic', 'flyerTemplateAngled', 'flyerTemplateCourt', 'flyerTemplateCoastal', 'flyerDateLabel', 'flyerTimeLabel', 'flyerVenueLabel', 'flyerFormatLabel'] as const) {
+      for (const key of [
+        'flyerTemplateLabel',
+        'flyerTemplateClassic',
+        'flyerTemplateAngled',
+        'flyerTemplateCourt',
+        'flyerTemplateCoastal',
+        'flyerTemplateArena3d',
+        'flyerTemplateGrandSlam',
+        'flyerTemplatePalmCourt',
+        'flyerDateLabel',
+        'flyerTimeLabel',
+        'flyerVenueLabel',
+        'flyerFormatLabel',
+      ] as const) {
         expect(copy[key].trim().length, `${locale} ${key}`).toBeGreaterThan(0);
       }
     }

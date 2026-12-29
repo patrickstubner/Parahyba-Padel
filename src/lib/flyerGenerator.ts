@@ -24,7 +24,7 @@ export const FLYER_COLORS = {
 const FONT_STACK = "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
 
 /** Selectable flyer templates (allowlist). */
-export const FLYER_TEMPLATE_IDS = ['classic', 'angled', 'court', 'coastal'] as const;
+export const FLYER_TEMPLATE_IDS = ['classic', 'angled', 'court', 'coastal', 'arena3d', 'grandslam', 'palmcourt'] as const;
 
 export type FlyerTemplateId = (typeof FLYER_TEMPLATE_IDS)[number];
 
@@ -562,6 +562,9 @@ export const FLYER_BACKGROUND_SRC: Readonly<Record<FlyerTemplateId, string>> = {
   angled: '/flyer-bg/stadium.webp',
   court: '/flyer-bg/sunset.webp',
   coastal: '/flyer-bg/nightcourt.webp',
+  arena3d: '/flyer-bg/arena3d.webp',
+  grandslam: '/flyer-bg/grandslam.webp',
+  palmcourt: '/flyer-bg/palmcourt.webp',
 };
 
 const backgroundPromises = new Map<string, Promise<HTMLImageElement | null>>();
