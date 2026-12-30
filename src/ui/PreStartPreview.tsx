@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import type { CopyBundle, Locale } from '../i18n.ts';
-import { formatFlyerDate, formatFlyerTime } from '../lib/flyerGenerator.ts';
+import { formatFlyerMultiDayDate, formatFlyerTime, formatShortScheduleDate } from '../lib/flyerGenerator.ts';
 import { resolveGroupColors } from '../lib/groupColors.ts';
 import { howWePlayRules } from '../lib/howWePlay.ts';
 import type { LiveSyncStatus } from '../lib/liveSync.ts';
+import { effectiveScheduleDays, isMultiDaySchedule } from '../lib/scheduleDays.ts';
 import type { StoredTournament } from '../state/storage.ts';
 import { GroupBadge } from './GroupBadge.tsx';
 import { LiveSyncIndicator } from './LiveSyncIndicator.tsx';
@@ -43,8 +44,12 @@ export function PreStartPreview({ copy, locale, tournament, liveSyncStatus = 'id
   const { engine } = tournament;
   const activePlayers = engine.players.filter((player) => player.active);
   const rules = howWePlayRules(copy, engine.config);
-  const dateText = formatFlyerDate(tournament.eventDate, locale);
-  const timeText = formatFlyerTime(tournament.startTime, tournament.endTime, locale);
+  const multiDay = isMultiDaySchedule(tournament.scheduleDays);
+  const scheduleDays = multiDay
+    ? effectiveScheduleDays(tournament.eventDate, tournament.startTime, tournament.endTime, tournament.scheduleDays)
+    : [];
+  const dateText = formatFlyerMultiDayDate(tournament.eventDate, tournament.scheduleDays, locale);
+  const timeText = multiDay ? '' : formatFlyerTime(tournament.startTime, tournament.endTime, locale);
   const scoreText = scoringSummary(copy, tournament);
   const groupColors = resolveGroupColors(engine.groups);
   const knownGroupIds = new Set(engine.groups.map((group) => group.id));
@@ -101,6 +106,25 @@ export function PreStartPreview({ copy, locale, tournament, liveSyncStatus = 'id
             <span>{`${rules.title} · ${scoreText}`}</span>
           </span>
         </div>
+        {multiDay && scheduleDays.length >= 2 ? (
+          <div className="pp-multiday-schedule-card" data-pre-start-multiday="1">
+            <div className="pp-prestart-chip-label" style={{ marginBottom: 6 }}>
+              {copy.multiDayScheduleHeading}
+            </div>
+            <ul className="pp-multiday-schedule-list">
+              {scheduleDays.map((day) => {
+                const dayDate = formatShortScheduleDate(day.date, locale) || day.date;
+                const dayTime = formatFlyerTime(day.startTime, day.endTime, locale) || day.startTime;
+                return (
+                  <li key={day.dayNumber} className="pp-multiday-schedule-item" data-pre-start-day={day.dayNumber}>
+                    <span className="pp-multiday-day-pill">{copy.multiDayDayLabel.replace('{n}', String(day.dayNumber))}</span>
+                    <span>{`${dayDate} · ${dayTime}`}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ) : null}
         <p className="pp-prestart-hint">{copy.preStartHint}</p>
       </section>
 

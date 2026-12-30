@@ -3,7 +3,8 @@ import { withGroupColors } from '../lib/groupColors.ts';
 import { matchLocale } from '../i18n.ts';
 import { areStorageWritesEnabled } from './storageGate.ts';
 import { isAmericanoFinalsMode } from '../engine/index.ts';
-import type { TournamentState } from '../engine/types.ts';
+import type { TournamentDay, TournamentState } from '../engine/types.ts';
+import { sanitizeScheduleDays } from '../lib/scheduleDays.ts';
 import type { PublicSponsor } from '../lib/sponsors.ts';
 import type { ScoreDraft } from './scoreDraft.ts';
 import type { MexicanoAlgo, SetupCourt, SetupDraft, SetupGroup, SetupPlayer } from './templates.ts';
@@ -24,6 +25,8 @@ export interface StoredTournament {
   phase: TournamentPhase;
   startTime: string;
   endTime: string;
+  /** Full chronological list of scheduled days (Day 1..N) for multi-day tournaments; omitted on single-day tournaments. */
+  scheduleDays?: TournamentDay[];
   randomRounds: number[];
   groupRandomRounds: Record<string, number[]>;
   queuedMatchIds: string[];
@@ -179,10 +182,15 @@ export function migrateDraft(value: unknown): unknown {
         };
       })
     : value.groups;
+  const extraDays = sanitizeScheduleDays(value.scheduleDays).map((day, idx) => ({
+    ...day,
+    dayNumber: idx + 2,
+  }));
   return {
     ...value,
     startTime: typeof value.startTime === 'string' ? value.startTime : '16:30',
     endTime: typeof value.endTime === 'string' ? value.endTime : '',
+    ...(extraDays.length > 0 ? { scheduleDays: extraDays } : { scheduleDays: undefined }),
     mexicanoAlgo: isMexicanoAlgo(value.mexicanoAlgo) ? value.mexicanoAlgo : algoFromOption(value.mexicanoOption),
     finalsEnabled: typeof value.finalsEnabled === 'boolean' ? value.finalsEnabled : false,
     finalsMode: isAmericanoFinalsMode(value.finalsMode) ? value.finalsMode : 'final_only',
@@ -319,6 +327,7 @@ export function parseSession(raw: unknown, fallback: AppSession): AppSession {
     if (!isRecord(raw.tournament) || typeof raw.tournament.id !== 'string' || !isEngineState(raw.tournament.engine)) {
       return fallback;
     }
+    const parsedScheduleDays = sanitizeScheduleDays(raw.tournament.scheduleDays);
     tournament = {
       id: raw.tournament.id,
       slug: typeof raw.tournament.slug === 'string' && raw.tournament.slug.length > 0 ? raw.tournament.slug : raw.tournament.id,
@@ -348,6 +357,7 @@ export function parseSession(raw: unknown, fallback: AppSession): AppSession {
             : 'live',
       startTime: typeof raw.tournament.startTime === 'string' ? raw.tournament.startTime : '',
       endTime: typeof raw.tournament.endTime === 'string' ? raw.tournament.endTime : '',
+      ...(parsedScheduleDays.length >= 2 ? { scheduleDays: parsedScheduleDays } : {}),
       randomRounds: Array.isArray(raw.tournament.randomRounds)
         ? raw.tournament.randomRounds.filter((item): item is number => typeof item === 'number')
         : [],

@@ -88,11 +88,12 @@ export function ResultsShareCard({ copy, locale, tournament, readOnly }: Results
         locale,
         title: tournament.title,
         eventDate: tournament.eventDate,
+        scheduleDays: tournament.scheduleDays,
         state: tournament.engine,
         showStandings,
         publicLink,
       }),
-    [copy, locale, publicLink, showStandings, tournament.engine, tournament.eventDate, tournament.title],
+    [copy, locale, publicLink, showStandings, tournament.engine, tournament.eventDate, tournament.scheduleDays, tournament.title],
   );
   const contentKey = JSON.stringify(content);
 

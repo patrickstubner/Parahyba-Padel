@@ -28,6 +28,7 @@ import { sessionTtlSeconds } from './session.ts';
 import { isIntegerInRange, isNonEmptyString, isValidId, isValidSlug, validateLivestreamUrl } from './validation.ts';
 import type { D1Database, Env, PagesContext } from '../types.ts';
 import { podiumForTournamentState, type PodiumEntry } from '../../src/lib/podium.ts';
+import { parseStrictScheduleDays, serializeScheduleDaysForDb } from '../../src/lib/scheduleDays.ts';
 import type { KnockoutStage, Match, TournamentState } from '../../src/engine/types.ts';
 
 const TITLE_MAX = 120;
@@ -689,6 +690,7 @@ interface ParsedSnapshot {
   targetValue: number;
   startTime: string | null;
   endTime: string | null;
+  scheduleDaysJson: string | null;
   revision: number;
   pairingMode: string;
   isTest: boolean;
@@ -774,6 +776,11 @@ function parseSnapshotBody(body: Record<string, unknown>): ParsedSnapshot | null
   if (startTime === undefined || endTime === undefined) {
     return null;
   }
+  const parsedScheduleDays = parseStrictScheduleDays(body.scheduleDays);
+  if (parsedScheduleDays === null) {
+    return null;
+  }
+  const scheduleDaysJson = serializeScheduleDaysForDb(parsedScheduleDays);
   const revision = body.revision === undefined ? 0 : body.revision;
   if (!isIntegerInRange(revision, 0, 1_000_000)) {
     return null;
@@ -994,6 +1001,7 @@ function parseSnapshotBody(body: Record<string, unknown>): ParsedSnapshot | null
     targetValue,
     startTime,
     endTime,
+    scheduleDaysJson,
     revision,
     pairingMode,
     isTest: body.isTest === true,
@@ -1110,7 +1118,7 @@ export async function handlePublishTournamentSnapshot(context: PagesContext, now
     statements.push({
       sql: `UPDATE tournaments
             SET title = ?, event_date = ?, format = ?, score_unit = ?, score_mode = ?, target_value = ?,
-                start_time = ?, end_time = ?, status = ?, version = ?, revision = ?
+                start_time = ?, end_time = ?, schedule_days = ?, status = ?, version = ?, revision = ?
             WHERE id = ?`,
       params: [
         snapshot.title,
@@ -1121,6 +1129,7 @@ export async function handlePublishTournamentSnapshot(context: PagesContext, now
         snapshot.targetValue,
         snapshot.startTime,
         snapshot.endTime,
+        snapshot.scheduleDaysJson,
         snapshot.status,
         nextVersion,
         nextRevision,
@@ -1144,9 +1153,9 @@ export async function handlePublishTournamentSnapshot(context: PagesContext, now
     statements.push({
       sql: `INSERT INTO tournaments (
               id, slug, created_by, title, event_date, format, score_unit, score_mode, target_value,
-              start_time, end_time, status, version, revision, is_test, created_at,
+              start_time, end_time, schedule_days, status, version, revision, is_test, created_at,
               created_by_organizer_id, is_private_test, created_by_email, private_view_key
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       params: [
         tournamentId,
         slug,
@@ -1159,6 +1168,7 @@ export async function handlePublishTournamentSnapshot(context: PagesContext, now
         snapshot.targetValue,
         snapshot.startTime,
         snapshot.endTime,
+        snapshot.scheduleDaysJson,
         snapshot.status,
         nextVersion,
         snapshot.revision,
@@ -1273,8 +1283,34 @@ export async function handlePublishTournamentSnapshot(context: PagesContext, now
 
   try {
     await executeBatch(db, statements);
-  } catch {
-    return unavailable();
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    if (snapshot.scheduleDaysJson === null && /schedule_days/i.test(message) && statements.length > 0) {
+      const fallbackStatements = statements.map((stmt, index) => {
+        if (index !== 0) return stmt;
+        if (existing) {
+          const nextParams = [...stmt.params];
+          nextParams.splice(8, 1);
+          return {
+            sql: stmt.sql.replace(', schedule_days = ?', ''),
+            params: nextParams,
+          };
+        }
+        const nextParams = [...stmt.params];
+        nextParams.splice(11, 1);
+        return {
+          sql: stmt.sql.replace(', schedule_days', '').replace('VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', 'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'),
+          params: nextParams,
+        };
+      });
+      try {
+        await executeBatch(db, fallbackStatements);
+      } catch {
+        return unavailable();
+      }
+    } else {
+      return unavailable();
+    }
   }
 
   await scheduleLiveSyncPublish(context, slug);

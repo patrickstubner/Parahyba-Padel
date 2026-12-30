@@ -1075,4 +1075,14 @@ export interface CopyBundle {
   sponsorDeleted: string;
   sponsorSaveFailed: string;
   flyerIncludeSponsors: string;
+  multiDayAdd: string;
+  multiDayRemove: string;
+  multiDayDayLabel: string;
+  multiDayOfTotal: string;
+  multiDayOverall: string;
+  multiDayStandingsOverallLabel: string;
+  multiDaySummary: string;
+  multiDayInvalid: string;
+  multiDayScheduleHeading: string;
+  multiDayNoMatchesYet: string;
 }

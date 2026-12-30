@@ -1,9 +1,20 @@
 import { useMemo, useState } from 'react';
 import type { CopyBundle } from '../i18n.ts';
-import { computeAmericanoRoundEtas, computeStandings, computeTeamStandings, finalsStatus, generateAllGroupRounds, generateRound, isFixedTeamConfig } from '../engine/index.ts';
+import {
+  computeAmericanoRoundEtas,
+  computeMultiDayRoundSchedule,
+  computeStandings,
+  computeTeamStandings,
+  finalsStatus,
+  generateAllGroupRounds,
+  generateRound,
+  isFixedTeamConfig,
+  teamAmericanoMeta,
+} from '../engine/index.ts';
 import { knockoutStageLabel } from './finalsLabels.ts';
 import { GroupBadge, GroupColorDot } from './GroupBadge.tsx';
 import { groupColorOf } from '../lib/groupColors.ts';
+import { isMultiDaySchedule } from '../lib/scheduleDays.ts';
 import type { Match, StandingRow, TournamentState } from '../engine/types.ts';
 import { OPEN_GROUP_KEY } from '../engine/types.ts';
 import { livestreamHref } from '../lib/livestream.ts';
@@ -82,24 +93,98 @@ export function TvScreen({ copy, tournament, sponsors }: TvScreenProps) {
     return rowsFor(state, groupFilter);
   }, [groupFilter, grouped, state]);
 
-  const tvNextEta = useMemo(() => {
-    if (tournament.phase !== 'live' || state.config.format !== 'americano' || multiGroup) {
-      return null as string | null;
+  const multiDay = isMultiDaySchedule(tournament.scheduleDays);
+
+  const tvMultiDay = useMemo(() => {
+    if (!multiDay) {
+      return null;
     }
     const targetGroupId = grouped ? (groupFilter !== 'all' ? groupFilter : (state.groups[0]?.id ?? null)) : null;
     const nextRoundNum = (round || 1) + 1;
+    const groupPlayers = state.players.filter((player) => player.active && (targetGroupId === null ? true : player.groupId === targetGroupId)).length;
+    const plannedTotal =
+      state.config.format === 'americano'
+        ? Math.max(
+            nextRoundNum,
+            teamAmericanoMeta(groupPlayers, Math.max(1, state.courts.length), state.config.maxRounds).plannedRounds,
+          )
+        : state.config.maxRounds;
+    const maxR = Math.max(nextRoundNum, plannedTotal ?? 0);
+    const roundNumbers = Array.from({ length: maxR }, (_, idx) => idx + 1);
+    return computeMultiDayRoundSchedule({
+      config: state.config,
+      groupId: targetGroupId,
+      eventDate: tournament.eventDate,
+      startTime: tournament.startTime,
+      endTime: tournament.endTime,
+      scheduleDays: tournament.scheduleDays,
+      phase: tournament.phase,
+      currentRound: round || 1,
+      roundNumbers,
+      totalPlannedRounds: plannedTotal,
+      startedAt: tournament.startedAt,
+      roundCompletedAt: tournament.roundCompletedAt,
+    });
+  }, [
+    groupFilter,
+    grouped,
+    multiDay,
+    round,
+    state,
+    tournament.endTime,
+    tournament.eventDate,
+    tournament.phase,
+    tournament.roundCompletedAt,
+    tournament.scheduleDays,
+    tournament.startTime,
+    tournament.startedAt,
+  ]);
+
+  const tvNextEta = useMemo(() => {
+    if (tournament.phase !== 'live' || multiGroup) {
+      return null as string | null;
+    }
+    const nextRoundNum = (round || 1) + 1;
+    if (tvMultiDay) {
+      const slot = tvMultiDay.slots[nextRoundNum];
+      if (!slot) return null;
+      return `${copy.multiDayDayLabel.replace('{n}', String(slot.dayNumber))} · ${copy.etaApproxTime.replace('{time}', slot.time)}`;
+    }
+    if (state.config.format !== 'americano') {
+      return null as string | null;
+    }
+    const targetGroupId = grouped ? (groupFilter !== 'all' ? groupFilter : (state.groups[0]?.id ?? null)) : null;
     const eta = computeAmericanoRoundEtas({
       state,
       groupId: targetGroupId,
       eventDate: tournament.eventDate,
       startTime: tournament.startTime,
+      endTime: tournament.endTime,
+      scheduleDays: tournament.scheduleDays,
       phase: tournament.phase,
       roundNumbers: [nextRoundNum],
       startedAt: tournament.startedAt,
       roundCompletedAt: tournament.roundCompletedAt,
     });
-    return eta.times[nextRoundNum] ?? null;
-  }, [groupFilter, grouped, multiGroup, round, state, tournament.eventDate, tournament.phase, tournament.roundCompletedAt, tournament.startTime, tournament.startedAt]);
+    const time = eta.times[nextRoundNum];
+    return time ? copy.etaApproxTime.replace('{time}', time) : null;
+  }, [
+    copy.etaApproxTime,
+    copy.multiDayDayLabel,
+    groupFilter,
+    grouped,
+    multiGroup,
+    round,
+    state,
+    tournament.endTime,
+    tournament.eventDate,
+    tournament.phase,
+    tournament.roundCompletedAt,
+    tournament.scheduleDays,
+    tournament.startTime,
+    tournament.startedAt,
+    tvMultiDay,
+  ]);
 
   const standingsGroups: Array<{ id: string; name: string } | null> = multiGroup
     ? groupFilter === 'all'
@@ -128,6 +213,13 @@ export function TvScreen({ copy, tournament, sponsors }: TvScreenProps) {
     }
     return matches.filter((match) => match.groupId === groupFilter);
   }, [groupFilter, grouped, state, tournament.phase]);
+
+  const tvDayBadgeText =
+    tvMultiDay && tvMultiDay.days.length >= 2
+      ? copy.multiDayOfTotal
+          .replace('{day}', String(tvMultiDay.currentDay))
+          .replace('{total}', String(tvMultiDay.days.length))
+      : null;
 
   return (
     <div data-tv-mode="1" className={tvSponsors.length > 0 ? 'pp-tv-has-sponsors' : undefined}>
@@ -195,14 +287,24 @@ export function TvScreen({ copy, tournament, sponsors }: TvScreenProps) {
               ))}
             </select>
           </div>
+          {tvDayBadgeText ? (
+            <span className="pp-multiday-badge" data-tv-day-badge="1">
+              {'📅 ' + tvDayBadgeText}
+            </span>
+          ) : null}
           {activeStage ? (
             <span className="pp-stage-pill" data-tv-stage-badge="1">
               {'🏆 ' + knockoutStageLabel(copy, activeStage)}
             </span>
           ) : null}
         </div>
-      ) : activeStage || tournament.randomRounds.includes(round) ? (
+      ) : tvDayBadgeText || activeStage || tournament.randomRounds.includes(round) ? (
         <div className="pp-tv-badges" data-tv-badges="1">
+          {tvDayBadgeText ? (
+            <span className="pp-multiday-badge" data-tv-day-badge="1">
+              {'📅 ' + tvDayBadgeText}
+            </span>
+          ) : null}
           {activeStage ? (
             <span className="pp-stage-pill" data-tv-stage-badge="1">
               {'🏆 ' + knockoutStageLabel(copy, activeStage)}
@@ -219,7 +321,7 @@ export function TvScreen({ copy, tournament, sponsors }: TvScreenProps) {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(360px, 100%), 1fr))', gap: 16, alignItems: 'start' }}>
         <div className="pp-card" style={{ marginBottom: 0 }}>
           <div style={{ fontSize: 19, fontWeight: 900, fontStyle: 'italic', color: '#FF9B1A', marginBottom: state.config.format === 'mexicano' && state.config.mexicanoOption === 'super_mexicano' && !state.config.useElo ? 4 : 10 }}>
-            {copy.tvStandings}
+            {tvDayBadgeText ? copy.multiDayStandingsOverallLabel : copy.tvStandings}
             {groupLabel ? ` · ${groupLabel.toUpperCase()}` : ''}
           </div>
           {state.config.format === 'mexicano' && state.config.mexicanoOption === 'super_mexicano' && !state.config.useElo ? (
@@ -388,7 +490,7 @@ export function TvScreen({ copy, tournament, sponsors }: TvScreenProps) {
               </span>
               {tvNextEta ? (
                 <span className="pp-eta-pill" data-tv-next-eta="1">
-                  {copy.etaApproxTime.replace('{time}', tvNextEta)}
+                  {tvNextEta}
                 </span>
               ) : null}
             </div>

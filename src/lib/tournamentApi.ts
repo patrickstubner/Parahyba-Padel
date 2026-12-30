@@ -1,6 +1,7 @@
 import { isGroupColorId } from './groupColors.ts';
 import { parsePodiumEntries } from './podium.ts';
-import type { KnockoutStage, MatchStatus, PairingMode } from '../engine/types.ts';
+import { sanitizeScheduleDays } from './scheduleDays.ts';
+import type { KnockoutStage, MatchStatus, PairingMode, TournamentDay } from '../engine/types.ts';
 import type { StoredTournament } from '../state/storage.ts';
 import { isOverviewTournament, type OverviewTournament } from '../state/tournamentCatalog.ts';
 
@@ -15,6 +16,7 @@ export interface TournamentSnapshotPayload {
   targetValue: number;
   startTime: string | null;
   endTime: string | null;
+  scheduleDays?: TournamentDay[];
   revision: number;
   pairingMode: PairingMode;
   isTest: boolean;
@@ -94,6 +96,7 @@ export function buildTournamentSnapshot(tournament: StoredTournament): Tournamen
     livestreamUrl: tournament.livestreams[String(court.number)]?.trim() || null,
   }));
   const defaultCourtCount = Math.max(1, courts.length);
+  const scheduleDays = sanitizeScheduleDays(tournament.scheduleDays);
   return {
     id: tournament.id,
     title: tournament.title,
@@ -105,6 +108,7 @@ export function buildTournamentSnapshot(tournament: StoredTournament): Tournamen
     targetValue: engine.config.targetValue,
     startTime: tournament.startTime?.trim() || null,
     endTime: tournament.endTime?.trim() || null,
+    ...(scheduleDays.length >= 2 ? { scheduleDays } : {}),
     revision: Math.max(0, tournament.version ?? 1),
     pairingMode: pairingModeForTournament(tournament),
     isTest: tournament.isTest === true,

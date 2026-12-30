@@ -3,6 +3,7 @@ import { queryAll, queryFirst } from './d1.ts';
 import { TEST_KEY_HEADER, canViewPrivateTest, loadPrivateTestBySlug } from './privateTest.ts';
 import { applySecurityHeaders } from './headers.ts';
 import { loadActivePublicSponsors, sponsorEtagFingerprint, type PublicSponsorPayload } from './sponsors.ts';
+import { parseScheduleDaysFromDb } from '../../src/lib/scheduleDays.ts';
 import { isValidSlug, validateLivestreamUrl } from './validation.ts';
 import type { D1Database, Env } from '../types.ts';
 
@@ -17,6 +18,7 @@ interface TournamentRow {
   target_value: number;
   start_time: string | null;
   end_time: string | null;
+  schedule_days?: string | null;
   status: string;
   version: number;
 }
@@ -157,21 +159,29 @@ export async function loadPublicTournament(
   privateAccess = false,
 ): Promise<Record<string, unknown> | null> {
   // Authorized viewers of a private test tournament may read it in any status (draft included).
-  const tournament = privateAccess
-    ? await queryFirst<TournamentRow>(
-        db,
-        `SELECT id, slug, title, event_date, format, score_unit, score_mode, target_value, start_time, end_time, status, version
-         FROM tournaments
-         WHERE is_private_test = ? AND slug = ?`,
-        [1, slug],
-      )
-    : await queryFirst<TournamentRow>(
-        db,
-        `SELECT id, slug, title, event_date, format, score_unit, score_mode, target_value, start_time, end_time, status, version
-         FROM tournaments
-         WHERE is_test = ? AND is_private_test = ? AND slug = ? AND status IN (?, ?, ?, ?)`,
-        [0, 0, slug, ...PUBLIC_SPECTATOR_STATUSES],
-      );
+  const loadRow = async (withScheduleDays: boolean): Promise<TournamentRow | null> => {
+    const cols = withScheduleDays
+      ? 'id, slug, title, event_date, format, score_unit, score_mode, target_value, start_time, end_time, schedule_days, status, version'
+      : 'id, slug, title, event_date, format, score_unit, score_mode, target_value, start_time, end_time, status, version';
+    return privateAccess
+      ? queryFirst<TournamentRow>(db, `SELECT ${cols} FROM tournaments WHERE is_private_test = ? AND slug = ?`, [1, slug])
+      : queryFirst<TournamentRow>(
+          db,
+          `SELECT ${cols} FROM tournaments WHERE is_test = ? AND is_private_test = ? AND slug = ? AND status IN (?, ?, ?, ?)`,
+          [0, 0, slug, ...PUBLIC_SPECTATOR_STATUSES],
+        );
+  };
+  let tournament: TournamentRow | null;
+  try {
+    tournament = await loadRow(true);
+  } catch (error) {
+    const msg = error instanceof Error ? error.message : String(error ?? '');
+    if (/no such column:\s*schedule_days/i.test(msg)) {
+      tournament = await loadRow(false);
+    } else {
+      throw error;
+    }
+  }
   if (!tournament) {
     return null;
   }
@@ -241,6 +251,7 @@ export async function loadPublicTournament(
   }
 
   const formatDetails = deriveFormatDetails(tournament.format, rounds);
+  const scheduleDays = parseScheduleDaysFromDb(tournament.schedule_days);
 
   return {
     slug: tournament.slug,
@@ -255,6 +266,7 @@ export async function loadPublicTournament(
     ...formatDetails,
     startTime: tournament.start_time,
     endTime: tournament.end_time,
+    ...(scheduleDays.length >= 2 ? { scheduleDays } : {}),
     groups: groups.map((group) => {
       const color = sanitizeStoredGroupColor(group.color);
       return color

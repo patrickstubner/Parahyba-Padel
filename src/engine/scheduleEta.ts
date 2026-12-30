@@ -1,14 +1,51 @@
-import type { TournamentConfig, TournamentState } from './types.ts';
+import type { TournamentConfig, TournamentDay, TournamentState } from './types.ts';
 import { OPEN_GROUP_KEY } from './types.ts';
+import { effectiveScheduleDays } from '../lib/scheduleDays.ts';
 
 /** Epoch milliseconds when each round finished, keyed by group id ('' for open tournament). */
 export type RoundCompletedAtMap = Record<string, Record<number, number>>;
+
+export interface RoundScheduleSlot {
+  roundNumber: number;
+  dayNumber: number;
+  date: string;
+  time: string;
+  epochMs: number;
+}
+
+export interface MultiDayScheduleInput {
+  config: Pick<TournamentConfig, 'format' | 'scoreUnit' | 'scoreMode' | 'targetValue' | 'maxRounds'>;
+  groupId: string | null;
+  eventDate: string;
+  startTime: string;
+  endTime?: string;
+  scheduleDays?: readonly TournamentDay[];
+  phase: 'upcoming' | 'live' | 'finished';
+  currentRound: number;
+  roundNumbers: readonly number[];
+  /** Optional total planned rounds across all days (helps split open-ended multi-day schedules evenly). */
+  totalPlannedRounds?: number | null;
+  startedAt?: number | null;
+  roundCompletedAt?: RoundCompletedAtMap;
+  nowMs?: number;
+}
+
+export interface MultiDayScheduleResult {
+  roundMinutes: number;
+  adapted: boolean;
+  days: TournamentDay[];
+  times: Record<number, string>;
+  slots: Record<number, RoundScheduleSlot>;
+  currentDay: number;
+}
 
 export interface AmericanoEtaInput {
   state: TournamentState;
   groupId: string | null;
   eventDate: string;
   startTime: string;
+  endTime?: string;
+  scheduleDays?: readonly TournamentDay[];
   phase: 'upcoming' | 'live' | 'finished';
   roundNumbers: readonly number[];
   startedAt?: number | null;
@@ -23,6 +60,10 @@ export interface AmericanoEtaResult {
   adapted: boolean;
   /** Approximate local start times formatted as HH:MM, keyed by round number. */
   times: Record<number, string>;
+  /** Optional per-round day + date + time slots (populated for multi-day schedules). */
+  slots?: Record<number, RoundScheduleSlot>;
+  /** Active 1-based day number (1 for single-day). */
+  currentDay?: number;
 }
 
 export interface RoundPaceInput {
@@ -48,6 +89,8 @@ const MIN_ROUND_MINUTES = 5;
 const MAX_ROUND_MINUTES = 90;
 const MS_PER_MINUTE = 60_000;
 const MS_PER_DAY = 24 * 60 * MS_PER_MINUTE;
+/** Fallback window per open-ended non-final day when no end time and no total round count are known. */
+const DEFAULT_OPEN_DAY_MINUTES = 180;
 
 function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
@@ -210,13 +253,167 @@ export function estimateEffectiveRoundMinutes(input: RoundPaceInput): RoundPaceR
 }
 
 /**
+ * Assigns round numbers deterministically across one or more tournament days and time windows.
+ * Day boundaries are computed from the baseline round duration and configured day windows so
+ * organizer, spectator (/t/:slug), and Club TV (/tv/:slug) always agree on which rounds belong
+ * to each day (and therefore produce identical per-day standings).
+ */
+export function computeMultiDayRoundSchedule(input: MultiDayScheduleInput): MultiDayScheduleResult {
+  const initialMinutes = estimateInitialRoundMinutes(input.config);
+  const days = effectiveScheduleDays(input.eventDate, input.startTime, input.endTime ?? '', input.scheduleDays);
+  const pace = estimateEffectiveRoundMinutes({
+    config: input.config,
+    groupId: input.groupId,
+    eventDate: input.eventDate,
+    startTime: input.startTime,
+    startedAt: input.startedAt,
+    roundCompletedAt: input.roundCompletedAt,
+  });
+
+  if (days.length === 0) {
+    return { roundMinutes: pace.roundMinutes, adapted: pace.adapted, days: [], times: {}, slots: {}, currentDay: 1 };
+  }
+
+  const validDays = days
+    .map((day) => {
+      const startMs = parseScheduledStartMs(day.date, day.startTime);
+      if (startMs === null) return null;
+      const rawEndMs = day.endTime ? parseScheduledEndMs(day.date, day.endTime, day.startTime) : null;
+      const endMs = rawEndMs !== null && rawEndMs > startMs ? rawEndMs : null;
+      return { day, startMs, endMs };
+    })
+    .filter((entry): entry is { day: TournamentDay; startMs: number; endMs: number | null } => entry !== null);
+
+  if (validDays.length === 0) {
+    return { roundMinutes: pace.roundMinutes, adapted: pace.adapted, days: [], times: {}, slots: {}, currentDay: 1 };
+  }
+
+  const requested = input.roundNumbers.filter((n) => Number.isInteger(n) && n >= 1);
+  const plannedCap =
+    typeof input.totalPlannedRounds === 'number' && Number.isInteger(input.totalPlannedRounds) && input.totalPlannedRounds >= 1
+      ? input.totalPlannedRounds
+      : typeof input.config.maxRounds === 'number' && Number.isInteger(input.config.maxRounds) && input.config.maxRounds >= 1
+        ? input.config.maxRounds
+        : null;
+  const maxRound = Math.max(
+    1,
+    input.currentRound,
+    requested.length > 0 ? Math.max(...requested) : 0,
+    plannedCap ?? 0,
+  );
+
+  const baselineRoundMs = initialMinutes * MS_PER_MINUTE;
+  const displayRoundMs = pace.roundMinutes * MS_PER_MINUTE;
+
+  // Step 1: deterministically assign every round 1..maxRound to a day index and within-day offset.
+  const allSlots: Record<number, RoundScheduleSlot> = {};
+  let dayIdx = 0;
+  let roundsOnDay = 0;
+  const defaultOpenRoundsPerDay = Math.max(1, Math.floor(DEFAULT_OPEN_DAY_MINUTES / Math.max(1, initialMinutes)));
+
+  for (let round = 1; round <= maxRound; round += 1) {
+    while (dayIdx < validDays.length - 1) {
+      const current = validDays[dayIdx]!;
+      if (roundsOnDay === 0) {
+        // Every scheduled day receives at least one round when enough rounds exist.
+        break;
+      }
+      if (current.endMs !== null) {
+        const nextRoundEndMs = current.startMs + (roundsOnDay + 1) * baselineRoundMs;
+        if (nextRoundEndMs > current.endMs) {
+          dayIdx += 1;
+          roundsOnDay = 0;
+          continue;
+        }
+        break;
+      }
+      // Open-ended non-final day: split evenly if total round count is known, else use default 3h block.
+      const remainingDays = validDays.length - dayIdx;
+      const totalTarget = plannedCap ?? (requested.length >= validDays.length ? Math.max(...requested) : null);
+      const dayBudget =
+        totalTarget !== null && totalTarget >= validDays.length
+          ? Math.max(1, Math.ceil((totalTarget - (round - 1) + roundsOnDay) / remainingDays))
+          : defaultOpenRoundsPerDay;
+      if (roundsOnDay >= dayBudget) {
+        dayIdx += 1;
+        roundsOnDay = 0;
+        continue;
+      }
+      break;
+    }
+
+    const bucket = validDays[dayIdx]!;
+    const slotMs = bucket.startMs + roundsOnDay * displayRoundMs;
+    allSlots[round] = {
+      roundNumber: round,
+      dayNumber: bucket.day.dayNumber,
+      date: bucket.day.date,
+      time: formatEtaTime(slotMs),
+      epochMs: slotMs,
+    };
+    roundsOnDay += 1;
+  }
+
+  const slots: Record<number, RoundScheduleSlot> = {};
+  const times: Record<number, string> = {};
+  for (const roundNumber of requested) {
+    const slot = allSlots[roundNumber];
+    if (slot) {
+      slots[roundNumber] = slot;
+      times[roundNumber] = slot.time;
+    }
+  }
+
+  const activeRound = input.phase === 'upcoming' ? 1 : Math.max(1, input.currentRound);
+  const currentDay = allSlots[activeRound]?.dayNumber ?? validDays[0]!.day.dayNumber;
+
+  return {
+    roundMinutes: pace.roundMinutes,
+    adapted: pace.adapted,
+    days: validDays.map((entry) => entry.day),
+    times,
+    slots,
+    currentDay,
+  };
+}
+
+/**
  * Computes approximate start times (HH:MM) for upcoming Americano rounds of a group.
- * Automatically adapts to actual tournament pace once rounds finish.
+ * Automatically adapts to actual tournament pace once rounds finish, and maps rounds
+ * across multiple days when `scheduleDays` has 2+ entries.
  */
 export function computeAmericanoRoundEtas(input: AmericanoEtaInput): AmericanoEtaResult {
   const initialMinutes = estimateInitialRoundMinutes(input.state.config);
   if (input.state.config.format !== 'americano' || input.phase === 'finished' || input.roundNumbers.length === 0) {
     return { roundMinutes: initialMinutes, adapted: false, times: {} };
+  }
+
+  const days = effectiveScheduleDays(input.eventDate, input.startTime, input.endTime ?? '', input.scheduleDays);
+  if (days.length >= 2) {
+    const groupKey = input.groupId ?? OPEN_GROUP_KEY;
+    const currentRound = input.state.groupRounds[groupKey] ?? 0;
+    const multi = computeMultiDayRoundSchedule({
+      config: input.state.config,
+      groupId: input.groupId,
+      eventDate: input.eventDate,
+      startTime: input.startTime,
+      endTime: input.endTime,
+      scheduleDays: days,
+      phase: input.phase,
+      currentRound,
+      roundNumbers: input.roundNumbers,
+      totalPlannedRounds: Math.max(...input.roundNumbers, currentRound),
+      startedAt: input.startedAt,
+      roundCompletedAt: input.roundCompletedAt,
+      nowMs: input.nowMs,
+    });
+    return {
+      roundMinutes: multi.roundMinutes,
+      adapted: multi.adapted,
+      times: multi.times,
+      slots: multi.slots,
+      currentDay: multi.currentDay,
+    };
   }
 
   const scheduledStartMs = parseScheduledStartMs(input.eventDate, input.startTime);
