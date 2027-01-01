@@ -146,6 +146,7 @@ export function buildTournamentSnapshot(tournament: StoredTournament): Tournamen
       ...(match.voided === true ? { voided: true } : {}),
       ...(match.stage ? { stage: match.stage } : {}),
       ...(typeof match.placementRank === 'number' ? { placementRank: match.placementRank } : {}),
+      ...(typeof match.finishSeq === 'number' ? { finishSeq: match.finishSeq } : {}),
     })),
     groupRounds: { ...engine.groupRounds },
   };

@@ -4951,3 +4951,23 @@ form .pp-label[for='login-email'] {
 
 
 
+
+/* Multi-group player dialog: apply + cancel side by side, centered; stacked on very narrow phones. */
+.pp-group-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+.pp-group-dialog-actions > button {
+  flex: 1 1 120px;
+  max-width: 220px;
+  min-height: 44px;
+}
+@media (max-width: 340px) {
+  .pp-group-dialog-actions > button {
+    flex-basis: 100%;
+    max-width: none;
+  }
+}

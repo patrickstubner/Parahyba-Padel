@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import type { CopyBundle } from '../i18n.ts';
-import { addPlayerToDraft, isFixedTeamDraft, movePlayerInDraft, removePlayerFromDraft, reorderPlayer, activeGroups } from '../state/draftOps.ts';
+import { addPlayerToDraft, applyPlayerGroups, isFixedTeamDraft, movePlayerInDraft, personGroupIds, removePlayerFromDraft, reorderPlayer, activeGroups } from '../state/draftOps.ts';
 import type { SetupDraft } from '../state/templates.ts';
 import { GroupBadge, GroupColorDot } from './GroupBadge.tsx';
 import { groupColorOf } from '../lib/groupColors.ts';
@@ -37,6 +37,9 @@ interface DropSpot {
 export function PlayerBoard({ copy, draft, maxReached, onChange, onToast, nameInputInvalid }: PlayerBoardProps) {
   const [name, setName] = useState('');
   const [moveFor, setMoveFor] = useState<string | null>(null);
+  /** Pending multi-group selection inside the open dialog; discarded on cancel/close. */
+  const [groupSelection, setGroupSelection] = useState<string[] | null>(null);
+  const [groupHint, setGroupHint] = useState<'none' | 'limit' | null>(null);
   const [newOnes, setNewOnes] = useState<string[]>([]);
   const [dragPlayer, setDragPlayer] = useState<string | null>(null);
   const [dragPos, setDragPos] = useState({ x: 0, y: 0 });
@@ -46,6 +49,36 @@ export function PlayerBoard({ copy, draft, maxReached, onChange, onToast, nameIn
   const pendingTap = useRef<string | null>(null);
   const draftRef = useRef(draft);
   const groups = activeGroups(draft);
+
+  function openMoveMenu(playerId: string | null, source: SetupDraft = draftRef.current) {
+    setMoveFor(playerId);
+    setGroupSelection(playerId === null ? null : personGroupIds(source, playerId));
+    setGroupHint(null);
+  }
+
+  function toggleGroupSelection(groupId: string) {
+    setGroupSelection((current) => {
+      const base = current ?? [];
+      return base.includes(groupId) ? base.filter((id) => id !== groupId) : [...base, groupId];
+    });
+    setGroupHint(null);
+  }
+
+  function applyGroupSelection(playerId: string) {
+    const limitText = draft.maxPlayers.trim();
+    const limit = /^\d{1,2}$/.test(limitText) ? Number.parseInt(limitText, 10) : null;
+    const result = applyPlayerGroups(draft, playerId, groupSelection ?? [], limit !== null && limit > 0 ? limit : null);
+    if (!result.ok) {
+      if (result.reason === 'none_selected') {
+        setGroupHint('none');
+      } else if (result.reason === 'limit') {
+        setGroupHint('limit');
+      }
+      return;
+    }
+    onChange(result.draft);
+    openMoveMenu(null);
+  }
 
   useEffect(() => {
     draftRef.current = draft;
@@ -64,7 +97,7 @@ export function PlayerBoard({ copy, draft, maxReached, onChange, onToast, nameIn
     }
     if (groupedCard && (event.key === 'Enter' || event.key === ' ')) {
       event.preventDefault();
-      setMoveFor(playerId);
+      openMoveMenu(playerId);
     }
   }
 
@@ -85,7 +118,7 @@ export function PlayerBoard({ copy, draft, maxReached, onChange, onToast, nameIn
     onChange(next);
     if (added && groups.length > 0) {
       setNewOnes((current) => [...current, added.id]);
-      setMoveFor(added.id);
+      openMoveMenu(added.id, next);
     }
     setName('');
   }
@@ -148,7 +181,7 @@ export function PlayerBoard({ copy, draft, maxReached, onChange, onToast, nameIn
         setPressHold(playerId);
         setDragPlayer(playerId);
         setDragPos({ x: state.sx, y: state.sy });
-        setMoveFor(null);
+        openMoveMenu(null);
       }, 220);
       cardDrag.current = state;
       return;
@@ -166,7 +199,7 @@ export function PlayerBoard({ copy, draft, maxReached, onChange, onToast, nameIn
     if (fromHandle) {
       setDragPlayer(playerId);
       setDragPos({ x: event.clientX, y: event.clientY });
-      setMoveFor(null);
+      openMoveMenu(null);
     }
   }
 
@@ -190,7 +223,7 @@ export function PlayerBoard({ copy, draft, maxReached, onChange, onToast, nameIn
       if (!state.active && dist > 6) {
         state.active = true;
         setDragPlayer(state.playerId);
-        setMoveFor(null);
+        openMoveMenu(null);
       }
       if (!state.active) {
         return;
@@ -240,7 +273,7 @@ export function PlayerBoard({ copy, draft, maxReached, onChange, onToast, nameIn
         return;
       }
       pendingTap.current = null;
-      setMoveFor((current) => (current === id ? null : id));
+      openMoveMenu(moveFor === id ? null : id);
     };
     const onCancel = () => {
       pendingTap.current = null;
@@ -393,12 +426,12 @@ export function PlayerBoard({ copy, draft, maxReached, onChange, onToast, nameIn
                             </button>
                           </div>
                           {moveFor === player.id ? (
-                            <div className="pp-move-menu" data-move-menu="1" role="group" aria-label={player.name + copy.movePlayer}>
+                            <div className="pp-move-menu" data-move-menu="1" role="group" aria-label={copy.playerGroupsTitle.replace('{name}', player.name)}>
                               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
                                 <div style={{ fontSize: 15, fontWeight: 900, color: '#D8F028' }}>
-                                  {'«' + player.name + '»' + copy.movePlayer}
+                                  {copy.playerGroupsTitle.replace('{name}', player.name)}
                                 </div>
-                                <button type="button" data-move-menu-close="1" onClick={() => setMoveFor(null)} aria-label={copy.close} style={{ width: 36, height: 36, borderRadius: 10, background: 'rgba(255,255,255,0.08)', border: 'none', color: '#fff' }}>
+                                <button type="button" data-move-menu-close="1" onClick={() => openMoveMenu(null)} aria-label={copy.close} style={{ width: 36, height: 36, borderRadius: 10, background: 'rgba(255,255,255,0.08)', border: 'none', color: '#fff' }}>
                                   ×
                                 </button>
                               </div>
@@ -417,16 +450,22 @@ export function PlayerBoard({ copy, draft, maxReached, onChange, onToast, nameIn
                                   </div>
                                 </div>
                               ) : null}
+                              <div className="pp-hint" style={{ marginBottom: 6 }}>
+                                {copy.playerGroupsHint}
+                              </div>
                               <div style={{ display: 'grid', gap: 7 }}>
                                 {groups.map((target) => {
                                   const count = draft.players.filter((item) => item.groupId === target.id).length;
-                                  const current = target.id === group.id;
+                                  const selected = (groupSelection ?? personGroupIds(draft, player.id)).includes(target.id);
                                   return (
                                     <button
                                       key={target.id}
                                       type="button"
                                       data-move-target={target.id}
+                                      data-group-selected={selected ? '1' : '0'}
                                       className="pp-pill"
+                                      role="checkbox"
+                                      aria-checked={selected}
                                       title={target.name}
                                       style={{
                                         width: '100%',
@@ -435,30 +474,42 @@ export function PlayerBoard({ copy, draft, maxReached, onChange, onToast, nameIn
                                         alignItems: 'center',
                                         gap: 8,
                                         display: 'flex',
-                                        background: current ? 'rgba(216, 240, 40, 0.16)' : '#0A1F56',
-                                        border: current ? '2px solid #D8F028' : '1.5px solid rgba(247, 136, 18, 0.6)',
+                                        background: selected ? 'rgba(216, 240, 40, 0.16)' : '#0A1F56',
+                                        border: selected ? '2px solid #D8F028' : '1.5px solid rgba(247, 136, 18, 0.6)',
                                       }}
-                                      onClick={() => {
-                                        if (current) {
-                                          setMoveFor(null);
-                                        } else {
-                                          onChange(movePlayerInDraft(draft, player.id, target.id));
-                                          setMoveFor(null);
-                                        }
-                                      }}
+                                      onClick={() => toggleGroupSelection(target.id)}
                                     >
                                       <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>
                                         <GroupColorDot color={groupColorOf(groups, target.id)} />
                                         {target.name} · {count} {count === 1 ? copy.playerWord : copy.playersWord}
                                       </span>
-                                      {current ? <span style={{ color: '#D8F028', fontSize: 11, flexShrink: 0 }}>{copy.currentGroup}</span> : null}
+                                      {selected ? (
+                                        <span data-group-check="1" aria-hidden="true" style={{ color: '#D8F028', fontSize: 16, fontWeight: 900, flexShrink: 0 }}>
+                                          ✓
+                                        </span>
+                                      ) : null}
                                     </button>
                                   );
                                 })}
                               </div>
-                              <button type="button" className="pp-pill" data-move-menu-cancel="1" style={{ marginTop: 8, width: '100%' }} onClick={() => setMoveFor(null)}>
-                                {copy.cancel}
-                              </button>
+                              {(groupSelection ?? personGroupIds(draft, player.id)).length > 1 ? (
+                                <div className="pp-hint" data-multi-group-rest-hint="1" style={{ marginTop: 8 }}>
+                                  {copy.multiGroupRestHint}
+                                </div>
+                              ) : null}
+                              {groupHint ? (
+                                <div className="pp-alert" data-group-selection-hint={groupHint} role="alert" style={{ marginTop: 8 }}>
+                                  {groupHint === 'none' ? copy.playerGroupsNeedOne : copy.maxReachedHint}
+                                </div>
+                              ) : null}
+                              <div className="pp-group-dialog-actions" data-group-dialog-actions="1">
+                                <button type="button" className="pp-btn" data-move-menu-apply="1" onClick={() => applyGroupSelection(player.id)}>
+                                  {copy.apply}
+                                </button>
+                                <button type="button" className="pp-pill" data-move-menu-cancel="1" onClick={() => openMoveMenu(null)}>
+                                  {copy.cancel}
+                                </button>
+                              </div>
                             </div>
                           ) : null}
                         </div>

@@ -1,4 +1,5 @@
 import { createTournament, generateAllGroupRounds, generateRound } from '../engine/index.ts';
+import { linkedPersonRoot, personOf } from '../engine/index.ts';
 import type { Result } from '../engine/errors.ts';
 import type { GroupFinalsConfig, ScoreMode, ScoreUnit, TournamentInput, TournamentState } from '../engine/types.ts';
 import { MAX_COURTS, MAX_TARGET, MIN_TARGET } from '../engine/types.ts';
@@ -84,6 +85,114 @@ export function addPlayerToDraft(draft: SetupDraft, name: string): SetupDraft {
   return assignDefaultGroups({ ...draft, players: [...draft.players, player] });
 }
 
+
+/**
+ * Group ids (active groups only) in which the person behind `playerId` has a setup entry.
+ * Linked per-group entries share the root id (`<root>__mg<n>`).
+ */
+export function personGroupIds(draft: SetupDraft, playerId: string): string[] {
+  const person = personOf(playerId);
+  const active = new Set(activeGroups(draft).map((group) => group.id));
+  const result: string[] = [];
+  for (const player of draft.players) {
+    if (personOf(player.id) !== person || !player.groupId || !active.has(player.groupId)) {
+      continue;
+    }
+    if (!result.includes(player.groupId)) {
+      result.push(player.groupId);
+    }
+  }
+  return result;
+}
+
+export type ApplyPlayerGroupsResult =
+  | { ok: true; draft: SetupDraft }
+  | { ok: false; reason: 'none_selected' | 'limit' | 'unknown_player' };
+
+function nextLinkedId(root: string, existing: readonly string[]): string {
+  const used = new Set(existing);
+  let n = 1;
+  while (used.has(`${root}__mg${n}`)) {
+    n += 1;
+  }
+  return `${root}__mg${n}`;
+}
+
+/**
+ * Sets the groups of the person behind `playerId` to exactly `groupIds`.
+ * Existing entries in groups that stay selected are kept (same id and position).
+ * Newly selected groups get a linked entry with the same name, appended to that group.
+ * Entries in deselected groups are removed. At least one group must stay selected.
+ * `maxPlayers` limits the total number of entries (copies count as entries).
+ */
+export function applyPlayerGroups(
+  draft: SetupDraft,
+  playerId: string,
+  groupIds: readonly string[],
+  maxPlayers: number | null = null,
+): ApplyPlayerGroupsResult {
+  const source = draft.players.find((player) => player.id === playerId);
+  if (!source) {
+    return { ok: false, reason: 'unknown_player' };
+  }
+  const active = activeGroups(draft);
+  const wanted = active.filter((group) => groupIds.includes(group.id)).map((group) => group.id);
+  if (wanted.length === 0) {
+    return { ok: false, reason: 'none_selected' };
+  }
+  const person = personOf(playerId);
+  const entries = draft.players.filter((player) => personOf(player.id) === person);
+  const keptGroups = new Set<string>();
+  const removeIds = new Set<string>();
+  for (const entry of entries) {
+    if (entry.groupId && wanted.includes(entry.groupId) && !keptGroups.has(entry.groupId)) {
+      keptGroups.add(entry.groupId);
+    } else {
+      removeIds.add(entry.id);
+    }
+  }
+  const additions = wanted.filter((groupId) => !keptGroups.has(groupId));
+  const total = draft.players.length - removeIds.size + additions.length;
+  if (maxPlayers !== null && additions.length > 0 && total > maxPlayers && total > draft.players.length) {
+    return { ok: false, reason: 'limit' };
+  }
+  let players = draft.players.filter((player) => !removeIds.has(player.id));
+  const root = linkedPersonRoot(person);
+  for (const groupId of additions) {
+    // Reuse the root id when no record holds it any more, otherwise create a linked id.
+    const ids = players.map((player) => player.id);
+    const id = players.some((player) => player.id === root) ? nextLinkedId(root, ids) : root;
+    const template = entries.find((entry) => !removeIds.has(entry.id)) ?? source;
+    players = [
+      ...players,
+      {
+        id,
+        name: template.name,
+        groupId,
+        mixedPool: players.length % 2 === 0 ? 'A' : 'B',
+      },
+    ];
+  }
+  return { ok: true, draft: { ...draft, players } };
+}
+
+/**
+ * Drops extra entries when the same person ended up twice in one group (for example after
+ * a group was removed or deactivated and its players were reassigned). The first entry stays.
+ */
+export function dropDuplicatePersonEntries(draft: SetupDraft): SetupDraft {
+  const seen = new Set<string>();
+  const players = draft.players.filter((player) => {
+    const key = `${personOf(player.id)}|${player.groupId ?? ''}`;
+    if (seen.has(key)) {
+      return false;
+    }
+    seen.add(key);
+    return true;
+  });
+  return players.length === draft.players.length ? draft : { ...draft, players };
+}
+
 export function removePlayerFromDraft(draft: SetupDraft, playerId: string): SetupDraft {
   return { ...draft, players: draft.players.filter((player) => player.id !== playerId) };
 }
@@ -100,6 +209,15 @@ export function movePlayerInDraft(
   }
   const remaining = draft.players.filter((item) => item.id !== playerId);
   const grouped = activeGroups(draft).length > 0;
+  if (
+    grouped &&
+    targetGroupId !== null &&
+    targetGroupId !== player.groupId &&
+    remaining.some((item) => item.groupId === targetGroupId && personOf(item.id) === personOf(player.id))
+  ) {
+    // The same person already has an entry in the target group.
+    return draft;
+  }
   const nextPlayer = { ...player, groupId: grouped ? targetGroupId : null };
   if (typeof targetIndex !== 'number') {
     return { ...draft, players: [...remaining, nextPlayer] };
@@ -337,7 +455,7 @@ export function removeDraftGroup(draft: SetupDraft, groupId: string): SetupDraft
     grouped: groups.some((group) => group.active),
     players: draft.players.map((player) => (player.groupId === groupId ? { ...player, groupId: null } : player)),
   };
-  return assignDefaultGroups(next);
+  return dropDuplicatePersonEntries(assignDefaultGroups(next));
 }
 
 export type GroupReassignment = Readonly<Record<string, string | null | undefined>>;
@@ -368,12 +486,12 @@ export function deactivateGroupWithReassignment(
     const valid = typeof target === 'string' && target !== groupId && allowedTargets.has(target);
     return { ...player, groupId: valid ? target : null };
   });
-  return {
+  return dropDuplicatePersonEntries({
     ...draft,
     groups,
     grouped: groups.some((item) => item.active) ? draft.grouped : false,
     players,
-  };
+  });
 }
 
 export function setCourtCount(draft: SetupDraft, count: number): SetupDraft {

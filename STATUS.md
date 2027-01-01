@@ -2,6 +2,12 @@
 
 > **Agent note:** Read the top sections first. Search older entries with `rg` only when needed.
 
+## Addendum 1 January 2027: players in several groups (v0.13.19)
+Branch `feat/multi-group-players`, based on main `e8c96f0a`.
+- Done: setup player menu is a multi-select "Groups for …" dialog with Apply/Cancel; additional groups create linked entries (`<rootId>__mg<n>`, same person via `personOf`). Scheduler guard prevents a person from being on two courts at once and enforces one finished match of rest between matches in different groups, based on live completion order (`migrations/0013_match_finish_seq.sql`, expand-only, adds nullable `matches.finish_seq`). Version 0.13.19 in all 11 languages.
+- Open: CI and independent review by Stabschef; not merged or deployed. Apply migration 0013 to production D1 before deploying.
+- Tools: Git, GitHub CLI (`gh`), ripgrep, Playwright and gitleaks locally; no cloud agent.
+
 ## Addendum 1 January 2027: prompt cache stability
 Branch `docs/prompt-cache-stability`, based on main `c1c96265df1d3e7b35ca6546513318d72da41713`. Documentation only.
 - Done: added the "Prompt cache stability (token saving)" section to `AGENTS.md`.

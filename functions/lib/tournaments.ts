@@ -712,6 +712,7 @@ interface ParsedSnapshot {
     voided: boolean;
     stage: string | null;
     placementRank: number | null;
+    finishSeq: number | null;
   }>;
 }
 
@@ -924,6 +925,10 @@ function parseSnapshotBody(body: Record<string, unknown>): ParsedSnapshot | null
     if (placementRank !== null && !isIntegerInRange(placementRank, 1, 64)) {
       return null;
     }
+    const finishSeq = raw.finishSeq === undefined || raw.finishSeq === null ? null : raw.finishSeq;
+    if (finishSeq !== null && !isIntegerInRange(finishSeq, 1, 1000000)) {
+      return null;
+    }
     matchIds.add(raw.id);
     matches.push({
       id: raw.id,
@@ -938,6 +943,7 @@ function parseSnapshotBody(body: Record<string, unknown>): ParsedSnapshot | null
       voided,
       stage,
       placementRank,
+      finishSeq,
     });
   }
 
@@ -1256,8 +1262,8 @@ export async function handlePublishTournamentSnapshot(context: PagesContext, now
               id, tournament_id, group_id, round_number, court_number,
               team_a_p1, team_a_p2, team_b_p1, team_b_p2,
               score_a, score_b, status, revision, updated_at, updated_by,
-              voided, stage, placement_rank
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+              voided, stage, placement_rank, finish_seq
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       params: [
         scopedChildId(tournamentId, match.id),
         tournamentId,
@@ -1277,6 +1283,7 @@ export async function handlePublishTournamentSnapshot(context: PagesContext, now
         match.voided ? 1 : 0,
         match.stage,
         match.placementRank,
+        match.finishSeq,
       ],
     });
   }
@@ -1305,6 +1312,20 @@ export async function handlePublishTournamentSnapshot(context: PagesContext, now
       });
       try {
         await executeBatch(db, fallbackStatements);
+      } catch {
+        return unavailable();
+      }
+    } else if (/finish_seq/i.test(message) && statements.length > 0) {
+      // Migration 0013 not applied yet: store the snapshot without the completion order.
+      const withoutFinishSeq = statements.map((stmt) => {
+        if (!stmt.sql.includes('finish_seq')) return stmt;
+        return {
+          sql: stmt.sql.replace(', finish_seq', '').replace(/, \?\)$/, ')'),
+          params: stmt.params.slice(0, -1),
+        };
+      });
+      try {
+        await executeBatch(db, withoutFinishSeq);
       } catch {
         return unavailable();
       }

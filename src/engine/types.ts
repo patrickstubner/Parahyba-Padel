@@ -120,6 +120,12 @@ export interface Match {
    * Missing or false means the match counts normally (backward compatible).
    */
   voided?: boolean;
+  /**
+   * Live completion order: sequence number assigned when the match became settled
+   * (scored or voided). Used to enforce rest between matches of a person who plays
+   * in several groups. Missing on older tournaments and on unsettled matches.
+   */
+  finishSeq?: number;
 }
 
 export interface CourtPlan {
@@ -215,6 +221,8 @@ export interface GenerateRoundOptions {
   rng?: () => number;
   /** Optional cap used when several groups share courts in one generation pass. */
   courtLimit?: number;
+  /** Internal: skip the multi-group clash/rest guard (used for look-ahead checks). */
+  skipMultiGroupGuard?: boolean;
 }
 
 export interface GeneratedRound {

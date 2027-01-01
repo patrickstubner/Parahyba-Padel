@@ -203,6 +203,13 @@ export interface CopyBundle {
   eloHint: string;
   close: string;
   cancel: string;
+  playerGroupsTitle: string;
+  apply: string;
+  playerGroupsHint: string;
+  playerGroupsNeedOne: string;
+  multiGroupRestHint: string;
+  multiGroupBusy: string;
+  multiGroupRest: string;
   movePlayer: string;
   moveUp: string;
   moveDown: string;

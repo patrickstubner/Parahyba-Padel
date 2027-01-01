@@ -59,12 +59,31 @@ interface MatchRow {
   voided: number;
   stage: string | null;
   placement_rank: number | null;
+  finish_seq?: number | null;
 }
 
 interface RoundRow {
   group_id: string | null;
   round_number: number;
   pairing_mode: string;
+}
+
+
+const MATCH_COLUMNS =
+  'id, group_id, round_number, court_number, team_a_p1, team_a_p2, team_b_p1, team_b_p2, score_a, score_b, status, voided, stage, placement_rank';
+
+/** Loads match rows including finish_seq; falls back when migration 0013 is not applied yet. */
+async function loadMatchRows(db: D1Database, tournamentId: string): Promise<MatchRow[]> {
+  const tail = ' FROM matches WHERE tournament_id = ? ORDER BY round_number ASC, court_number ASC';
+  try {
+    return await queryAll<MatchRow>(db, `SELECT ${MATCH_COLUMNS}, finish_seq${tail}`, [tournamentId]);
+  } catch (error) {
+    const msg = error instanceof Error ? error.message : String(error ?? '');
+    if (/no such column:\s*finish_seq/i.test(msg)) {
+      return queryAll<MatchRow>(db, `SELECT ${MATCH_COLUMNS}${tail}`, [tournamentId]);
+    }
+    throw error;
+  }
 }
 
 const KNOCKOUT_STAGES = new Set([
@@ -204,14 +223,7 @@ export async function loadPublicTournament(
       'SELECT id, name, group_id, active, joined_from_round FROM players WHERE tournament_id = ? ORDER BY rowid ASC',
       [tournament.id],
     ),
-    isPublicDraft
-      ? Promise.resolve<MatchRow[]>([])
-      : queryAll<MatchRow>(
-          db,
-          `SELECT id, group_id, round_number, court_number, team_a_p1, team_a_p2, team_b_p1, team_b_p2, score_a, score_b, status, voided, stage, placement_rank
-           FROM matches WHERE tournament_id = ? ORDER BY round_number ASC, court_number ASC`,
-          [tournament.id],
-        ),
+    isPublicDraft ? Promise.resolve<MatchRow[]>([]) : loadMatchRows(db, tournament.id),
     queryAll<RoundRow>(db, 'SELECT group_id, round_number, pairing_mode FROM rounds WHERE tournament_id = ? ORDER BY round_number DESC', [tournament.id]),
     loadActivePublicSponsors(db, tournament.id, privateAccess),
   ]);
@@ -317,6 +329,9 @@ export async function loadPublicTournament(
           }
           if (typeof match.placement_rank === 'number' && Number.isInteger(match.placement_rank) && match.placement_rank >= 1) {
             mapped.placementRank = match.placement_rank;
+          }
+          if (typeof match.finish_seq === 'number' && Number.isInteger(match.finish_seq) && match.finish_seq >= 1) {
+            mapped.finishSeq = match.finish_seq;
           }
           return mapped;
         }),

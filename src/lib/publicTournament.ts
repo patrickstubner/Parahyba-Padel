@@ -47,6 +47,7 @@ export interface PublicTournamentPayload {
     voided?: boolean;
     stage?: KnockoutStage;
     placementRank?: number;
+    finishSeq?: number;
   }>;
   groupRounds: Record<string, number>;
   courtPriorities?: Record<string, number[]>;
@@ -176,6 +177,9 @@ export function parsePublicTournament(value: unknown): PublicTournamentPayload |
     }
     if (typeof match.placementRank === 'number' && Number.isInteger(match.placementRank) && match.placementRank >= 1) {
       entry.placementRank = match.placementRank;
+    }
+    if (typeof match.finishSeq === 'number' && Number.isInteger(match.finishSeq) && match.finishSeq >= 1) {
+      entry.finishSeq = match.finishSeq;
     }
     return [entry];
   });

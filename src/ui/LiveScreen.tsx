@@ -1488,6 +1488,12 @@ export function LiveScreen({
     }
     const generated = generateRound(state, grouped ? { groupId, random } : { random });
     if (!generated.ok) {
+      if (generated.error.code === 'MULTI_GROUP_PLAYER_BUSY' || generated.error.code === 'MULTI_GROUP_PLAYER_REST') {
+        const blockedName = generated.error.message.replace(/^multi-group (busy|rest): /, '');
+        const template = generated.error.code === 'MULTI_GROUP_PLAYER_BUSY' ? copy.multiGroupBusy : copy.multiGroupRest;
+        onToast(template.replace('{name}', blockedName));
+        return;
+      }
       if (generated.error.code === 'INVALID_COURT' && grouped && groupId !== null) {
         if (leavingMatches.length > 0 && leavingMatches.every(isSettledMatch)) {
           finishRoundIntoWaiting(groupId, leavingMatches);

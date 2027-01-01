@@ -103,3 +103,4 @@ export {
   OPEN_GROUP_KEY,
   SUPER8_PLAYER_COUNT,
 } from './types.ts';
+export { linkedPersonRoot, hasMultiGroupPersons, multiGroupBlockForRound, stampFinishSequence } from './multiGroup.ts';

@@ -19,6 +19,91 @@ export interface ChangelogEntry {
 /** Shipped product milestones for the real app, newest first. */
 export const VERSION_HISTORY: ChangelogEntry[] = [
   {
+    "id": "multi-group-players",
+    "version": "0.13.19",
+    "date": "01.01.2027",
+    "kind": "feature",
+    "text": {
+      "pt-BR": {
+        "title": "Jogador em vários grupos",
+        "items": [
+          "Na configuração do torneio, o menu de um jogador agora se chama «Grupos de …» e permite marcar vários grupos. Toque em um grupo para ativá-lo ou desativá-lo; «Aplicar» salva a seleção e «Cancelar» ou o X descartam as alterações.",
+          "Pelo menos um grupo precisa continuar marcado. Quem joga em vários grupos nunca fica em duas quadras ao mesmo tempo e, entre partidas de grupos diferentes, pelo menos uma outra partida precisa terminar antes."
+        ]
+      },
+      "de": {
+        "title": "Spieler in mehreren Gruppen",
+        "items": [
+          "Im Turnier-Setup heisst das Menü eines Spielers jetzt «Gruppen für …» und erlaubt mehrere Gruppen. Antippen aktiviert oder deaktiviert eine Gruppe; «Übernehmen» speichert die Auswahl, «Abbrechen» oder das X verwerfen die Änderungen.",
+          "Mindestens eine Gruppe muss markiert bleiben. Wer in mehreren Gruppen spielt, steht nie gleichzeitig auf zwei Plätzen, und zwischen Spielen in verschiedenen Gruppen muss zuerst mindestens ein anderes Spiel beendet sein."
+        ]
+      },
+      "en": {
+        "title": "Players in several groups",
+        "items": [
+          "In tournament setup, a player's menu is now called «Groups for …» and allows several groups. Tapping a group turns it on or off; «Apply» saves the selection, while «Cancel» or the X discards the changes.",
+          "At least one group must stay selected. A person who plays in several groups is never on two courts at the same time, and between matches in different groups at least one other match must finish first."
+        ]
+      },
+      "es": {
+        "title": "Jugador en varios grupos",
+        "items": [
+          "En la configuración del torneo, el menú de un jugador ahora se llama «Grupos de …» y permite marcar varios grupos. Tocar un grupo lo activa o desactiva; «Aplicar» guarda la selección y «Cancelar» o la X descartan los cambios.",
+          "Al menos un grupo debe seguir marcado. Quien juega en varios grupos nunca está en dos pistas al mismo tiempo y, entre partidos de grupos distintos, primero debe terminar al menos otro partido."
+        ]
+      },
+      "fr": {
+        "title": "Joueur dans plusieurs groupes",
+        "items": [
+          "Dans la configuration du tournoi, le menu d’un joueur s’appelle désormais « Groupes de … » et permet de cocher plusieurs groupes. Toucher un groupe l’active ou le désactive ; « Appliquer » enregistre la sélection, tandis que « Annuler » ou le X abandonnent les modifications.",
+          "Au moins un groupe doit rester coché. Une personne qui joue dans plusieurs groupes n’est jamais sur deux terrains en même temps et, entre des matchs de groupes différents, au moins un autre match doit d’abord se terminer."
+        ]
+      },
+      "it": {
+        "title": "Giocatore in più gruppi",
+        "items": [
+          "Nella configurazione del torneo, il menu di un giocatore ora si chiama «Gruppi di …» e consente di selezionare più gruppi. Toccando un gruppo lo si attiva o disattiva; «Applica» salva la selezione, mentre «Annulla» o la X annullano le modifiche.",
+          "Almeno un gruppo deve restare selezionato. Chi gioca in più gruppi non è mai su due campi contemporaneamente e, tra partite di gruppi diversi, deve prima terminare almeno un’altra partita."
+        ]
+      },
+      "nl": {
+        "title": "Speler in meerdere groepen",
+        "items": [
+          "Bij het instellen van een toernooi heet het menu van een speler nu «Groepen voor …» en kun je meerdere groepen aanvinken. Tik op een groep om die in of uit te schakelen; «Toepassen» bewaart de selectie, «Annuleren» of het kruisje verwerpt de wijzigingen.",
+          "Minstens één groep moet aangevinkt blijven. Wie in meerdere groepen speelt, staat nooit tegelijk op twee banen, en tussen wedstrijden in verschillende groepen moet eerst minstens één andere wedstrijd zijn afgelopen."
+        ]
+      },
+      "pl": {
+        "title": "Gracz w kilku grupach",
+        "items": [
+          "W ustawieniach turnieju menu gracza nazywa się teraz «Grupy dla …» i pozwala zaznaczyć kilka grup. Dotknięcie grupy włącza ją lub wyłącza; «Zastosuj» zapisuje wybór, a «Anuluj» lub X odrzuca zmiany.",
+          "Co najmniej jedna grupa musi pozostać zaznaczona. Osoba grająca w kilku grupach nigdy nie gra na dwóch kortach jednocześnie, a między meczami w różnych grupach najpierw musi zakończyć się co najmniej jeden inny mecz."
+        ]
+      },
+      "ru": {
+        "title": "Игрок в нескольких группах",
+        "items": [
+          "В настройке турнира меню игрока теперь называется «Группы для …» и позволяет отметить несколько групп. Нажатие включает или выключает группу; «Применить» сохраняет выбор, а «Отмена» или крестик отменяют изменения.",
+          "Хотя бы одна группа должна остаться отмеченной. Тот, кто играет в нескольких группах, никогда не играет на двух кортах одновременно, а между матчами в разных группах сначала должен завершиться хотя бы один другой матч."
+        ]
+      },
+      "sv": {
+        "title": "Spelare i flera grupper",
+        "items": [
+          "I turneringsinställningarna heter en spelares meny nu «Grupper för …» och låter dig markera flera grupper. Tryck på en grupp för att slå på eller av den; «Tillämpa» sparar valet, medan «Avbryt» eller krysset förkastar ändringarna.",
+          "Minst en grupp måste vara markerad. Den som spelar i flera grupper står aldrig på två banor samtidigt, och mellan matcher i olika grupper måste först minst en annan match ha avslutats."
+        ]
+      },
+      "ht": {
+        "title": "Jwè nan plizyè gwoup",
+        "items": [
+          "Nan konfigirasyon tounwa a, meni yon jwè rele kounye a «Gwoup pou …» epi li pèmèt chwazi plizyè gwoup. Peze yon gwoup pou aktive oswa dezaktive li; «Aplike» anrejistre chwa a, «Anile» oswa X la anile chanjman yo.",
+          "Omwen yon gwoup dwe rete chwazi. Yon moun ki jwe nan plizyè gwoup pa janm sou de teren an menm tan, epi ant match nan diferan gwoup, omwen yon lòt match dwe fini anvan."
+        ]
+      }
+    }
+  },
+  {
     "id": "unified-tournament-day-fields",
     "version": "0.13.18",
     "date": "01.01.2027",

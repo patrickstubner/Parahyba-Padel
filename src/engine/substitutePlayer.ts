@@ -110,7 +110,10 @@ function nextSubstituteId(state: TournamentState, personToken: string | null, re
 /** Real person behind a player record (follows alias records created for substitutions). */
 export function personOf(playerId: string): string {
   const parts = parseSubstituteId(playerId);
-  return parts ? parts.personToken : playerId;
+  const base = parts ? parts.personToken : playerId;
+  // Linked per-group entries (`<rootId>__mg<n>`) belong to the same real person as the root record.
+  const linked = base.replace(/__mg\d+$/, '');
+  return linked.length > 0 ? linked : base;
 }
 
 /** Id of the player record that a substitute replaced, or null when the record is not a substitute. */

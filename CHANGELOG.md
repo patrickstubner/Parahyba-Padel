@@ -4,6 +4,14 @@ All notable changes to Parahyba Padel are documented in this file.
 
 ## [Unreleased]
 
+## [0.13.19] — 2027-01-01
+
+### Added
+- **Players in several groups (setup multi-select):** The player menu in tournament setup ("«Name» move") is now "Groups for «Name»". Every group row is a toggle (`role="checkbox"`) with a check mark when active; the person's current groups start active. "Apply" commits the selection and "Cancel" or the X discards it. Applying with no group selected shows an inline hint and changes nothing. New strings are translated in all 11 languages.
+- **Linked per-group entries:** A player record still belongs to one group. Each additional group gets its own record with the same name and the id `<rootId>__mg<n>`. `personOf()` maps linked ids (and substitution aliases of them) to the root record, so duplicate-person guards, substitution checks and renaming treat all entries as one person. No player column changes. Dragging an entry into a group where the person already plays is ignored, and removing or deactivating a group drops extra entries of the same person in one group.
+- **Multi-group scheduling guard (`src/engine/multiGroup.ts`):** When a group round is generated (including the initial `generateAllGroupRounds`), it is deferred if a scheduled person is still playing an unsettled match in another group, or if the person's last finished match was in another group and no other match has finished since then in the live completion order. Completion order is stored as `matches.finish_seq` (expand-only `migrations/0013_match_finish_seq.sql`), assigned when a match becomes settled and cleared when it is reopened. Reads and writes fall back gracefully when the migration is not applied yet. Rest escape: if no match is running anywhere and no other group can start a round the guard allows, the deferred round may start so the tournament cannot stall. Live shows a localized toast when a round is held back. Groups held back at start simply start later.
+- Tests: `tests/unit/multiGroupPlayers.test.ts`, `src/multiGroupDialog.test.tsx`.
+
 ## [0.13.18] — 2027-01-01
 
 ### Changed
