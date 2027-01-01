@@ -10,7 +10,7 @@ import {
   sanitizeFlyerNote,
   saveFlyerTemplate,
   type FlyerTemplateId,
-  formatFlyerDate,
+  formatFlyerMultiDayDate,
   formatFlyerTime,
   renderFlyerPng,
   validateFlyerLink,
@@ -52,7 +52,7 @@ export function flyerContentFromDraft(
     mexicanoOption: draft.mexicanoAlgo ? mexicanoAlgoToOption(draft.mexicanoAlgo) : draft.mexicanoOption,
     useElo: draft.mexicanoAlgo ? draft.mexicanoAlgo === 'elo' : draft.useElo,
   });
-  const dateText = formatFlyerDate(draft.eventDate, locale) || copy.flyerDateMissing;
+  const dateText = formatFlyerMultiDayDate(draft.eventDate, draft.scheduleDays, locale) || copy.flyerDateMissing;
   const timeText = formatFlyerTime(draft.startTime, draft.endTime, locale);
   const sponsorItems = (sponsors ?? []).map((item) => ({ name: item.name, url: item.url }));
   return {

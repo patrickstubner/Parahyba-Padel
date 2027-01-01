@@ -1,6 +1,7 @@
 import { sanitizeGroupColor, withGroupColors, type GroupColorId } from './groupColors.ts';
+import { sanitizeScheduleDays } from './scheduleDays.ts';
 import { parsePublicSponsors, type PublicSponsor } from './sponsors.ts';
-import type { KnockoutStage, Match, MatchStatus, TournamentState } from '../engine/types.ts';
+import type { KnockoutStage, Match, MatchStatus, TournamentDay, TournamentState } from '../engine/types.ts';
 import type { StoredTournament, TournamentPhase } from '../state/storage.ts';
 import { isValidId, isValidSlug } from '../../functions/lib/validation.ts';
 
@@ -29,6 +30,7 @@ export interface PublicTournamentPayload {
   useElo?: boolean;
   startTime: string | null;
   endTime: string | null;
+  scheduleDays?: TournamentDay[];
   groups: Array<{ id: string; name: string; color?: GroupColorId }>;
   courts: Array<{ number: number; name: string; livestreamUrl: string | null }>;
   players: Array<{ id: string; name: string; groupId: string | null; active: boolean; joinedFromRound: number }>;
@@ -231,6 +233,7 @@ export function parsePublicTournament(value: unknown): PublicTournamentPayload |
       : undefined;
 
   const sponsors = parsePublicSponsors(value.sponsors);
+  const scheduleDays = sanitizeScheduleDays(value.scheduleDays);
 
   return {
     slug: value.slug,
@@ -247,6 +250,7 @@ export function parsePublicTournament(value: unknown): PublicTournamentPayload |
     useElo: typeof value.useElo === 'boolean' ? value.useElo : undefined,
     startTime: typeof value.startTime === 'string' ? value.startTime : null,
     endTime: typeof value.endTime === 'string' ? value.endTime : null,
+    ...(scheduleDays.length >= 2 ? { scheduleDays } : {}),
     groups,
     courts,
     players,
@@ -308,6 +312,7 @@ export function storedTournamentFromPublic(payload: PublicTournamentPayload): St
     courtPriorities: restoredPriorities,
     mixedPools: {},
   };
+  const scheduleDays = sanitizeScheduleDays(payload.scheduleDays);
   return {
     id: payload.slug,
     slug: payload.slug,
@@ -319,6 +324,7 @@ export function storedTournamentFromPublic(payload: PublicTournamentPayload): St
     phase: phaseFromStatus(payload.status),
     startTime: payload.startTime ?? '',
     endTime: payload.endTime ?? '',
+    ...(scheduleDays.length >= 2 ? { scheduleDays } : {}),
     randomRounds: [],
     groupRandomRounds: {},
     queuedMatchIds: [],

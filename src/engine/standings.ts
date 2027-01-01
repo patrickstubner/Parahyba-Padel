@@ -174,6 +174,7 @@ function computeStandingsInternal(
   state: TournamentState,
   groupId: string | null | undefined,
   includeKnockout: boolean,
+  roundFilter?: ReadonlySet<number>,
 ): StandingRow[] {
   const grouped = state.groups.length > 0;
   const players = state.players.filter((player) => {
@@ -194,9 +195,12 @@ function computeStandingsInternal(
     grouped && groupId !== undefined
       ? state.matches.filter((match) => (groupId === null ? match.groupId === null : match.groupId === groupId))
       : state.matches;
-  const relevantMatches = includeKnockout
+  const stageMatches = includeKnockout
     ? scopeMatches
     : scopeMatches.filter((match) => match.stage === undefined);
+  const relevantMatches = roundFilter
+    ? stageMatches.filter((match) => roundFilter.has(match.roundNumber))
+    : stageMatches;
 
   for (const match of relevantMatches) {
     if (!isPlayedMatch(match) || match.scoreA === null || match.scoreB === null) {
@@ -259,6 +263,14 @@ export function computeGroupStandings(state: TournamentState, groupId?: string |
   return computeStandingsInternal(state, groupId, false);
 }
 
+export function computeDayStandings(
+  state: TournamentState,
+  roundNumbers: ReadonlySet<number>,
+  groupId?: string | null,
+): StandingRow[] {
+  return computeStandingsInternal(state, groupId, true, roundNumbers);
+}
+
 export function fixedTeamsOf(playerIds: readonly string[]): Array<[string, string]> {
   const teams: Array<[string, string]> = [];
   for (let i = 0; i + 1 < playerIds.length; i += 2) {
@@ -275,6 +287,7 @@ function computeTeamStandingsInternal(
   state: TournamentState,
   groupId: string | null | undefined,
   includeKnockout: boolean,
+  roundFilter?: ReadonlySet<number>,
 ): TeamStandingRow[] {
   const grouped = state.groups.length > 0;
   const groups = grouped
@@ -324,9 +337,12 @@ function computeTeamStandingsInternal(
     grouped && groupId !== undefined
       ? state.matches.filter((match) => (groupId === null ? match.groupId === null : match.groupId === groupId))
       : state.matches;
-  const relevantMatches = includeKnockout
+  const stageMatches = includeKnockout
     ? scopeMatches
     : scopeMatches.filter((match) => match.stage === undefined);
+  const relevantMatches = roundFilter
+    ? stageMatches.filter((match) => roundFilter.has(match.roundNumber))
+    : stageMatches;
 
   for (const match of relevantMatches) {
     if (!isPlayedMatch(match) || match.scoreA === null || match.scoreB === null) {
@@ -387,6 +403,14 @@ export function computeTeamStandings(state: TournamentState, groupId?: string | 
 
 export function computeGroupTeamStandings(state: TournamentState, groupId?: string | null): TeamStandingRow[] {
   return computeTeamStandingsInternal(state, groupId, false);
+}
+
+export function computeTeamDayStandings(
+  state: TournamentState,
+  roundNumbers: ReadonlySet<number>,
+  groupId?: string | null,
+): TeamStandingRow[] {
+  return computeTeamStandingsInternal(state, groupId, true, roundNumbers);
 }
 
 export function playedCountMap(standings: readonly StandingRow[]): Map<string, number> {

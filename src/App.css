@@ -4802,4 +4802,122 @@ form .pp-label[for='login-email'] {
   }
 }
 
+/* Multi-day tournament schedule editor & badges */
+.pp-multiday-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  margin-top: 10px;
+  margin-bottom: 10px;
+  min-width: 0;
+}
+
+.pp-multiday-row {
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px solid rgba(247, 136, 18, 0.35);
+  background: rgba(7, 25, 71, 0.55);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.pp-multiday-day-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+  min-width: 0;
+}
+
+.pp-multiday-day-pill {
+  display: inline-flex;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(247, 136, 18, 0.22);
+  border: 1px solid rgba(247, 136, 18, 0.55);
+  color: #ff9b1a;
+  max-width: 100%;
+}
+
+.pp-multiday-remove {
+  font-size: 11px;
+  padding: 3px 9px;
+  min-height: 26px;
+}
+
+.pp-multiday-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 8px;
+  margin-bottom: 10px;
+  min-width: 0;
+}
+
+.pp-multiday-add-btn {
+  border: 1.5px dashed rgba(216, 240, 40, 0.65);
+  color: #d8f028;
+}
+
+.pp-multiday-summary {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pp-multiday-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 900;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(216, 240, 40, 0.16);
+  border: 1px solid rgba(216, 240, 40, 0.6);
+  color: #d8f028;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.pp-multiday-schedule-card {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(5, 19, 56, 0.65);
+  border: 1px solid rgba(201, 216, 245, 0.18);
+  min-width: 0;
+}
+
+.pp-multiday-schedule-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.pp-multiday-schedule-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #ffffff;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+
 

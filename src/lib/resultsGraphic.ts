@@ -1,6 +1,6 @@
 import { isFixedTeamConfig } from '../engine/options.ts';
 import { computeStandings, computeTeamStandings } from '../engine/standings.ts';
-import type { StandingRow, TournamentState } from '../engine/types.ts';
+import type { StandingRow, TournamentDay, TournamentState } from '../engine/types.ts';
 import type { CopyBundle, Locale } from '../i18n.ts';
 import {
   DEFAULT_FLYER_TEMPLATE,
@@ -10,7 +10,7 @@ import {
   drawLogoBadge,
   fitText,
   flyerFont,
-  formatFlyerDate,
+  formatFlyerMultiDayDate,
   loadFlyerBackground,
   loadFlyerLogo,
   roundRect,
@@ -129,18 +129,19 @@ export function buildResultsGraphicContent(args: {
   locale: Locale;
   title: string;
   eventDate: string;
+  scheduleDays?: readonly TournamentDay[];
   state: TournamentState;
   showStandings: boolean;
   publicLink: string | null;
 }): ResultsGraphicContent {
-  const { copy, locale, title, eventDate, state, showStandings, publicLink } = args;
+  const { copy, locale, title, eventDate, scheduleDays, state, showStandings, publicLink } = args;
   const rules = howWePlayRules(copy, state.config);
   const checked = publicLink ? validateFlyerLink(publicLink) : { status: 'empty' as const };
   return {
     brand: 'PARAHYBA PADEL',
     kicker: copy.podium.toUpperCase(),
     title: title.trim() || copy.flyerUntitled,
-    dateText: formatFlyerDate(eventDate, locale) || eventDate,
+    dateText: formatFlyerMultiDayDate(eventDate, scheduleDays, locale) || eventDate,
     formatText: rules.title,
     unitLabel: state.config.scoreUnit === 'points' ? copy.points : copy.gamesUnit,
     standingsLabel: copy.finalTable,

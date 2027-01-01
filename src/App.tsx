@@ -5,6 +5,7 @@ import { parseAppRoute, spectatorUrl, tvUrl } from './lib/appRoute.ts';
 import { rememberTestKey, takeTestKeyForSlug, withTestKeyFragment } from './lib/privateTestKey.ts';
 import { isPublicReadOnlyRoute, publicRouteSlug } from './lib/publicRoute.ts';
 import { localTournamentMatchesSlug } from './lib/publicTournament.ts';
+import { buildScheduleDaysFromDraft, hasInvalidScheduleDays } from './lib/scheduleDays.ts';
 import { todayIso } from './state/ids.ts';
 import { getMenuCurrentTournament, type MenuTournament } from './state/menuCurrent.ts';
 import {
@@ -527,6 +528,10 @@ export function App() {
   }
 
   function prepareFromDraft(draft = session.draft, skipSmall = false, replaceActive = false) {
+    if (hasInvalidScheduleDays(draft.eventDate, draft.scheduleDays)) {
+      setStartBlock(copy.multiDayInvalid);
+      return;
+    }
     if (draftHasInvalidLivestream(draft)) {
       setStartBlock(copy.livestreamInvalid);
       return;
@@ -554,6 +559,7 @@ export function App() {
       return;
     }
     const id = `t${Date.now()}`;
+    const scheduleDays = buildScheduleDaysFromDraft(draft.eventDate, draft.startTime, draft.endTime, draft.scheduleDays);
     const tournament: StoredTournament = {
       id,
       slug: id,
@@ -565,6 +571,7 @@ export function App() {
       phase: 'upcoming',
       startTime: draft.startTime,
       endTime: draft.endTime,
+      ...(scheduleDays.length >= 2 ? { scheduleDays } : {}),
       randomRounds: [],
       groupRandomRounds: {},
       queuedMatchIds: [],

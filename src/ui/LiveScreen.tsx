@@ -6,6 +6,7 @@ import {
   availableCourtsForGroupRound,
   closeGroupRound,
   computeAmericanoRoundEtas,
+  computeMultiDayRoundSchedule,
   eligiblePlayers,
   estimateMexicanoCatchUp,
   setPlayerPresence,
@@ -34,15 +35,18 @@ import {
   isPlayedMatch,
   isSettledMatch,
   setEngineGroupColor,
+  stableMultiDayPlannedRounds,
   superMexicanoCourtBonus,
 } from '../engine/index.ts';
 import { computeEloRatings } from '../engine/mexicano.ts';
 import { knockoutStageLabel } from './finalsLabels.ts';
-import type { Match, MixedPool, TournamentState } from '../engine/types.ts';
-import type { SubstitutionSource } from '../engine/index.ts';
+import type { Match, MixedPool, TournamentDay, TournamentState } from '../engine/types.ts';
+import type { RoundScheduleSlot, SubstitutionSource } from '../engine/index.ts';
 import { OPEN_GROUP_KEY } from '../engine/types.ts';
+import { formatShortScheduleDate } from '../lib/flyerGenerator.ts';
 import { foldName, nameMatchesFilter } from '../lib/foldName.ts';
 import { livestreamHref } from '../lib/livestream.ts';
+import { isMultiDaySchedule } from '../lib/scheduleDays.ts';
 import { nextPlayerId } from '../state/ids.ts';
 import { moveItemById } from '../state/draftOps.ts';
 import { applyDraftValue, type ScoreDraft } from '../state/scoreDraft.ts';
@@ -1216,7 +1220,7 @@ export function LiveScreen({
   function requestScores(match: Match, draft: ScoreDraft, toast?: string) {
     const current = draftFor(match, pendingScores);
     const unchanged = current.scoreA === draft.scoreA && current.scoreB === draft.scoreB;
-    if (!unchanged && isAfterTournamentDate(tournament.eventDate)) {
+    if (!unchanged && isAfterTournamentDate(tournament.eventDate, undefined, tournament.scheduleDays)) {
       setLateScoreChange({ matchId: match.id, draft, toast });
       return;
     }
@@ -1326,7 +1330,7 @@ export function LiveScreen({
       setPastEdit(null);
       return;
     }
-    if (isAfterTournamentDate(tournament.eventDate)) {
+    if (isAfterTournamentDate(tournament.eventDate, undefined, tournament.scheduleDays)) {
       setLateScoreChange({ matchId: match.id, draft, pastEdit: true });
       return;
     }
@@ -1555,11 +1559,115 @@ export function LiveScreen({
   const activePastGroupFilter =
     selectedPastGroup !== 'all' && state.groups.some((group) => group.id === selectedPastGroup) ? selectedPastGroup : 'all';
 
-  function renderPastRound(round: number, list: Match[], keyPrefix = '') {
+  const multiDay = isMultiDaySchedule(tournament.scheduleDays);
+
+  const multiDaySchedules = useMemo(() => {
+    const byGroup = new Map<string, ReturnType<typeof computeMultiDayRoundSchedule>>();
+    if (!multiDay) {
+      return byGroup;
+    }
+    const keys = grouped ? state.groups.map((group) => group.id) : [OPEN_GROUP_KEY];
+    for (const key of keys) {
+      const gid = key === OPEN_GROUP_KEY ? null : key;
+      const cur = currentRound(state, gid);
+      const groupMatches = state.matches.filter((match) => (gid === null ? match.groupId === null : match.groupId === gid));
+      const maxMatchRound = groupMatches.reduce((max, match) => Math.max(max, match.roundNumber), 0);
+      const planned = stableMultiDayPlannedRounds(state, gid);
+      const maxR = Math.max(1, cur + 1, maxMatchRound, planned ?? 0);
+      const roundNumbers = Array.from({ length: maxR }, (_, idx) => idx + 1);
+      byGroup.set(
+        key,
+        computeMultiDayRoundSchedule({
+          config: state.config,
+          state,
+          groupId: gid,
+          eventDate: tournament.eventDate,
+          startTime: tournament.startTime,
+          endTime: tournament.endTime,
+          scheduleDays: tournament.scheduleDays,
+          phase,
+          currentRound: cur || 1,
+          roundNumbers,
+          startedAt: tournament.startedAt,
+          roundCompletedAt: tournament.roundCompletedAt,
+        }),
+      );
+    }
+    return byGroup;
+  }, [
+    grouped,
+    multiDay,
+    phase,
+    state,
+    tournament.endTime,
+    tournament.eventDate,
+    tournament.roundCompletedAt,
+    tournament.scheduleDays,
+    tournament.startTime,
+    tournament.startedAt,
+  ]);
+
+  function slotForRound(groupId: string | null, roundNumber: number): RoundScheduleSlot | null {
+    if (!multiDay) return null;
+    const key = groupId ?? OPEN_GROUP_KEY;
+    return multiDaySchedules.get(key)?.slots[roundNumber] ?? null;
+  }
+
+  function formatRoundSlotLabel(slot: RoundScheduleSlot | null): string | null {
+    if (!slot) return null;
+    return `${copy.multiDayDayLabel.replace('{n}', String(slot.dayNumber))} · ${copy.etaApproxTime.replace('{time}', slot.time)}`;
+  }
+
+  const dayRoundsForGroup = useMemo(() => {
+    if (!multiDay) return undefined;
+    return (groupId: string | null): ReadonlyMap<number, ReadonlySet<number>> => {
+      const result = new Map<number, Set<number>>();
+      const schedule = multiDaySchedules.get(groupId ?? OPEN_GROUP_KEY);
+      if (!schedule) return result;
+      for (const slot of Object.values(schedule.slots)) {
+        let set = result.get(slot.dayNumber);
+        if (!set) {
+          set = new Set<number>();
+          result.set(slot.dayNumber, set);
+        }
+        set.add(slot.roundNumber);
+      }
+      return result;
+    };
+  }, [multiDay, multiDaySchedules]);
+
+  const multiDayHeaderBadge = useMemo(() => {
+    if (!multiDay || multiDaySchedules.size === 0) return null;
+    let activeDay = 1;
+    let totalDays = tournament.scheduleDays?.length ?? 0;
+    let dayList: readonly TournamentDay[] | undefined = tournament.scheduleDays;
+    for (const schedule of multiDaySchedules.values()) {
+      if (schedule.days.length >= 2) {
+        totalDays = schedule.days.length;
+        dayList = schedule.days;
+        activeDay = Math.max(activeDay, schedule.currentDay);
+      }
+    }
+    if (totalDays < 2) return null;
+    const dayObj = dayList?.find((day) => day.dayNumber === activeDay) ?? dayList?.[0];
+    const shortDate = dayObj ? formatShortScheduleDate(dayObj.date, locale) : '';
+    const base = copy.multiDayOfTotal.replace('{day}', String(activeDay)).replace('{total}', String(totalDays));
+    return shortDate ? `${base} · ${shortDate}` : base;
+  }, [copy.multiDayOfTotal, locale, multiDay, multiDaySchedules, tournament.scheduleDays]);
+
+  function renderPastRound(round: number, list: Match[], keyPrefix = '', groupId: string | null = null) {
+    const slotText = formatRoundSlotLabel(slotForRound(groupId, round));
     return (
               <div key={keyPrefix + round} style={{ marginTop: 10 }}>
-                <div style={{ color: '#D8F028', fontWeight: 800, fontSize: 12 }}>
-                  {copy.roundLabel} {round}
+                <div style={{ color: '#D8F028', fontWeight: 800, fontSize: 12, display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                  <span>
+                    {copy.roundLabel} {round}
+                  </span>
+                  {slotText ? (
+                    <span className="pp-eta-pill" data-past-round-slot={round}>
+                      {slotText}
+                    </span>
+                  ) : null}
                 </div>
                 {sortMatchesByCourtSetup(list, state.courts).map((match) => (
                   <div key={match.id} className={match.voided === true ? 'pp-past-match is-voided' : 'pp-past-match'} data-past-match={match.id} data-voided={match.voided === true ? '1' : undefined}>
@@ -1607,7 +1715,8 @@ export function LiveScreen({
       .map(([round, list]) => [round, list.filter(matchVisible)] as [number, Match[]])
       .filter(([, list]) => list.length > 0);
     if (!multiGroupPast) {
-      return visibleRounds.map(([round, list]) => renderPastRound(round, list));
+      const singleGroupId = grouped ? (state.groups[0]?.id ?? null) : null;
+      return visibleRounds.map(([round, list]) => renderPastRound(round, list, '', singleGroupId));
     }
     const knownGroupIds = new Set(state.groups.map((group) => group.id));
     const sections: Array<{ key: string; name: string | null; rounds: Array<[number, Match[]]> }> = [];
@@ -1669,7 +1778,9 @@ export function LiveScreen({
                 <GroupBadge name={section.name} color={groupColorOf(state.groups, section.key)} />
               </div>
             ) : null}
-            {section.rounds.map(([round, list]) => renderPastRound(round, list, section.key + '-'))}
+            {section.rounds.map(([round, list]) =>
+              renderPastRound(round, list, section.key + '-', section.key === '__other__' ? null : section.key),
+            )}
           </div>
         ))}
       </>
@@ -1687,6 +1798,7 @@ export function LiveScreen({
         finalsEnabled: boolean;
         rounds: ReturnType<typeof upcomingAmericanoSchedule>;
         etas: Record<number, string>;
+        slots?: Record<number, RoundScheduleSlot>;
       }>;
     }
     return state.players
@@ -1699,6 +1811,8 @@ export function LiveScreen({
           groupId: playerGroupId,
           eventDate: tournament.eventDate,
           startTime: tournament.startTime,
+          endTime: tournament.endTime,
+          scheduleDays: tournament.scheduleDays,
           phase,
           roundNumbers: rounds.map((item) => item.roundNumber),
           startedAt: tournament.startedAt,
@@ -1711,27 +1825,64 @@ export function LiveScreen({
           finalsEnabled: finalsStatus(state, playerGroupId).enabled,
           rounds,
           etas: eta.times,
+          slots: eta.slots,
         };
       });
-  }, [filterOn, grouped, phase, state, tournament.eventDate, tournament.roundCompletedAt, tournament.startTime, tournament.startedAt, viewerFilter]);
+  }, [
+    filterOn,
+    grouped,
+    phase,
+    state,
+    tournament.endTime,
+    tournament.eventDate,
+    tournament.roundCompletedAt,
+    tournament.scheduleDays,
+    tournament.startTime,
+    tournament.startedAt,
+    viewerFilter,
+  ]);
 
   const previewNextEta = useMemo(() => {
-    if (phase !== 'live' || grouped || state.config.format !== 'americano') {
+    if (phase !== 'live' || grouped) {
       return null as string | null;
     }
     const nextNum = currentRound(state, null) + 1;
+    if (multiDay) {
+      const slot = multiDaySchedules.get(OPEN_GROUP_KEY)?.slots[nextNum] ?? null;
+      return slot ? `${copy.multiDayDayLabel.replace('{n}', String(slot.dayNumber))} · ${copy.etaApproxTime.replace('{time}', slot.time)}` : null;
+    }
+    if (state.config.format !== 'americano') {
+      return null as string | null;
+    }
     const eta = computeAmericanoRoundEtas({
       state,
       groupId: null,
       eventDate: tournament.eventDate,
       startTime: tournament.startTime,
+      endTime: tournament.endTime,
+      scheduleDays: tournament.scheduleDays,
       phase,
       roundNumbers: [nextNum],
       startedAt: tournament.startedAt,
       roundCompletedAt: tournament.roundCompletedAt,
     });
-    return eta.times[nextNum] ?? null;
-  }, [grouped, phase, state, tournament.eventDate, tournament.roundCompletedAt, tournament.startTime, tournament.startedAt]);
+    const time = eta.times[nextNum];
+    return time ? copy.etaApproxTime.replace('{time}', time) : null;
+  }, [
+    copy.etaApproxTime,
+    copy.multiDayDayLabel,
+    grouped,
+    multiDay,
+    multiDaySchedules,
+    phase,
+    state,
+    tournament.endTime,
+    tournament.eventDate,
+    tournament.roundCompletedAt,
+    tournament.scheduleDays,
+    tournament.startTime,
+    tournament.startedAt,
+  ]);
 
   const podium = useMemo(() => {
     if (isFixedTeamConfig(state.config)) {
@@ -1926,9 +2077,14 @@ export function LiveScreen({
   return (
     <div className="pp-live">
       <div className="pp-status">
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 12, fontWeight: 800, color: '#C9D8F5' }}>
+        <span style={{ display: 'inline-flex', alignItems: 'center', flexWrap: 'wrap', gap: 8, fontSize: 12, fontWeight: 800, color: '#C9D8F5' }}>
           <span style={{ width: 8, height: 8, borderRadius: 999, background: phase === 'live' ? '#D8F028' : '#FF9B1A' }} />
           {phase === 'upcoming' ? copy.phaseUpcoming : phase === 'live' ? copy.phaseLive : copy.phaseFinished}
+          {multiDayHeaderBadge ? (
+            <span className="pp-multiday-badge" data-multiday-badge="1">
+              {'📅 ' + multiDayHeaderBadge}
+            </span>
+          ) : null}
           {spectator ? <span style={{ color: '#C9D8F5', fontWeight: 600 }}>{' · ' + copy.readOnly}</span> : null}
           {phase === 'finished' && !spectator ? <span>{' · 🔒 ' + copy.resultsLocked}</span> : null}
           {spectator ? <LiveSyncIndicator copy={copy} status={liveSyncStatus} /> : null}
@@ -2038,15 +2194,21 @@ export function LiveScreen({
                 <div style={{ display: 'grid', gap: 6 }}>
                   {entry.rounds.map((item) => {
                     const court = item.courtNumber ? state.courts.find((c) => c.number === item.courtNumber) : null;
+                    const etaSlot = entry.slots?.[item.roundNumber] ?? null;
                     const etaTime = entry.etas[item.roundNumber];
+                    const etaLabel = etaSlot
+                      ? formatRoundSlotLabel(etaSlot)
+                      : etaTime
+                        ? copy.etaApproxTime.replace('{time}', etaTime)
+                        : null;
                     return (
                       <div key={`${entry.playerId}-r${item.roundNumber}`} className="pp-schedule-row" data-schedule-round={item.roundNumber}>
                         <span className="pp-badge">
                           {copy.roundLabel} {item.roundNumber}
                         </span>
-                        {etaTime ? (
+                        {etaLabel ? (
                           <span className="pp-eta-pill" data-schedule-eta={item.roundNumber}>
-                            {copy.etaApproxTime.replace('{time}', etaTime)}
+                            {etaLabel}
                           </span>
                         ) : null}
                         {item.bye ? (
@@ -2114,16 +2276,27 @@ export function LiveScreen({
         {phase !== 'finished' ? (
           <section className="pp-card pp-matches" data-live-matches="1">
             <div className="pp-mhead" style={{ display: 'flex', justifyContent: 'space-between', gap: 10, marginBottom: 12 }}>
-              <div style={{ fontSize: 18, fontWeight: 900, fontStyle: 'italic' }}>
-                {phase === 'upcoming' ? copy.firstMatches : copy.currentMatches}
-                {!grouped ? ` · ${copy.roundLabel} ${phase === 'upcoming' ? 1 : currentRound(state, null)}` : ''}
+              <div style={{ fontSize: 18, fontWeight: 900, fontStyle: 'italic', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
+                <span>
+                  {phase === 'upcoming' ? copy.firstMatches : copy.currentMatches}
+                  {!grouped ? ` · ${copy.roundLabel} ${phase === 'upcoming' ? 1 : currentRound(state, null)}` : ''}
+                </span>
+                {!grouped && formatRoundSlotLabel(slotForRound(null, phase === 'upcoming' ? 1 : currentRound(state, null))) ? (
+                  <span
+                    className="pp-eta-pill"
+                    data-round-day-slot={phase === 'upcoming' ? 1 : currentRound(state, null)}
+                    style={{ fontStyle: 'normal' }}
+                  >
+                    {formatRoundSlotLabel(slotForRound(null, phase === 'upcoming' ? 1 : currentRound(state, null)))}
+                  </span>
+                ) : null}
                 {!grouped && openFinals?.inFinals && openFinals.currentStage ? (
-                  <span className="pp-stage-pill" data-finals-stage-badge="1" style={{ marginLeft: 8 }}>
+                  <span className="pp-stage-pill" data-finals-stage-badge="1">
                     {'🏆 ' + knockoutStageLabel(copy, openFinals.currentStage)}
                   </span>
                 ) : null}
                 {!grouped && tournament.randomRounds.includes(currentRound(state, null)) ? (
-                  <span className="pp-badge" style={{ marginLeft: 8 }}>
+                  <span className="pp-badge">
                     {'🎲 ' + copy.randomBadge}
                   </span>
                 ) : null}
@@ -2196,6 +2369,11 @@ export function LiveScreen({
                           <span style={{ minWidth: 0, maxWidth: '100%' }}>
                             <GroupBadge name={group.name} color={groupColorOf(state.groups, group.id)} /> · {copy.roundLabel} {currentRound(state, group.id)}
                           </span>
+                          {formatRoundSlotLabel(slotForRound(group.id, currentRound(state, group.id))) ? (
+                            <span className="pp-eta-pill" data-group-round-day-slot={group.id}>
+                              {formatRoundSlotLabel(slotForRound(group.id, currentRound(state, group.id)))}
+                            </span>
+                          ) : null}
                           {groupFinals.inFinals && groupFinals.currentStage ? (
                             <span className="pp-stage-pill" data-group-finals-stage={group.id}>
                               {'🏆 ' + knockoutStageLabel(copy, groupFinals.currentStage)}
@@ -2483,7 +2661,13 @@ export function LiveScreen({
           </section>
         )}
 
-        <StandingsTable copy={copy} state={state} phase={phase} />
+        <StandingsTable
+          copy={copy}
+          state={state}
+          phase={phase}
+          scheduleDays={tournament.scheduleDays}
+          dayRoundsForGroup={dayRoundsForGroup}
+        />
       </div>
 
       {phase === 'live' && !readOnly && state.config.format === 'mexicano' ? (
@@ -2579,7 +2763,7 @@ export function LiveScreen({
             </span>
             {previewNextEta ? (
               <span className="pp-eta-pill" data-preview-eta="1">
-                {copy.etaApproxTime.replace('{time}', previewNextEta)}
+                {previewNextEta}
               </span>
             ) : null}
           </summary>

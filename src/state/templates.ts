@@ -1,6 +1,6 @@
 import type { Locale } from '../i18n.ts';
 import { withGroupColors, type GroupColorId } from '../lib/groupColors.ts';
-import type { AmericanoFinalsMode, AmericanoVariant, ScoreMode, ScoreUnit, TournamentFormat } from '../engine/types.ts';
+import type { AmericanoFinalsMode, AmericanoVariant, ScoreMode, ScoreUnit, TournamentDay, TournamentFormat } from '../engine/types.ts';
 import { areStorageWritesEnabled } from './storageGate.ts';
 
 export type MexicanoAlgo = 'classic' | 'rotation' | 'swiss' | 'elo' | 'super8' | 'rei' | 'super_mexicano' | 'team';
@@ -34,6 +34,8 @@ export interface SetupDraft {
   eventDate: string;
   startTime: string;
   endTime: string;
+  /** Optional extra tournament days (Day 2, Day 3, ...) when the event spans multiple days. */
+  scheduleDays?: TournamentDay[];
   format: TournamentFormat;
   americanoVariant: AmericanoVariant;
   finalsEnabled: boolean;

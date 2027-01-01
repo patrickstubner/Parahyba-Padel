@@ -19,6 +19,102 @@ export interface ChangelogEntry {
 /** Shipped product milestones for the real app, newest first. */
 export const VERSION_HISTORY: ChangelogEntry[] = [
   {
+    "id": "multi-day-tournaments",
+    "version": "0.13.17",
+    "date": "30.12.2026",
+    "kind": "feature",
+    "text": {
+      "pt-BR": {
+        "title": "Torneios de vários dias com duplas fixas e classificação acumulada",
+        "items": [
+          "Na configuração do torneio, agora é possível adicionar dias extras (Dia 2, Dia 3, ...) com data, horário de início e horário final opcional para eventos de fim de semana ou ligas curtas.",
+          "As duplas fixas (Team Americano e Team Mexicano) permanecem inalteradas em todos os dias, as rodadas são distribuídas nas janelas de horário exibindo o dia previsto e o horário aproximado, e os flyers e gráficos de resultados 9:16 mostram o intervalo de datas.",
+          "A visão ao vivo, o link público (/t/:slug), a prévia antes do início e o modo TV (/tv/:slug) mostram o dia atual e a classificação geral acumulada, com opção de alternar a tabela por dia individual (Geral, Dia 1, Dia 2, ...)."
+        ]
+      },
+      "de": {
+        "title": "Mehrtägige Turniere mit festen Teams und Gesamtwertung",
+        "items": [
+          "Im Turnier-Setup lassen sich jetzt weitere Turniertage (Tag 2, Tag 3, ...) mit eigenem Datum, Startzeit und optionaler Endzeit für Wochenend- oder Mehrtagesturniere anlegen.",
+          "Feste Teams (Team Americano und Team Mexicano) bleiben über alle Tage erhalten, Runden werden auf die Tages-Zeitfenster verteilt und zeigen den geplanten Tag samt ungefährer Startzeit, und Flyer sowie 9:16-Ergebnisgrafiken zeigen den Datumsbereich.",
+          "Live-Ansicht, Zuschauer-Link (/t/:slug), Vorab-Vorschau und TV-Modus (/tv/:slug) zeigen den aktuellen Turniertag und die Gesamtwertung über alle Tage; in der Tabelle lässt sich optional auch die Tageswertung (Gesamt, Tag 1, Tag 2, ...) auswählen."
+        ]
+      },
+      "en": {
+        "title": "Multi-day tournaments with persistent teams and cumulative standings",
+        "items": [
+          "Setup now lets organizers add extra tournament days (Day 2, Day 3, ...) with individual dates, start times, and optional end times for weekend events or short leagues.",
+          "Fixed teams (Team Americano and Team Mexicano) persist across every day, rounds are scheduled across day time windows showing planned day and approximate start time, and flyers plus 9:16 results graphics display the full date range.",
+          "Live view, spectator link (/t/:slug), pre-start preview, and Club TV mode (/tv/:slug) show the current day and cumulative overall standings, with optional per-day standings filters (Overall, Day 1, Day 2, ...)."
+        ]
+      },
+      "es": {
+        "title": "Torneos de varios días con parejas fijas y clasificación acumulada",
+        "items": [
+          "En la configuración del torneo ahora se pueden añadir días adicionales (Día 2, Día 3, ...) con su propia fecha, hora de inicio y hora de cierre opcional para torneos de fin de semana.",
+          "Las parejas fijas (Team Americano y Team Mexicano) se mantienen intactas todos los días, las rondas se reparten en las franjas horarias mostrando el día previsto y la hora aproximada, y los flyers y gráficos 9:16 muestran el rango de fechas.",
+          "La vista en vivo, el enlace público (/t/:slug), la vista previa inicial y el modo TV (/tv/:slug) muestran el día actual y la clasificación general acumulada, con filtros opcionales por día (General, Día 1, Día 2, ...)."
+        ]
+      },
+      "fr": {
+        "title": "Tournois sur plusieurs jours avec équipes fixes et classement cumulé",
+        "items": [
+          "La configuration permet désormais d'ajouter des jours supplémentaires (Jour 2, Jour 3, ...) avec date, heure de début et heure de fin optionnelle pour les tournois sur un week-end.",
+          "Les équipes fixes (Team Americano et Team Mexicano) restent identiques tous les jours, les tours sont répartis sur les créneaux horaires avec le jour et l'heure estimée, et les flyers ainsi que les visuels 9:16 affichent la plage de dates.",
+          "La vue en direct, le lien spectateurs (/t/:slug), l'aperçu avant départ et le mode TV (/tv/:slug) indiquent le jour en cours et le classement général cumulé, avec un filtre optionnel par journée (Général, Jour 1, Jour 2, ...)."
+        ]
+      },
+      "it": {
+        "title": "Tornei su più giorni con coppie fisse e classifica cumulativa",
+        "items": [
+          "Nel setup del torneo ora è possibile aggiungere giorni extra (Giorno 2, Giorno 3, ...) con data, orario di inizio e orario di fine opzionale per tornei del fine settimana.",
+          "Le coppie fisse (Team Americano e Team Mexicano) restano invariate in tutti i giorni, i turni vengono distribuiti nelle fasce orarie mostrando giorno previsto e orario indicativo, e volantini e grafiche 9:16 mostrano l'intervallo di date.",
+          "Vista live, link spettatori (/t/:slug), anteprima pre-inizio e modalità TV (/tv/:slug) mostrano il giorno corrente e la classifica generale cumulativa, con filtri opzionali per singolo giorno (Generale, Giorno 1, Giorno 2, ...)."
+        ]
+      },
+      "nl": {
+        "title": "Meerdaagse toernooien met vaste teams en cumulatieve stand",
+        "items": [
+          "In de toernooi-instellingen kun je nu extra toernooidagen toevoegen (Dag 2, Dag 3, ...) met eigen datum, starttijd en optionele eindtijd voor weekendtoernooien.",
+          "Vaste teams (Team Americano en Team Mexicano) blijven alle dagen behouden, rondes worden over de tijdvakken verdeeld met geplande dag en richttijd, en flyers plus 9:16-uitslagafbeeldingen tonen het datumbereik.",
+          "Live-weergave, publiekslink (/t/:slug), voorvertoning en TV-modus (/tv/:slug) tonen de huidige dag en de cumulatieve totaalstand, met optionele dagfilters (Totaal, Dag 1, Dag 2, ...)."
+        ]
+      },
+      "pl": {
+        "title": "Turnieje wielodniowe ze stałymi parami i łączną tabelą",
+        "items": [
+          "W konfiguracji turnieju można teraz dodać kolejne dni (Dzień 2, Dzień 3, ...) z własną datą, godziną startu i opcjonalną godziną zakończenia na turnieje weekendowe.",
+          "Stałe pary (Team Americano i Team Mexicano) obowiązują przez wszystkie dni, rundy są rozkładane w oknach czasowych z planowanym dniem i przybliżoną godziną, a ulotki i grafiki wyników 9:16 pokazują zakres dat.",
+          "Widok na żywo, link widza (/t/:slug), podgląd przed startem i tryb TV (/tv/:slug) pokazują bieżący dzień i łączną klasyfikację ogólną, z opcjonalnym filtrem na poszczególne dni (Ogółem, Dzień 1, Dzień 2, ...)."
+        ]
+      },
+      "ru": {
+        "title": "Многодневные турниры с постоянными парами и общим зачётом",
+        "items": [
+          "В настройках турнира теперь можно добавить дополнительные дни (День 2, День 3, ...) с отдельной датой, временем начала и необязательным временем окончания для турниров выходного дня.",
+          "Постоянные пары (Team Americano и Team Mexicano) сохраняются на все дни, раунды распределяются по временным окнам с указанием дня и примерного времени, а флаеры и графика итогов 9:16 показывают диапазон дат.",
+          "Экран лайва, ссылка для зрителей (/t/:slug), превью до старта и режим ТВ (/tv/:slug) показывают текущий день и общую таблицу за все дни с возможностью переключить фильтр по дням (Всего, День 1, День 2, ...)."
+        ]
+      },
+      "sv": {
+        "title": "Flerdagarsturneringar med fasta lag och sammanlagd tabell",
+        "items": [
+          "I turneringsinställningarna kan arrangörer nu lägga till extra turneringsdagar (Dag 2, Dag 3, ...) med eget datum, starttid och valfri sluttid för helgturneringar.",
+          "Fasta lag (Team Americano och Team Mexicano) behålls under alla dagar, rundor schemaläggs över dagarnas tidsfönster med planerad dag och ungefärlig starttid, och affischer samt 9:16-resultatgrafik visar hela datumintervallet.",
+          "Livevyn, publiklänken (/t/:slug), förhandsvisningen och TV-läget (/tv/:slug) visar aktuell dag och den sammanlagda totalställningen, med valfritt dagfilter i tabellen (Totalt, Dag 1, Dag 2, ...)."
+        ]
+      },
+      "ht": {
+        "title": "Tounwa plizyè jou ak ekip fiks epi klasman kimilatif",
+        "items": [
+          "Nan konfigirasyon tounwa a, ou kapab ajoute plis jou kounye a (Jou 2, Jou 3, ...) ak pwòp dat yo, lè kòmansman yo ak lè fen opsyonèl pou tounwa wikenn.",
+          "Ekip fiks yo (Team Americano ak Team Mexicano) rete menm jan pou tout jou yo, wonn yo planifye nan chak peryòd lè ak jou ak lè apwoksimatif yo, epi afich ak grafik rezilta 9:16 yo montre tout dat yo.",
+          "Paj an dirèk la, lyen espektatè a (/t/:slug), apèsi anvan demaraj la ak mòd TV a (/tv/:slug) montre jou aktyèl la ak klasman jeneral la, ak opsyon pou filtre tablo a pa jou (Total, Jou 1, Jou 2, ...)."
+        ]
+      }
+    }
+  },
+  {
     "id": "club-and-tournament-sponsors",
     "version": "0.13.16",
     "date": "29.12.2026",

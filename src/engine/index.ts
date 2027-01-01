@@ -1,7 +1,7 @@
 export { substitutePlayer, substitutionCandidates, substitutionConflicts, personOf, currentHolderOf, replacedRecordOf } from './substitutePlayer.ts';
 export type { SubstituteReplacement, SubstitutePlayerResult, SubstitutionCandidate, SubstitutionSource } from './substitutePlayer.ts';
 export { createTournament, generateRound, generateAllGroupRounds, availableCourtsForGroupRound, closeGroupRound, applyScore, addLateJoiner, switchAmericanoVariant, switchMexicanoOption, setCourtClosed, finishTournament, reopenTournament, canRecalculateCurrentRound, recalculateCurrentRound, moveMatchCourt, voidMatch, restoreMatch, setMatchVoided, rebuildUnplayedFinalRound, computeStandings, computeTeamStandings, mergeGroups, renameGroup } from './engine.ts';
-export { computeGroupStandings, computeGroupTeamStandings, superMexicanoCourtBonus } from './standings.ts';
+export { computeDayStandings, computeGroupStandings, computeGroupTeamStandings, computeTeamDayStandings, superMexicanoCourtBonus } from './standings.ts';
 export { validateTournamentInput, eligiblePlayers, openCourts } from './validation.ts';
 export { validateScorePair, validateTargetValue, isPlayedMatch, isVoidedMatch, isSettledMatch, drawsPossible } from './scoring.ts';
 export { movePlayerToGroup } from './moveGroup.ts';
@@ -29,13 +29,24 @@ export {
 export type { FinalsStatus, FinalsPlanResult } from './finals.ts';
 export {
   computeAmericanoRoundEtas,
+  computeMultiDayRoundSchedule,
   estimateEffectiveRoundMinutes,
   estimateInitialRoundMinutes,
   formatEtaTime,
   parseScheduledEndMs,
   parseScheduledStartMs,
+  stableMultiDayPlannedRounds,
 } from './scheduleEta.ts';
-export type { AmericanoEtaInput, AmericanoEtaResult, RoundCompletedAtMap, RoundPaceInput, RoundPaceResult } from './scheduleEta.ts';
+export type {
+  AmericanoEtaInput,
+  AmericanoEtaResult,
+  MultiDayScheduleInput,
+  MultiDayScheduleResult,
+  RoundCompletedAtMap,
+  RoundPaceInput,
+  RoundPaceResult,
+  RoundScheduleSlot,
+} from './scheduleEta.ts';
 export {
   estimateMexicanoCatchUp,
   isSubstitutedOut,
@@ -74,6 +85,7 @@ export type {
   StandingRow,
   TeamStandingRow,
   TournamentConfig,
+  TournamentDay,
   TournamentFormat,
   TournamentInput,
   TournamentState,

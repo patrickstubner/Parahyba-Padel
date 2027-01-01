@@ -88,6 +88,18 @@ export interface Court {
   priority: number;
 }
 
+/** One scheduled calendar day of a single- or multi-day tournament. */
+export interface TournamentDay {
+  /** 1-based day number (Day 1, Day 2, ...). */
+  dayNumber: number;
+  /** Local calendar date YYYY-MM-DD. */
+  date: string;
+  /** Local start time HH:MM. */
+  startTime: string;
+  /** Optional local end time HH:MM (empty string when open-ended). */
+  endTime: string;
+}
+
 export interface Match {
   id: string;
   groupId: string | null;

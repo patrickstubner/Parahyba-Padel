@@ -3,9 +3,10 @@ import type { CopyBundle, Locale } from '../i18n.ts';
 import { teamAmericanoMeta } from '../engine/americano.ts';
 import { effectiveFinalsMode, minTeamsForFinalsMode } from '../engine/finals.ts';
 import { AMERICANO_FINALS_MODES, MAX_COURTS, MAX_TARGET, MIN_TARGET } from '../engine/types.ts';
-import type { AmericanoFinalsMode } from '../engine/types.ts';
+import type { AmericanoFinalsMode, TournamentDay } from '../engine/types.ts';
 import { finalsModeLabel } from './finalsLabels.ts';
 import { validateLivestreamUrl } from '../lib/livestream.ts';
+import { MAX_TOURNAMENT_DAYS, hasInvalidScheduleDays, nextCalendarDate } from '../lib/scheduleDays.ts';
 import { revealSetupElement } from '../lib/setupScroll.ts';
 import {
   activeGroups,
@@ -73,7 +74,7 @@ interface SetupScreenProps {
   onShareBlocked?: (reason: string) => void;
 }
 
-type SetupIssueField = 'target' | 'livestream' | 'players';
+type SetupIssueField = 'scheduleDays' | 'target' | 'livestream' | 'players';
 
 interface SetupIssue {
   field: SetupIssueField;
@@ -179,9 +180,44 @@ export function SetupScreen(props: SetupScreenProps) {
         return count >= 4 && count % 2 === 1;
       }));
 
+  const extraDays: TournamentDay[] = draft.scheduleDays ?? [];
+  const scheduleDaysBad = hasInvalidScheduleDays(draft.eventDate, extraDays);
+
+  function addTournamentDay() {
+    if (1 + extraDays.length >= MAX_TOURNAMENT_DAYS) {
+      return;
+    }
+    const prev = extraDays[extraDays.length - 1];
+    const nextDate = nextCalendarDate(prev?.date || draft.eventDate);
+    const nextDay: TournamentDay = {
+      dayNumber: extraDays.length + 2,
+      date: nextDate,
+      startTime: prev?.startTime || draft.startTime || '09:00',
+      endTime: prev?.endTime ?? draft.endTime ?? '',
+    };
+    props.onChange({ ...draft, scheduleDays: [...extraDays, nextDay] });
+  }
+
+  function updateTournamentDay(index: number, patch: Partial<Pick<TournamentDay, 'date' | 'startTime' | 'endTime'>>) {
+    const updated = extraDays.map((day, idx) =>
+      idx === index ? { ...day, ...patch, dayNumber: idx + 2 } : { ...day, dayNumber: idx + 2 },
+    );
+    props.onChange({ ...draft, scheduleDays: updated });
+  }
+
+  function removeTournamentDay(index: number) {
+    const remaining = extraDays
+      .filter((_, idx) => idx !== index)
+      .map((day, idx) => ({ ...day, dayNumber: idx + 2 }));
+    props.onChange({ ...draft, scheduleDays: remaining.length > 0 ? remaining : undefined });
+  }
+
   // Required conditions in document order; the first one is scrolled into view and focused.
   function collectIssues(): SetupIssue[] {
     const issues: SetupIssue[] = [];
+    if (scheduleDaysBad) {
+      issues.push({ field: 'scheduleDays', message: copy.multiDayInvalid });
+    }
     if (targetInvalid) {
       issues.push({ field: 'target', message: copy.targetRequired });
     }
@@ -205,6 +241,9 @@ export function SetupScreen(props: SetupScreenProps) {
     const root = rootRef.current;
     if (!root) {
       return null;
+    }
+    if (field === 'scheduleDays') {
+      return root.querySelector<HTMLElement>('[data-multiday-editor="1"] input') ?? root.querySelector<HTMLElement>('[data-multiday-editor="1"]');
     }
     if (field === 'target') {
       return root.querySelector<HTMLElement>('[data-target-input="1"]');
@@ -279,6 +318,11 @@ export function SetupScreen(props: SetupScreenProps) {
             <input className="pp-input" value={draft.title} maxLength={80} aria-label={copy.tournamentName} onChange={(event) => props.onChange({ ...draft, title: event.target.value })} />
           </div>
         </div>
+        {extraDays.length > 0 ? (
+          <div className="pp-multiday-day-head">
+            <span className="pp-multiday-day-pill">{copy.multiDayDayLabel.replace('{n}', '1')}</span>
+          </div>
+        ) : null}
         <div className="pp-datetime" data-setup-datetime="1">
           <div>
             <div className="pp-label">{copy.dateCalendar}</div>
@@ -293,6 +337,87 @@ export function SetupScreen(props: SetupScreenProps) {
             <input className="pp-input" type="time" value={draft.endTime} aria-label={copy.endTimeOptional} onChange={(event) => props.onChange({ ...draft, endTime: event.target.value })} />
           </div>
         </div>
+        {extraDays.length > 0 ? (
+          <div className="pp-multiday-list" data-multiday-editor="1">
+            {extraDays.map((day, index) => {
+              const dayNum = index + 2;
+              const dayLabel = copy.multiDayDayLabel.replace('{n}', String(dayNum));
+              return (
+                <div key={`day-${dayNum}`} className="pp-multiday-row" data-multiday-row={dayNum}>
+                  <div className="pp-multiday-day-head">
+                    <span className="pp-multiday-day-pill">{dayLabel}</span>
+                    <button
+                      type="button"
+                      className="pp-pill pp-multiday-remove"
+                      data-remove-tournament-day={dayNum}
+                      aria-label={`${copy.multiDayRemove} (${dayLabel})`}
+                      onClick={() => removeTournamentDay(index)}
+                    >
+                      {'× ' + copy.multiDayRemove}
+                    </button>
+                  </div>
+                  <div className="pp-datetime">
+                    <div>
+                      <div className="pp-label">{copy.dateCalendar}</div>
+                      <input
+                        className="pp-input"
+                        type="date"
+                        value={day.date}
+                        data-multiday-date={dayNum}
+                        aria-label={`${dayLabel} · ${copy.dateCalendar}`}
+                        onChange={(event) => updateTournamentDay(index, { date: event.target.value })}
+                      />
+                    </div>
+                    <div>
+                      <div className="pp-label">{copy.startTime}</div>
+                      <input
+                        className="pp-input"
+                        type="time"
+                        value={day.startTime}
+                        data-multiday-start={dayNum}
+                        aria-label={`${dayLabel} · ${copy.startTime}`}
+                        onChange={(event) => updateTournamentDay(index, { startTime: event.target.value })}
+                      />
+                    </div>
+                    <div>
+                      <div className="pp-label">{copy.endTimeOptional}</div>
+                      <input
+                        className="pp-input"
+                        type="time"
+                        value={day.endTime}
+                        data-multiday-end={dayNum}
+                        aria-label={`${dayLabel} · ${copy.endTimeOptional}`}
+                        onChange={(event) => updateTournamentDay(index, { endTime: event.target.value })}
+                      />
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        ) : null}
+        <div className="pp-multiday-actions">
+          {1 + extraDays.length < MAX_TOURNAMENT_DAYS ? (
+            <button
+              type="button"
+              className="pp-pill pp-multiday-add-btn"
+              data-add-tournament-day="1"
+              onClick={addTournamentDay}
+            >
+              {copy.multiDayAdd}
+            </button>
+          ) : null}
+          {extraDays.length > 0 ? (
+            <span className="pp-hint pp-multiday-summary" data-multiday-summary="1">
+              {copy.multiDaySummary.replace('{days}', String(1 + extraDays.length))}
+            </span>
+          ) : null}
+        </div>
+        {attempted && scheduleDaysBad ? (
+          <div className="pp-alert" data-multiday-invalid="1" style={{ marginBottom: 12 }}>
+            {copy.multiDayInvalid}
+          </div>
+        ) : null}
         <div className="pp-hint" style={{ marginBottom: 20 }}>
           {copy.planned}
           {schedule}

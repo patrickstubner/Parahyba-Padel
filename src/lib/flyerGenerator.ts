@@ -196,6 +196,64 @@ export function formatFlyerDate(iso: string, locale: Locale): string {
   }
 }
 
+/** Compact localized date, e.g. "Sat, 16 Jan". Empty when missing/invalid. */
+export function formatShortScheduleDate(iso: string, locale: Locale): string {
+  const date = parseIsoDate(iso);
+  if (!date) {
+    return '';
+  }
+  const intlLocale = languageOption(locale).intlLocale;
+  try {
+    return new Intl.DateTimeFormat(intlLocale, {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+      timeZone: 'UTC',
+    }).format(date);
+  } catch {
+    return iso;
+  }
+}
+
+/** Localized multi-day date range (e.g. "16 – 18 Jan 2027"), or single-day formatFlyerDate when < 2 days. */
+export function formatFlyerMultiDayDate(
+  eventDate: string,
+  scheduleDays: ReadonlyArray<{ date: string }> | null | undefined,
+  locale: Locale,
+): string {
+  const validDates = [
+    ...(parseIsoDate(eventDate) ? [eventDate.trim()] : []),
+    ...(Array.isArray(scheduleDays)
+      ? scheduleDays.map((day) => day.date.trim()).filter((iso) => parseIsoDate(iso) !== null)
+      : []),
+  ].sort();
+  if (validDates.length === 0) {
+    return '';
+  }
+  const firstIso = validDates[0]!;
+  const lastIso = validDates[validDates.length - 1]!;
+  if (firstIso === lastIso) {
+    return formatFlyerDate(firstIso, locale);
+  }
+  const first = parseIsoDate(firstIso)!;
+  const last = parseIsoDate(lastIso)!;
+  const intlLocale = languageOption(locale).intlLocale;
+  try {
+    const formatter = new Intl.DateTimeFormat(intlLocale, {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      timeZone: 'UTC',
+    });
+    if (typeof formatter.formatRange === 'function') {
+      return formatter.formatRange(first, last);
+    }
+    return `${formatter.format(first)} – ${formatter.format(last)}`;
+  } catch {
+    return `${firstIso} – ${lastIso}`;
+  }
+}
+
 /** Localized start time (optionally with end time). Empty when the start time is missing/invalid. */
 export function formatFlyerTime(start: string, end: string, locale: Locale): string {
   const from = parseTime(start);

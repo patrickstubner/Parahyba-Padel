@@ -4,6 +4,15 @@ All notable changes to Parahyba Padel are documented in this file.
 
 ## [Unreleased]
 
+## [0.13.17] — 2026-12-30
+
+### Added
+- **Multi-day tournaments with persistent teams & cumulative standings (Issue `#115`):**
+  - **Expand-only D1 schema & snapshot API (`migrations/0012_tournament_days.sql`, `src/lib/scheduleDays.ts`, `functions/lib/tournaments.ts`, `functions/lib/publicTournament.ts`):** Added nullable `tournaments.schedule_days TEXT` (`NULL` for single-day and older rows) storing up to 14 validated chronological `TournamentDay` entries (`dayNumber`, `date`, `startTime`, `endTime`). Both snapshot publishing (for single-day payloads) and public reads gracefully fall back when migration `0012` is not yet applied. Zero LiveSync Worker changes required.
+  - **Deterministic multi-day scheduler & per-day standings (`src/engine/scheduleEta.ts`, `src/engine/standings.ts`):** Added `computeMultiDayRoundSchedule()` (works for both Americano and Mexicano, maps rounds across explicit day end times or splits open-ended days evenly, and keeps day-bucket boundaries deterministic across organizer, spectator, and TV), plus `computeDayStandings()` and `computeTeamDayStandings()`. Single-day tournaments keep 100% identical ETA and standings behavior.
+  - **Setup, Live, Spectator, Pre-Start Preview, TV & Flyer/Results Graphics (`src/ui/SetupScreen.tsx`, `src/ui/LiveScreen.tsx`, `src/ui/StandingsTable.tsx`, `src/ui/PreStartPreview.tsx`, `src/ui/TvScreen.tsx`, `src/lib/flyerGenerator.ts`, `src/lib/resultsGraphic.ts`, `src/lib/tournamentDate.ts`):** Organizers can add/remove extra tournament days (`Day 2`, `Day 3`, …) in Setup while keeping fixed teams intact across all days; Live, Spectator, and Club TV show the active `Day X of N` badge, planned day + approximate start time per round, and cumulative overall standings with optional `[ Overall ] [ Day 1 ] [ Day 2 ] ...` filter pills; Pre-Start Preview lists every scheduled day and time window; Flyers and 9:16 Results Graphics render localized multi-day date ranges (`formatFlyerMultiDayDate`); and `isAfterTournamentDate()` stays active through the final scheduled day.
+  - Added all 10 new UI strings and the `v0.13.17` version history entry across all 11 languages (`pt-BR`, `de` with Swiss `ss`, `en`, `es`, `fr`, `it`, `nl`, `pl`, `ru`, `sv`, `ht`); covered by `tests/unit/multiDaySchedule.test.ts` and `src/multiDayTournament.test.tsx`.
+
 ## [0.13.16] — 2026-12-29
 
 ### Added

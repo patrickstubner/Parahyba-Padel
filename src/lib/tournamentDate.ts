@@ -1,3 +1,6 @@
+import type { TournamentDay } from '../engine/types.ts';
+import { lastScheduleDate } from './scheduleDays.ts';
+
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 function pad(value: number): string {
@@ -11,14 +14,19 @@ export function localIsoDate(now: Date = new Date()): string {
 
 /**
  * True when the local calendar day of `now` is strictly after `tournamentDate`
- * (`YYYY-MM-DD`), i.e. starting the day after the tournament.
- * Returns false when `tournamentDate` is empty or not a valid calendar date.
+ * (or after the last scheduled day when `scheduleDays` spans multiple days).
+ * Returns false when the date is empty or not a valid calendar date.
  */
-export function isAfterTournamentDate(tournamentDate: string, now: Date = new Date()): boolean {
-  if (typeof tournamentDate !== 'string') {
+export function isAfterTournamentDate(
+  tournamentDate: string,
+  now: Date = new Date(),
+  scheduleDays?: readonly TournamentDay[] | null,
+): boolean {
+  const effectiveDate = scheduleDays && scheduleDays.length > 0 ? lastScheduleDate(tournamentDate, scheduleDays) : tournamentDate;
+  if (typeof effectiveDate !== 'string') {
     return false;
   }
-  const match = ISO_DATE.exec(tournamentDate.trim());
+  const match = ISO_DATE.exec(effectiveDate.trim());
   if (!match) {
     return false;
   }
