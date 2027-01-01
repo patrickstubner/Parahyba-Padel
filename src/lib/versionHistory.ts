@@ -28,77 +28,77 @@ export const VERSION_HISTORY: ChangelogEntry[] = [
         "title": "Jogador em vários grupos",
         "items": [
           "Na configuração do torneio, o menu de um jogador agora se chama «Grupos de …» e permite marcar vários grupos. Toque em um grupo para ativá-lo ou desativá-lo; «Aplicar» salva a seleção e «Cancelar» ou o X descartam as alterações.",
-          "Pelo menos um grupo precisa continuar marcado. Quem joga em vários grupos nunca fica em duas quadras ao mesmo tempo e, entre partidas de grupos diferentes, pelo menos uma outra partida precisa terminar antes."
+          "Pelo menos um grupo precisa continuar marcado. Quem joga em vários grupos nunca fica em duas partidas não terminadas ao mesmo tempo, nem por substituição ou ao reabrir uma partida, e entre partidas de grupos diferentes pelo menos uma outra partida realmente jogada precisa terminar antes, na ordem real em que as partidas terminam. Se essa pausa faltar e nada mais puder avançar, o organizador pode iniciar a rodada ou fazer a substituição mesmo assim, após um aviso; cada exceção fica registrada com nome e horário. Essa exceção nunca permite duas quadras ao mesmo tempo."
         ]
       },
       "de": {
         "title": "Spieler in mehreren Gruppen",
         "items": [
           "Im Turnier-Setup heisst das Menü eines Spielers jetzt «Gruppen für …» und erlaubt mehrere Gruppen. Antippen aktiviert oder deaktiviert eine Gruppe; «Übernehmen» speichert die Auswahl, «Abbrechen» oder das X verwerfen die Änderungen.",
-          "Mindestens eine Gruppe muss markiert bleiben. Wer in mehreren Gruppen spielt, steht nie gleichzeitig auf zwei Plätzen, und zwischen Spielen in verschiedenen Gruppen muss zuerst mindestens ein anderes Spiel beendet sein."
+          "Mindestens eine Gruppe muss markiert bleiben. Wer in mehreren Gruppen spielt, ist nie gleichzeitig in zwei unbeendeten Spielen, auch nicht durch eine Einwechslung oder das Wiederöffnen eines Spiels, und zwischen Spielen in verschiedenen Gruppen muss zuerst mindestens ein anderes wirklich gespieltes Spiel beendet sein, in der tatsächlichen Reihenfolge der Spielenden. Fehlt diese Pause und kann sonst nichts weitergehen, kann der Organisator die Runde oder die Einwechslung nach einer Warnung trotzdem starten; jede Ausnahme wird mit Name und Uhrzeit protokolliert. Zwei Plätze gleichzeitig erlaubt auch diese Ausnahme nie."
         ]
       },
       "en": {
         "title": "Players in several groups",
         "items": [
           "In tournament setup, a player's menu is now called «Groups for …» and allows several groups. Tapping a group turns it on or off; «Apply» saves the selection, while «Cancel» or the X discards the changes.",
-          "At least one group must stay selected. A person who plays in several groups is never on two courts at the same time, and between matches in different groups at least one other match must finish first."
+          "At least one group must stay selected. A person who plays in several groups is never in two unfinished matches at the same time, not even through a substitution or by reopening a match, and between matches in different groups at least one other actually played match must finish first, in the real order in which matches finish. If that rest break is missing and nothing else can progress, the organizer can start the round or make the substitution anyway after a warning; every override is logged with name and time. The override never allows two courts at the same time."
         ]
       },
       "es": {
         "title": "Jugador en varios grupos",
         "items": [
           "En la configuración del torneo, el menú de un jugador ahora se llama «Grupos de …» y permite marcar varios grupos. Tocar un grupo lo activa o desactiva; «Aplicar» guarda la selección y «Cancelar» o la X descartan los cambios.",
-          "Al menos un grupo debe seguir marcado. Quien juega en varios grupos nunca está en dos pistas al mismo tiempo y, entre partidos de grupos distintos, primero debe terminar al menos otro partido."
+          "Al menos un grupo debe seguir marcado. Quien juega en varios grupos nunca está en dos partidos sin terminar al mismo tiempo, tampoco por una sustitución o al reabrir un partido, y entre partidos de grupos distintos primero debe terminar al menos otro partido realmente jugado, en el orden real en que terminan los partidos. Si falta ese descanso y nada más puede avanzar, el organizador puede iniciar la ronda o hacer la sustitución de todos modos tras una advertencia; cada excepción queda registrada con nombre y hora. Esa excepción nunca permite dos pistas al mismo tiempo."
         ]
       },
       "fr": {
         "title": "Joueur dans plusieurs groupes",
         "items": [
           "Dans la configuration du tournoi, le menu d’un joueur s’appelle désormais « Groupes de … » et permet de cocher plusieurs groupes. Toucher un groupe l’active ou le désactive ; « Appliquer » enregistre la sélection, tandis que « Annuler » ou le X abandonnent les modifications.",
-          "Au moins un groupe doit rester coché. Une personne qui joue dans plusieurs groupes n’est jamais sur deux terrains en même temps et, entre des matchs de groupes différents, au moins un autre match doit d’abord se terminer."
+          "Au moins un groupe doit rester coché. Une personne qui joue dans plusieurs groupes n’est jamais dans deux matchs non terminés en même temps, même par un remplacement ou en rouvrant un match, et entre des matchs de groupes différents, au moins un autre match réellement joué doit d’abord se terminer, dans l’ordre réel des fins de match. Si ce repos manque et que rien d’autre ne peut avancer, l’organisateur peut lancer la ronde ou effectuer le remplacement quand même après un avertissement ; chaque exception est enregistrée avec le nom et l’heure. Cette exception n’autorise jamais deux terrains en même temps."
         ]
       },
       "it": {
         "title": "Giocatore in più gruppi",
         "items": [
           "Nella configurazione del torneo, il menu di un giocatore ora si chiama «Gruppi di …» e consente di selezionare più gruppi. Toccando un gruppo lo si attiva o disattiva; «Applica» salva la selezione, mentre «Annulla» o la X annullano le modifiche.",
-          "Almeno un gruppo deve restare selezionato. Chi gioca in più gruppi non è mai su due campi contemporaneamente e, tra partite di gruppi diversi, deve prima terminare almeno un’altra partita."
+          "Almeno un gruppo deve restare selezionato. Chi gioca in più gruppi non è mai in due partite non terminate contemporaneamente, nemmeno per una sostituzione o riaprendo una partita, e tra partite di gruppi diversi deve prima terminare almeno un’altra partita realmente giocata, nell’ordine reale in cui le partite finiscono. Se manca quella pausa e nient’altro può proseguire, l’organizzatore può avviare il turno o effettuare la sostituzione comunque dopo un avviso; ogni eccezione viene registrata con nome e ora. Questa eccezione non consente mai due campi contemporaneamente."
         ]
       },
       "nl": {
         "title": "Speler in meerdere groepen",
         "items": [
           "Bij het instellen van een toernooi heet het menu van een speler nu «Groepen voor …» en kun je meerdere groepen aanvinken. Tik op een groep om die in of uit te schakelen; «Toepassen» bewaart de selectie, «Annuleren» of het kruisje verwerpt de wijzigingen.",
-          "Minstens één groep moet aangevinkt blijven. Wie in meerdere groepen speelt, staat nooit tegelijk op twee banen, en tussen wedstrijden in verschillende groepen moet eerst minstens één andere wedstrijd zijn afgelopen."
+          "Minstens één groep moet aangevinkt blijven. Wie in meerdere groepen speelt, staat nooit tegelijk in twee niet-afgelopen wedstrijden, ook niet door een vervanging of het heropenen van een wedstrijd, en tussen wedstrijden in verschillende groepen moet eerst minstens één andere echt gespeelde wedstrijd zijn afgelopen, in de werkelijke volgorde waarin wedstrijden aflopen. Ontbreekt die rust en kan verder niets doorgaan, dan kan de organisator de ronde of de vervanging na een waarschuwing toch starten; elke uitzondering wordt vastgelegd met naam en tijd. Twee banen tegelijk staat ook deze uitzondering nooit toe."
         ]
       },
       "pl": {
         "title": "Gracz w kilku grupach",
         "items": [
           "W ustawieniach turnieju menu gracza nazywa się teraz «Grupy dla …» i pozwala zaznaczyć kilka grup. Dotknięcie grupy włącza ją lub wyłącza; «Zastosuj» zapisuje wybór, a «Anuluj» lub X odrzuca zmiany.",
-          "Co najmniej jedna grupa musi pozostać zaznaczona. Osoba grająca w kilku grupach nigdy nie gra na dwóch kortach jednocześnie, a między meczami w różnych grupach najpierw musi zakończyć się co najmniej jeden inny mecz."
+          "Co najmniej jedna grupa musi pozostać zaznaczona. Osoba grająca w kilku grupach nigdy nie jest jednocześnie w dwóch niezakończonych meczach, także przez zmianę lub ponowne otwarcie meczu, a między meczami w różnych grupach najpierw musi zakończyć się co najmniej jeden inny rzeczywiście rozegrany mecz, w rzeczywistej kolejności kończenia meczów. Jeśli tej przerwy brakuje i nic innego nie może być kontynuowane, organizator może po ostrzeżeniu mimo to rozpocząć rundę lub dokonać zmiany; każdy taki wyjątek jest zapisywany z imieniem i godziną. Wyjątek nigdy nie pozwala na grę na dwóch kortach jednocześnie."
         ]
       },
       "ru": {
         "title": "Игрок в нескольких группах",
         "items": [
           "В настройке турнира меню игрока теперь называется «Группы для …» и позволяет отметить несколько групп. Нажатие включает или выключает группу; «Применить» сохраняет выбор, а «Отмена» или крестик отменяют изменения.",
-          "Хотя бы одна группа должна остаться отмеченной. Тот, кто играет в нескольких группах, никогда не играет на двух кортах одновременно, а между матчами в разных группах сначала должен завершиться хотя бы один другой матч."
+          "Хотя бы одна группа должна оставаться отмеченной. Человек, играющий в нескольких группах, никогда не находится одновременно в двух незавершённых матчах, в том числе из-за замены или повторного открытия матча, а между матчами в разных группах сначала должен завершиться хотя бы один другой действительно сыгранный матч, в реальном порядке завершения матчей. Если этого отдыха нет и больше ничего не может продолжиться, организатор может после предупреждения всё равно начать раунд или сделать замену; каждое такое исключение записывается с именем и временем. Это исключение никогда не разрешает играть на двух кортах одновременно."
         ]
       },
       "sv": {
         "title": "Spelare i flera grupper",
         "items": [
           "I turneringsinställningarna heter en spelares meny nu «Grupper för …» och låter dig markera flera grupper. Tryck på en grupp för att slå på eller av den; «Tillämpa» sparar valet, medan «Avbryt» eller krysset förkastar ändringarna.",
-          "Minst en grupp måste vara markerad. Den som spelar i flera grupper står aldrig på två banor samtidigt, och mellan matcher i olika grupper måste först minst en annan match ha avslutats."
+          "Minst en grupp måste förbli markerad. Den som spelar i flera grupper är aldrig i två oavslutade matcher samtidigt, inte heller genom ett byte eller genom att en match öppnas igen, och mellan matcher i olika grupper måste först minst en annan faktiskt spelad match ha avslutats, i den verkliga ordning som matcherna avslutas. Om den vilan saknas och inget annat kan fortsätta kan organisatören efter en varning ändå starta omgången eller göra bytet; varje sådant undantag loggas med namn och tid. Undantaget tillåter aldrig två banor samtidigt."
         ]
       },
       "ht": {
         "title": "Jwè nan plizyè gwoup",
         "items": [
           "Nan konfigirasyon tounwa a, meni yon jwè rele kounye a «Gwoup pou …» epi li pèmèt chwazi plizyè gwoup. Peze yon gwoup pou aktive oswa dezaktive li; «Aplike» anrejistre chwa a, «Anile» oswa X la anile chanjman yo.",
-          "Omwen yon gwoup dwe rete chwazi. Yon moun ki jwe nan plizyè gwoup pa janm sou de teren an menm tan, epi ant match nan diferan gwoup, omwen yon lòt match dwe fini anvan."
+          "Omwen yon gwoup dwe rete make. Yon moun ki jwe nan plizyè gwoup pa janm nan de match ki poko fini an menm tan, menm pa yon ranplasman oswa lè yo louvri yon match ankò, epi ant match nan diferan gwoup, omwen yon lòt match ki jwe toutbon dwe fini anvan, nan lòd reyèl match yo fini. Si repo sa a manke epi pa gen anyen lòt ki ka kontinye, òganizatè a ka kòmanse tou a oswa fè ranplasman an kanmenm apre yon avètisman; chak eksepsyon anrejistre ak non ak lè. Eksepsyon sa a pa janm pèmèt de teren an menm tan."
         ]
       }
     }

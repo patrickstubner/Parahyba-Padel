@@ -14,6 +14,7 @@ import { isPlayedMatch, isVoidedMatch } from './scoring.ts';
 import { isSubstitutedOut } from './smartAmericano.ts';
 import { fixedTeamsOf } from './standings.ts';
 import { personOf } from './substitutePlayer.ts';
+import { introducedClash, personName, stampFinishSequence } from './multiGroup.ts';
 import type { Match, Player, TournamentState } from './types.ts';
 import { MIN_PLAYERS, OPEN_GROUP_KEY, SUPER8_PLAYER_COUNT } from './types.ts';
 import { openCourts } from './validation.ts';
@@ -69,6 +70,11 @@ export interface MexicanoCatchUpEstimate {
 
 const MS_PER_MINUTE = 60_000;
 const MAX_CATCH_UP_HORIZON = 60;
+
+/** Persons scheduled in the given matches (used to exempt them from the rest rule on regeneration). */
+function personsOf(matches: readonly Match[]): string[] {
+  return [...new Set(matches.flatMap((match) => [...match.teamA, ...match.teamB].map((id) => personOf(id))))];
+}
 
 function belongsToGroup(groupId: string | null, targetGroupId: string | null): boolean {
   return groupId === null ? targetGroupId === null : targetGroupId === groupId;
@@ -198,7 +204,7 @@ function refreshCurrentRoundForPresence(
   };
 
   if (fullyOpen) {
-    const generated = generateRound(rewound, groupId !== null ? { groupId } : {});
+    const generated = generateRound(rewound, groupId !== null ? { groupId, multiGroupRestExempt: personsOf(open) } : { multiGroupRestExempt: personsOf(open) });
     if (!generated.ok) {
       return { state, recalculated: false };
     }
@@ -234,8 +240,8 @@ function refreshCurrentRoundForPresence(
   const freeGenerated = generateRound(
     postponed,
     groupId !== null
-      ? { groupId, courtLimit: freeCourts.length }
-      : { courtLimit: freeCourts.length },
+      ? { groupId, courtLimit: freeCourts.length, multiGroupRestExempt: personsOf(open) }
+      : { courtLimit: freeCourts.length, multiGroupRestExempt: personsOf(open) },
   );
   if (!freeGenerated.ok) {
     return { state: withoutOpen, recalculated: true };
@@ -402,6 +408,11 @@ export function setPlayerPresence(
     next = refreshFinalRound(currentBefore, next, groupId);
   }
 
+  const clash = introducedClash(state, next);
+  if (clash) {
+    return err('MULTI_GROUP_PLAYER_BUSY', `multi-group busy: ${personName(next, clash)}`);
+  }
+  next = { ...next, matches: stampFinishSequence(state.matches, next.matches) };
   return ok({
     state: next,
     toggledPlayerIds: toggledList,

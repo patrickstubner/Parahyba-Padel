@@ -6,6 +6,7 @@ import { isFixedTeamConfig } from './options.ts';
 import { isPlayedMatch, isVoidedMatch } from './scoring.ts';
 import { fixedTeamsOf } from './standings.ts';
 import { personOf } from './substitutePlayer.ts';
+import { introducedClash, personName, stampFinishSequence } from './multiGroup.ts';
 import type { Match, Player, TournamentState } from './types.ts';
 import { MIN_PLAYERS } from './types.ts';
 
@@ -33,6 +34,11 @@ function openMatch(match: Match): boolean {
 
 function involves(match: Match, ids: ReadonlySet<string>): boolean {
   return [...match.teamA, ...match.teamB].some((id) => ids.has(id));
+}
+
+/** Persons scheduled in the given matches (used to exempt them from the rest rule on regeneration). */
+function personsOf(matches: readonly Match[]): string[] {
+  return [...new Set(matches.flatMap((match) => [...match.teamA, ...match.teamB].map((id) => personOf(id))))];
 }
 
 function currentRoundOf(state: TournamentState, groupId: string): number {
@@ -81,7 +87,7 @@ function refreshCurrentRound(state: TournamentState, groupId: string, movedIds: 
     matches: state.matches.filter((match) => !removed.has(match.id)),
     groupRounds: { ...state.groupRounds, [groupId]: round - 1 },
   };
-  const generated = generateRound(rewound, { groupId });
+  const generated = generateRound(rewound, { groupId, multiGroupRestExempt: personsOf(open) });
   if (!generated.ok) {
     return state;
   }
@@ -114,7 +120,7 @@ function refreshCurrentRound(state: TournamentState, groupId: string, movedIds: 
         : player,
     ),
   };
-  const freeGenerated = generateRound(postponed, { groupId, courtLimit: freeCourts.length });
+  const freeGenerated = generateRound(postponed, { groupId, courtLimit: freeCourts.length, multiGroupRestExempt: personsOf(open) });
   if (!freeGenerated.ok) {
     // Fewer than four free players (or no usable court): the open matches are simply removed.
     return withoutOpen;
@@ -288,5 +294,10 @@ export function movePlayerToGroup(
   next = refreshFinalRound(sourceBefore, next, sourceGroupId);
   next = refreshFinalRound(targetBefore, next, targetGroupId);
 
+  const clash = introducedClash(state, next);
+  if (clash) {
+    return err('MULTI_GROUP_PLAYER_BUSY', `multi-group busy: ${personName(next, clash)}`);
+  }
+  next = { ...next, matches: stampFinishSequence(state.matches, next.matches) };
   return ok({ state: next, movedPlayerIds: [...movedIds], sourceGroupId, targetGroupId, voidedMatchIds });
 }

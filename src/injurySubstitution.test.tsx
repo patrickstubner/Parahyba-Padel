@@ -137,7 +137,7 @@ describe('injury substitution organizer flow', () => {
     expect(after.players.find((p) => p.id === 'inactive1')!.active).toBe(false);
   });
 
-  it('warns without blocking when an active player from another team is selected', () => {
+  it('warns and blocks when an active player from another team still has an unfinished match', () => {
     startGroupedTournament();
     openRoster();
     const engine = savedEngine();
@@ -153,20 +153,18 @@ describe('injury substitution organizer flow', () => {
       // Team Americano conflict-free candidates may be empty only if none exist; demo template has several.
       throw new Error('no other-team candidates: ' + (document.querySelector('[data-sub-panel="' + key + '"]')?.textContent ?? ''));
     }
-    // Pick a candidate that does not conflict with the injured player's unplayed matches.
-    let done = false;
-    for (const option of [...select.options].filter((o) => o.value)) {
+    // Every active candidate still has an unfinished match, so the substitution is blocked:
+    // the same person would otherwise be on two courts at the same time.
+    const options = [...select.options].filter((o) => o.value);
+    expect(options.length).toBeGreaterThan(0);
+    for (const option of options) {
       fireEvent.change(select, { target: { value: option.value } });
       expect(document.querySelector('[data-sub-overlap="' + key + '"]')?.textContent).toContain(pt.substituteOverlapWarning);
       fireEvent.click(document.querySelector('[data-sub-confirm="' + key + '"]')!);
-      if (!document.querySelector('[data-sub-error="' + key + '"]')) {
-        done = true;
-        break;
-      }
-      expect(document.querySelector('[data-sub-error="' + key + '"]')?.textContent).toBe(pt.substitutionConflict);
+      const error = document.querySelector('[data-sub-error="' + key + '"]')?.textContent ?? '';
+      expect(error === pt.substitutionConflict || error.includes('ainda está jogando')).toBe(true);
     }
-    expect(done).toBe(true);
     const after = savedEngine();
-    expect(after.players.some((p) => p.id.startsWith('sub-') && p.active)).toBe(true);
+    expect(after.players.some((p) => p.id.startsWith('sub-') && p.active)).toBe(false);
   });
 });

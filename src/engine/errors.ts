@@ -27,7 +27,8 @@ export type EngineErrorCode =
   | 'PRESENCE_TOO_FEW_PLAYERS'
   | 'PRESENCE_FINALS_STARTED'
   | 'MULTI_GROUP_PLAYER_BUSY'
-  | 'MULTI_GROUP_PLAYER_REST';
+  | 'MULTI_GROUP_PLAYER_REST'
+  | 'MULTI_GROUP_REOPEN_CLASH';
 
 export interface EngineError {
   code: EngineErrorCode;

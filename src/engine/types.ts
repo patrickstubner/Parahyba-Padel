@@ -221,8 +221,16 @@ export interface GenerateRoundOptions {
   rng?: () => number;
   /** Optional cap used when several groups share courts in one generation pass. */
   courtLimit?: number;
-  /** Internal: skip the multi-group clash/rest guard (used for look-ahead checks). */
-  skipMultiGroupGuard?: boolean;
+  /**
+   * Persons already scheduled in the round that is being regenerated (move, presence change,
+   * recalculation). For them only the clash rule is checked, not the rest rule.
+   */
+  multiGroupRestExempt?: readonly string[];
+  /**
+   * Organizer override ("Start anyway"): skips the rest rule for this generation.
+   * It never skips the clash rule.
+   */
+  allowMultiGroupRestOverride?: boolean;
 }
 
 export interface GeneratedRound {

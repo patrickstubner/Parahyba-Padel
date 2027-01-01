@@ -4,6 +4,7 @@ import { isDecidedKnockoutMatch, loserOf } from './finals.ts';
 import { isFixedTeamConfig } from './options.ts';
 import { fixedTeamsOf } from './standings.ts';
 import { isVoidedMatch } from './scoring.ts';
+import { multiGroupBlockForSubstitution } from './multiGroup.ts';
 import type { Match, MixedPool, Player, TournamentState } from './types.ts';
 import { OPEN_GROUP_KEY } from './types.ts';
 
@@ -296,10 +297,19 @@ export function substitutionConflicts(
  * Substitutes an injured or withdrawn player for all unplayed matches (current round and already
  * generated future/knockout rounds). Scored and voided matches keep their historical players and scores.
  */
+export interface SubstitutePlayerOptions {
+  /**
+   * Organizer override ("Substitute anyway"): skips the multi-group rest rule.
+   * It never skips the clash rule (a person on two courts at the same time).
+   */
+  allowMultiGroupRestOverride?: boolean;
+}
+
 export function substitutePlayer(
   state: TournamentState,
   injuredPlayerId: string,
   replacement: SubstituteReplacement,
+  options: SubstitutePlayerOptions = {},
 ): Result<SubstitutePlayerResult> {
   if (state.status !== 'live') {
     return err('INVALID_STATE', 'players can only be substituted during a live tournament');
@@ -370,6 +380,16 @@ export function substitutePlayer(
     );
     if (duplicate) {
       return err('SUBSTITUTION_CONFLICT', 'the substitute is already an active player in this group');
+    }
+  }
+
+  if (chosen) {
+    const replaced = state.matches.filter((match) => isUnplayed(match) && matchPlayers(match).includes(injured.id));
+    const block = multiGroupBlockForSubstitution(state, substitutePerson, injured.groupId, replaced);
+    if (block && (block.kind === 'busy' || options.allowMultiGroupRestOverride !== true)) {
+      return block.kind === 'busy'
+        ? err('MULTI_GROUP_PLAYER_BUSY', `multi-group busy: ${block.name}`)
+        : err('MULTI_GROUP_PLAYER_REST', `multi-group rest: ${block.name}`);
     }
   }
 

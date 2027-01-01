@@ -5,6 +5,7 @@ import { areStorageWritesEnabled } from './storageGate.ts';
 import { isAmericanoFinalsMode } from '../engine/index.ts';
 import type { TournamentDay, TournamentState } from '../engine/types.ts';
 import { sanitizeScheduleDays } from '../lib/scheduleDays.ts';
+import { sanitizeMultiGroupOverrides, type MultiGroupOverride } from '../lib/multiGroupOverrides.ts';
 import type { PublicSponsor } from '../lib/sponsors.ts';
 import type { ScoreDraft } from './scoreDraft.ts';
 import type { MexicanoAlgo, SetupCourt, SetupDraft, SetupGroup, SetupPlayer } from './templates.ts';
@@ -44,6 +45,8 @@ export interface StoredTournament {
   roundCompletedAt?: Record<string, Record<number, number>>;
   /** Active public sponsors delivered with GET /api/t/:slug (or resolved locally in preview). */
   sponsors?: PublicSponsor[];
+  /** Organizer overrides of the multi-group rest rule (who, when, which round or matches). */
+  multiGroupOverrides?: MultiGroupOverride[];
 }
 
 export interface AppSession {
@@ -191,6 +194,10 @@ export function migrateDraft(value: unknown): unknown {
     startTime: typeof value.startTime === 'string' ? value.startTime : '16:30',
     endTime: typeof value.endTime === 'string' ? value.endTime : '',
     ...(extraDays.length > 0 ? { scheduleDays: extraDays } : { scheduleDays: undefined }),
+    multiGroupOverrides: (() => {
+      const list = sanitizeMultiGroupOverrides(value.multiGroupOverrides);
+      return list.length > 0 ? list : undefined;
+    })(),
     mexicanoAlgo: isMexicanoAlgo(value.mexicanoAlgo) ? value.mexicanoAlgo : algoFromOption(value.mexicanoOption),
     finalsEnabled: typeof value.finalsEnabled === 'boolean' ? value.finalsEnabled : false,
     finalsMode: isAmericanoFinalsMode(value.finalsMode) ? value.finalsMode : 'final_only',
@@ -358,6 +365,9 @@ export function parseSession(raw: unknown, fallback: AppSession): AppSession {
       startTime: typeof raw.tournament.startTime === 'string' ? raw.tournament.startTime : '',
       endTime: typeof raw.tournament.endTime === 'string' ? raw.tournament.endTime : '',
       ...(parsedScheduleDays.length >= 2 ? { scheduleDays: parsedScheduleDays } : {}),
+      ...(sanitizeMultiGroupOverrides(raw.tournament.multiGroupOverrides).length > 0
+        ? { multiGroupOverrides: sanitizeMultiGroupOverrides(raw.tournament.multiGroupOverrides) }
+        : {}),
       randomRounds: Array.isArray(raw.tournament.randomRounds)
         ? raw.tournament.randomRounds.filter((item): item is number => typeof item === 'number')
         : [],

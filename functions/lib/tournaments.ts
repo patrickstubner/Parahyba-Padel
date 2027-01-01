@@ -1,3 +1,5 @@
+import { sanitizeMultiGroupOverrides, serializeMultiGroupOverridesForDb, type MultiGroupOverride } from '../../src/lib/multiGroupOverrides.ts';
+import { personOf } from '../../src/engine/substitutePlayer.ts';
 import { sanitizeStoredGroupColor } from './groupColors.ts';
 import { isSuperAdminSession } from './adminAuth.ts';
 import {
@@ -691,6 +693,8 @@ interface ParsedSnapshot {
   startTime: string | null;
   endTime: string | null;
   scheduleDaysJson: string | null;
+  multiGroupOverrides: MultiGroupOverride[];
+  multiGroupOverridesProvided: boolean;
   revision: number;
   pairingMode: string;
   isTest: boolean;
@@ -782,6 +786,13 @@ function parseSnapshotBody(body: Record<string, unknown>): ParsedSnapshot | null
     return null;
   }
   const scheduleDaysJson = serializeScheduleDaysForDb(parsedScheduleDays);
+  if (body.multiGroupOverrides !== undefined && !Array.isArray(body.multiGroupOverrides)) {
+    return null;
+  }
+  if (Array.isArray(body.multiGroupOverrides) && body.multiGroupOverrides.length > 1000) {
+    return null;
+  }
+  const multiGroupOverrides = sanitizeMultiGroupOverrides(body.multiGroupOverrides);
   const revision = body.revision === undefined ? 0 : body.revision;
   if (!isIntegerInRange(revision, 0, 1_000_000)) {
     return null;
@@ -1008,6 +1019,8 @@ function parseSnapshotBody(body: Record<string, unknown>): ParsedSnapshot | null
     startTime,
     endTime,
     scheduleDaysJson,
+    multiGroupOverrides,
+    multiGroupOverridesProvided: body.multiGroupOverrides !== undefined,
     revision,
     pairingMode,
     isTest: body.isTest === true,
@@ -1288,6 +1301,11 @@ export async function handlePublishTournamentSnapshot(context: PagesContext, now
     });
   }
 
+  const clash = crossGroupClash(snapshot);
+  if (clash) {
+    return jsonResponse({ error: 'multi_group_clash' }, 409);
+  }
+
   try {
     await executeBatch(db, statements);
   } catch (err) {
@@ -1334,6 +1352,10 @@ export async function handlePublishTournamentSnapshot(context: PagesContext, now
     }
   }
 
+  if (snapshot.multiGroupOverridesProvided) {
+    await storeMultiGroupOverrides(db, tournamentId, snapshot.multiGroupOverrides, actorName);
+  }
+
   await scheduleLiveSyncPublish(context, slug);
 
   return jsonResponse({
@@ -1344,4 +1366,64 @@ export async function handlePublishTournamentSnapshot(context: PagesContext, now
     updatedAt: nowStamp,
     ...(createdPrivateViewKey ? { privateViewKey: createdPrivateViewKey } : {}),
   });
+}
+
+/**
+ * Server-side rule (a): a person must never be in unfinished matches of two different groups at
+ * the same time. Returns the person id when the snapshot breaks it.
+ */
+function crossGroupClash(snapshot: ParsedSnapshot): string | null {
+  if (snapshot.groups.length < 2 || snapshot.status !== 'live') {
+    return null;
+  }
+  const groupsByPerson = new Map<string, Set<string>>();
+  for (const match of snapshot.matches) {
+    const unfinished =
+      !match.voided &&
+      match.status !== 'done' &&
+      ((match.scoreA ?? 0) === 0 && (match.scoreB ?? 0) === 0);
+    if (!unfinished || match.groupId === null) {
+      continue;
+    }
+    for (const id of [...match.teamA, ...match.teamB]) {
+      const person = personOf(id);
+      const set = groupsByPerson.get(person) ?? new Set<string>();
+      set.add(match.groupId);
+      groupsByPerson.set(person, set);
+      if (set.size > 1) {
+        return person;
+      }
+    }
+  }
+  return null;
+}
+
+/**
+ * Stores the override log. Only authenticated organizers (or admins) reach this point, so the
+ * override is organizer-only on the server too. Entries already stored keep their recorded
+ * author; new entries are attributed to the authenticated actor, never to a client-sent name.
+ */
+async function storeMultiGroupOverrides(
+  db: D1Database,
+  tournamentId: string,
+  incoming: MultiGroupOverride[],
+  actorName: string,
+): Promise<void> {
+  try {
+    const row = await queryFirst<{ multi_group_overrides: string | null }>(
+      db,
+      'SELECT multi_group_overrides FROM tournaments WHERE id = ?',
+      [tournamentId],
+    );
+    const stored = sanitizeMultiGroupOverrides(row?.multi_group_overrides ?? null);
+    const key = (entry: MultiGroupOverride) => [entry.at, entry.kind, entry.groupId ?? '', entry.person].join('|');
+    const storedByKey = new Map(stored.map((entry) => [key(entry), entry.by]));
+    const merged = incoming.map((entry) => ({ ...entry, by: storedByKey.get(key(entry)) ?? actorName }));
+    await executeChanges(db, 'UPDATE tournaments SET multi_group_overrides = ? WHERE id = ?', [
+      serializeMultiGroupOverridesForDb(merged),
+      tournamentId,
+    ]);
+  } catch {
+    // Migration 0013 not applied yet: the log stays on the organizer device only.
+  }
 }

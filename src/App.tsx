@@ -1026,6 +1026,7 @@ export function App() {
                 pendingScores={publicReadOnly ? {} : session.pendingScores}
                 readOnly={publicReadOnly}
                 spectator={spectator}
+                organizerName={organizerUser ?? loginUser}
                 liveSyncStatus={refresh.liveSyncStatus}
                 viewerFilter={viewerFilter}
                 shareHref={shareHref}

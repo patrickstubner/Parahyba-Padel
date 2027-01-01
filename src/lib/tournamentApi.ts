@@ -1,3 +1,4 @@
+import { sanitizeMultiGroupOverrides } from './multiGroupOverrides.ts';
 import { isGroupColorId } from './groupColors.ts';
 import { parsePodiumEntries } from './podium.ts';
 import { sanitizeScheduleDays } from './scheduleDays.ts';
@@ -109,6 +110,9 @@ export function buildTournamentSnapshot(tournament: StoredTournament): Tournamen
     startTime: tournament.startTime?.trim() || null,
     endTime: tournament.endTime?.trim() || null,
     ...(scheduleDays.length >= 2 ? { scheduleDays } : {}),
+    ...(sanitizeMultiGroupOverrides(tournament.multiGroupOverrides).length > 0
+      ? { multiGroupOverrides: sanitizeMultiGroupOverrides(tournament.multiGroupOverrides) }
+      : {}),
     revision: Math.max(0, tournament.version ?? 1),
     pairingMode: pairingModeForTournament(tournament),
     isTest: tournament.isTest === true,

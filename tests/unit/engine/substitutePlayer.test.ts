@@ -177,14 +177,24 @@ describe('injury substitution: eliminated and other-team sources', () => {
     const other = candidates.find((c) => c.source === 'other_team' && c.playerId === 'a3');
     expect(other).toBeDefined();
     expect(candidates.some((c) => c.playerId === 'a2')).toBe(false); // partner excluded
-    const sub = mustSub(state, injured, { kind: 'other_team', playerId: 'a3' });
+    // a3 still has an unfinished match: the substitution would put a3 on two courts at once.
+    const blocked = substitutePlayer(state, injured, { kind: 'other_team', playerId: 'a3' });
+    expect(blocked.ok).toBe(false);
+    if (!blocked.ok) expect(blocked.error.code).toBe('MULTI_GROUP_PLAYER_BUSY');
+    // Once every match of a3 is finished, a3 can substitute (with the rest-rule override if needed).
+    let ready = state;
+    for (const m of ready.matches.filter((m) => ids(m).includes('a3') && m.status !== 'done')) {
+      const scored = applyScore(ready, m.id, 4, 2);
+      if (!scored.ok) throw new Error(scored.error.message);
+      ready = scored.value;
+    }
+    const result = substitutePlayer(ready, injured, { kind: 'other_team', playerId: 'a3' }, { allowMultiGroupRestOverride: true });
+    if (!result.ok) throw new Error(result.error.code + ': ' + result.error.message);
+    const sub = result.value;
     expect(sub.substitutePlayerId).not.toBe('a3');
     expect(personOf(sub.substitutePlayerId)).toBe('a3');
     expect(sub.state.players.filter((p) => p.id === 'a3')).toHaveLength(1);
     expect(sub.state.players.find((p) => p.id === 'a3')!.active).toBe(true);
-    expect(sub.overlapWarning).toBe(true);
-    // a3 still plays in their own unplayed matches
-    expect(unplayed(sub.state).some((m) => ids(m).includes('a3'))).toBe(true);
     const teams = computeTeamStandings(sub.state, 'gA');
     expect(teams).toHaveLength(4);
   });

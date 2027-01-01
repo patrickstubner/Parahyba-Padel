@@ -1,3 +1,4 @@
+import { sanitizeMultiGroupOverrides } from '../../src/lib/multiGroupOverrides.ts';
 import { sanitizeStoredGroupColor } from './groupColors.ts';
 import { queryAll, queryFirst } from './d1.ts';
 import { TEST_KEY_HEADER, canViewPrivateTest, loadPrivateTestBySlug } from './privateTest.ts';
@@ -19,6 +20,7 @@ interface TournamentRow {
   start_time: string | null;
   end_time: string | null;
   schedule_days?: string | null;
+  multi_group_overrides?: string | null;
   status: string;
   version: number;
 }
@@ -191,6 +193,7 @@ export async function loadPublicTournament(
         );
   };
   let tournament: TournamentRow | null;
+  let overridesRaw: string | null = null;
   try {
     tournament = await loadRow(true);
   } catch (error) {
@@ -264,6 +267,17 @@ export async function loadPublicTournament(
 
   const formatDetails = deriveFormatDetails(tournament.format, rounds);
   const scheduleDays = parseScheduleDaysFromDb(tournament.schedule_days);
+  try {
+    const overrideRow = await queryFirst<{ multi_group_overrides: string | null }>(
+      db,
+      'SELECT multi_group_overrides FROM tournaments WHERE id = ?',
+      [tournament.id],
+    );
+    overridesRaw = overrideRow?.multi_group_overrides ?? null;
+  } catch {
+    // Migration 0013 not applied yet.
+  }
+  const multiGroupOverrides = sanitizeMultiGroupOverrides(overridesRaw);
 
   return {
     slug: tournament.slug,
@@ -279,6 +293,7 @@ export async function loadPublicTournament(
     startTime: tournament.start_time,
     endTime: tournament.end_time,
     ...(scheduleDays.length >= 2 ? { scheduleDays } : {}),
+    ...(multiGroupOverrides.length > 0 ? { multiGroupOverrides } : {}),
     groups: groups.map((group) => {
       const color = sanitizeStoredGroupColor(group.color);
       return color
