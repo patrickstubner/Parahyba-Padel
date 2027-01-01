@@ -88,3 +88,11 @@ If a binary is missing from `PATH`, run `export PATH="$HOME/.local/bin:$PATH"`. 
 - `.cursor/environment.json` allowlists only the hosted `graphify` MCP (`https://api.graphify.com/mcp`) to keep tool-schema token overhead low.
 - Use Graphify when connected (`list_repositories`, `graphify_find`, `graphify_callers`, `graphify_impact`), noting that it reflects the indexed GitHub state rather than uncommitted local edits. Fall back to `codebase-memory-mcp` for local changes.
 - Do not add additional MCP servers to `mcpServerAllowlist` without measuring token impact and getting owner approval.
+
+## Prompt cache stability (token saving)
+
+Keep the shared instructions for Parahyba Padel stable during an agent session to preserve the prompt cache. According to the [HOpt study](https://ut-infraai.github.io/2026/12/22/hopt/), cached input tokens can cost about 20 times less than fresh ones, and breaking the cache can make the same work up to 5 times more expensive.
+
+- During a running agent session, do not edit `AGENTS.md`, `ARCHITECTURE.md` or `STATUS.md` used as agent context, agent rules or skills, or the MCP tool and server configuration (including the allowlist in `.cursor/environment.json`). Collect such changes and apply them at the end of the session or in a separate session.
+- Keep stable instructions at the top of prompts and put variable content last.
+- Avoid switching models or enabling and disabling tools in the middle of a session.
