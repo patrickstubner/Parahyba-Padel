@@ -2,6 +2,12 @@
 
 > **Agent note:** Read the top sections first. Search older entries with `rg` only when needed.
 
+## Addendum 1 January 2027: prompt cache stability
+Branch `docs/prompt-cache-stability`, based on main `c1c96265df1d3e7b35ca6546513318d72da41713`. Documentation only.
+- Done: added the "Prompt cache stability (token saving)" section to `AGENTS.md`.
+- Open: CI and independent review by Stabschef; merge only the exact approved head.
+- Tools: Git, GitHub CLI (`gh`), ripgrep and gitleaks locally; no cloud agent.
+
 ## Current State (2026-12-29)
 
 - **Club and tournament sponsors (`v0.13.16`, Issue `#121`, branch `feat/club-and-tournament-sponsors`):** Added expand-only `migrations/0011_sponsors.sql` (`sponsors` + `tournament_sponsor_visibility`; apply to production D1 via `wrangler d1 migrations apply parahyba-padel --remote` — backend degrades gracefully to `[]` if not yet applied), server-side validation/signing (`functions/lib/sponsors.ts`, `functions/lib/sponsorApi.ts`), and Pages routes `/api/sponsors/*` (admin-only writes) + `/api/t/:slug/sponsors/*` (tournament manager auth, 401-before-lookup, private/test isolation). Strict `https://`-only sponsor links without credentials, JPEG/PNG/WebP canvas re-encoding to WebP (`prepareSponsorLogo`), signed Cloudinary upload under `parahyba-padel/sponsors/` (no SVG, no external image URLs, CSP unchanged). Delivered via `GET /api/t/:slug` with public-only fields and a sponsor-fingerprinted ETag. Rendered in `SponsorBar` (quiet bottom bar on `/t/:slug` pre-start/live/finished), `TvSponsorFooter` (narrow fixed TV bottom bar with 18s rotation and local `qrEncode` QR code, respecting `prefers-reduced-motion`), and all seven flyer templates (`drawProSponsors` below `FOOTER_Y`, template-matched accent tint, CORS-safe, optional toggle in `FlyerGeneratorCard`). Managed via `SponsorManagePage` (menu -> Sponsors, with in-browser preview mode & fictional examples before migration `0011` is applied) and `SetupSponsorsPanel` (one-click per-tournament show/hide + tournament-specific sponsors). Updated all 11 languages, version history, and tests (`tests/unit/sponsorsApi.test.ts`, `src/sponsors.test.tsx`).
