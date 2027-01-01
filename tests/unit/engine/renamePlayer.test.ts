@@ -1,5 +1,6 @@
 import { describe, expect, it } from '@rstest/core';
 import {
+  applyScore,
   computeStandings,
   computeTeamStandings,
   generateRound,
@@ -210,7 +211,12 @@ describe('renamePlayer', () => {
       ],
       players: [...makePlayers(6, 'g1', 'a'), ...makePlayers(6, 'g2', 'b').map((p, i) => ({ ...p, name: 'Bee ' + (i + 1) }))],
     });
-    const sub = substitutePlayer(state, 'a1', { kind: 'other_team', playerId: 'b1' });
+    let ready = state;
+    for (const m of ready.matches.filter((m) => [...m.teamA, ...m.teamB].includes('b1'))) {
+      const scored = applyScore(ready, m.id, 4, 2);
+      if (scored.ok) ready = scored.value;
+    }
+    const sub = substitutePlayer(ready, 'a1', { kind: 'other_team', playerId: 'b1' }, { allowMultiGroupRestOverride: true });
     if (!sub.ok) throw new Error(sub.error.message);
     const result = renamePlayer(sub.value.state, 'b1', 'Bee One New');
     expect(result.ok).toBe(true);

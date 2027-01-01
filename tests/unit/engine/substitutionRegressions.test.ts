@@ -26,10 +26,27 @@ function next(state: TournamentState, groupId?: string): TournamentState {
   return gen.value.state;
 }
 
-function mustSub(state: TournamentState, injured: string, replacement: Parameters<typeof substitutePlayer>[2]) {
-  const result = substitutePlayer(state, injured, replacement);
+function mustSub(state: TournamentState, injured: string, replacement: Parameters<typeof substitutePlayer>[2], overrideRest = false) {
+  const result = substitutePlayer(state, injured, replacement, { allowMultiGroupRestOverride: overrideRest });
   if (!result.ok) throw new Error(result.error.code + ': ' + result.error.message);
   return result.value;
+}
+
+
+/** Finishes every unfinished match of the person behind `playerId` (so a substitution cannot put them on two courts). */
+function finishMatchesOf(state: TournamentState, playerId: string): TournamentState {
+  let next = state;
+  const person = personOf(playerId);
+  for (const m of next.matches.filter((m) => ids(m).some((id) => personOf(id) === person) && m.status !== 'done' && m.voided !== true)) {
+    const scored = applyScore(next, m.id, 4, 2);
+    if (!scored.ok) throw new Error(scored.error.message);
+    next = scored.value;
+  }
+  return next;
+}
+
+function mustSubReady(state: TournamentState, injured: string, substituteId: string, source: 'other_team' | 'eliminated' = 'other_team') {
+  return mustSub(finishMatchesOf(state, substituteId), injured, { kind: source, playerId: substituteId }, true);
 }
 
 function duplicatePersonMatches(state: TournamentState): string[] {
@@ -76,7 +93,7 @@ describe('substitution regression: distinct walk-ins', () => {
     expect(personOf(first.substitutePlayerId)).not.toBe(personOf(second.substitutePlayerId));
     const candidates = substitutionCandidates(second.state, first.substitutePlayerId);
     expect(candidates.some((c) => c.playerId === second.substitutePlayerId)).toBe(true);
-    const third = mustSub(second.state, first.substitutePlayerId, { kind: 'other_team', playerId: second.substitutePlayerId });
+    const third = mustSubReady(second.state, first.substitutePlayerId, second.substitutePlayerId);
     expect(personOf(third.substitutePlayerId)).toBe(personOf(second.substitutePlayerId));
   });
 });
@@ -168,7 +185,7 @@ describe('substitution regression: same person never twice in one match', () => 
 
   it('Repro B: rejects moving a person into a group where their alias is active, and vice versa', () => {
     const state = groupedIndividual();
-    const sub = mustSub(state, 'a1', { kind: 'other_team', playerId: 'b1' });
+    const sub = mustSubReady(state, 'a1', 'b1');
     const moveOriginal = movePlayerToGroup(sub.state, 'b1', 'gA');
     expect(moveOriginal.ok).toBe(false);
     if (!moveOriginal.ok) expect(moveOriginal.error.code).toBe('GROUP_MOVE_INVALID');
@@ -179,7 +196,7 @@ describe('substitution regression: same person never twice in one match', () => 
 
   it('rejects substituting with a person who is already active in the same individual group', () => {
     const state = groupedIndividual();
-    const sub = mustSub(state, 'a1', { kind: 'other_team', playerId: 'b1' });
+    const sub = mustSubReady(state, 'a1', 'b1');
     // The alias of b1 is active in gA, so b1 (same person) cannot also replace a2 in gA.
     const again = substitutePlayer(sub.state, 'a2', { kind: 'other_team', playerId: 'b1' });
     expect(again.ok).toBe(false);
@@ -199,7 +216,7 @@ describe('substitution regression: same person never twice in one match', () => 
     });
     const all = generateAllGroupRounds(created);
     if (!all.ok) throw new Error(all.error.message);
-    const sub = mustSub(all.value.state, 'a1', { kind: 'other_team', playerId: 'b3' });
+    const sub = mustSubReady(all.value.state, 'a1', 'b3');
     const moved = movePlayerToGroup(sub.state, 'b3', 'gA');
     expect(moved.ok).toBe(false);
     if (!moved.ok) expect(moved.error.code).toBe('GROUP_MOVE_INVALID');

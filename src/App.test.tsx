@@ -80,10 +80,14 @@ describe('Parahyba Padel prototype UI parity', () => {
     fireEvent.pointerDown(card, { pointerType: 'mouse', button: 0, clientX: 10, clientY: 10 });
     fireEvent.pointerUp(card, { pointerType: 'mouse', button: 0, clientX: 10, clientY: 10 });
     fireEvent.click(card);
-    fireEvent.click(screen.getByRole('button', { name: /Intermediário ·/ }));
+    // Multi-select: tapping another group adds it; "Aplicar" commits both groups.
+    fireEvent.click(screen.getByRole('checkbox', { name: /Intermediário ·/ }));
+    fireEvent.click(document.querySelector('[data-move-menu-apply="1"]') as HTMLElement);
     const target = document.querySelector('[data-group-drop="g-intermediario"]');
     expect(target).not.toBeNull();
     expect(within(target as HTMLElement).getByText('Ana P.')).toBeInTheDocument();
+    const source = document.querySelector('[data-group-drop="g-iniciante"]');
+    expect(within(source as HTMLElement).getByText('Ana P.')).toBeInTheDocument();
   });
 
   it('prepares a tournament, enters scores with the picker, then shows standings', () => {

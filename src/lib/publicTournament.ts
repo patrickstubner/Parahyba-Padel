@@ -1,3 +1,4 @@
+import { sanitizeMultiGroupOverrides, type MultiGroupOverride } from './multiGroupOverrides.ts';
 import { sanitizeGroupColor, withGroupColors, type GroupColorId } from './groupColors.ts';
 import { sanitizeScheduleDays } from './scheduleDays.ts';
 import { parsePublicSponsors, type PublicSponsor } from './sponsors.ts';
@@ -47,10 +48,12 @@ export interface PublicTournamentPayload {
     voided?: boolean;
     stage?: KnockoutStage;
     placementRank?: number;
+    finishSeq?: number;
   }>;
   groupRounds: Record<string, number>;
   courtPriorities?: Record<string, number[]>;
   sponsors?: PublicSponsor[];
+  multiGroupOverrides?: MultiGroupOverride[];
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -177,6 +180,9 @@ export function parsePublicTournament(value: unknown): PublicTournamentPayload |
     if (typeof match.placementRank === 'number' && Number.isInteger(match.placementRank) && match.placementRank >= 1) {
       entry.placementRank = match.placementRank;
     }
+    if (typeof match.finishSeq === 'number' && Number.isInteger(match.finishSeq) && match.finishSeq >= 1) {
+      entry.finishSeq = match.finishSeq;
+    }
     return [entry];
   });
   if (matches.length !== value.matches.length) {
@@ -234,6 +240,7 @@ export function parsePublicTournament(value: unknown): PublicTournamentPayload |
 
   const sponsors = parsePublicSponsors(value.sponsors);
   const scheduleDays = sanitizeScheduleDays(value.scheduleDays);
+  const multiGroupOverrides = sanitizeMultiGroupOverrides(value.multiGroupOverrides);
 
   return {
     slug: value.slug,
@@ -251,6 +258,7 @@ export function parsePublicTournament(value: unknown): PublicTournamentPayload |
     startTime: typeof value.startTime === 'string' ? value.startTime : null,
     endTime: typeof value.endTime === 'string' ? value.endTime : null,
     ...(scheduleDays.length >= 2 ? { scheduleDays } : {}),
+    ...(multiGroupOverrides.length > 0 ? { multiGroupOverrides } : {}),
     groups,
     courts,
     players,
@@ -313,6 +321,7 @@ export function storedTournamentFromPublic(payload: PublicTournamentPayload): St
     mixedPools: {},
   };
   const scheduleDays = sanitizeScheduleDays(payload.scheduleDays);
+  const payloadOverrides = sanitizeMultiGroupOverrides(payload.multiGroupOverrides);
   return {
     id: payload.slug,
     slug: payload.slug,
@@ -325,6 +334,7 @@ export function storedTournamentFromPublic(payload: PublicTournamentPayload): St
     startTime: payload.startTime ?? '',
     endTime: payload.endTime ?? '',
     ...(scheduleDays.length >= 2 ? { scheduleDays } : {}),
+    ...(payloadOverrides.length > 0 ? { multiGroupOverrides: payloadOverrides } : {}),
     randomRounds: [],
     groupRandomRounds: {},
     queuedMatchIds: [],

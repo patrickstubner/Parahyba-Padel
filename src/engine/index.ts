@@ -1,6 +1,6 @@
 export { substitutePlayer, substitutionCandidates, substitutionConflicts, personOf, currentHolderOf, replacedRecordOf } from './substitutePlayer.ts';
 export type { SubstituteReplacement, SubstitutePlayerResult, SubstitutionCandidate, SubstitutionSource } from './substitutePlayer.ts';
-export { createTournament, generateRound, generateAllGroupRounds, availableCourtsForGroupRound, closeGroupRound, applyScore, addLateJoiner, switchAmericanoVariant, switchMexicanoOption, setCourtClosed, finishTournament, reopenTournament, canRecalculateCurrentRound, recalculateCurrentRound, moveMatchCourt, voidMatch, restoreMatch, setMatchVoided, rebuildUnplayedFinalRound, computeStandings, computeTeamStandings, mergeGroups, renameGroup } from './engine.ts';
+export { createTournament, generateRound, generateAllGroupRounds, availableCourtsForGroupRound, closeGroupRound, applyScore, addLateJoiner, switchAmericanoVariant, switchMexicanoOption, setCourtClosed, finishTournament, reopenTournament, canRecalculateCurrentRound, recalculateCurrentRound, multiGroupRestOverrideAvailable, moveMatchCourt, voidMatch, restoreMatch, setMatchVoided, rebuildUnplayedFinalRound, computeStandings, computeTeamStandings, mergeGroups, renameGroup } from './engine.ts';
 export { computeDayStandings, computeGroupStandings, computeGroupTeamStandings, computeTeamDayStandings, superMexicanoCourtBonus } from './standings.ts';
 export { validateTournamentInput, eligiblePlayers, openCourts } from './validation.ts';
 export { validateScorePair, validateTargetValue, isPlayedMatch, isVoidedMatch, isSettledMatch, drawsPossible } from './scoring.ts';
@@ -103,3 +103,5 @@ export {
   OPEN_GROUP_KEY,
   SUPER8_PLAYER_COUNT,
 } from './types.ts';
+export { linkedPersonRoot, hasMultiGroupPersons, multiGroupBlockForRound, stampFinishSequence, personClashes, personNeedsRest } from './multiGroup.ts';
+export type { SubstitutePlayerOptions } from './substitutePlayer.ts';

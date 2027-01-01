@@ -2,6 +2,13 @@
 
 > **Agent note:** Read the top sections first. Search older entries with `rg` only when needed.
 
+## Addendum 1 January 2027: players in several groups (v0.13.19)
+Branch `feat/multi-group-players`, based on main `e8c96f0a`.
+- Done: setup player menu is a multi-select "Groups for …" dialog with Apply/Cancel; additional groups create linked entries (`<rootId>__mg<n>`, same person via `personOf`). Hard rule (a): a person is never in two unfinished matches at the same time, checked on round generation, substitutions (also server-side on snapshot publish), reopening a match, live group moves and late-arrival / re-enable. Rule (b): one other actually played finished match of rest between a person's matches in different groups, by live completion order; annulled unplayed matches do not count; legacy matches without `finish_seq` never block forever. The automatic stall exception is removed; the organizer can confirm "Start anyway" / "Substitute anyway" only for the rest rule when nothing else can progress, and every override is logged (who, when, round or matches, person) and shown to the organizer. Migration `migrations/0013_match_finish_seq.sql` (expand-only) adds nullable `matches.finish_seq` and `tournaments.multi_group_overrides`. Version 0.13.19 in all 11 languages.
+- Review fixes: stall without rest, substitution onto two courts, reset to 0:0 creating two open matches, voided unplayed matches and legacy matches without `finish_seq`, plus organizer-only logged override.
+- Open: CI and independent review by Stabschef; not merged or deployed. Apply migration 0013 to production D1 before deploying.
+- Tools: Git, GitHub CLI (`gh`), ripgrep, Playwright and gitleaks locally; no cloud agent.
+
 ## Addendum 1 January 2027: prompt cache stability
 Branch `docs/prompt-cache-stability`, based on main `c1c96265df1d3e7b35ca6546513318d72da41713`. Documentation only.
 - Done: added the "Prompt cache stability (token saving)" section to `AGENTS.md`.

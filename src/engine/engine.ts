@@ -25,6 +25,7 @@ import { MIN_PLAYERS, OPEN_GROUP_KEY, SUPER8_PLAYER_COUNT } from './types.ts';
 import { eligiblePlayers, openCourts, validateTournamentInput } from './validation.ts';
 import { avoidDuplicatePersons, avoidDuplicatePersonsInKnockout, plansHaveDuplicatePerson, replaceConflictingKnockoutSeeds } from './duplicatePerson.ts';
 import { hasSubstitutions } from './substitutePlayer.ts';
+import { linkedPersonOf, multiGroupBlockForRound, personName, reopenClash, stampFinishSequence } from './multiGroup.ts';
 import { seededPairsForFinals } from './finals.ts';
 
 export function createTournament(input: TournamentInput): Result<TournamentState> {
@@ -242,6 +243,35 @@ function buildMatches(
   });
 }
 
+
+/**
+ * True when a round of \`groupId\` is held back only by the rest rule and nothing else can
+ * progress: no match is unfinished anywhere and no other group can start a round that the
+ * multi-group rules allow. Only then may the organizer use the explicit "Start anyway" override.
+ */
+export function multiGroupRestOverrideAvailable(state: TournamentState, groupId: string): boolean {
+  if (state.groups.length < 2 || !state.groups.some((group) => group.id === groupId)) {
+    return false;
+  }
+  const blocked = generateRound(state, { groupId });
+  if (blocked.ok || blocked.error.code !== 'MULTI_GROUP_PLAYER_REST') {
+    return false;
+  }
+  if (state.matches.some((match) => !isSettledMatch(match))) {
+    return false;
+  }
+  for (const group of state.groups) {
+    if (group.id === groupId) {
+      continue;
+    }
+    const probe = generateRound(state, { groupId: group.id, courtLimit: undefined });
+    if (probe.ok) {
+      return false;
+    }
+  }
+  return true;
+}
+
 export function generateRound(state: TournamentState, options: GenerateRoundOptions = {}): Result<{
   state: TournamentState;
   round: GeneratedRound;
@@ -366,6 +396,18 @@ export function generateRound(state: TournamentState, options: GenerateRoundOpti
     : assignRankedCourts(planned.plans, availableCourtNumbers.slice(0, planned.plans.length));
   const matches = buildMatches(groupId, nextRound, assigned);
 
+  if (grouped && groupId !== null) {
+    const block = multiGroupBlockForRound(state, groupId, matches, {
+      restExempt: options.multiGroupRestExempt ? new Set(options.multiGroupRestExempt) : undefined,
+      allowRestOverride: options.allowMultiGroupRestOverride === true,
+    });
+    if (block) {
+      return block.kind === 'busy'
+        ? err('MULTI_GROUP_PLAYER_BUSY', `multi-group busy: ${block.name}`)
+        : err('MULTI_GROUP_PLAYER_REST', `multi-group rest: ${block.name}`);
+    }
+  }
+
   const pairingMode = pairingModeFor(
     state.config.format,
     planned.americanoVariant,
@@ -458,7 +500,13 @@ export function generateAllGroupRounds(
       continue;
     }
     const generated = generateRound(next, { ...options, groupId: group.id, courtLimit: share });
-    if (!generated.ok) return generated;
+    if (!generated.ok) {
+      // A group held back by the multi-group clash/rest guard simply starts later.
+      if (generated.error.code === 'MULTI_GROUP_PLAYER_BUSY' || generated.error.code === 'MULTI_GROUP_PLAYER_REST') {
+        continue;
+      }
+      return generated;
+    }
     next = generated.value.state;
     rounds.push(generated.value.round);
   }
@@ -524,6 +572,12 @@ export function applyScore(
     return err('KNOCKOUT_DOWNSTREAM_STARTED', 'the winner of this knockout match cannot change because a later final round already has scores');
   }
 
+  if (nextA === 0 && nextB === 0 && isSettledMatch(match)) {
+    const clash = reopenClash(state, matchIdValue);
+    if (clash) {
+      return err('MULTI_GROUP_REOPEN_CLASH', `multi-group reopen: ${personName(state, clash.person)}`);
+    }
+  }
   const reopenedCurrentRound = nextA === 0 && nextB === 0 && match.roundNumber === currentRound && isWaitingGroup(state, groupId);
   const updatedBase: TournamentState = {
     ...state,
@@ -552,10 +606,10 @@ export function applyScore(
   ) {
     const rebuilt = recalculateCurrentRound(updated, groupId);
     if (rebuilt.ok) {
-      return ok(rebuilt.value.state);
+      return ok({ ...rebuilt.value.state, matches: stampFinishSequence(state.matches, rebuilt.value.state.matches) });
     }
   }
-  return ok(updated);
+  return ok({ ...updated, matches: stampFinishSequence(state.matches, updated.matches) });
 }
 
 function zeroScore(match: Match): boolean {
@@ -612,6 +666,12 @@ export function setMatchVoided(state: TournamentState, matchIdValue: string, voi
     return err('KNOCKOUT_DOWNSTREAM_STARTED', 'this knockout match cannot be voided or restored because a later final round already has scores');
   }
 
+  if (!voided && zeroScore(match)) {
+    const clash = reopenClash(state, matchIdValue);
+    if (clash) {
+      return err('MULTI_GROUP_REOPEN_CLASH', `multi-group reopen: ${personName(state, clash.person)}`);
+    }
+  }
   const reopenedCurrentRound = !voided && zeroScore(match) && match.roundNumber === currentRound && isWaitingGroup(state, groupId);
   const updatedBase: TournamentState = {
     ...state,
@@ -638,13 +698,15 @@ export function setMatchVoided(state: TournamentState, matchIdValue: string, voi
     laterKnockoutMatches.length > 0 &&
     laterKnockoutMatches.every((item) => zeroScore(item) && !isVoidedMatch(item))
   ) {
-    return ok(rollbackUnplayedKnockoutRounds(updated, groupId, match.roundNumber));
+    const rolledBack = rollbackUnplayedKnockoutRounds(updated, groupId, match.roundNumber);
+    return ok({ ...rolledBack, matches: stampFinishSequence(state.matches, rolledBack.matches) });
   }
 
   if (isPastRound && laterKnockoutMatches.length > 0 && laterKnockoutMatches.every(zeroScore)) {
-    return ok(rebuildUnplayedFinalRound(updated, groupId));
+    const rebuilt = rebuildUnplayedFinalRound(updated, groupId);
+    return ok({ ...rebuilt, matches: stampFinishSequence(state.matches, rebuilt.matches) });
   }
-  return ok(updated);
+  return ok({ ...updated, matches: stampFinishSequence(state.matches, updated.matches) });
 }
 
 /**
@@ -757,7 +819,17 @@ export function recalculateCurrentRound(
       [target ?? OPEN_GROUP_KEY]: round - 1,
     },
   };
-  return generateRound(rewound, state.groups.length > 0 ? { ...options, groupId: target } : { ...options, groupId: undefined });
+  const exempt = [...new Set(matches.flatMap((match) => [...match.teamA, ...match.teamB].map((id) => linkedPersonOf(id))))];
+  const generated = generateRound(
+    rewound,
+    state.groups.length > 0
+      ? { ...options, groupId: target, multiGroupRestExempt: exempt }
+      : { ...options, groupId: undefined },
+  );
+  if (!generated.ok) {
+    return generated;
+  }
+  return ok({ ...generated.value, state: { ...generated.value.state, matches: stampFinishSequence(state.matches, generated.value.state.matches) } });
 }
 
 export function addLateJoiner(

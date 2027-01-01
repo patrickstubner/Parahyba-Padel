@@ -17,6 +17,7 @@ import {
   finalsStatus,
   finishTournament,
   generateRound,
+  multiGroupRestOverrideAvailable,
   recalculateCurrentRound,
   moveMatchCourt,
   movePlayerToGroup,
@@ -51,6 +52,11 @@ import { nextPlayerId } from '../state/ids.ts';
 import { moveItemById } from '../state/draftOps.ts';
 import { applyDraftValue, type ScoreDraft } from '../state/scoreDraft.ts';
 import type { StoredTournament, TournamentPhase } from '../state/storage.ts';
+import {
+  MAX_MULTI_GROUP_OVERRIDES,
+  type MultiGroupOverride,
+  type MultiGroupOverrideKind,
+} from '../lib/multiGroupOverrides.ts';
 import { applyMexicanoAlgo, type MexicanoAlgo } from '../state/templates.ts';
 import { howWePlayRules } from '../lib/howWePlay.ts';
 import { AlgoChips, AlgoInfo, AmInfo, algoName, amName, type EloGroup } from './InfoDialogs.tsx';
@@ -77,6 +83,8 @@ interface LiveScreenProps {
   pendingScores: Record<string, ScoreDraft>;
   readOnly?: boolean;
   spectator?: boolean;
+  /** Display name of the signed-in organizer, recorded in the multi-group override log. */
+  organizerName?: string | null;
   liveSyncStatus?: LiveSyncStatus;
   viewerFilter?: string;
   shareHref?: string;
@@ -253,6 +261,7 @@ export function LiveScreen({
   pendingScores,
   readOnly = false,
   spectator = false,
+  organizerName = null,
   liveSyncStatus = 'idle',
   viewerFilter = '',
   shareHref,
@@ -388,6 +397,10 @@ export function LiveScreen({
   /** Organizer-only void/restore and group-move controls. */
   const organizerControls = pastEditable;
   const [voidConfirmFor, setVoidConfirmFor] = useState<string | null>(null);
+  /** Round held back by the rest rule while nothing else can progress: organizer override prompt. */
+  const [restOverridePrompt, setRestOverridePrompt] = useState<{ groupId: string; random: boolean; name: string } | null>(null);
+  /** Substitution held back by the rest rule: organizer override offered in the substitution panel. */
+  const [subRestPrompt, setSubRestPrompt] = useState<string | null>(null);
   const [rosterOpen, setRosterOpen] = useState(false);
   const [moveFor, setMoveFor] = useState<string | null>(null);
   const [moveTarget, setMoveTarget] = useState('');
@@ -430,7 +443,7 @@ export function LiveScreen({
     const result = voided ? restoreMatch(state, match.id) : voidMatch(state, match.id);
     setVoidConfirmFor(null);
     if (!result.ok) {
-      onToast(knockoutErrorText(result.error.code) ?? copy.errorGeneric);
+      onToast(multiGroupErrorText(result.error.code, result.error.message) ?? knockoutErrorText(result.error.code) ?? copy.errorGeneric);
       return;
     }
     const keptIds = new Set(result.value.matches.map((item) => item.id));
@@ -635,7 +648,7 @@ export function LiveScreen({
     return copy.substitutionFailed;
   }
 
-  function confirmSubstitute(key: string) {
+  function confirmSubstitute(key: string, overrideRest = false) {
     const injured = state.players.find((player) => player.id === subInjured);
     if (!injured) {
       return;
@@ -644,13 +657,30 @@ export function LiveScreen({
       subSource === 'walk_in'
         ? { kind: 'walk_in' as const, name: subName, ...(mixedMode && subPool ? { mixedPool: subPool } : {}) }
         : { kind: subSource, playerId: subCandidate };
-    const result = substitutePlayer(state, injured.id, replacement);
+    const result = substitutePlayer(state, injured.id, replacement, { allowMultiGroupRestOverride: overrideRest });
     if (!result.ok) {
+      if (result.error.code === 'MULTI_GROUP_PLAYER_BUSY' || result.error.code === 'MULTI_GROUP_PLAYER_REST') {
+        const name = blockedPersonName(result.error.message);
+        if (result.error.code === 'MULTI_GROUP_PLAYER_REST' && organizerControls && !overrideRest) {
+          setSubRestPrompt(name);
+          setSubError(null);
+          return;
+        }
+        setSubRestPrompt(null);
+        setSubError(copy.multiGroupBusy.replace('{name}', name));
+        return;
+      }
       setSubError(substitutionErrorText(result.error.code));
       return;
     }
     setSubError(null);
-    onTournament({ ...tournament, engine: result.value.state });
+    setSubRestPrompt(null);
+    const nextTournament: StoredTournament = { ...tournament, engine: result.value.state };
+    onTournament(
+      overrideRest
+        ? recordOverride(nextTournament, 'substitution', injured.groupId, null, result.value.replacedMatchIds, result.value.substituteName)
+        : nextTournament,
+    );
     const message = copy.substitutedToast.replace('{injured}', injured.name).replace('{substitute}', result.value.substituteName);
     onToast(message);
     setSubDone({ key, substituteId: result.value.substitutePlayerId, message, overlap: result.value.overlapWarning });
@@ -788,6 +818,21 @@ export function LiveScreen({
         {subError ? (
           <div className="pp-sub-error" role="alert" data-sub-error={key}>
             {subError}
+          </div>
+        ) : null}
+        {subRestPrompt && organizerControls ? (
+          <div className="pp-recalc-prompt" role="alertdialog" data-sub-rest-override={key}>
+            <div className="pp-recalc-title">{copy.multiGroupOverrideTitle}</div>
+            <div className="pp-recalc-body">{copy.multiGroupSubOverrideBody.replace('{name}', subRestPrompt)}</div>
+            <div className="pp-recalc-body">{'⚠ ' + copy.multiGroupSubOverrideWarning}</div>
+            <div className="pp-past-actions">
+              <button type="button" className="pp-pill" data-sub-rest-cancel={key} onClick={() => setSubRestPrompt(null)}>
+                {copy.multiGroupOverrideCancel}
+              </button>
+              <button type="button" className="pp-btn pp-past-save" data-sub-rest-confirm={key} onClick={() => confirmSubstitute(key, true)}>
+                {copy.multiGroupSubOverrideConfirm}
+              </button>
+            </div>
           </div>
         ) : null}
         <div className="pp-past-actions">
@@ -1115,6 +1160,52 @@ export function LiveScreen({
     onTournament({ ...tournament, engine: updated.value });
   }
 
+  function renderMultiGroupOverrideLog() {
+    const entries = tournament.multiGroupOverrides ?? [];
+    if (!organizerControls || entries.length === 0) {
+      return null;
+    }
+    const groupName = (groupId: string | null) =>
+      groupId === null ? '' : (state.groups.find((group) => group.id === groupId)?.name ?? groupId);
+    const formatTime = (iso: string) => {
+      const date = new Date(iso);
+      if (Number.isNaN(date.getTime())) return iso;
+      try {
+        return new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' }).format(date);
+      } catch {
+        return date.toLocaleString();
+      }
+    };
+    return (
+      <section className="pp-card" data-multi-group-override-log="1">
+        <div className="pp-recalc-title">{copy.multiGroupOverrideLogTitle}</div>
+        <ul className="pp-hint" style={{ margin: '6px 0 0', paddingLeft: 18 }}>
+          {[...entries].reverse().map((entry, index) => {
+            const by = entry.by === 'super-admin' ? 'Admin' : entry.by;
+            const text =
+              entry.kind === 'round'
+                ? copy.multiGroupOverrideLogRound
+                    .replace('{time}', formatTime(entry.at))
+                    .replace('{by}', by)
+                    .replace('{round}', String(entry.roundNumber ?? ''))
+                    .replace('{group}', groupName(entry.groupId))
+                    .replace('{name}', entry.person)
+                : copy.multiGroupOverrideLogSubstitution
+                    .replace('{time}', formatTime(entry.at))
+                    .replace('{by}', by)
+                    .replace('{group}', groupName(entry.groupId))
+                    .replace('{name}', entry.person);
+            return (
+              <li key={entry.at + '-' + index} data-multi-group-override-entry={entry.kind}>
+                {text}
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    );
+  }
+
   function renderRoster() {
     if (!organizerControls) {
       return null;
@@ -1237,6 +1328,12 @@ export function LiveScreen({
     return null;
   }
 
+  function multiGroupErrorText(code: string, message: string): string | null {
+    if (code === 'MULTI_GROUP_REOPEN_CLASH') return copy.multiGroupReopenClash.replace('{name}', blockedPersonName(message));
+    if (code === 'MULTI_GROUP_PLAYER_BUSY') return copy.multiGroupBusy.replace('{name}', blockedPersonName(message));
+    return null;
+  }
+
   function commitScores(match: Match, draft: ScoreDraft) {
     const nextPending = { ...pendingScores, [match.id]: draft };
     if (draft.scoreA !== null && draft.scoreB !== null) {
@@ -1257,6 +1354,11 @@ export function LiveScreen({
       const knockoutMessage = knockoutErrorText(applied.error.code);
       if (knockoutMessage) {
         onToast(knockoutMessage);
+      }
+      const multiGroupMessage = multiGroupErrorText(applied.error.code, applied.error.message);
+      if (multiGroupMessage) {
+        onToast(multiGroupMessage);
+        return;
       }
     }
     onPending(nextPending);
@@ -1280,7 +1382,7 @@ export function LiveScreen({
     }
     const applied = applyScore(state, match.id, draft.scoreA, draft.scoreB);
     if (!applied.ok) {
-      onToast(knockoutErrorText(applied.error.code) ?? copy.pastScoreInvalid);
+      onToast(multiGroupErrorText(applied.error.code, applied.error.message) ?? knockoutErrorText(applied.error.code) ?? copy.pastScoreInvalid);
       return;
     }
     const cleaned = { ...pendingScores };
@@ -1322,7 +1424,7 @@ export function LiveScreen({
     }
     const checked = applyScore(state, match.id, draft.scoreA, draft.scoreB);
     if (!checked.ok) {
-      onToast(knockoutErrorText(checked.error.code) ?? copy.pastScoreInvalid);
+      onToast(multiGroupErrorText(checked.error.code, checked.error.message) ?? knockoutErrorText(checked.error.code) ?? copy.pastScoreInvalid);
       return;
     }
     const unchanged = (match.scoreA ?? 0) === draft.scoreA && (match.scoreB ?? 0) === draft.scoreB;
@@ -1471,7 +1573,117 @@ export function LiveScreen({
     onToast(name ? `${name}: ${copy.groupWaitingCourt}` : copy.groupWaitingCourt);
   }
 
+  function blockedPersonName(message: string): string {
+    return message.replace(/^multi-group (busy|rest|reopen): /, '');
+  }
+
+  function handleMultiGroupBlock(code: string, message: string, groupId: string | null, random: boolean) {
+    const name = blockedPersonName(message);
+    if (code === 'MULTI_GROUP_PLAYER_BUSY') {
+      setRestOverridePrompt(null);
+      onToast(copy.multiGroupBusy.replace('{name}', name));
+      return;
+    }
+    if (organizerControls && groupId !== null && multiGroupRestOverrideAvailable(state, groupId)) {
+      setRestOverridePrompt({ groupId, random, name });
+      return;
+    }
+    setRestOverridePrompt(null);
+    onToast(copy.multiGroupRest.replace('{name}', name));
+  }
+
+  function recordOverride(
+    target: StoredTournament,
+    kind: MultiGroupOverrideKind,
+    groupId: string | null,
+    roundNumber: number | null,
+    matchIds: string[],
+    person: string,
+  ): StoredTournament {
+    const entry: MultiGroupOverride = {
+      at: new Date().toISOString(),
+      by: organizerName?.trim() || copy.multiGroupOverrideOrganizerFallback,
+      kind,
+      groupId,
+      roundNumber,
+      matchIds,
+      person,
+    };
+    return { ...target, multiGroupOverrides: [...(target.multiGroupOverrides ?? []), entry].slice(-MAX_MULTI_GROUP_OVERRIDES) };
+  }
+
+  /** Organizer override: starts the held-back round despite the rest rule. The clash rule still applies. */
+  function confirmRestOverride() {
+    const prompt = restOverridePrompt;
+    setRestOverridePrompt(null);
+    if (!prompt || !organizerControls) {
+      return;
+    }
+    const groupId = prompt.groupId;
+    const leavingMatches = currentMatches(state, groupId);
+    const generated = generateRound(state, { groupId, random: prompt.random, allowMultiGroupRestOverride: true });
+    if (!generated.ok) {
+      if (generated.error.code === 'MULTI_GROUP_PLAYER_BUSY' || generated.error.code === 'MULTI_GROUP_PLAYER_REST') {
+        onToast(copy.multiGroupBusy.replace('{name}', blockedPersonName(generated.error.message)));
+        return;
+      }
+      onToast(copy.errorGeneric);
+      return;
+    }
+    startLeaving(groupId, leavingMatches);
+    const finishedRound = currentRound(state, groupId);
+    const nextTournament = withRoundCompletion(
+      {
+        ...tournament,
+        engine: generated.value.state,
+        groupRandomRounds: prompt.random
+          ? { ...tournament.groupRandomRounds, [groupId]: [...(tournament.groupRandomRounds[groupId] ?? []), generated.value.round.roundNumber] }
+          : tournament.groupRandomRounds,
+      },
+      generated.value.state,
+      groupId,
+      finishedRound,
+    );
+    onTournament(
+      recordOverride(
+        nextTournament,
+        'round',
+        groupId,
+        generated.value.round.roundNumber,
+        generated.value.round.matches.map((match) => match.id),
+        prompt.name,
+      ),
+      {},
+    );
+    onToast(copy.multiGroupOverrideDone.replace('{name}', prompt.name));
+  }
+
+  function renderRestOverridePrompt(groupId: string) {
+    if (!restOverridePrompt || restOverridePrompt.groupId !== groupId || !organizerControls) {
+      return null;
+    }
+    const groupName = state.groups.find((group) => group.id === groupId)?.name ?? groupId;
+    return (
+      <div className="pp-recalc-prompt" role="alertdialog" data-multi-group-override={groupId}>
+        <div className="pp-recalc-title">{copy.multiGroupOverrideTitle}</div>
+        <div className="pp-recalc-body">
+          {copy.multiGroupOverrideBody.replace('{name}', restOverridePrompt.name).replace('{group}', groupName)}
+        </div>
+        <div className="pp-recalc-body">{'⚠ ' + copy.multiGroupOverrideWarning}</div>
+        <div className="pp-past-actions">
+          <button type="button" className="pp-pill" data-multi-group-override-cancel={groupId} onClick={() => setRestOverridePrompt(null)}>
+            {copy.multiGroupOverrideCancel}
+          </button>
+          <button type="button" className="pp-btn pp-past-save" data-multi-group-override-confirm={groupId} onClick={confirmRestOverride}>
+            {copy.multiGroupOverrideStart}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   function advance(groupId: string | null, random = false) {
+    setRestOverridePrompt(null);
     if (recalcPrompt && recalcPrompt.groupId === (grouped ? groupId : null)) {
       setRecalcPrompt(null);
     }
@@ -1488,6 +1700,10 @@ export function LiveScreen({
     }
     const generated = generateRound(state, grouped ? { groupId, random } : { random });
     if (!generated.ok) {
+      if (generated.error.code === 'MULTI_GROUP_PLAYER_BUSY' || generated.error.code === 'MULTI_GROUP_PLAYER_REST') {
+        handleMultiGroupBlock(generated.error.code, generated.error.message, groupId, random);
+        return;
+      }
       if (generated.error.code === 'INVALID_COURT' && grouped && groupId !== null) {
         if (leavingMatches.length > 0 && leavingMatches.every(isSettledMatch)) {
           finishRoundIntoWaiting(groupId, leavingMatches);
@@ -2438,6 +2654,7 @@ export function LiveScreen({
                           ) : null}
                         </div>
                       ) : null}
+                      {renderRestOverridePrompt(group.id)}
                     </div>
                   );
                 })}
@@ -2877,6 +3094,7 @@ export function LiveScreen({
       </section>
 
       {renderRoster()}
+      {renderMultiGroupOverrideLog()}
 
       {photosSlot ?? null}
 

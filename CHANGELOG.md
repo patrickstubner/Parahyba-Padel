@@ -4,6 +4,20 @@ All notable changes to Parahyba Padel are documented in this file.
 
 ## [Unreleased]
 
+## [0.13.19] — 2027-01-01
+
+### Added
+- **Players in several groups (setup multi-select):** The player menu in tournament setup ("«Name» move") is now "Groups for «Name»". Every group row is a toggle (`role="checkbox"`) with a check mark when active; the person's current groups start active. "Apply" commits the selection and "Cancel" or the X discards it. Applying with no group selected shows an inline hint and changes nothing. New strings are translated in all 11 languages.
+- **Linked per-group entries:** A player record still belongs to one group. Each additional group gets its own record with the same name and the id `<rootId>__mg<n>`. `personOf()` maps linked ids (and substitution aliases of them) to the root record, so duplicate-person guards, substitution checks and renaming treat all entries as one person. No player column changes. Dragging an entry into a group where the person already plays is ignored, and removing or deactivating a group drops extra entries of the same person in one group.
+- **Multi-group rules (`src/engine/multiGroup.ts`):**
+  - **Rule (a), hard:** a person is never in two unfinished matches at the same time, anywhere. This is checked when a group round is generated (including `generateAllGroupRounds` and round recalculation), on every substitution (client engine; the snapshot API also rejects a live snapshot where one person has unfinished matches in two different groups with HTTP 409), when a finished or annulled match is reopened (reset to 0:0 or restore), and after live group moves and late-arrival / re-enable changes. Reopening is refused with a translated reason, and `finish_seq` is cleared when a match is reopened.
+  - **Rule (b), rest:** between a person's match in one group and their next match in another group, at least one other actually played match (not involving that person) must have finished in the live completion order (`matches.finish_seq`). An annulled match that was never played does not count. Legacy fallback: finished matches without `finish_seq` count as finished before every match that has one; if no finished match has a sequence number at all, the order is unknown and the rest counts as done when at least one other played match exists, so legacy data never blocks forever.
+  - **No automatic stall exception.** When a round or substitution is held back only by the rest rule and nothing else can progress (no unfinished match anywhere and no other group can start an allowed round), the organizer sees a translated explanation and an explicit "Start anyway" / "Substitute anyway" confirmation with a warning. The override never bypasses rule (a). Every override is logged durably with who, when, the round or matches and the person (`tournaments.multi_group_overrides`, JSON), and the log is shown to the organizer on the Live screen. Only authenticated organizers can publish snapshots; the server attributes new log entries to the authenticated actor.
+  - Regenerating a round that already exists (move, presence change, recalculation) checks rule (a) but does not re-apply the rest rule to persons who were already scheduled in that round.
+  - Migration `migrations/0013_match_finish_seq.sql` (expand-only) adds nullable `matches.finish_seq` and nullable `tournaments.multi_group_overrides`. Reads and writes fall back gracefully when it is not applied yet.
+  - Limitation: the rest rule holds back the whole next round of a group, not a single match.
+- Tests: `tests/unit/multiGroupPlayers.test.ts`, `tests/unit/multiGroupReviewFixes.test.ts`, `tests/unit/multiGroupServer.test.ts`, `src/multiGroupDialog.test.tsx`.
+
 ## [0.13.18] — 2027-01-01
 
 ### Changed
