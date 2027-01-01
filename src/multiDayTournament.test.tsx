@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from '@rstest/core';
 import { cleanup, fireEvent, render } from '@testing-library/react';
+import { readFileSync } from 'node:fs';
 import { useState } from 'react';
 import { applyScore, createTournament, generateRound } from './engine/index.ts';
 import type { TournamentDay, TournamentInput } from './engine/types.ts';
@@ -150,6 +151,62 @@ describe('Multi-day tournaments UI (Issue #115)', () => {
     // Remove remaining extra day -> returns cleanly to single-day setup
     fireEvent.click(container.querySelector<HTMLButtonElement>('[data-remove-tournament-day="2"]')!);
     expect(container.querySelector('[data-multiday-editor="1"]')).toBeNull();
+  });
+
+  it('uses the same date and time field layout for every day and edits each day independently', () => {
+    const c = COPY.en;
+    const { container } = render(<SetupHarness initial={emptyDraft('2027-02-06')} />);
+    fireEvent.click(container.querySelector<HTMLButtonElement>('[data-add-tournament-day="1"]')!);
+    fireEvent.click(container.querySelector<HTMLButtonElement>('[data-add-tournament-day="1"]')!);
+
+    const groups = [...container.querySelectorAll('.pp-datetime')];
+    expect(groups).toHaveLength(3);
+    groups.forEach((group, index) => {
+      const fields = [...group.children];
+      expect(fields.map((field) => field.querySelector('input')?.type)).toEqual(['date', 'time', 'time']);
+      expect(fields.map((field) => field.querySelector('.pp-label')?.textContent)).toEqual([
+        c.dateCalendar,
+        c.startTime,
+        c.endTimeOptional,
+      ]);
+      expect(fields[0]?.classList.contains('pp-datetime-date')).toBe(true);
+      const dayLabel = c.multiDayDayLabel.replace('{n}', String(index + 1));
+      expect(fields.map((field) => field.querySelector('input')?.getAttribute('aria-label'))).toEqual(
+        [c.dateCalendar, c.startTime, c.endTimeOptional].map((label) =>
+          index === 0 ? label : dayLabel + ' · ' + label,
+        ),
+      );
+    });
+
+    const values = [
+      ['2027-02-06', '09:00', '18:00'],
+      ['2027-02-07', '10:00', '17:00'],
+      ['2027-02-08', '11:00', '16:00'],
+    ];
+    groups.forEach((group, index) => {
+      [...group.querySelectorAll('input')].forEach((input, field) => {
+        fireEvent.change(input, { target: { value: values[index]![field]! } });
+      });
+    });
+    const readValues = () =>
+      [...container.querySelectorAll('.pp-datetime')].map((group) =>
+        [...group.querySelectorAll('input')].map((input) => input.value),
+      );
+    expect(readValues()).toEqual(values);
+
+    fireEvent.change(groups[0]!.querySelectorAll('input')[2]!, { target: { value: '' } });
+    expect(readValues()[0]).toEqual(['2027-02-06', '09:00', '']);
+    expect(readValues().slice(1)).toEqual(values.slice(1));
+    expect(container.querySelectorAll('[data-remove-tournament-day]')).toHaveLength(2);
+    expect(container.querySelector('[data-setup-datetime="1"]')).toBe(groups[0]);
+
+    const css = readFileSync('src/App.css', 'utf8');
+    expect(css).toMatch(/\.pp-datetime\s*\{\s*display:\s*grid;\s*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\);/);
+    expect(css).toMatch(/\.pp-datetime\s*>\s*\.pp-datetime-date\s*\{\s*grid-column:\s*1\s*\/\s*-1;/);
+    const gridDefinitions = [...css.matchAll(/\.pp-datetime\s*\{([^}]*)\}/g)]
+      .map((match) => match[1]!)
+      .filter((block) => block.includes('grid-template'));
+    expect(gridDefinitions).toHaveLength(1);
   });
 
   it('shows current day badge, planned day+time on rounds, and switches Standings between Overall and Day 1 / Day 2', () => {

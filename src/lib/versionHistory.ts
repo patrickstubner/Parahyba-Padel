@@ -19,6 +19,80 @@ export interface ChangelogEntry {
 /** Shipped product milestones for the real app, newest first. */
 export const VERSION_HISTORY: ChangelogEntry[] = [
   {
+    "id": "unified-tournament-day-fields",
+    "version": "0.13.18",
+    "date": "01.01.2027",
+    "kind": "feature",
+    "text": {
+      "pt-BR": {
+        "title": "Disposição uniforme das datas e horários",
+        "items": [
+          "Na configuração do torneio, todos os dias agora exibem a data em uma linha própria e, logo abaixo, o horário de início e o horário final opcional lado a lado."
+        ]
+      },
+      "de": {
+        "title": "Einheitliche Anordnung von Datum und Zeiten",
+        "items": [
+          "Im Turnier-Setup steht jetzt bei jedem Turniertag das Datum in einer eigenen Zeile. Darunter befinden sich die Startzeit und die optionale Endzeit nebeneinander."
+        ]
+      },
+      "en": {
+        "title": "Consistent layout for tournament dates and times",
+        "items": [
+          "In tournament setup, every day now shows the date on its own row, with the start time and optional end time side by side on the row below."
+        ]
+      },
+      "es": {
+        "title": "Disposición uniforme de fechas y horarios",
+        "items": [
+          "En la configuración del torneo, cada día muestra ahora la fecha en una fila propia y, debajo, la hora de inicio y la hora de finalización opcional una junto a otra."
+        ]
+      },
+      "fr": {
+        "title": "Disposition uniforme des dates et des horaires",
+        "items": [
+          "Dans la configuration du tournoi, chaque jour affiche désormais la date sur une ligne distincte, puis l’heure de début et l’heure de fin facultative côte à côte sur la ligne suivante."
+        ]
+      },
+      "it": {
+        "title": "Disposizione uniforme di date e orari",
+        "items": [
+          "Nella configurazione del torneo, ogni giorno mostra ora la data su una riga dedicata e, nella riga sottostante, l’ora di inizio e l’ora di fine facoltativa una accanto all’altra."
+        ]
+      },
+      "nl": {
+        "title": "Uniforme indeling van datums en tijden",
+        "items": [
+          "Bij het instellen van een toernooi staat de datum voor elke dag nu op een eigen regel, met daaronder de starttijd en de optionele eindtijd naast elkaar."
+        ]
+      },
+      "pl": {
+        "title": "Jednolity układ dat i godzin",
+        "items": [
+          "W ustawieniach turnieju data każdego dnia zajmuje teraz osobny wiersz, a poniżej obok siebie znajdują się godzina rozpoczęcia i opcjonalna godzina zakończenia."
+        ]
+      },
+      "ru": {
+        "title": "Единое расположение дат и времени",
+        "items": [
+          "В настройках турнира дата каждого дня теперь отображается в отдельной строке, а ниже рядом расположены время начала и необязательное время окончания."
+        ]
+      },
+      "sv": {
+        "title": "Enhetlig placering av datum och tider",
+        "items": [
+          "När du skapar en turnering visas nu datumet för varje dag på en egen rad, med starttiden och den valfria sluttiden bredvid varandra på raden under."
+        ]
+      },
+      "ht": {
+        "title": "Menm dispozisyon pou dat ak lè yo",
+        "items": [
+          "Nan konfigirasyon tounwa a, chak jou kounye a montre dat la sou yon liy apa, epi lè kòmansman an ak lè fini an, ki opsyonèl, parèt yonn akote lòt sou liy ki anba a."
+        ]
+      }
+    }
+  },
+  {
     "id": "multi-day-tournaments",
     "version": "0.13.17",
     "date": "30.12.2026",

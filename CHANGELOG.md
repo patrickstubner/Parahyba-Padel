@@ -4,6 +4,11 @@ All notable changes to Parahyba Padel are documented in this file.
 
 ## [Unreleased]
 
+## [0.13.18] — 2027-01-01
+
+### Changed
+- **Consistent layout for tournament dates and times:** Every day in tournament setup, including day 1, now uses the shared `TournamentDayFields` component. The date spans the full first row, and the start time and optional end time appear below it in two equal columns on both mobile and desktop. Existing labels, translations, validation, and day removal are unchanged.
+
 ## [0.13.17] — 2026-12-30
 
 ### Added
