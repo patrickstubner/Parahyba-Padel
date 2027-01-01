@@ -4,6 +4,13 @@ All notable changes to Parahyba Padel are documented in this file.
 
 ## [Unreleased]
 
+## [0.13.20] — 2027-01-01
+
+### Security
+- **Override log removed from the public tournament response (functions/lib/publicTournament.ts):** GET /api/t/:slug (and the live-sync snapshots built from the same loader) no longer include multiGroupOverrides, so the log of rest-rule overrides and the organizer name stored in by are not exposed publicly. The log stays stored in tournaments.multi_group_overrides and visible to the organizer on the organizer's own device. No schema change.
+- **Append-only override log (functions/lib/tournaments.ts):** storeMultiGroupOverrides no longer replaces the stored log with the client's list. Stored entries are kept exactly as recorded (content, author and order); incoming entries are matched by a stable key (at, kind, groupId, roundNumber, sorted matchIds, person) and ignored when already stored, so a publisher cannot erase or rewrite entries. New entries are appended and still attributed to the authenticated actor on the server. Size cap: stored entries are never dropped; new entries are appended only while the log is below MAX_MULTI_GROUP_OVERRIDES (200).
+- Tests: tests/unit/multiGroupServer.test.ts (public response without the log, anonymous and with the organizer cookie; empty or partial client list keeps stored entries; deduplication and no rewrite; size cap keeps stored entries).
+
 ## [0.13.19] — 2027-01-01
 
 ### Added

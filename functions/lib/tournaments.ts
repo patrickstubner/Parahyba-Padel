@@ -1,4 +1,4 @@
-import { sanitizeMultiGroupOverrides, serializeMultiGroupOverridesForDb, type MultiGroupOverride } from '../../src/lib/multiGroupOverrides.ts';
+import { MAX_MULTI_GROUP_OVERRIDES, sanitizeMultiGroupOverrides, serializeMultiGroupOverridesForDb, type MultiGroupOverride } from '../../src/lib/multiGroupOverrides.ts';
 import { personOf } from '../../src/engine/substitutePlayer.ts';
 import { sanitizeStoredGroupColor } from './groupColors.ts';
 import { isSuperAdminSession } from './adminAuth.ts';
@@ -1402,6 +1402,7 @@ function crossGroupClash(snapshot: ParsedSnapshot): string | null {
  * Stores the override log. Only authenticated organizers (or admins) reach this point, so the
  * override is organizer-only on the server too. Entries already stored keep their recorded
  * author; new entries are attributed to the authenticated actor, never to a client-sent name.
+ * The log is append-only: existing entries are never deleted or modified by a client list.
  */
 async function storeMultiGroupOverrides(
   db: D1Database,
@@ -1416,11 +1417,25 @@ async function storeMultiGroupOverrides(
       [tournamentId],
     );
     const stored = sanitizeMultiGroupOverrides(row?.multi_group_overrides ?? null);
-    const key = (entry: MultiGroupOverride) => [entry.at, entry.kind, entry.groupId ?? '', entry.person].join('|');
-    const storedByKey = new Map(stored.map((entry) => [key(entry), entry.by]));
-    const merged = incoming.map((entry) => ({ ...entry, by: storedByKey.get(key(entry)) ?? actorName }));
+    // Append-only: stored entries are kept exactly as recorded (content, author and order).
+    // Incoming entries whose stable key is already stored are ignored, so a publisher can
+    // neither erase nor rewrite the log. New entries are attributed to the authenticated actor.
+    const key = (entry: MultiGroupOverride) =>
+      JSON.stringify([entry.at, entry.kind, entry.groupId, entry.roundNumber, [...entry.matchIds].sort(), entry.person]);
+    const seen = new Set(stored.map(key));
+    const merged: MultiGroupOverride[] = [...stored];
+    for (const entry of incoming) {
+      const k = key(entry);
+      if (seen.has(k)) continue;
+      seen.add(k);
+      merged.push({ ...entry, by: actorName });
+    }
+    // Size cap: stored entries are never dropped. New entries are appended only while the log
+    // is below the cap; beyond it, further new entries are not recorded.
+    const room = Math.max(0, MAX_MULTI_GROUP_OVERRIDES - stored.length);
+    const capped = [...stored, ...merged.slice(stored.length, stored.length + room)];
     await executeChanges(db, 'UPDATE tournaments SET multi_group_overrides = ? WHERE id = ?', [
-      serializeMultiGroupOverridesForDb(merged),
+      serializeMultiGroupOverridesForDb(capped),
       tournamentId,
     ]);
   } catch {

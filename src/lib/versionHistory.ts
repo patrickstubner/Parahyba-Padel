@@ -19,6 +19,91 @@ export interface ChangelogEntry {
 /** Shipped product milestones for the real app, newest first. */
 export const VERSION_HISTORY: ChangelogEntry[] = [
   {
+    "id": "override-log-privacy",
+    "version": "0.13.20",
+    "date": "01.01.2027",
+    "kind": "tech",
+    "text": {
+      "pt-BR": {
+        "title": "Privacidade do registro de exceções",
+        "items": [
+          "O registro das exceções à regra de pausa entre grupos, incluindo o nome do organizador, não aparece mais na visualização pública do torneio. Ele continua visível apenas para o organizador.",
+          "O registro salvo no servidor só recebe novas entradas. Uma publicação não pode mais apagar nem alterar entradas existentes."
+        ]
+      },
+      "de": {
+        "title": "Datenschutz des Ausnahme-Protokolls",
+        "items": [
+          "Das Protokoll der Ausnahmen von der Pausenregel zwischen Gruppen, einschliesslich des Namens des Organisators, erscheint nicht mehr in der öffentlichen Turnieransicht. Es bleibt nur für den Organisator sichtbar.",
+          "Das gespeicherte Protokoll auf dem Server wird nur noch ergänzt. Eine Veröffentlichung kann bestehende Einträge nicht mehr löschen oder ändern."
+        ]
+      },
+      "en": {
+        "title": "Privacy of the override log",
+        "items": [
+          "The log of overrides of the rest rule between groups, including the organizer's name, is no longer included in the public tournament view. It stays visible to the organizer only.",
+          "The stored log on the server is now append-only. A publish can no longer erase or change existing entries."
+        ]
+      },
+      "es": {
+        "title": "Privacidad del registro de excepciones",
+        "items": [
+          "El registro de las excepciones a la regla de pausa entre grupos, incluido el nombre del organizador, ya no aparece en la vista pública del torneo. Solo sigue visible para el organizador.",
+          "El registro guardado en el servidor ahora solo admite nuevas entradas. Una publicación ya no puede borrar ni modificar entradas existentes."
+        ]
+      },
+      "fr": {
+        "title": "Confidentialité du journal des exceptions",
+        "items": [
+          "Le journal des exceptions à la règle de pause entre groupes, y compris le nom de l'organisateur, n'apparaît plus dans la vue publique du tournoi. Il reste visible uniquement pour l'organisateur.",
+          "Le journal enregistré sur le serveur ne fait plus qu'ajouter des entrées. Une publication ne peut plus effacer ni modifier les entrées existantes."
+        ]
+      },
+      "it": {
+        "title": "Riservatezza del registro delle eccezioni",
+        "items": [
+          "Il registro delle eccezioni alla regola di pausa tra gruppi, compreso il nome dell'organizzatore, non compare più nella vista pubblica del torneo. Resta visibile solo all'organizzatore.",
+          "Il registro salvato sul server ora accetta solo nuove voci. Una pubblicazione non può più cancellare o modificare le voci esistenti."
+        ]
+      },
+      "nl": {
+        "title": "Privacy van het uitzonderingenlogboek",
+        "items": [
+          "Het logboek van uitzonderingen op de pauzeregel tussen groepen, inclusief de naam van de organisator, staat niet meer in de openbare toernooiweergave. Het blijft alleen zichtbaar voor de organisator.",
+          "Het opgeslagen logboek op de server wordt alleen nog aangevuld. Een publicatie kan bestaande vermeldingen niet meer wissen of wijzigen."
+        ]
+      },
+      "pl": {
+        "title": "Prywatność dziennika wyjątków",
+        "items": [
+          "Dziennik wyjątków od zasady przerwy między grupami, wraz z nazwiskiem organizatora, nie pojawia się już w publicznym widoku turnieju. Pozostaje widoczny tylko dla organizatora.",
+          "Dziennik zapisany na serwerze jest teraz tylko uzupełniany. Publikacja nie może już usunąć ani zmienić istniejących wpisów."
+        ]
+      },
+      "ru": {
+        "title": "Конфиденциальность журнала исключений",
+        "items": [
+          "Журнал исключений из правила паузы между группами, включая имя организатора, больше не отображается в публичном представлении турнира. Он остаётся видимым только организатору.",
+          "Сохранённый на сервере журнал теперь только дополняется. Публикация больше не может удалить или изменить существующие записи."
+        ]
+      },
+      "sv": {
+        "title": "Sekretess för undantagsloggen",
+        "items": [
+          "Loggen över undantag från pausregeln mellan grupper, inklusive organisatörens namn, visas inte längre i den offentliga turneringsvyn. Den syns bara för organisatören.",
+          "Den sparade loggen på servern fylls nu bara på. En publicering kan inte längre radera eller ändra befintliga poster."
+        ]
+      },
+      "ht": {
+        "title": "Konfidansyalite jounal eksepsyon yo",
+        "items": [
+          "Jounal eksepsyon yo pou règ poz ant gwoup yo, ansanm ak non òganizatè a, pa parèt ankò nan vi piblik tounwa a. Se sèlman òganizatè a ki ka wè l.",
+          "Jounal ki sove sou sèvè a sèlman ajoute nouvo antre kounye a. Yon piblikasyon pa ka efase ni chanje antre ki deja egziste ankò."
+        ]
+      }
+    }
+  },
+  {
     "id": "multi-group-players",
     "version": "0.13.19",
     "date": "01.01.2027",
