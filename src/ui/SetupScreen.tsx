@@ -33,6 +33,7 @@ import { MergeDialog } from './MergeDialog.tsx';
 import { PlayerBoard } from './PlayerBoard.tsx';
 import { TeamPairingTool } from './TeamPairingTool.tsx';
 import { TemplateBar } from './TemplateBar.tsx';
+import { TournamentDayFields } from './TournamentDayFields.tsx';
 import type { PublicSponsor } from '../lib/sponsors.ts';
 import type { ReactNode } from 'react';
 
@@ -323,20 +324,20 @@ export function SetupScreen(props: SetupScreenProps) {
             <span className="pp-multiday-day-pill">{copy.multiDayDayLabel.replace('{n}', '1')}</span>
           </div>
         ) : null}
-        <div className="pp-datetime" data-setup-datetime="1">
-          <div>
-            <div className="pp-label">{copy.dateCalendar}</div>
-            <input className="pp-input" type="date" value={draft.eventDate} aria-label={copy.dateCalendar} onChange={(event) => props.onChange({ ...draft, eventDate: event.target.value })} />
-          </div>
-          <div>
-            <div className="pp-label">{copy.startTime}</div>
-            <input className="pp-input" type="time" value={draft.startTime} aria-label={copy.startTime} onChange={(event) => props.onChange({ ...draft, startTime: event.target.value })} />
-          </div>
-          <div>
-            <div className="pp-label">{copy.endTimeOptional}</div>
-            <input className="pp-input" type="time" value={draft.endTime} aria-label={copy.endTimeOptional} onChange={(event) => props.onChange({ ...draft, endTime: event.target.value })} />
-          </div>
-        </div>
+        <TournamentDayFields
+          copy={copy}
+          date={draft.eventDate}
+          startTime={draft.startTime}
+          endTime={draft.endTime}
+          onChange={(change) =>
+            props.onChange({
+              ...draft,
+              ...(change.date !== undefined ? { eventDate: change.date } : {}),
+              ...(change.startTime !== undefined ? { startTime: change.startTime } : {}),
+              ...(change.endTime !== undefined ? { endTime: change.endTime } : {}),
+            })
+          }
+        />
         {extraDays.length > 0 ? (
           <div className="pp-multiday-list" data-multiday-editor="1">
             {extraDays.map((day, index) => {
@@ -356,41 +357,14 @@ export function SetupScreen(props: SetupScreenProps) {
                       {'× ' + copy.multiDayRemove}
                     </button>
                   </div>
-                  <div className="pp-datetime">
-                    <div>
-                      <div className="pp-label">{copy.dateCalendar}</div>
-                      <input
-                        className="pp-input"
-                        type="date"
-                        value={day.date}
-                        data-multiday-date={dayNum}
-                        aria-label={`${dayLabel} · ${copy.dateCalendar}`}
-                        onChange={(event) => updateTournamentDay(index, { date: event.target.value })}
-                      />
-                    </div>
-                    <div>
-                      <div className="pp-label">{copy.startTime}</div>
-                      <input
-                        className="pp-input"
-                        type="time"
-                        value={day.startTime}
-                        data-multiday-start={dayNum}
-                        aria-label={`${dayLabel} · ${copy.startTime}`}
-                        onChange={(event) => updateTournamentDay(index, { startTime: event.target.value })}
-                      />
-                    </div>
-                    <div>
-                      <div className="pp-label">{copy.endTimeOptional}</div>
-                      <input
-                        className="pp-input"
-                        type="time"
-                        value={day.endTime}
-                        data-multiday-end={dayNum}
-                        aria-label={`${dayLabel} · ${copy.endTimeOptional}`}
-                        onChange={(event) => updateTournamentDay(index, { endTime: event.target.value })}
-                      />
-                    </div>
-                  </div>
+                  <TournamentDayFields
+                    copy={copy}
+                    date={day.date}
+                    startTime={day.startTime}
+                    endTime={day.endTime}
+                    extraDay={{ number: dayNum, label: dayLabel }}
+                    onChange={(change) => updateTournamentDay(index, change)}
+                  />
                 </div>
               );
             })}

@@ -8,6 +8,12 @@ Branch `docs/prompt-cache-stability`, based on main `c1c96265df1d3e7b35ca6546513
 - Open: CI and independent review by Stabschef; merge only the exact approved head.
 - Tools: Git, GitHub CLI (`gh`), ripgrep and gitleaks locally; no cloud agent.
 
+## Addendum 1 January 2027: consistent tournament day fields (v0.13.18)
+Branch `fix/unify-tournament-day-fields`, based on main `4a99ce4def63ac8f0ee0287e9df652b7c1b5242c`.
+- Done: all tournament days in Setup now share `src/ui/TournamentDayFields.tsx`: full-width date on the first row, start time and optional end time side by side below. Version 0.13.18 added in all 11 languages.
+- Open: CI and independent review by Stabschef before merging and deploying. No database migration or dependency changes.
+- Tools: Git, GitHub CLI (`gh`), ripgrep, Playwright and gitleaks locally; no cloud agent.
+
 ## Current State (2026-12-30)
 
 - **Multi-day tournaments with persistent teams and cumulative standings (`v0.13.17`, Issue `#115`, branch `feat/multi-day-tournaments`):** Added expand-only `migrations/0012_tournament_days.sql` (`tournaments.schedule_days TEXT`, `NULL` for single-day/older rows; apply to production D1 via `wrangler d1 migrations apply parahyba-padel --remote` — public reads and single-day publishes degrade gracefully if not yet applied; zero LiveSync Worker changes). Pure validation/normalization in `src/lib/scheduleDays.ts` (up to 14 chronological days with date, start time, optional end time), deterministic multi-day round scheduling in `src/engine/scheduleEta.ts` (`computeMultiDayRoundSchedule` for Americano & Mexicano, keeping round-to-day assignment identical across organizer, spectator `/t/:slug`, and Club TV `/tv/:slug`), and per-day standings in `src/engine/standings.ts` (`computeDayStandings`, `computeTeamDayStandings`). Fixed teams (Team Americano & Team Mexicano) persist unchanged across all days; Setup lets organizers add/remove Day 2+ schedules; Live, Spectator, Pre-Start Preview, and TV mode display the current day (`Day X of N`), planned day + approximate time per round, and cumulative overall standings with optional `[ Overall ] [ Day 1 ] [ Day 2 ] ...` tabs in `StandingsTable`; `isAfterTournamentDate` respects the last scheduled day; Flyers and 9:16 Results Graphics render localized multi-day date ranges (`formatFlyerMultiDayDate`). Single-day tournaments remain 100% unchanged; updated all 11 languages, version history, and tests (`tests/unit/multiDaySchedule.test.ts`, `src/multiDayTournament.test.tsx`).
