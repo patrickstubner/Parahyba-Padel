@@ -2,6 +2,12 @@
 
 > **Agent note:** Read the top sections first. Search older entries with `rg` only when needed.
 
+## Addendum 1 January 2027: override log privacy and append-only storage (v0.13.20)
+Branch fix/override-log-privacy, based on main 4b8a309 (v0.13.19, deployed).
+- Done: GET /api/t/:slug no longer returns multiGroupOverrides (including the organizer name in by); the log stays visible to the organizer on the organizer device. The server-side override log is append-only: stored entries are never deleted or modified by a client list, incoming entries are deduplicated by a stable key, new entries keep the server-side author, and the 200-entry cap never drops stored entries. No migration and no new dependencies. Version 0.13.20 in all 11 languages.
+- Tests: four new cases in tests/unit/multiGroupServer.test.ts; the existing durable-log test now reads the stored column instead of the public response.
+- Open: CI and independent review; draft PR, not merged or deployed.
+
 ## Addendum 1 January 2027: players in several groups (v0.13.19)
 Branch `feat/multi-group-players`, based on main `e8c96f0a`.
 - Done: setup player menu is a multi-select "Groups for …" dialog with Apply/Cancel; additional groups create linked entries (`<rootId>__mg<n>`, same person via `personOf`). Hard rule (a): a person is never in two unfinished matches at the same time, checked on round generation, substitutions (also server-side on snapshot publish), reopening a match, live group moves and late-arrival / re-enable. Rule (b): one other actually played finished match of rest between a person's matches in different groups, by live completion order; annulled unplayed matches do not count; legacy matches without `finish_seq` never block forever. The automatic stall exception is removed; the organizer can confirm "Start anyway" / "Substitute anyway" only for the rest rule when nothing else can progress, and every override is logged (who, when, round or matches, person) and shown to the organizer. Migration `migrations/0013_match_finish_seq.sql` (expand-only) adds nullable `matches.finish_seq` and `tournaments.multi_group_overrides`. Version 0.13.19 in all 11 languages.
