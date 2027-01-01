@@ -1,3 +1,4 @@
+import { teamAmericanoMeta } from './americano.ts';
 import type { TournamentConfig, TournamentDay, TournamentState } from './types.ts';
 import { OPEN_GROUP_KEY } from './types.ts';
 import { effectiveScheduleDays } from '../lib/scheduleDays.ts';
@@ -14,7 +15,11 @@ export interface RoundScheduleSlot {
 }
 
 export interface MultiDayScheduleInput {
-  config: Pick<TournamentConfig, 'format' | 'scoreUnit' | 'scoreMode' | 'targetValue' | 'maxRounds'>;
+  config: Pick<TournamentConfig, 'format' | 'scoreUnit' | 'scoreMode' | 'targetValue' | 'maxRounds'> & {
+    americanoVariant?: TournamentConfig['americanoVariant'];
+  };
+  /** Optional tournament state used to derive a stable, caller-independent planned round count for Americano. */
+  state?: Pick<TournamentState, 'config' | 'players' | 'courts'>;
   groupId: string | null;
   eventDate: string;
   startTime: string;
@@ -23,8 +28,6 @@ export interface MultiDayScheduleInput {
   phase: 'upcoming' | 'live' | 'finished';
   currentRound: number;
   roundNumbers: readonly number[];
-  /** Optional total planned rounds across all days (helps split open-ended multi-day schedules evenly). */
-  totalPlannedRounds?: number | null;
   startedAt?: number | null;
   roundCompletedAt?: RoundCompletedAtMap;
   nowMs?: number;
@@ -89,7 +92,7 @@ const MIN_ROUND_MINUTES = 5;
 const MAX_ROUND_MINUTES = 90;
 const MS_PER_MINUTE = 60_000;
 const MS_PER_DAY = 24 * 60 * MS_PER_MINUTE;
-/** Fallback window per open-ended non-final day when no end time and no total round count are known. */
+/** Fallback window per open-ended non-final day when no end time and no fixed planned round count exist. */
 const DEFAULT_OPEN_DAY_MINUTES = 180;
 
 function clamp(value: number, min: number, max: number): number {
@@ -253,10 +256,44 @@ export function estimateEffectiveRoundMinutes(input: RoundPaceInput): RoundPaceR
 }
 
 /**
+ * Derives a caller-independent planned round count purely from tournament data that is
+ * identical on organizer, spectator (/t/:slug), and Club TV (/tv/:slug).
+ * Returns `null` for open-ended Mexicano tournaments so they use the fixed DEFAULT_OPEN_DAY_MINUTES budget.
+ */
+export function stableMultiDayPlannedRounds(
+  state: Pick<TournamentState, 'config' | 'players' | 'courts'>,
+  groupId: string | null,
+): number | null {
+  if (
+    typeof state.config.maxRounds === 'number' &&
+    Number.isInteger(state.config.maxRounds) &&
+    state.config.maxRounds >= 1
+  ) {
+    return state.config.maxRounds;
+  }
+  if (state.config.format !== 'americano') {
+    return null;
+  }
+  const activeCount = state.players.filter(
+    (player) => player.active && (groupId === null ? true : player.groupId === groupId),
+  ).length;
+  if (activeCount < 4) {
+    return null;
+  }
+  const courtCount = Math.max(1, state.courts.length);
+  if (state.config.americanoVariant === 'team') {
+    const planned = teamAmericanoMeta(activeCount, courtCount, null).plannedRounds;
+    return planned >= 1 ? planned : null;
+  }
+  return activeCount % 2 === 0 ? activeCount - 1 : activeCount;
+}
+
+/**
  * Assigns round numbers deterministically across one or more tournament days and time windows.
- * Day boundaries are computed from the baseline round duration and configured day windows so
- * organizer, spectator (/t/:slug), and Club TV (/tv/:slug) always agree on which rounds belong
- * to each day (and therefore produce identical per-day standings).
+ * Day boundaries depend ONLY on tournament-intrinsic configuration (explicit day end times,
+ * `config.maxRounds`, Americano roster/court count, or the fixed DEFAULT_OPEN_DAY_MINUTES block) —
+ * never on `roundNumbers` or `currentRound` — so organizer, spectator (/t/:slug), Club TV (/tv/:slug),
+ * and single-round / player-subset queries always assign every round to the exact same day.
  */
 export function computeMultiDayRoundSchedule(input: MultiDayScheduleInput): MultiDayScheduleResult {
   const initialMinutes = estimateInitialRoundMinutes(input.config);
@@ -289,12 +326,11 @@ export function computeMultiDayRoundSchedule(input: MultiDayScheduleInput): Mult
   }
 
   const requested = input.roundNumbers.filter((n) => Number.isInteger(n) && n >= 1);
-  const plannedCap =
-    typeof input.totalPlannedRounds === 'number' && Number.isInteger(input.totalPlannedRounds) && input.totalPlannedRounds >= 1
-      ? input.totalPlannedRounds
-      : typeof input.config.maxRounds === 'number' && Number.isInteger(input.config.maxRounds) && input.config.maxRounds >= 1
-        ? input.config.maxRounds
-        : null;
+  const plannedCap = input.state
+    ? stableMultiDayPlannedRounds(input.state, input.groupId)
+    : typeof input.config.maxRounds === 'number' && Number.isInteger(input.config.maxRounds) && input.config.maxRounds >= 1
+      ? input.config.maxRounds
+      : null;
   const maxRound = Math.max(
     1,
     input.currentRound,
@@ -327,12 +363,13 @@ export function computeMultiDayRoundSchedule(input: MultiDayScheduleInput): Mult
         }
         break;
       }
-      // Open-ended non-final day: split evenly if total round count is known, else use default 3h block.
+      // Open-ended non-final day: split planned rounds evenly when fixed by tournament config/format,
+      // otherwise use the fixed DEFAULT_OPEN_DAY_MINUTES block (never caller-dependent roundNumbers).
       const remainingDays = validDays.length - dayIdx;
-      const totalTarget = plannedCap ?? (requested.length >= validDays.length ? Math.max(...requested) : null);
+      const roundsAssignedBeforeDay = round - 1 - roundsOnDay;
       const dayBudget =
-        totalTarget !== null && totalTarget >= validDays.length
-          ? Math.max(1, Math.ceil((totalTarget - (round - 1) + roundsOnDay) / remainingDays))
+        plannedCap !== null && plannedCap >= validDays.length
+          ? Math.max(1, Math.ceil((plannedCap - roundsAssignedBeforeDay) / remainingDays))
           : defaultOpenRoundsPerDay;
       if (roundsOnDay >= dayBudget) {
         dayIdx += 1;
@@ -394,6 +431,7 @@ export function computeAmericanoRoundEtas(input: AmericanoEtaInput): AmericanoEt
     const currentRound = input.state.groupRounds[groupKey] ?? 0;
     const multi = computeMultiDayRoundSchedule({
       config: input.state.config,
+      state: input.state,
       groupId: input.groupId,
       eventDate: input.eventDate,
       startTime: input.startTime,
@@ -402,7 +440,6 @@ export function computeAmericanoRoundEtas(input: AmericanoEtaInput): AmericanoEt
       phase: input.phase,
       currentRound,
       roundNumbers: input.roundNumbers,
-      totalPlannedRounds: Math.max(...input.roundNumbers, currentRound),
       startedAt: input.startedAt,
       roundCompletedAt: input.roundCompletedAt,
       nowMs: input.nowMs,

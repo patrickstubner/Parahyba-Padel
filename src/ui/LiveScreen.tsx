@@ -35,11 +35,12 @@ import {
   isPlayedMatch,
   isSettledMatch,
   setEngineGroupColor,
+  stableMultiDayPlannedRounds,
   superMexicanoCourtBonus,
 } from '../engine/index.ts';
 import { computeEloRatings } from '../engine/mexicano.ts';
 import { knockoutStageLabel } from './finalsLabels.ts';
-import type { Match, MixedPool, TournamentState } from '../engine/types.ts';
+import type { Match, MixedPool, TournamentDay, TournamentState } from '../engine/types.ts';
 import type { RoundScheduleSlot, SubstitutionSource } from '../engine/index.ts';
 import { OPEN_GROUP_KEY } from '../engine/types.ts';
 import { formatShortScheduleDate } from '../lib/flyerGenerator.ts';
@@ -1571,21 +1572,14 @@ export function LiveScreen({
       const cur = currentRound(state, gid);
       const groupMatches = state.matches.filter((match) => (gid === null ? match.groupId === null : match.groupId === gid));
       const maxMatchRound = groupMatches.reduce((max, match) => Math.max(max, match.roundNumber), 0);
-      const activeCount = state.players.filter((player) => player.active && (gid === null ? true : player.groupId === gid)).length;
-      const plannedTotal =
-        state.config.format === 'americano'
-          ? Math.max(
-              cur + 1,
-              maxMatchRound,
-              teamAmericanoMeta(activeCount, Math.max(1, state.courts.length), state.config.maxRounds).plannedRounds,
-            )
-          : state.config.maxRounds;
-      const maxR = Math.max(1, cur + 1, maxMatchRound, plannedTotal ?? 0);
+      const planned = stableMultiDayPlannedRounds(state, gid);
+      const maxR = Math.max(1, cur + 1, maxMatchRound, planned ?? 0);
       const roundNumbers = Array.from({ length: maxR }, (_, idx) => idx + 1);
       byGroup.set(
         key,
         computeMultiDayRoundSchedule({
           config: state.config,
+          state,
           groupId: gid,
           eventDate: tournament.eventDate,
           startTime: tournament.startTime,
@@ -1594,7 +1588,6 @@ export function LiveScreen({
           phase,
           currentRound: cur || 1,
           roundNumbers,
-          totalPlannedRounds: plannedTotal,
           startedAt: tournament.startedAt,
           roundCompletedAt: tournament.roundCompletedAt,
         }),
@@ -1647,7 +1640,7 @@ export function LiveScreen({
     if (!multiDay || multiDaySchedules.size === 0) return null;
     let activeDay = 1;
     let totalDays = tournament.scheduleDays?.length ?? 0;
-    let dayList: typeof tournament.scheduleDays = tournament.scheduleDays;
+    let dayList: readonly TournamentDay[] | undefined = tournament.scheduleDays;
     for (const schedule of multiDaySchedules.values()) {
       if (schedule.days.length >= 2) {
         totalDays = schedule.days.length;

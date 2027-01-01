@@ -35,6 +35,7 @@ export {
   formatEtaTime,
   parseScheduledEndMs,
   parseScheduledStartMs,
+  stableMultiDayPlannedRounds,
 } from './scheduleEta.ts';
 export type {
   AmericanoEtaInput,

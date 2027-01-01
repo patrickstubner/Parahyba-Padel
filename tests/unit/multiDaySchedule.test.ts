@@ -189,7 +189,6 @@ describe('Multi-day round scheduling & cumulative vs. per-day standings', () => 
       phase: 'live',
       currentRound: 3,
       roundNumbers: [1, 2, 3, 4],
-      totalPlannedRounds: 4,
       startedAt: new Date(2027, 0, 16, 9, 0).getTime(),
       roundCompletedAt: { '': { 1: new Date(2027, 0, 16, 9, 15).getTime() } },
     });
@@ -203,7 +202,6 @@ describe('Multi-day round scheduling & cumulative vs. per-day standings', () => 
       phase: 'live',
       currentRound: 3,
       roundNumbers: [1, 2, 3, 4],
-      totalPlannedRounds: 4,
     });
 
     expect(orgSchedule.slots[1]?.dayNumber).toBe(1);
@@ -219,7 +217,7 @@ describe('Multi-day round scheduling & cumulative vs. per-day standings', () => 
     expect(spectatorSchedule.currentDay).toBe(orgSchedule.currentDay);
   });
 
-  it('splits open-ended multi-day schedules evenly across days for both Team Americano and Team Mexicano', () => {
+  it('splits open-ended multi-day schedules evenly when config.maxRounds is fixed', () => {
     const days: TournamentDay[] = [
       { dayNumber: 1, date: '2027-01-16', startTime: '18:00', endTime: '' },
       { dayNumber: 2, date: '2027-01-17', startTime: '10:00', endTime: '' },
@@ -240,6 +238,125 @@ describe('Multi-day round scheduling & cumulative vs. per-day standings', () => 
     expect(schedule.slots[3]?.dayNumber).toBe(2);
     expect(schedule.slots[4]?.dayNumber).toBe(2);
     expect(schedule.currentDay).toBe(2);
+  });
+
+  it('keeps open-ended 3-day Mexicano (maxRounds: null) dayNumber and currentDay identical across Live, TV, and single-round callers', () => {
+    const days: TournamentDay[] = [
+      { dayNumber: 1, date: '2027-01-16', startTime: '09:00', endTime: '' },
+      { dayNumber: 2, date: '2027-01-17', startTime: '09:00', endTime: '' },
+      { dayNumber: 3, date: '2027-01-18', startTime: '09:00', endTime: '' },
+    ];
+    // 16 games total -> 54 min/round -> fixed 180-min open-day block fits 3 rounds/day (1-3: Day 1, 4-6: Day 2, 7+: Day 3).
+    const created = createTournament({ ...makeFixedTeamInput('mexicano'), targetValue: 16, maxRounds: null });
+    expect(created.ok).toBe(true);
+    if (!created.ok) return;
+    const state = { ...created.value, groupRounds: { '': 6 } };
+
+    const base = {
+      config: state.config,
+      state,
+      groupId: null,
+      eventDate: '2027-01-16',
+      startTime: '09:00',
+      endTime: '',
+      scheduleDays: days,
+      phase: 'live' as const,
+      currentRound: 6,
+    };
+
+    const liveResult = computeMultiDayRoundSchedule({ ...base, roundNumbers: [1, 2, 3, 4, 5, 6, 7, 8, 9] });
+    const tvResult = computeMultiDayRoundSchedule({ ...base, roundNumbers: [1, 2, 3, 4, 5, 6, 7] });
+    const singleResult = computeMultiDayRoundSchedule({ ...base, roundNumbers: [6] });
+    const subsetResult = computeMultiDayRoundSchedule({ ...base, roundNumbers: [2, 5, 6] });
+
+    // Exact repro check: Round 6 must be Day 2 in Live (1..9), TV (1..7), single ([6]), and subset ([2,5,6]).
+    expect(liveResult.slots[6]?.dayNumber).toBe(2);
+    expect(tvResult.slots[6]?.dayNumber).toBe(2);
+    expect(singleResult.slots[6]?.dayNumber).toBe(2);
+    expect(subsetResult.slots[6]?.dayNumber).toBe(2);
+
+    expect(liveResult.currentDay).toBe(2);
+    expect(tvResult.currentDay).toBe(liveResult.currentDay);
+    expect(singleResult.currentDay).toBe(liveResult.currentDay);
+    expect(subsetResult.currentDay).toBe(liveResult.currentDay);
+
+    for (const r of [1, 2, 3, 4, 5, 6, 7]) {
+      expect(tvResult.slots[r]?.dayNumber).toBe(liveResult.slots[r]?.dayNumber);
+    }
+    for (const r of [2, 5, 6]) {
+      expect(subsetResult.slots[r]?.dayNumber).toBe(liveResult.slots[r]?.dayNumber);
+    }
+  });
+
+  it('keeps open-ended 3-day Americano (maxRounds: null) dayNumber and currentDay identical across Live, TV, player-subset, and single-round callers', () => {
+    const days: TournamentDay[] = [
+      { dayNumber: 1, date: '2027-01-16', startTime: '09:00', endTime: '' },
+      { dayNumber: 2, date: '2027-01-17', startTime: '09:00', endTime: '' },
+      { dayNumber: 3, date: '2027-01-18', startTime: '09:00', endTime: '' },
+    ];
+    // 16 players = 8 fixed teams (28 matches) on 2 courts -> 14 planned rounds (Day 1: 1-5, Day 2: 6-10, Day 3: 11-14).
+    const players = Array.from({ length: 16 }, (_, idx) => ({
+      id: `p${idx + 1}`,
+      name: `Player ${idx + 1}`,
+      groupId: null,
+    }));
+    const created = createTournament({
+      ...makeFixedTeamInput('americano'),
+      players,
+      maxRounds: null,
+    });
+    expect(created.ok).toBe(true);
+    if (!created.ok) return;
+    const state = { ...created.value, groupRounds: { '': 6 } };
+
+    const base = {
+      config: state.config,
+      state,
+      groupId: null,
+      eventDate: '2027-01-16',
+      startTime: '09:00',
+      endTime: '',
+      scheduleDays: days,
+      phase: 'live' as const,
+      currentRound: 6,
+    };
+
+    const liveResult = computeMultiDayRoundSchedule({
+      ...base,
+      roundNumbers: Array.from({ length: 14 }, (_, i) => i + 1),
+    });
+    const tvResult = computeMultiDayRoundSchedule({ ...base, roundNumbers: [1, 2, 3, 4, 5, 6, 7] });
+    const singleRound6 = computeMultiDayRoundSchedule({ ...base, roundNumbers: [6] });
+    const singleRound11 = computeMultiDayRoundSchedule({ ...base, roundNumbers: [11] });
+    const playerSubsetEta = computeAmericanoRoundEtas({
+      state,
+      groupId: null,
+      eventDate: '2027-01-16',
+      startTime: '09:00',
+      endTime: '',
+      scheduleDays: days,
+      phase: 'live',
+      roundNumbers: [2, 6, 11],
+    });
+
+    expect(liveResult.slots[2]?.dayNumber).toBe(1);
+    expect(liveResult.slots[6]?.dayNumber).toBe(2);
+    expect(liveResult.slots[11]?.dayNumber).toBe(3);
+
+    expect(liveResult.currentDay).toBe(2);
+    expect(tvResult.currentDay).toBe(liveResult.currentDay);
+    expect(singleRound6.currentDay).toBe(liveResult.currentDay);
+    expect(singleRound11.currentDay).toBe(liveResult.currentDay);
+    expect(playerSubsetEta.currentDay).toBe(liveResult.currentDay);
+
+    for (const r of [1, 2, 3, 4, 5, 6, 7]) {
+      expect(tvResult.slots[r]?.dayNumber).toBe(liveResult.slots[r]?.dayNumber);
+    }
+    expect(singleRound6.slots[6]?.dayNumber).toBe(liveResult.slots[6]?.dayNumber);
+    expect(singleRound11.slots[11]?.dayNumber).toBe(liveResult.slots[11]?.dayNumber);
+    for (const r of [2, 6, 11]) {
+      expect(playerSubsetEta.slots?.[r]?.dayNumber).toBe(liveResult.slots[r]?.dayNumber);
+    }
   });
 
   it('preserves fixed teams across days and computes exact cumulative overall vs. per-day standings', () => {

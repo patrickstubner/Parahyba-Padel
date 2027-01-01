@@ -9,7 +9,7 @@ import {
   generateAllGroupRounds,
   generateRound,
   isFixedTeamConfig,
-  teamAmericanoMeta,
+  stableMultiDayPlannedRounds,
 } from '../engine/index.ts';
 import { knockoutStageLabel } from './finalsLabels.ts';
 import { GroupBadge, GroupColorDot } from './GroupBadge.tsx';
@@ -101,18 +101,15 @@ export function TvScreen({ copy, tournament, sponsors }: TvScreenProps) {
     }
     const targetGroupId = grouped ? (groupFilter !== 'all' ? groupFilter : (state.groups[0]?.id ?? null)) : null;
     const nextRoundNum = (round || 1) + 1;
-    const groupPlayers = state.players.filter((player) => player.active && (targetGroupId === null ? true : player.groupId === targetGroupId)).length;
-    const plannedTotal =
-      state.config.format === 'americano'
-        ? Math.max(
-            nextRoundNum,
-            teamAmericanoMeta(groupPlayers, Math.max(1, state.courts.length), state.config.maxRounds).plannedRounds,
-          )
-        : state.config.maxRounds;
-    const maxR = Math.max(nextRoundNum, plannedTotal ?? 0);
+    const maxMatchRound = state.matches
+      .filter((match) => (targetGroupId === null ? match.groupId === null : match.groupId === targetGroupId))
+      .reduce((max, match) => Math.max(max, match.roundNumber), 0);
+    const planned = stableMultiDayPlannedRounds(state, targetGroupId);
+    const maxR = Math.max(1, nextRoundNum, maxMatchRound, planned ?? 0);
     const roundNumbers = Array.from({ length: maxR }, (_, idx) => idx + 1);
     return computeMultiDayRoundSchedule({
       config: state.config,
+      state,
       groupId: targetGroupId,
       eventDate: tournament.eventDate,
       startTime: tournament.startTime,
@@ -121,7 +118,6 @@ export function TvScreen({ copy, tournament, sponsors }: TvScreenProps) {
       phase: tournament.phase,
       currentRound: round || 1,
       roundNumbers,
-      totalPlannedRounds: plannedTotal,
       startedAt: tournament.startedAt,
       roundCompletedAt: tournament.roundCompletedAt,
     });
