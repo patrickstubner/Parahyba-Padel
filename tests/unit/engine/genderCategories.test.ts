@@ -97,6 +97,19 @@ describe('group gender categories — validation and inference', () => {
     expect(impossibleMixed.impossiblePairing).toBe(true);
     expect(impossibleMixed.blockReason).toBe('mixed_min');
 
+    const reorderedFixedTeams = validateGroupGenderMembers(
+      'mixed',
+      [
+        { id: 'm1', gender: 'male' },
+        { id: 'm2', gender: 'male' },
+        { id: 'f1', gender: 'female' },
+        { id: 'f2', gender: 'female' },
+      ],
+      true,
+    );
+    expect(reorderedFixedTeams.impossiblePairing).toBe(false);
+    expect(reorderedFixedTeams.validFixedTeams).toBe(2);
+
     const badFixedTeams = validateGroupGenderMembers(
       'mixed',
       [
@@ -104,6 +117,8 @@ describe('group gender categories — validation and inference', () => {
         { id: 'm2', gender: 'male' },
         { id: 'f1', gender: 'female' },
         { id: 'f2', gender: 'female' },
+        { id: 'u1' },
+        { id: 'u2' },
       ],
       true,
     );

@@ -4,6 +4,13 @@ All notable changes to Parahyba Padel are documented in this file.
 
 ## [Unreleased]
 
+## [0.13.26] (2027-01-02)
+
+### Fixed
+- **Fixed teams in Mixed groups (#152):** Team Americano and Team Mexicano pair each player with the first free later player of the opposite gender. Random pairing matches men with randomly chosen women. Setup preview, player badges, live roster, presence changes, group moves, substitutions, team standings and finals use the same teams.
+- Manual same-gender pairs are rejected with a clear error. Players without gender and surplus players remain unpaired and are named in the preview. Other group categories are unchanged.
+- Published Mixed fixed-team order keeps teams adjacent so public and TV views show the correct teams without exposing player gender. No database migration and no new dependencies.
+
 ## [0.13.25] (2027-01-02)
 
 ### Changed

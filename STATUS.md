@@ -2,6 +2,13 @@
 
 > **Agent note:** Read the top sections first. Search older entries with `rg` only when needed.
 
+## Addendum 2 January 2027: automatic fixed teams in Mixed groups (v0.13.26)
+Branch fix/mixed-team-pairing, based on main df54697c (v0.13.25). Tracks issue #152.
+- Done: Mixed fixed teams pair each player with the first free later player of the opposite gender; random pairing matches men with randomly chosen women. Preview, badges, live roster, presence, moves, substitutions, standings, Smart Americano and finals share this pairing. No database migration and no new dependencies.
+- Tests: 1093/1093 tests passed; typecheck, lint and build passed. Browser check at 390px showed no horizontal overflow.
+- Open: CI and independent review; draft PR, not merged or deployed.
+- Tools: Git, GitHub CLI (gh), ripgrep, Playwright, and gitleaks locally; no cloud agent.
+
 ## Addendum 2 January 2027: single finals dropdown (v0.13.25)
 Branch feat/finals-single-dropdown, based on main 9e9555f1 (v0.13.24). Follow-up to issue #147.
 - Done: a single dropdown replaces the finals checkbox for groups and for tournaments without groups; its first entry disables finals. The team count is to the right of the dropdown. The display name preview is above the group name input. No database migration and no new dependencies.

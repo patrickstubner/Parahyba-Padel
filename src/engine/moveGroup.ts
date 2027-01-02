@@ -5,7 +5,7 @@ import { groupCategoryOf, isPersonAllowedInGroup } from './gender.ts';
 import { err, ok, type Result } from './errors.ts';
 import { isFixedTeamConfig } from './options.ts';
 import { isPlayedMatch, isVoidedMatch } from './scoring.ts';
-import { fixedTeamsOf } from './standings.ts';
+import { groupFixedPairing } from './gender.ts';
 import { personOf } from './substitutePlayer.ts';
 import { introducedClash, personName, stampFinishSequence } from './multiGroup.ts';
 import type { Match, Player, TournamentState } from './types.ts';
@@ -209,7 +209,7 @@ export function movePlayerToGroup(
   const teamMode = isFixedTeamConfig(state.config);
   let moved: Player[] = [player];
   if (teamMode) {
-    const teams = fixedTeamsOf(activeInGroup(state.players, sourceGroupId).map((item) => item.id));
+    const teams = groupFixedPairing(state, sourceGroupId, activeInGroup(state.players, sourceGroupId).map((item) => item.id)).pairs;
     const team = teams.find((ids) => ids.includes(playerId));
     if (!team) {
       return err('GROUP_MOVE_INVALID', 'only active players of a fixed team can be moved in Team Americano');

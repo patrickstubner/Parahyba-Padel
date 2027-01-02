@@ -1074,6 +1074,8 @@ export const es: CopyBundle = {
   teamPairRandom: "Parejas al azar",
   teamPairReset: "Restablecer orden",
   teamPairUnpaired: "Sin pareja aún",
+  teamPairMixedUnpairedHint: "Sin pareja para: {names}. En Mixto, cada persona necesita una pareja del género opuesto y el género de todos los jugadores debe estar definido. Añade o mueve jugadores, o define el género que falta.",
+  teamPairMixedStartBlocked: "No se puede preparar el torneo: algunos jugadores de {group} no tienen pareja para un equipo mixto. El grupo necesita el mismo número de hombres y mujeres, con el género de todos definido.",
   sponsorsHeading: "Patrocinio / Apoyo",
   sponsorVisitLink: "Abrir web de {name} en una pestaña nueva",
   sponsorQrAria: "Código QR de {name}",

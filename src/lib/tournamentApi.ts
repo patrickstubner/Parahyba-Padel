@@ -3,7 +3,11 @@ import { sanitizeGroupColor } from './groupColors.ts';
 import { parsePodiumEntries } from './podium.ts';
 import { sanitizeScheduleDays } from './scheduleDays.ts';
 import type { GroupGenderCategory, KnockoutStage, MatchStatus, PairingMode, PlayerGender, TournamentDay } from '../engine/types.ts';
-import { sanitizeGroupGenderCategory } from '../engine/gender.ts';
+import { groupFixedPairing, isStrictMixedGroup, sanitizeGroupGenderCategory } from '../engine/gender.ts';
+import { isFixedTeamConfig } from '../engine/options.ts';
+import { isSubstitutedOut } from '../engine/smartAmericano.ts';
+import { fixedTeamsOf } from '../engine/standings.ts';
+import type { TournamentState } from '../engine/types.ts';
 import type { StoredTournament } from '../state/storage.ts';
 import { isOverviewTournament, type OverviewTournament } from '../state/tournamentCatalog.ts';
 
@@ -90,6 +94,50 @@ function snapshotStatusForTournament(tournament: StoredTournament): 'draft' | 'l
   return 'draft';
 }
 
+/**
+ * Orders the published players of Mixed fixed-team groups so each team is adjacent.
+ * Public and TV views do not receive player gender, and older clients derive teams from adjacent pairs.
+ * Only the published copy is reordered; players stay within their own group's list positions.
+ */
+function publishedPlayerOrder(state: TournamentState): TournamentState['players'] {
+  if (!isFixedTeamConfig(state.config)) return state.players;
+  let result = state.players;
+  for (const group of state.groups) {
+    if (!isStrictMixedGroup(state, group.id)) continue;
+    const members = state.players.filter((player) => player.groupId === group.id);
+    const active = members.filter((player) => player.active).map((player) => player.id);
+    const inactive = members.filter((player) => !player.active && !isSubstitutedOut(state, player.id)).map((player) => player.id);
+    const replaced = members.filter((player) => !player.active && isSubstitutedOut(state, player.id)).map((player) => player.id);
+    const activePairing = groupFixedPairing(state, group.id, active);
+    // Already adjacent: keep the organizer's order.
+    const consecutive = fixedTeamsOf(active);
+    if (
+      activePairing.unpaired.length === 0 &&
+      consecutive.length === activePairing.pairs.length &&
+      consecutive.every((pair, i) => pair[0] === activePairing.pairs[i]![0] && pair[1] === activePairing.pairs[i]![1])
+    ) {
+      continue;
+    }
+    const inactivePairing = groupFixedPairing(state, group.id, inactive);
+    const ordered = [
+      ...activePairing.pairs.flat(),
+      ...inactivePairing.pairs.flat(),
+      ...inactivePairing.unpaired,
+      ...replaced,
+      ...activePairing.unpaired,
+    ];
+    const byId = new Map(members.map((player) => [player.id, player]));
+    if (result === state.players) result = [...state.players];
+    let cursor = 0;
+    result.forEach((player, index) => {
+      if (player.groupId === group.id) {
+        result[index] = byId.get(ordered[cursor++]!)!;
+      }
+    });
+  }
+  return result;
+}
+
 export function buildTournamentSnapshot(tournament: StoredTournament): TournamentSnapshotPayload {
   const { engine } = tournament;
   const courts = engine.courts.map((court) => ({
@@ -133,7 +181,7 @@ export function buildTournamentSnapshot(tournament: StoredTournament): Tournamen
       };
     }),
     courts,
-    players: engine.players.map((player) => ({
+    players: publishedPlayerOrder(engine).map((player) => ({
       id: player.id,
       name: player.name,
       groupId: player.groupId,

@@ -1,9 +1,8 @@
 import { err, ok, type Result } from './errors.ts';
 import { isNonEmptyName } from './ids.ts';
 import { isDecidedKnockoutMatch, loserOf } from './finals.ts';
-import { genderOfPerson, groupCategoryOf, isGenderAllowedInGroup, isMixedGroup, isPlayerGender, sanitizePlayerGender } from './gender.ts';
+import { genderOfPerson, groupCategoryOf, groupFixedPairing, isGenderAllowedInGroup, isMixedGroup, isPlayerGender, sanitizePlayerGender } from './gender.ts';
 import { isFixedTeamConfig } from './options.ts';
-import { fixedTeamsOf } from './standings.ts';
 import { isVoidedMatch } from './scoring.ts';
 import { multiGroupBlockForSubstitution } from './multiGroup.ts';
 import type { Match, MixedPool, Player, PlayerGender, TournamentState } from './types.ts';
@@ -239,7 +238,7 @@ function teamPartnerOf(state: TournamentState, player: Player): string | null {
   const active = groupPlayers(state, player.groupId)
     .filter((item) => item.active)
     .map((item) => item.id);
-  const team = fixedTeamsOf(active).find((ids) => ids.includes(player.id));
+  const team = groupFixedPairing(state, player.groupId, active).pairs.find((ids) => ids.includes(player.id));
   if (!team) return null;
   return team[0] === player.id ? team[1] : team[0];
 }

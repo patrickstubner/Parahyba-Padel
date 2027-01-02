@@ -1074,6 +1074,8 @@ export const ptBR: CopyBundle = {
   teamPairRandom: "Duplas aleatórias",
   teamPairReset: "Restaurar ordem",
   teamPairUnpaired: "Ainda sem parceiro",
+  teamPairMixedUnpairedHint: "Sem parceiro para: {names}. No Misto, cada pessoa precisa de um parceiro do gênero oposto, e o gênero de todos os jogadores deve estar definido. Adicione ou mova jogadores, ou defina o gênero que falta.",
+  teamPairMixedStartBlocked: "Não é possível preparar o torneio: alguns jogadores em {group} estão sem parceiro para uma dupla mista. O grupo precisa ter o mesmo número de homens e mulheres, com o gênero de todos definido.",
   sponsorsHeading: "Patrocínio / Apoio",
   sponsorVisitLink: "Abrir site de {name} em nova aba",
   sponsorQrAria: "QR Code para {name}",

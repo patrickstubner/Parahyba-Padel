@@ -19,6 +19,91 @@ export interface ChangelogEntry {
 /** Shipped product milestones for the real app, newest first. */
 export const VERSION_HISTORY: ChangelogEntry[] = [
   {
+    "id": "automatic-mixed-fixed-teams",
+    "version": "0.13.26",
+    "date": "02.01.2027",
+    "kind": "feature",
+    "text": {
+      "en": {
+        "title": "Automatic teams in Mixed groups",
+        "items": [
+          "Fixed teams in Mixed groups now always pair one man and one woman, both in list order and with random pairs.",
+          "The preview shows the same teams as the tournament and names players who have no partner. Manual teams must still consist of one man and one woman."
+        ]
+      },
+      "de": {
+        "title": "Automatische Teams in Mixed-Gruppen",
+        "items": [
+          "Feste Teams in Mixed-Gruppen bestehen jetzt immer aus einem Mann und einer Frau, sowohl nach Listenreihenfolge als auch bei zufälligen Paaren.",
+          "Die Vorschau zeigt dieselben Teams wie das Turnier und nennt Spieler ohne Partner. Manuell gebildete Teams müssen weiterhin aus einem Mann und einer Frau bestehen."
+        ]
+      },
+      "pt-BR": {
+        "title": "Duplas automáticas em grupos Mistos",
+        "items": [
+          "As duplas fixas em grupos Mistos agora sempre juntam um homem e uma mulher, tanto pela ordem da lista quanto em duplas aleatórias.",
+          "A prévia mostra as mesmas duplas do torneio e indica os jogadores sem parceiro. As duplas montadas manualmente continuam precisando de um homem e uma mulher."
+        ]
+      },
+      "es": {
+        "title": "Equipos automáticos en grupos Mixtos",
+        "items": [
+          "Los equipos fijos de los grupos Mixtos ahora siempre emparejan a un hombre y una mujer, tanto por orden de lista como con parejas aleatorias.",
+          "La vista previa muestra los mismos equipos que el torneo e indica los jugadores sin pareja. Los equipos manuales siguen teniendo que estar formados por un hombre y una mujer."
+        ]
+      },
+      "fr": {
+        "title": "Équipes automatiques dans les groupes Mixtes",
+        "items": [
+          "Les équipes fixes des groupes Mixtes associent désormais toujours un homme et une femme, selon l’ordre de la liste comme avec les paires aléatoires.",
+          "L’aperçu affiche les mêmes équipes que le tournoi et indique les joueurs sans partenaire. Les équipes créées manuellement doivent toujours réunir un homme et une femme."
+        ]
+      },
+      "it": {
+        "title": "Coppie automatiche nei gruppi Misti",
+        "items": [
+          "Le coppie fisse nei gruppi Misti ora abbinano sempre un uomo e una donna, sia secondo l’ordine dell’elenco sia con coppie casuali.",
+          "L’anteprima mostra le stesse coppie del torneo e indica i giocatori senza partner. Le coppie create manualmente devono comunque essere formate da un uomo e una donna."
+        ]
+      },
+      "nl": {
+        "title": "Automatische teams in Mixed-groepen",
+        "items": [
+          "Vaste teams in Mixed-groepen koppelen nu altijd één man en één vrouw, zowel op volgorde van de lijst als bij willekeurige paren.",
+          "Het voorbeeld toont dezelfde teams als het toernooi en noemt spelers zonder partner. Handmatig gemaakte teams moeten nog steeds uit één man en één vrouw bestaan."
+        ]
+      },
+      "pl": {
+        "title": "Automatyczne pary w grupach Mix",
+        "items": [
+          "Stałe pary w grupach Mix łączą teraz zawsze jednego mężczyznę i jedną kobietę, zarówno według kolejności na liście, jak i przy losowaniu.",
+          "Podgląd pokazuje te same pary co turniej i wskazuje graczy bez partnera. Pary tworzone ręcznie nadal muszą składać się z mężczyzny i kobiety."
+        ]
+      },
+      "ru": {
+        "title": "Автоматические пары в группах микста",
+        "items": [
+          "Постоянные пары в группах микста теперь всегда состоят из мужчины и женщины, как по порядку списка, так и при случайном выборе.",
+          "Предпросмотр показывает те же пары, что и турнир, и называет игроков без партнёра. Пары, созданные вручную, по-прежнему должны состоять из мужчины и женщины."
+        ]
+      },
+      "sv": {
+        "title": "Automatiska lag i Mixed-grupper",
+        "items": [
+          "Fasta lag i Mixed-grupper parar nu alltid ihop en man och en kvinna, både enligt listordningen och med slumpade par.",
+          "Förhandsvisningen visar samma lag som turneringen och anger spelare utan partner. Manuellt skapade lag måste fortfarande bestå av en man och en kvinna."
+        ]
+      },
+      "ht": {
+        "title": "Ekip otomatik nan gwoup Mixed",
+        "items": [
+          "Ekip fiks nan gwoup Mixed yo kounye a toujou mete yon gason ak yon fanm ansanm, kit se selon lòd lis la kit se o aza.",
+          "Apèsi a montre menm ekip ak tounwa a epi li nonmen jwè ki pa gen patnè yo. Ekip ou kreye alamen yo dwe toujou gen yon gason ak yon fanm."
+        ]
+      }
+    }
+  },
+  {
     "id": "compact-finals-dropdown",
     "version": "0.13.25",
     "date": "02.01.2027",

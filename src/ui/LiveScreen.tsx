@@ -1,4 +1,5 @@
-import type { GroupGenderCategory } from '../engine/types.ts';
+import type { GroupGenderCategory, Player as LivePlayer } from '../engine/types.ts';
+import { groupFixedPairing, isStrictMixedGroup } from '../engine/gender.ts';
 import { groupDisplayName, groupDisplayNameById } from '../lib/groupDisplayName.ts';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CopyBundle, Locale } from '../i18n.ts';
@@ -260,6 +261,25 @@ function pruneRoundCompletion(base: StoredTournament): StoredTournament {
   return changed ? { ...base, roundCompletedAt: next } : base;
 }
 
+function mixedLiveEntries(
+  state: TournamentState,
+  groupId: string | null,
+  members: readonly LivePlayer[],
+): Array<{ key: string; ids: string[]; label: string }> {
+  const byId = new Map(members.map((player) => [player.id, player]));
+  const { pairs, unpaired } = groupFixedPairing(state, groupId, members.map((player) => player.id));
+  const entries = pairs.map(([a, b]) => ({
+    key: a,
+    ids: [a, b],
+    label: (byId.get(a)?.name ?? a) + ' / ' + (byId.get(b)?.name ?? b),
+  }));
+  // Unpaired players remain visible so the organizer can manage them individually.
+  for (const id of unpaired) {
+    entries.push({ key: id, ids: [id], label: byId.get(id)?.name ?? id });
+  }
+  return entries;
+}
+
 export function LiveScreen({
   copy,
   locale,
@@ -517,6 +537,9 @@ export function LiveScreen({
   function rosterEntries(groupId: string | null): Array<{ key: string; ids: string[]; label: string }> {
     const members = state.players.filter((player) => player.active && player.groupId === groupId);
     if (teamMode) {
+      if (isStrictMixedGroup(state, groupId)) {
+        return mixedLiveEntries(state, groupId, members);
+      }
       const entries: Array<{ key: string; ids: string[]; label: string }> = [];
       for (let i = 0; i + 1 < members.length; i += 2) {
         const a = members[i]!;
@@ -531,6 +554,9 @@ export function LiveScreen({
   function absentEntries(groupId: string | null): Array<{ key: string; ids: string[]; label: string }> {
     const members = temporarilyDisabledPlayers(state, groupId);
     if (teamMode) {
+      if (isStrictMixedGroup(state, groupId)) {
+        return mixedLiveEntries(state, groupId, members);
+      }
       const entries: Array<{ key: string; ids: string[]; label: string }> = [];
       for (let i = 0; i + 1 < members.length; i += 2) {
         const a = members[i]!;

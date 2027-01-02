@@ -2,7 +2,7 @@ import { groupDisplayName } from '../lib/groupDisplayName.ts';
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import type { CopyBundle } from '../i18n.ts';
 import { genderOfPerson, isPersonAllowedInGroup, sanitizeGroupGenderCategory, validateGroupGenderMembers } from '../engine/index.ts';
-import { addPlayerToDraft, assignDefaultGroups, applyPlayerGroups, canMovePlayerToGroup, hasGenderedGroups, isFixedTeamDraft, movePlayerInDraft, personGroupIds, removePlayerFromDraft, reorderPlayer, setPlayerGender, activeGroups } from '../state/draftOps.ts';
+import { addPlayerToDraft, assignDefaultGroups, draftFixedPairing, draftGroupMembersWithGender, applyPlayerGroups, canMovePlayerToGroup, hasGenderedGroups, isFixedTeamDraft, movePlayerInDraft, personGroupIds, removePlayerFromDraft, reorderPlayer, setPlayerGender, activeGroups } from '../state/draftOps.ts';
 import type { SetupDraft } from '../state/templates.ts';
 import { GroupBadge, GroupColorDot } from './GroupBadge.tsx';
 import { groupColorOf } from '../lib/groupColors.ts';
@@ -360,7 +360,20 @@ export function PlayerBoard({ copy, draft, maxReached, onChange, onToast, nameIn
             const sparse = maxCount - members.length >= 2;
             const over = dropSpot?.groupId === group.id && dragPlayer !== null;
             const rejectedOver = over && dragPlayer !== null && !canMovePlayerToGroup(draft, dragPlayer, group.id);
-            const genderCheck = validateGroupGenderMembers(group.genderCategory, members, fixedTeams);
+            const genderCheck = validateGroupGenderMembers(
+              group.genderCategory,
+              group.genderCategory === 'mixed' ? draftGroupMembersWithGender(draft, group.id) : members,
+              fixedTeams,
+            );
+            const mixedPairing = group.genderCategory === 'mixed' ? draftFixedPairing(draft, group.id) : null;
+            const mixedTeamNumbers = new Map<string, number>();
+            mixedPairing?.pairs.forEach((pair, index) => pair.forEach((player) => mixedTeamNumbers.set(player.id, index + 1)));
+            const teamNumberOf = (playerId: string, pos: number): number | null =>
+              mixedPairing
+                ? mixedTeamNumbers.get(playerId) ?? null
+                : pos + 1 < members.length || pos % 2 === 1
+                  ? Math.floor(pos / 2) + 1
+                  : null;
             const sectionClass = rejectedOver
               ? 'pp-group-section is-rejected'
               : over
@@ -435,18 +448,18 @@ export function PlayerBoard({ copy, draft, maxReached, onChange, onToast, nameIn
                               <span className="pp-ellipsis">{player.name}</span>
                               {isFixedTeamDraft(draft) ? (
                                 <span
-                                  data-team-badge={Math.floor(pos / 2) + 1}
+                                  data-team-badge={mixedPairing ? mixedTeamNumbers.get(player.id) ?? 0 : Math.floor(pos / 2) + 1}
                                   style={{
                                     fontSize: 10.5,
                                     fontWeight: 900,
                                     padding: '1px 5px',
                                     borderRadius: 999,
                                     flexShrink: 0,
-                                    background: pos + 1 < members.length || pos % 2 === 1 ? 'rgba(216, 240, 40, 0.16)' : 'rgba(247, 136, 18, 0.2)',
-                                    color: pos + 1 < members.length || pos % 2 === 1 ? '#D8F028' : '#FF9B1A',
+                                    background: teamNumberOf(player.id, pos) !== null ? 'rgba(216, 240, 40, 0.16)' : 'rgba(247, 136, 18, 0.2)',
+                                    color: teamNumberOf(player.id, pos) !== null ? '#D8F028' : '#FF9B1A',
                                   }}
                                 >
-                                  {pos + 1 < members.length || pos % 2 === 1 ? `T${Math.floor(pos / 2) + 1}` : '–'}
+                                  {teamNumberOf(player.id, pos) !== null ? 'T' + teamNumberOf(player.id, pos) : '–'}
                                 </span>
                               ) : null}
                               {isNew ? (
@@ -629,7 +642,9 @@ export function PlayerBoard({ copy, draft, maxReached, onChange, onToast, nameIn
                     ) : null}
                     {genderCheck.category === 'mixed' && genderCheck.blockReason === 'mixed_fixed_teams' ? (
                       <div className="pp-group-gender-hint is-error" data-group-gender-mixed-fixed={group.id} role="alert">
-                        {copy.groupGenderMixedFixedTeamsHint}
+                        {fixedTeams && mixedPairing && mixedPairing.unpaired.length > 0
+                          ? copy.teamPairMixedUnpairedHint.replace('{names}', () => mixedPairing.unpaired.map((player) => player.name).join(', '))
+                          : copy.groupGenderMixedFixedTeamsHint}
                       </div>
                     ) : null}
                     {genderCheck.category === 'mixed' && genderCheck.blockReason === 'mixed_min' ? (

@@ -1,7 +1,7 @@
 import { groupDisplayName } from './lib/groupDisplayName.ts';
 import { GroupNameCopyContext } from './ui/GroupBadge.tsx';
 import { validateGroupGenderMembers } from './engine/gender.ts';
-import { isFixedTeamDraft } from './state/draftOps.ts';
+import { isFixedTeamDraft, draftGroupMembersWithGender } from './state/draftOps.ts';
 import { useEffect, useMemo, useState } from 'react';
 import './App.css';
 import { COPY, detectBrowserLocale, type Locale } from './i18n.ts';
@@ -559,14 +559,19 @@ export function App() {
     }
     const fixedTeams = isFixedTeamDraft(draft);
     for (const group of groups) {
-      const members = draft.players.filter((player) => player.groupId === group.id);
+      const members =
+        group.genderCategory === 'mixed'
+          ? draftGroupMembersWithGender(draft, group.id)
+          : draft.players.filter((player) => player.groupId === group.id);
       const check = validateGroupGenderMembers(group.genderCategory, members, fixedTeams);
       if (check.impossiblePairing) {
         const msg =
           check.blockReason === 'wrong_gender'
             ? copy.groupGenderStartBlockedWrong.replace('{group}', groupDisplayName(group, copy))
             : check.blockReason === 'mixed_fixed_teams'
-              ? copy.groupGenderStartBlockedMixedFixed.replace('{group}', groupDisplayName(group, copy))
+              ? (check.invalidFixedTeams === 0 && fixedTeams
+                  ? copy.teamPairMixedStartBlocked
+                  : copy.groupGenderStartBlockedMixedFixed).replace('{group}', () => groupDisplayName(group, copy))
               : copy.groupGenderStartBlockedMixedMin.replace('{group}', groupDisplayName(group, copy));
         setStartBlock(msg);
         return;

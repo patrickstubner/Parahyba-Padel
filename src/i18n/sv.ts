@@ -1074,6 +1074,8 @@ export const sv: CopyBundle = {
   teamPairRandom: "Slumpa par",
   teamPairReset: "Återställ ordning",
   teamPairUnpaired: "Ingen partner ännu",
+  teamPairMixedUnpairedHint: "Ingen partner för: {names}. I Mixed behöver varje person en partner av motsatt kön, och alla spelares kön måste vara angivet. Lägg till eller flytta spelare, eller ange det kön som saknas.",
+  teamPairMixedStartBlocked: "Det går inte att förbereda turneringen: vissa spelare i {group} saknar partner till ett Mixed-lag. Gruppen behöver lika många män som kvinnor, och alla spelares kön måste vara angivet.",
   sponsorsHeading: "Sponsorer / Partners",
   sponsorVisitLink: "Öppna webbplatsen för {name} i en ny flik",
   sponsorQrAria: "QR-kod för {name}",

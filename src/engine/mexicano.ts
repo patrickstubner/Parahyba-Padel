@@ -1,4 +1,5 @@
 import { AMERICANO_8_SCHEDULE } from './americano.ts';
+import { isMixedPair, pairMixedPlayers } from './gender.ts';
 import { pairKey } from './ids.ts';
 import { shuffle } from './rng.ts';
 import { isPlayedMatch } from './scoring.ts';
@@ -811,17 +812,11 @@ export function planMixedMexicano(args: {
     return [];
   }
   if (option === 'team' && !useElo) {
-    // Filter fixed pairs to strictly valid M+F teams only.
-    const validFlat: string[] = [];
-    for (let i = 0; i + 1 < pool.length; i += 2) {
-      const a = pool[i]!;
-      const b = pool[i + 1]!;
-      const pa = mixedPools[a];
-      const pb = mixedPools[b];
-      if ((pa === 'A' && pb === 'B') || (pa === 'B' && pb === 'A')) {
-        validFlat.push(a, b);
-      }
-    }
+    // Keep fixed pairs as strictly valid M+F teams only.
+    const pools = new Map(Object.entries(mixedPools));
+    const validFlat = pairMixedPlayers(pool, (id) => pools.get(id))
+      .pairs.filter(([a, b]) => isMixedPair([a, b], mixedPools))
+      .flat();
     return planTeamMexicano({
       pool: validFlat,
       teamStandings: teamStandings ?? [],
