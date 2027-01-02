@@ -2,8 +2,8 @@ import { cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from '@rstest/core';
 import { useState } from 'react';
 import { COPY, LOCALES, type Locale } from './i18n.ts';
-import { createTournament } from './engine/index.ts';
-import { resolveGroupFinalsConfig } from './engine/finals.ts';
+import { createTournament, validateTournamentInput } from './engine/index.ts';
+import { finalsStatus, planNextFinalsRound, resolveGroupFinalsConfig } from './engine/finals.ts';
 import type { AmericanoFinalsMode, AmericanoVariant } from './engine/types.ts';
 import { toTournamentInput } from './state/draftOps.ts';
 import { emptyDraft, type SetupDraft } from './state/templates.ts';
@@ -73,6 +73,14 @@ function el<T extends HTMLElement = HTMLElement>(container: HTMLElement, selecto
   return found[0]!;
 }
 
+function choose(container: HTMLElement, id: string, value: string) {
+  fireEvent.change(el<HTMLSelectElement>(container, '[data-am-finals-select="' + id + '"]'), { target: { value } });
+}
+
+function chooseValue(container: HTMLElement, id: string): string {
+  return el<HTMLSelectElement>(container, '[data-am-finals-select="' + id + '"]').value;
+}
+
 describe('Finals settings in the group editor', () => {
   it.each(LOCALES)('places each group finals controls between the group row and gender options in %s', (locale) => {
     const initial = makeDraft();
@@ -83,21 +91,29 @@ describe('Finals settings in the group editor', () => {
     initial.groups.slice(0, 3).forEach((group, index) => {
       const card = cards[index]!;
       const children = Array.from(card.children);
+      if (group.genderCategory !== 'all') {
+        expect(children.shift()!.getAttribute('data-group-display-name')).toBe(group.id);
+      }
       expect(children[0]!.classList.contains('pp-group-row')).toBe(true);
       expect(children[1]!.getAttribute('data-am-group-finals')).toBe(group.id);
       expect(children[2]!.getAttribute('data-group-gender-checkboxes')).toBe(group.id);
       expect(children[3]!.textContent).toBe(COPY[locale].groupGenderExplanation);
-      const toggle = el<HTMLInputElement>(container, '[data-am-finals-toggle="' + group.id + '"]');
       const select = el<HTMLSelectElement>(container, '[data-am-finals-select="' + group.id + '"]');
-      expect(card.contains(toggle)).toBe(true);
       expect(card.contains(select)).toBe(true);
-      expect(toggle.getAttribute('aria-label')).toBe(COPY[locale].finalsToggleLabel + ' (' + groupDisplayName(group, COPY[locale]) + ')');
+      expect(select.disabled).toBe(false);
+      expect(select.getAttribute('aria-label')).toBe(COPY[locale].finalsModeLabel + ' (' + groupDisplayName(group, COPY[locale]) + ')');
+      expect(select.options[0]!.value).toBe('none');
+      expect(select.options[0]!.textContent).toBe(COPY[locale].finalsNone);
+      expect(COPY[locale].finalsNone.trim().length).toBeGreaterThan(0);
+      expect(select.value).toBe(group.finalsEnabled ? group.finalsMode : 'none');
+      expect(select.nextElementSibling).toBe(el(container, '[data-am-finals-teams="' + group.id + '"]'));
     });
 
     expect(cards[2]!.querySelector('[data-group-display-name]')?.textContent).toBe(groupDisplayName(initial.groups[2]!, COPY[locale]));
     expect(cards[3]!.querySelector('[data-am-group-finals]')).toBeNull();
     expect(container.querySelector('[data-am-finals-panel]')).toBeNull();
-    expect(container.querySelectorAll('[data-am-finals-toggle]')).toHaveLength(3);
+    expect(container.querySelector('[data-am-finals-toggle]')).toBeNull();
+    expect(container.querySelectorAll('[data-am-finals-select]')).toHaveLength(3);
     expect(container.querySelectorAll('[data-am-finals-seeding]')).toHaveLength(1);
   });
 
@@ -113,15 +129,14 @@ describe('Finals settings in the group editor', () => {
     expect(el(container, '[data-am-finals-fallback="g3"]').textContent).toBe(
       copy.finalsFallbackNote.replace('{teams}', '2').replace('{mode}', finalsModeLabel(copy, 'final_only')),
     );
-    expect(el<HTMLSelectElement>(container, '[data-am-finals-select="g2"]').disabled).toBe(true);
+    expect(chooseValue(container, 'g2')).toBe('none');
   });
 
   it('writes independent group settings to the tournament used by the engine', () => {
     const { container } = render(<Harness initial={makeDraft()} />);
-    fireEvent.click(el(container, '[data-am-finals-toggle="g1"]'));
-    fireEvent.click(el(container, '[data-am-finals-toggle="g2"]'));
-    fireEvent.change(el<HTMLSelectElement>(container, '[data-am-finals-select="g3"]'), { target: { value: 'all_placements' } });
-    fireEvent.change(el<HTMLSelectElement>(container, '[data-am-finals-select="g2"]'), { target: { value: 'all_placements' } });
+    choose(container, 'g1', 'none');
+    choose(container, 'g3', 'all_placements');
+    choose(container, 'g2', 'all_placements');
 
     const expected: Record<string, { enabled: boolean; mode: AmericanoFinalsMode }> = {
       g1: { enabled: false, mode: 'semifinals_final' },
@@ -135,8 +150,88 @@ describe('Finals settings in the group editor', () => {
     for (const [id, config] of Object.entries(expected)) {
       expect(resolveGroupFinalsConfig(created.value, id)).toEqual(config);
     }
-    expect(el<HTMLSelectElement>(container, '[data-am-finals-select="g1"]').disabled).toBe(true);
-    expect(el<HTMLSelectElement>(container, '[data-am-finals-select="g2"]').disabled).toBe(false);
+    expect(chooseValue(container, 'g1')).toBe('none');
+    expect(chooseValue(container, 'g2')).toBe('all_placements');
+  });
+
+  it('produces the same validated tournament and schedule as previously disabled finals', () => {
+    const { container } = render(<Harness initial={makeDraft()} />);
+    choose(container, 'g1', 'none');
+    choose(container, 'g3', 'none');
+    expect(container.querySelector('[data-am-finals-seeding]')).toBeNull();
+    expect(container.querySelector('[data-am-finals-fallback]')).toBeNull();
+
+    const previous = makeDraft();
+    previous.groups = previous.groups.map((group) => (group.active ? { ...group, finalsEnabled: false } : group));
+    previous.groups[0] = { ...previous.groups[0]!, finalsMode: 'semifinals_final' };
+    expect(toTournamentInput(latest)).toEqual(toTournamentInput(previous));
+
+    const validated = validateTournamentInput(toTournamentInput(latest));
+    const previousValidated = validateTournamentInput(toTournamentInput(previous));
+    expect(validated.ok).toBe(true);
+    expect(validated).toEqual(previousValidated);
+
+    const created = createTournament(toTournamentInput(latest));
+    const previousCreated = createTournament(toTournamentInput(previous));
+    if (!created.ok || !previousCreated.ok) throw new Error('Tournament creation failed');
+    for (const id of ['g1', 'g2', 'g3']) {
+      expect(finalsStatus(created.value, id).enabled).toBe(false);
+      expect(finalsStatus(created.value, id)).toEqual(finalsStatus(previousCreated.value, id));
+      expect(planNextFinalsRound(created.value, id)).toEqual(planNextFinalsRound(previousCreated.value, id));
+    }
+    expect(created.value.config.finalsEnabled).toBe(false);
+    expect(JSON.stringify(toTournamentInput(latest))).not.toContain('"mode":"none"');
+
+    const invalid = validateTournamentInput({
+      ...toTournamentInput(latest),
+      groupFinals: { g1: { enabled: false, mode: 'none' as AmericanoFinalsMode } },
+    });
+    expect(invalid.ok).toBe(false);
+
+    choose(container, 'g1', 'unknown');
+    expect(latest.groups[0]).toMatchObject({ finalsEnabled: false, finalsMode: 'semifinals_final' });
+  });
+
+  it('defaults newly created groups to no final round', () => {
+    const base = { ...emptyDraft('2099-12-31'), format: 'americano' as const };
+    expect(base.groups.every((group) => group.finalsEnabled === false)).toBe(true);
+    const initial: SetupDraft = { ...base, finalsEnabled: true, groups: [] };
+    const { container } = render(<Harness initial={initial} />);
+    fireEvent.change(el<HTMLInputElement>(container, 'input[aria-label="' + COPY.en.newGroupName + '"]'), {
+      target: { value: 'New group' },
+    });
+    fireEvent.click(Array.from(container.querySelectorAll('button')).find((button) => button.textContent === COPY.en.addGroup)!);
+    const select = el<HTMLSelectElement>(container, '.pp-group-item [data-am-finals-select]');
+    expect(select.value).toBe('none');
+    expect(latest.groups[0]!.finalsEnabled).toBe(false);
+  });
+
+  it('shows the display name above the name input and updates it live', () => {
+    const draft: SetupDraft = {
+      ...emptyDraft('2099-12-31'),
+      format: 'americano',
+      grouped: true,
+      groups: [{ id: 'g1', name: 'Intermediário', active: true }],
+    };
+    const { container } = render(<Harness initial={draft} locale="de" />);
+    const card = el(container, '.pp-group-item');
+    expect(card.querySelector('[data-group-display-name]')).toBeNull();
+
+    fireEvent.click(el(container, '[data-group-gender-checkbox="g1:women"]'));
+    expect(card.firstElementChild?.getAttribute('data-group-display-name')).toBe('g1');
+    expect(card.firstElementChild?.textContent).toBe('Intermediário (Frauen)');
+    expect(card.firstElementChild?.nextElementSibling?.classList.contains('pp-group-row')).toBe(true);
+
+    fireEvent.change(el<HTMLInputElement>(container, '.pp-group-row > .pp-input'), { target: { value: 'Avançado' } });
+    expect(card.firstElementChild?.textContent).toBe('Avançado (Frauen)');
+
+    fireEvent.click(el(container, '[data-group-gender-checkbox="g1:men"]'));
+    expect(card.firstElementChild?.textContent).toBe('Avançado (Mixed)');
+
+    fireEvent.click(el(container, '[data-group-gender-checkbox="g1:men"]'));
+    fireEvent.click(el(container, '[data-group-gender-checkbox="g1:women"]'));
+    expect(card.querySelector('[data-group-display-name]')).toBeNull();
+    expect(card.firstElementChild?.classList.contains('pp-group-row')).toBe(true);
   });
 
   it('uses tournament defaults for groups without their own finals settings', () => {
@@ -145,8 +240,9 @@ describe('Finals settings in the group editor', () => {
     draft.finalsMode = 'final_only';
     draft.groups = draft.groups.map(({ id, name, active }) => ({ id, name, active }));
     const { container } = render(<Harness initial={draft} />);
-    expect(el<HTMLInputElement>(container, '[data-am-finals-toggle="g1"]').checked).toBe(true);
-    expect(el<HTMLSelectElement>(container, '[data-am-finals-select="g1"]').value).toBe('final_only');
+    expect(chooseValue(container, 'g1')).toBe('final_only');
+    choose(container, 'g1', 'none');
+    expect(toTournamentInput(latest).groupFinals?.g1).toEqual({ enabled: false, mode: 'final_only' });
   });
 
   it.each<AmericanoVariant>(['team', 'individual', 'mixed'])('shows per-group finals for Americano %s and hides them for Mexicano', (variant) => {
@@ -156,7 +252,7 @@ describe('Finals settings in the group editor', () => {
     view.unmount();
 
     const mexicano = render(<Harness initial={{ ...initial, format: 'mexicano' }} />);
-    expect(mexicano.container.querySelector('[data-am-finals-toggle]')).toBeNull();
+    expect(mexicano.container.querySelector('[data-am-finals-select]')).toBeNull();
     expect(mexicano.container.querySelector('[data-am-finals-seeding]')).toBeNull();
   });
 
@@ -165,13 +261,17 @@ describe('Finals settings in the group editor', () => {
     const initial: SetupDraft = { ...base, format: 'americano', groups: inactive ? base.groups : [], players: [] };
     const { container } = render(<Harness initial={initial} />);
     const panel = el(container, '[data-am-finals-panel="1"]');
-    const toggle = el<HTMLInputElement>(panel, '[data-am-finals-toggle="1"]');
     const select = el<HTMLSelectElement>(panel, '[data-am-finals-select="1"]');
     expect(container.querySelector('[data-am-group-finals]')).toBeNull();
+    expect(panel.querySelector('input[type="checkbox"]')).toBeNull();
+    expect(select.value).toBe('none');
 
-    fireEvent.click(toggle);
     fireEvent.change(select, { target: { value: 'all_placements' } });
     expect(toTournamentInput(latest)).toMatchObject({ finalsEnabled: true, finalsMode: 'all_placements' });
     expect(toTournamentInput(latest).groupFinals).toBeUndefined();
+
+    fireEvent.change(select, { target: { value: 'none' } });
+    expect(toTournamentInput(latest)).toMatchObject({ finalsEnabled: false, finalsMode: 'all_placements' });
+    expect(select.value).toBe('none');
   });
 });

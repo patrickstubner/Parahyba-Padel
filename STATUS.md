@@ -2,6 +2,13 @@
 
 > **Agent note:** Read the top sections first. Search older entries with `rg` only when needed.
 
+## Addendum 2 January 2027: single finals dropdown (v0.13.25)
+Branch feat/finals-single-dropdown, based on main 9e9555f1 (v0.13.24). Follow-up to issue #147.
+- Done: a single dropdown replaces the finals checkbox for groups and for tournaments without groups; its first entry disables finals. The team count is to the right of the dropdown. The display name preview is above the group name input. No database migration and no new dependencies.
+- Tests: 1075/1075 tests passed; lint, typecheck and build passed. Browser checks at 320px and 390px in all 11 languages showed no horizontal overflow.
+- Open: CI and independent review; draft PR, not merged or deployed.
+- Tools: Git, GitHub CLI (gh), ripgrep, Playwright, and gitleaks locally; no cloud agent.
+
 ## Addendum 2 January 2027: finals in the group editor (v0.13.24)
 Branch feat/finals-in-group-editor, based on main f5a1ad1f (v0.13.23). Tracks issue #147.
 - Done: each active Americano group in Setup shows the group row, then its finals controls with team count and minimum team hints, then the gender options and explanation. The separate finals per group section was removed. Tournaments without active groups keep the tournament-wide finals setting. No database migration and no new dependencies.

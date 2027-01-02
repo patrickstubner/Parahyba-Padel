@@ -4,6 +4,14 @@ All notable changes to Parahyba Padel are documented in this file.
 
 ## [Unreleased]
 
+## [0.13.25] (2027-01-02)
+
+### Changed
+- **Single dropdown for finals (#147):** Removed the finals checkbox in Setup. The dropdown starts with "No final round", the default for new groups; selecting a format enables finals with that format. The tournament-wide setting uses the same control.
+- The team count is shown to the right of the finals dropdown, and the nested finals box and its extra row were removed. Minimum team hints remain in the dropdown options, with a compact fallback warning.
+- The display name preview now appears directly above the group row and name input, and updates live when the name or category changes. Groups open to all categories still show no separate preview.
+- Existing stored settings remain compatible. No database migration and no new dependencies.
+
 ## [0.13.24] (2027-01-02)
 
 ### Changed

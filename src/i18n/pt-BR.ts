@@ -675,7 +675,7 @@ export const ptBR: CopyBundle = {
   roleAdministrator: "Administrador",
   roleOrganizer: "Organizador",
   roleCoOrganizer: "Co-organizador",
-  finalsToggleLabel: "Rodadas finais",
+  finalsNone: "Sem rodada final",
   finalsModeLabel: "Formato das rodadas finais",
   finalsModeFinalOnly: "Apenas Final (1º vs 2º)",
   finalsModeAllPlacements: "Disputar todas as posições (1º vs 2º, 3º vs 4º, ...)",

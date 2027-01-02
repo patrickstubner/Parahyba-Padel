@@ -1989,6 +1989,9 @@ export function applyGripoImport(
       color,
       ...(inferredCategory && inferredCategory !== 'all' ? { genderCategory: inferredCategory } : {}),
       active: true,
+      ...(prior
+        ? {}
+        : { finalsEnabled: false, finalsMode: 'final_only' as const }),
     });
     groupIdByKey.set(entry.key, id);
     if (prior) {

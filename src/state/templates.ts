@@ -121,7 +121,7 @@ export function emptyDraft(eventDate: string): SetupDraft {
     minPlayers: '',
     maxPlayers: '',
     grouped: false,
-    groups: withNewGroupColors(DEFAULT_GROUPS.map((group) => ({ ...group }))),
+    groups: withNewGroupColors(DEFAULT_GROUPS.map((group) => ({ ...group, finalsEnabled: false }))),
     players: [],
     courts: [
       { number: 1, name: 'Quadra 1', livestreamUrl: '', priority: 1 },
