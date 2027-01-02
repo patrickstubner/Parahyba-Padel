@@ -5289,3 +5289,72 @@ form .pp-label[for='login-email'] {
   margin-bottom: -4px;
   line-height: 1.2;
 }
+
+/* Full Americano schedule (issue #154, phase 1) */
+.pp-full-schedule {
+  min-width: 0;
+  max-width: 100%;
+}
+.pp-full-schedule-toggle {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  margin-bottom: 10px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+  background: rgba(7, 25, 71, 0.6);
+  min-width: 0;
+}
+.pp-full-schedule-toggle-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  border: 0;
+  border-radius: 999px;
+  padding: 7px 8px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  color: #c9d8f5;
+  background: transparent;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.pp-full-schedule-toggle-btn.is-active {
+  background: #ff9b1a;
+  color: #0a1f56;
+}
+.pp-full-schedule-list,
+.pp-full-schedule-games {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.pp-full-schedule-list {
+  gap: 12px;
+}
+.pp-full-schedule-slot,
+.pp-full-schedule-group {
+  min-width: 0;
+  border: 1.5px solid rgba(247, 136, 18, 0.35);
+  border-radius: 12px;
+  padding: 8px;
+}
+.pp-full-schedule-slot-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin-bottom: 8px;
+  min-width: 0;
+}
+.pp-full-schedule-game {
+  min-width: 0;
+}
+.pp-full-schedule-game .pp-court {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+.pp-full-schedule-game .pp-teams > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

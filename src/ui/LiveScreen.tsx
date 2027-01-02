@@ -78,6 +78,7 @@ import { ViewerFilter, ViewerFilterEmpty } from './ViewerFilter.tsx';
 import type { ReactNode } from 'react';
 import { ScanPanel, type ScanImportItem } from './ScanPanel.tsx';
 import { LiveSyncIndicator } from './LiveSyncIndicator.tsx';
+import { AmericanoScheduleView } from './AmericanoScheduleView.tsx';
 import { GroupBadge, GroupBadgeFor, GroupColorDot, GroupColorPicker } from './GroupBadge.tsx';
 import { groupColorOf, resolveGroupColors, type GroupColorId } from '../lib/groupColors.ts';
 import type { LiveSyncStatus } from '../lib/liveSync.ts';
@@ -2637,8 +2638,8 @@ export function LiveScreen({
             <div className="pp-mhead" style={{ display: 'flex', justifyContent: 'space-between', gap: 10, marginBottom: 12 }}>
               <div style={{ fontSize: 18, fontWeight: 900, fontStyle: 'italic', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
                 <span>
-                  {phase === 'upcoming' ? copy.firstMatches : copy.currentMatches}
-                  {!grouped ? ` · ${copy.roundLabel} ${phase === 'upcoming' ? 1 : currentRound(state, null)}` : ''}
+                  {phase === 'upcoming' ? (state.config.format === 'americano' ? copy.fullScheduleHeading : copy.firstMatches) : copy.currentMatches}
+                  {!grouped && !(phase === 'upcoming' && state.config.format === 'americano') ? ` · ${copy.roundLabel} ${phase === 'upcoming' ? 1 : currentRound(state, null)}` : ''}
                 </span>
                 {!grouped && formatRoundSlotLabel(slotForRound(null, phase === 'upcoming' ? 1 : currentRound(state, null))) ? (
                   <span
@@ -2695,7 +2696,9 @@ export function LiveScreen({
               </div>
             ) : null}
 
-            {grouped ? (
+            {phase === 'upcoming' && state.config.format === 'americano' ? (
+              <AmericanoScheduleView copy={copy} tournament={tournament} />
+            ) : grouped ? (
               <div style={{ display: 'grid', gap: 12 }}>
                 {sortGroupBlocksByCourtSetup(
                   state.groups,
@@ -3028,6 +3031,14 @@ export function LiveScreen({
               </div>
             ) : null}
             </>
+            ) : null}
+            {phase === 'live' && state.config.format === 'americano' ? (
+              <details className="pp-subtle pp-full-schedule-details" data-live-full-schedule="1" style={{ marginTop: 12 }}>
+                <summary style={{ cursor: 'pointer', fontSize: 13, fontWeight: 800, color: '#FF9B1A' }}>{copy.fullScheduleHeading}</summary>
+                <div style={{ marginTop: 8 }}>
+                  <AmericanoScheduleView copy={copy} tournament={tournament} showPlayed />
+                </div>
+              </details>
             ) : null}
           </section>
         ) : (

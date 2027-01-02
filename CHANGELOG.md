@@ -4,6 +4,15 @@ All notable changes to Parahyba Padel are documented in this file.
 
 ## [Unreleased]
 
+## [0.13.28] (2027-01-02)
+
+### Added
+- **Full Americano schedule before the start (#154, part 1):** Before the start, Americano tournaments (individual, fixed-team and Mixed, open or grouped) show the full group-phase schedule instead of only the first matches. Each game shows day and approximate time, court, both teams and the group colour. A toggle switches between "Chronological" (all groups by time slot and court) and "Per group" (each group's games in time order).
+- The schedule is produced by replaying the engine's own round generation on a copy of the tournament, so the displayed games, courts and rounds are exactly those played when the groups advance normally. Mexicano keeps the previous "First matches" view.
+- During a running Americano tournament, the full schedule is available as a collapsible section below the current matches and marks played games.
+- Final rounds are not listed because their pairings depend on the standings; a note explains this when finals are enabled.
+- Moving games (part 2) is not included. No database migration and no new dependencies.
+
 ## [0.13.27] (2027-01-02)
 
 ### Changed
