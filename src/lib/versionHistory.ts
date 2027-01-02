@@ -19,6 +19,91 @@ export interface ChangelogEntry {
 /** Shipped product milestones for the real app, newest first. */
 export const VERSION_HISTORY: ChangelogEntry[] = [
   {
+    "id": "main-menu-system-status-position",
+    "version": "0.13.27",
+    "date": "02.01.2027",
+    "kind": "feature",
+    "text": {
+      "en": {
+        "title": "System status further down in the main menu",
+        "items": [
+          "In the main menu, «System status / Limits» now appears directly before «Sign in» or «Sign out». All other menu entries keep their previous order.",
+          "In Setup, Mixed groups in modes with changing partners, such as Individual Americano, now count all players when showing the number of finals teams."
+        ]
+      },
+      "de": {
+        "title": "Systemstatus weiter unten im Hauptmenü",
+        "items": [
+          "Im Hauptmenü steht «Systemstatus / Limits» jetzt direkt vor «Anmelden» oder «Abmelden». Alle anderen Menüeinträge behalten ihre bisherige Reihenfolge.",
+          "Bei der Einrichtung zählt die Anzeige der Finalteams für Mixed-Gruppen in Modi mit wechselnden Partnern, beispielsweise beim Einzel-Americano, jetzt alle Spieler."
+        ]
+      },
+      "pt-BR": {
+        "title": "Estado do sistema mais abaixo no menu principal",
+        "items": [
+          "No menu principal, «Estado do sistema / Limites» agora aparece diretamente antes de «Entrar» ou «Sair». Todos os outros itens do menu mantêm a ordem anterior.",
+          "Na configuração, a contagem de duplas para as finais dos grupos Mistos agora considera todos os jogadores nos modos com parceiros alternados, como o Americano individual."
+        ]
+      },
+      "es": {
+        "title": "Estado del sistema más abajo en el menú principal",
+        "items": [
+          "En el menú principal, «Estado del sistema / Límites» aparece ahora directamente antes de «Entrar» o «Salir». Las demás opciones del menú mantienen su orden anterior.",
+          "En la configuración, el recuento de equipos para las finales de los grupos Mixtos ahora tiene en cuenta a todos los jugadores en los modos con parejas cambiantes, como el Americano individual."
+        ]
+      },
+      "fr": {
+        "title": "État du système plus bas dans le menu principal",
+        "items": [
+          "Dans le menu principal, «État du système / Limites» apparaît désormais juste avant «Se connecter» ou «Se déconnecter». Toutes les autres entrées du menu conservent leur ordre précédent.",
+          "Dans la configuration, le nombre d’équipes pour les finales des groupes Mixtes tient désormais compte de tous les joueurs dans les modes avec partenaires changeants, comme l’Americano individuel."
+        ]
+      },
+      "it": {
+        "title": "Stato del sistema più in basso nel menu principale",
+        "items": [
+          "Nel menu principale, «Stato del sistema / Limiti» appare ora direttamente prima di «Accedi» o «Esci». Tutte le altre voci del menu mantengono il loro ordine precedente.",
+          "Nella configurazione, il conteggio delle squadre per le finali dei gruppi Misti ora considera tutti i giocatori nelle modalità con partner variabili, come l’Americano individuale."
+        ]
+      },
+      "nl": {
+        "title": "Systeemstatus verder onderaan in het hoofdmenu",
+        "items": [
+          "In het hoofdmenu staat «Systeemstatus / Limieten» nu direct voor «Aanmelden» of «Afmelden». Alle andere menu-items behouden hun vorige volgorde.",
+          "Bij het instellen telt het aantal finaleteams voor gemengde groepen nu alle spelers in modi met wisselende partners, zoals Individuele Americano."
+        ]
+      },
+      "pl": {
+        "title": "Stan systemu niżej w menu głównym",
+        "items": [
+          "W menu głównym pozycja «Stan systemu / Limity» znajduje się teraz bezpośrednio przed «Zaloguj się» lub «Wyloguj». Wszystkie pozostałe pozycje menu zachowują dotychczasową kolejność.",
+          "Podczas konfiguracji liczba drużyn do finałów w grupach mieszanych uwzględnia teraz wszystkich graczy w trybach ze zmiennymi partnerami, na przykład Americano indywidualnym."
+        ]
+      },
+      "ru": {
+        "title": "Состояние системы ниже в главном меню",
+        "items": [
+          "В главном меню пункт «Состояние системы / Лимиты» теперь находится непосредственно перед пунктом «Войти» или «Выйти». Все остальные пункты меню сохраняют прежний порядок.",
+          "В настройках подсчёт команд для финалов смешанных групп теперь учитывает всех игроков в режимах со сменой партнёров, например в индивидуальном Американо."
+        ]
+      },
+      "sv": {
+        "title": "Systemstatus längre ned i huvudmenyn",
+        "items": [
+          "I huvudmenyn visas «Systemstatus / Gränser» nu direkt före «Logga in» eller «Logga ut». Alla andra menyalternativ behåller sin tidigare ordning.",
+          "Vid inställningen räknar antalet finallag för blandade grupper nu alla spelare i lägen med byten av partner, till exempel Individuell Americano."
+        ]
+      },
+      "ht": {
+        "title": "Eta sistèm kounye a pi ba nan meni prensipal la",
+        "items": [
+          "Nan meni prensipal la, «Eta sistèm / Limit» kounye a parèt dirèkteman anvan «Konekte» oswa «Dekonekte». Tout lòt opsyon meni yo rete nan menm lòd tankou anvan.",
+          "Nan konfigirasyon an, kantite ekip pou final gwoup Mixed yo kounye a konte tout jwè yo nan mòd kote patnè yo chanje, tankou Americano endividyèl."
+        ]
+      }
+    }
+  },
+  {
     "id": "automatic-mixed-fixed-teams",
     "version": "0.13.26",
     "date": "02.01.2027",

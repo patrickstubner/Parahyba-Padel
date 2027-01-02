@@ -2,6 +2,13 @@
 
 > **Agent note:** Read the top sections first. Search older entries with `rg` only when needed.
 
+## Addendum 2 January 2027: system status position in the main menu (v0.13.27)
+Branch feat/move-system-info-menu, rebased onto main d20840e5 (v0.13.26). Tracks issue #150.
+- Done: the system status entry in the main menu now appears directly before sign-in or sign-out. All other entries and their visibility are unchanged. Follow-ups to v0.13.26 limit Mixed pairing in standings and the Setup finals team count to fixed-team modes, and accept only male or female as valid gender data in standings. No database migration and no new dependencies.
+- Tests: 1146/1146 tests passed; typecheck, lint, build, pnpm audit and gitleaks passed. Browser checks at 390px for signed-out and signed-in menus showed the expected order and no horizontal overflow.
+- Open: CI and independent review; draft PR, not merged or deployed.
+- Tools: Git, GitHub CLI (gh), Playwright, and gitleaks locally; no cloud agent.
+
 ## Addendum 2 January 2027: automatic fixed teams in Mixed groups (v0.13.26)
 Branch fix/mixed-team-pairing, based on main df54697c (v0.13.25). Tracks issue #152.
 - Done: Mixed fixed teams pair each player with the first free later player of the opposite gender; random pairing matches men with randomly chosen women. Preview, badges, live roster, presence, moves, substitutions, standings, Smart Americano and finals share this pairing. No database migration and no new dependencies.
