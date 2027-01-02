@@ -702,6 +702,11 @@ export interface CopyBundle {
   schedulePartner: string;
   scheduleBye: string;
   scheduleNoMoreGroup: string;
+  fullScheduleHeading: string;
+  fullScheduleChronological: string;
+  fullSchedulePerGroup: string;
+  fullScheduleViewLabel: string;
+  fullSchedulePlayed: string;
   scheduleFinalsDynamicNote: string;
   mexicanoScheduleHint: string;
   finalsResetNotAllowed: string;
