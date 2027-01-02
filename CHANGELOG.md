@@ -4,6 +4,12 @@ All notable changes to Parahyba Padel are documented in this file.
 
 ## [Unreleased]
 
+## [0.13.27] (2027-01-02)
+
+### Changed
+- **System status position in the main menu (#150):** Moved "System status / Limits" to appear directly before "Sign in" or "Sign out" for every role and state that shows it. All other menu entries keep their existing order.
+- No database migration and no new dependencies.
+
 ## [0.13.26] (2027-01-02)
 
 ### Fixed

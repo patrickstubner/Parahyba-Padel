@@ -19,6 +19,80 @@ export interface ChangelogEntry {
 /** Shipped product milestones for the real app, newest first. */
 export const VERSION_HISTORY: ChangelogEntry[] = [
   {
+    "id": "main-menu-system-status-position",
+    "version": "0.13.27",
+    "date": "02.01.2027",
+    "kind": "feature",
+    "text": {
+      "en": {
+        "title": "System status further down in the main menu",
+        "items": [
+          "In the main menu, «System status / Limits» now appears directly before «Sign in» or «Sign out». All other menu entries keep their previous order."
+        ]
+      },
+      "de": {
+        "title": "Systemstatus weiter unten im Hauptmenü",
+        "items": [
+          "Im Hauptmenü steht «Systemstatus / Limits» jetzt direkt vor «Anmelden» oder «Abmelden». Alle anderen Menüeinträge behalten ihre bisherige Reihenfolge."
+        ]
+      },
+      "pt-BR": {
+        "title": "Estado do sistema mais abaixo no menu principal",
+        "items": [
+          "No menu principal, «Estado do sistema / Limites» agora aparece diretamente antes de «Entrar» ou «Sair». Todos os outros itens do menu mantêm a ordem anterior."
+        ]
+      },
+      "es": {
+        "title": "Estado del sistema más abajo en el menú principal",
+        "items": [
+          "En el menú principal, «Estado del sistema / Límites» aparece ahora directamente antes de «Entrar» o «Salir». Las demás opciones del menú mantienen su orden anterior."
+        ]
+      },
+      "fr": {
+        "title": "État du système plus bas dans le menu principal",
+        "items": [
+          "Dans le menu principal, «État du système / Limites» apparaît désormais juste avant «Se connecter» ou «Se déconnecter». Toutes les autres entrées du menu conservent leur ordre précédent."
+        ]
+      },
+      "it": {
+        "title": "Stato del sistema più in basso nel menu principale",
+        "items": [
+          "Nel menu principale, «Stato del sistema / Limiti» appare ora direttamente prima di «Accedi» o «Esci». Tutte le altre voci del menu mantengono il loro ordine precedente."
+        ]
+      },
+      "nl": {
+        "title": "Systeemstatus verder onderaan in het hoofdmenu",
+        "items": [
+          "In het hoofdmenu staat «Systeemstatus / Limieten» nu direct voor «Aanmelden» of «Afmelden». Alle andere menu-items behouden hun vorige volgorde."
+        ]
+      },
+      "pl": {
+        "title": "Stan systemu niżej w menu głównym",
+        "items": [
+          "W menu głównym pozycja «Stan systemu / Limity» znajduje się teraz bezpośrednio przed «Zaloguj się» lub «Wyloguj». Wszystkie pozostałe pozycje menu zachowują dotychczasową kolejność."
+        ]
+      },
+      "ru": {
+        "title": "Состояние системы ниже в главном меню",
+        "items": [
+          "В главном меню пункт «Состояние системы / Лимиты» теперь находится непосредственно перед пунктом «Войти» или «Выйти». Все остальные пункты меню сохраняют прежний порядок."
+        ]
+      },
+      "sv": {
+        "title": "Systemstatus längre ned i huvudmenyn",
+        "items": [
+          "I huvudmenyn visas «Systemstatus / Gränser» nu direkt före «Logga in» eller «Logga ut». Alla andra menyalternativ behåller sin tidigare ordning."
+        ]
+      },
+      "ht": {
+        "title": "Eta sistèm kounye a pi ba nan meni prensipal la",
+        "items": [
+          "Nan meni prensipal la, «Eta sistèm / Limit» kounye a parèt dirèkteman anvan «Konekte» oswa «Dekonekte». Tout lòt opsyon meni yo rete nan menm lòd tankou anvan."
+        ]
+      }
+    }
+  },
+  {
     "id": "automatic-mixed-fixed-teams",
     "version": "0.13.26",
     "date": "02.01.2027",

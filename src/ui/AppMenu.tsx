@@ -215,16 +215,6 @@ export function AppMenu({
           </button>
           <button
             type="button"
-            className={itemClass('system')}
-            data-menu-sys="1"
-            aria-current={active === 'system' ? 'page' : undefined}
-            onClick={() => onOpenPage('system')}
-          >
-            <strong>{'📊 ' + copy.systemStatus}</strong>
-            <span>{copy.systemStatusDetail}</span>
-          </button>
-          <button
-            type="button"
             className={itemClass('photos')}
             data-menu-photos="1"
             aria-current={active === 'photos' ? 'page' : undefined}
@@ -257,6 +247,18 @@ export function AppMenu({
           <span>{copy.usersNavDetail}</span>
         </button>
       ) : null}
+      {spectator ? null : (
+        <button
+          type="button"
+          className={itemClass('system')}
+          data-menu-sys="1"
+          aria-current={active === 'system' ? 'page' : undefined}
+          onClick={() => onOpenPage('system')}
+        >
+          <strong>{'📊 ' + copy.systemStatus}</strong>
+          <span>{copy.systemStatusDetail}</span>
+        </button>
+      )}
       {spectator ? null : account ? (
         <button type="button" className="pp-menu-item pp-menu-signout" data-menu-admin="1" data-menu-signout="1" onClick={onSignOut}>
           <strong>{copy.adminLogout}</strong>
