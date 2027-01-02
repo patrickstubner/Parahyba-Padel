@@ -65,6 +65,7 @@ export { suggestedMergedName, setGroupColor as setEngineGroupColor } from './gro
 export type { EngineError, EngineErrorCode, Result } from './errors.ts';
 export type {
   AmericanoFinalsMode,
+  AmericanoScheduleOverride,
   AmericanoVariant,
   Court,
   CourtPlan,
@@ -125,3 +126,19 @@ export {
 export type { GroupGenderValidation } from './gender.ts';
 export { linkedPersonRoot, hasMultiGroupPersons, multiGroupBlockForRound, stampFinishSequence, personClashes, personNeedsRest } from './multiGroup.ts';
 export type { SubstitutePlayerOptions } from './substitutePlayer.ts';
+export {
+  applyAmericanoScheduleMove,
+  detectScheduleConflicts,
+  planAmericanoScheduleMove,
+  projectAmericanoSchedule,
+} from './americanoSchedule.ts';
+export type {
+  AmericanoScheduleGame,
+  AmericanoScheduleProjection,
+  ScheduleConflict,
+  ScheduleMovePlan,
+  ScheduleMovePlanError,
+  ScheduleMoveRequest,
+  ScheduleMoveStrategy,
+  ShiftedGamePreview,
+} from './americanoSchedule.ts';

@@ -5358,3 +5358,181 @@ form .pp-label[for='login-email'] {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+/* Americano schedule game moving (issue #154, phase 2) */
+.pp-full-schedule-game.is-movable {
+  cursor: grab;
+}
+
+.pp-full-schedule-game.is-dragging {
+  opacity: 0.45;
+}
+
+.pp-full-schedule-game.is-drop-target {
+  border-color: #d8f028;
+  box-shadow: 0 0 0 2px rgba(216, 240, 40, 0.35);
+}
+
+.pp-full-schedule-game.is-conflict {
+  border-color: #ff5a5a;
+}
+
+.pp-schedule-grip {
+  color: #ffd08a;
+  font-weight: 900;
+  font-size: 13px;
+  letter-spacing: -1px;
+  user-select: none;
+  margin-right: 2px;
+}
+
+.pp-schedule-move-btn {
+  padding: 3px 9px;
+  min-height: 28px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 155, 26, 0.55);
+  background: rgba(255, 155, 26, 0.14);
+  color: #ffd08a;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.pp-schedule-move-btn:hover {
+  background: rgba(255, 155, 26, 0.25);
+}
+
+.pp-schedule-conflict-badge {
+  background: rgba(255, 90, 90, 0.22);
+  color: #ff9c9c;
+  border-color: rgba(255, 90, 90, 0.6);
+}
+
+.pp-schedule-move-dialog {
+  max-width: 370px;
+  width: calc(100vw - 24px);
+  max-height: 88vh;
+  overflow-y: auto;
+}
+
+.pp-schedule-move-plan-note {
+  margin: 0 0 10px;
+  font-size: 12.5px;
+  color: #ffd08a;
+  font-weight: 700;
+}
+
+.pp-schedule-move-pickers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.pp-schedule-move-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #c9d8f5;
+  min-width: 0;
+}
+
+.pp-schedule-move-field .pp-select {
+  width: 100%;
+  min-width: 0;
+  font-size: 12.5px;
+}
+
+.pp-schedule-move-summary {
+  padding: 9px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(201, 216, 245, 0.22);
+  font-size: 13px;
+  font-weight: 800;
+  color: #ffffff;
+  margin-bottom: 10px;
+  line-height: 1.35;
+}
+
+.pp-schedule-move-occupied {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.pp-schedule-move-occupied-title {
+  font-size: 12px;
+  font-weight: 800;
+  color: #e5f0ff;
+}
+
+.pp-schedule-move-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(201, 216, 245, 0.24);
+  background: rgba(5, 19, 56, 0.6);
+  cursor: pointer;
+}
+
+.pp-schedule-move-option input[type='radio'] {
+  margin-top: 3px;
+  accent-color: #ff9b1a;
+  flex-shrink: 0;
+}
+
+.pp-schedule-move-option-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.pp-schedule-move-option-desc {
+  font-size: 11.5px;
+  color: #c9d8f5;
+  line-height: 1.35;
+  margin-top: 2px;
+}
+
+.pp-schedule-move-affected {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(255, 155, 26, 0.1);
+  border: 1px solid rgba(255, 155, 26, 0.35);
+  font-size: 11.5px;
+  color: #e5f0ff;
+}
+
+.pp-schedule-move-affected-head {
+  font-weight: 800;
+  color: #ffd08a;
+  margin-bottom: 4px;
+}
+
+.pp-schedule-move-affected ul {
+  margin: 0;
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pp-schedule-move-affected li {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  line-height: 1.3;
+}
+
+.pp-schedule-move-warn {
+  margin-top: 6px;
+  margin-bottom: 8px;
+  font-size: 12px;
+}

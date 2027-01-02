@@ -135,9 +135,9 @@ export function loserOf(match: Match): [string, string] | null {
 }
 
 /**
- * Total planned group-phase rounds for an Americano tournament (or group).
+ * Un-overridden planned group-phase rounds for an Americano tournament (or group).
  */
-export function americanoGroupRounds(state: TournamentState, groupId: string | null): number {
+export function baseAmericanoGroupRounds(state: TournamentState, groupId: string | null): number {
   if (state.config.format !== 'americano') {
     return 0;
   }
@@ -172,6 +172,27 @@ export function americanoGroupRounds(state: TournamentState, groupId: string | n
 
   const full = Math.max(1, pool.length - 1);
   return maxRounds && maxRounds > 0 ? Math.min(maxRounds, full) : full;
+}
+
+/**
+ * Total planned group-phase rounds for an Americano tournament (or group),
+ * accounting for any schedule overrides that pushed a game into a later round.
+ */
+export function americanoGroupRounds(state: TournamentState, groupId: string | null): number {
+  const base = baseAmericanoGroupRounds(state, groupId);
+  const overrides = state.scheduleOverrides;
+  if (!overrides || overrides.length === 0) {
+    return base;
+  }
+  const grouped = state.groups.length > 0;
+  let maxRound = base;
+  for (const entry of overrides) {
+    const matchesGroup = grouped ? entry.groupId === groupId : entry.groupId === null;
+    if (matchesGroup && entry.roundNumber > maxRound) {
+      maxRound = entry.roundNumber;
+    }
+  }
+  return maxRound;
 }
 
 /**

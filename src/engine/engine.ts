@@ -1,3 +1,4 @@
+import { projectAmericanoSchedule } from './americanoSchedule.ts';
 import { planIndividualAmericano, planMixedAmericano, planTeamAmericano } from './americano.ts';
 import { planSmartAmericanoRound } from './smartAmericano.ts';
 import { americanoGroupRounds, finalsStatus, planNextFinalsRound, resolveGroupFinalsConfig } from './finals.ts';
@@ -303,6 +304,71 @@ export function generateRound(state: TournamentState, options: GenerateRoundOpti
   const finalsActive = resolveGroupFinalsConfig(state, groupId).enabled;
   const groupPhaseRounds = finalsActive ? americanoGroupRounds(state, groupId) : 0;
   const generatingFinals = finalsActive && groupPhaseRounds > 0 && nextRound > groupPhaseRounds;
+  const useScheduleOverrides =
+    state.config.format === 'americano' &&
+    !generatingFinals &&
+    options.ignoreScheduleOverrides !== true &&
+    (state.scheduleOverrides?.length ?? 0) > 0;
+  if (useScheduleOverrides) {
+    const projection = projectAmericanoSchedule(state);
+    const candidates = projection.games.filter(
+      (game) => !game.generated && !game.played && (grouped ? game.groupId === groupId : true) && game.roundNumber >= nextRound,
+    );
+    if (candidates.length === 0) {
+      return err('INVALID_STATE', 'maximum number of rounds reached');
+    }
+    const targetRound = Math.min(...candidates.map((game) => game.roundNumber));
+    const roundGames = candidates
+      .filter((game) => game.roundNumber === targetRound)
+      .sort((a, b) => a.courtNumber - b.courtNumber || a.matchId.localeCompare(b.matchId));
+    const overrideMatches: Match[] = roundGames.map((game) => ({
+      id: game.matchId,
+      groupId: game.groupId,
+      roundNumber: targetRound,
+      courtNumber: game.courtNumber,
+      teamA: [game.teamA[0], game.teamA[1]],
+      teamB: [game.teamB[0], game.teamB[1]],
+      scoreA: null,
+      scoreB: null,
+      status: 'live',
+    }));
+    const overridePool = poolIds(state, targetRound, groupId);
+    const playing = new Set(overrideMatches.flatMap((m) => [...m.teamA, ...m.teamB]));
+    const overrideByes = overridePool.filter((id) => !playing.has(id));
+    const pairingMode = pairingModeFor(
+      state.config.format,
+      americanoVariant,
+      mexicanoOption,
+      false,
+      state.config.useElo,
+    );
+    const nextState: TournamentState = withWaitingGroups(
+      {
+        ...state,
+        status: 'live',
+        config: {
+          ...state.config,
+          americanoVariant,
+        },
+        matches: [...state.matches, ...overrideMatches],
+        groupRounds: {
+          ...state.groupRounds,
+          [groupId ?? OPEN_GROUP_KEY]: targetRound,
+        },
+      },
+      withoutWaitingGroup(state, groupId),
+    );
+    return ok({
+      state: nextState,
+      round: {
+        groupId,
+        roundNumber: targetRound,
+        pairingMode,
+        matches: overrideMatches,
+        byes: overrideByes,
+      },
+    });
+  }
   if (!finalsActive && state.config.maxRounds !== null && nextRound > state.config.maxRounds) {
     return err('INVALID_STATE', 'maximum number of rounds reached');
   }
