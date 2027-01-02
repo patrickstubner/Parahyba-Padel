@@ -19,6 +19,91 @@ export interface ChangelogEntry {
 /** Shipped product milestones for the real app, newest first. */
 export const VERSION_HISTORY: ChangelogEntry[] = [
   {
+    "id": "finals-in-group-editor",
+    "version": "0.13.24",
+    "date": "02.01.2027",
+    "kind": "feature",
+    "text": {
+      "en": {
+        "title": "Final rounds directly in each group",
+        "items": [
+          "The final rounds checkbox and format selection are now in each group in Setup, between the group name and the Women and Men options. Team counts and minimum team hints are shown there too.",
+          "The separate final rounds per group section has been removed. Existing settings are unchanged, and tournaments without groups keep the single setting for the whole tournament."
+        ]
+      },
+      "de": {
+        "title": "Finalrunden direkt bei jeder Gruppe",
+        "items": [
+          "Die Checkbox und die Modusauswahl für Finalrunden befinden sich jetzt im Setup bei jeder Gruppe, zwischen dem Gruppennamen und der Auswahl Frauen und Männer. Auch die Anzahl der Teams und die Hinweise zur Mindestanzahl stehen dort.",
+          "Der separate Bereich Finalrunden pro Gruppe wurde entfernt. Bestehende Einstellungen bleiben unverändert, und Turniere ohne Gruppen behalten die gemeinsame Einstellung für das ganze Turnier."
+        ]
+      },
+      "pt-BR": {
+        "title": "Finais diretamente em cada grupo",
+        "items": [
+          "A caixa de seleção e o formato das finais agora ficam em cada grupo na configuração, entre o nome do grupo e as opções de mulheres e homens. O número de duplas e os avisos de mínimo de duplas também aparecem ali.",
+          "A seção separada de finais por grupo foi removida. As configurações existentes permanecem inalteradas, e torneios sem grupos mantêm a configuração única para todo o torneio."
+        ]
+      },
+      "es": {
+        "title": "Rondas finales directamente en cada grupo",
+        "items": [
+          "La casilla y la selección del formato de las rondas finales ahora están en cada grupo de la configuración, entre el nombre del grupo y las opciones de mujeres y hombres. Allí también aparecen el número de parejas y los avisos del mínimo necesario.",
+          "Se eliminó la sección separada de rondas finales por grupo. Los ajustes existentes no cambian y los torneos sin grupos conservan el ajuste único para todo el torneo."
+        ]
+      },
+      "fr": {
+        "title": "Phases finales directement dans chaque groupe",
+        "items": [
+          "La case à cocher et le choix du format des phases finales se trouvent désormais dans chaque groupe de la configuration, entre le nom du groupe et les options femmes et hommes. Le nombre d’équipes et les indications sur le minimum requis y figurent également.",
+          "La section séparée des phases finales par groupe a été supprimée. Les réglages existants restent inchangés et les tournois sans groupes conservent le réglage unique pour tout le tournoi."
+        ]
+      },
+      "it": {
+        "title": "Fasi finali direttamente in ogni gruppo",
+        "items": [
+          "La casella e la scelta del formato delle fasi finali ora si trovano in ogni gruppo della configurazione, tra il nome del gruppo e le opzioni donne e uomini. Lì compaiono anche il numero di coppie e gli avvisi sul numero minimo.",
+          "La sezione separata delle fasi finali per gruppo è stata rimossa. Le impostazioni esistenti restano invariate e i tornei senza gruppi mantengono l’unica impostazione per l’intero torneo."
+        ]
+      },
+      "nl": {
+        "title": "Finalerondes direct bij elke groep",
+        "items": [
+          "Het selectievakje en de formaatkeuze voor finalerondes staan nu bij elke groep in de instellingen, tussen de groepsnaam en de opties voor vrouwen en mannen. Ook het aantal teams en de meldingen over het minimumaantal staan daar.",
+          "Het aparte gedeelte voor finalerondes per groep is verwijderd. Bestaande instellingen blijven ongewijzigd en toernooien zonder groepen behouden de enkele instelling voor het hele toernooi."
+        ]
+      },
+      "pl": {
+        "title": "Rundy finałowe bezpośrednio w każdej grupie",
+        "items": [
+          "Pole wyboru i wybór formatu rund finałowych znajdują się teraz w ustawieniach każdej grupy, między nazwą grupy a opcjami kobiet i mężczyzn. Wyświetlane są tam również liczba par i informacje o wymaganej minimalnej liczbie.",
+          "Usunięto osobną sekcję rund finałowych dla grup. Istniejące ustawienia pozostają bez zmian, a turnieje bez grup zachowują jedno ustawienie dla całego turnieju."
+        ]
+      },
+      "ru": {
+        "title": "Финальные раунды прямо в каждой группе",
+        "items": [
+          "Флажок и выбор формата финальных раундов теперь находятся в настройках каждой группы, между названием группы и выбором женщин и мужчин. Там же отображаются количество пар и подсказки о минимальном количестве.",
+          "Отдельный раздел финальных раундов по группам удалён. Существующие настройки не изменились, а в турнирах без групп сохранена единая настройка для всего турнира."
+        ]
+      },
+      "sv": {
+        "title": "Slutspel direkt i varje grupp",
+        "items": [
+          "Kryssrutan och formatvalet för slutspel finns nu i varje grupp under inställningarna, mellan gruppens namn och alternativen för kvinnor och män. Där visas också antalet lag och information om minsta antal lag.",
+          "Det separata avsnittet för slutspel per grupp har tagits bort. Befintliga inställningar är oförändrade och turneringar utan grupper behåller den gemensamma inställningen för hela turneringen."
+        ]
+      },
+      "ht": {
+        "title": "Wonn final yo dirèkteman nan chak gwoup",
+        "items": [
+          "Kounye a, nan konfigirasyon an, kaz pou aktive wonn final yo ak chwa fòma a nan chak gwoup, ant non gwoup la ak opsyon fi ak gason yo. Kantite ekip yo ak enfòmasyon sou kantite minimòm ekip yo parèt la tou.",
+          "Nou retire seksyon apa pou wonn final pa gwoup yo. Paramèt ki te deja la yo pa chanje, epi tounwa ki pa gen gwoup yo kenbe yon sèl paramèt pou tout tounwa a."
+        ]
+      }
+    }
+  },
+  {
     "id": "unified-30-group-colors",
     "version": "0.13.23",
     "date": "02.01.2027",

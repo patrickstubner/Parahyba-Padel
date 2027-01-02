@@ -709,7 +709,6 @@ export const ptBR: CopyBundle = {
   finalsBracketUpdated: "Correção salva — a próxima rodada final foi atualizada automaticamente.",
   finalsModeRoundOf32: "16 avos + Oitavas + Quartas + Semis + Final",
   stageRoundOf32: "16 avos de final",
-  finalsPerGroupTitle: "Finais por grupo",
   etaApproxTime: "~{time}",
   etaApproxNote: "Os horários são aproximados e se ajustam automaticamente ao ritmo do torneio.",
   voidMatchAction: "Anular",

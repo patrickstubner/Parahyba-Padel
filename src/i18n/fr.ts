@@ -709,7 +709,6 @@ export const fr: CopyBundle = {
   finalsBracketUpdated: "Correction enregistrée — le tour final suivant a été mis à jour automatiquement.",
   finalsModeRoundOf32: "Seizièmes + Huitièmes + Quarts + Demis + Finale",
   stageRoundOf32: "Seizième de finale",
-  finalsPerGroupTitle: "Phases finales par groupe",
   etaApproxTime: "~{time}",
   etaApproxNote: "Les horaires sont approximatifs et s'ajustent automatiquement au rythme du tournoi.",
   voidMatchAction: "Annuler",

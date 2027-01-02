@@ -709,7 +709,6 @@ export interface CopyBundle {
   finalsBracketUpdated: string;
   finalsModeRoundOf32: string;
   stageRoundOf32: string;
-  finalsPerGroupTitle: string;
   etaApproxTime: string;
   etaApproxNote: string;
   voidMatchAction: string;

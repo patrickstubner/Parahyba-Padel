@@ -709,7 +709,6 @@ export const de: CopyBundle = {
   finalsBracketUpdated: "Korrektur gespeichert — die nächste Finalrunde wurde automatisch aktualisiert.",
   finalsModeRoundOf32: "Sechzehntelfinal + AF + VF + HF + Final",
   stageRoundOf32: "Sechzehntelfinal",
-  finalsPerGroupTitle: "Finalrunden pro Gruppe",
   etaApproxTime: "ca. {time}",
   etaApproxNote: "Zeitangaben sind Richtwerte und passen sich automatisch dem Turniertempo an.",
   voidMatchAction: "Annullieren",

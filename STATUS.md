@@ -2,6 +2,13 @@
 
 > **Agent note:** Read the top sections first. Search older entries with `rg` only when needed.
 
+## Addendum 2 January 2027: finals in the group editor (v0.13.24)
+Branch feat/finals-in-group-editor, based on main f5a1ad1f (v0.13.23). Tracks issue #147.
+- Done: each active Americano group in Setup shows the group row, then its finals controls with team count and minimum team hints, then the gender options and explanation. The separate finals per group section was removed. Tournaments without active groups keep the tournament-wide finals setting. No database migration and no new dependencies.
+- Tests: 1072/1072 tests passed, including src/groupFinalsEditor.test.tsx; typecheck and build passed. Browser checks at 320px and 390px in all 11 languages showed no horizontal overflow.
+- Open: CI and independent review; draft PR, not merged or deployed.
+- Tools: Git, GitHub CLI (gh), ripgrep, Playwright, and gitleaks locally; no cloud agent.
+
 ## Addendum 2 January 2027: unified group color palette (v0.13.23)
 Branch feat/palette-cleanup-v0.13.23, rebased onto main 6fb7f811 (v0.13.22), which includes the group gender categories.
 - Done: removed the four retired colors and their separate picker section; added six dark colors, giving 30 colors in one grid. Retired stored ids are remapped when read, with no database migration and no new dependencies.

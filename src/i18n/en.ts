@@ -709,7 +709,6 @@ export const en: CopyBundle = {
   finalsBracketUpdated: "Correction saved — the next final round was updated automatically.",
   finalsModeRoundOf32: "Round of 32 + R16 + QF + SF + Final",
   stageRoundOf32: "Round of 32",
-  finalsPerGroupTitle: "Final rounds per group",
   etaApproxTime: "~{time}",
   etaApproxNote: "Times are approximate and adjust automatically to tournament pace.",
   voidMatchAction: "Void",
