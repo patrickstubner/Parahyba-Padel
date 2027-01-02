@@ -1,5 +1,5 @@
 import { qrEncode } from './qrEncode.ts';
-import { GROUP_COLOR_STYLES, isGroupColorId } from './groupColors.ts';
+import { GROUP_COLOR_STYLES, sanitizeGroupColor } from './groupColors.ts';
 import {
   drawLogoBadge,
   drawQr,
@@ -643,7 +643,8 @@ function drawChips(ctx: Ctx, p: Prepared, chips: FlyerChipLayout | null, theme: 
     let x = theme.align === 'center' ? theme.left + (theme.width - row.width) / 2 : theme.left;
     for (const chip of row.chips) {
       const color = chip.index >= 0 ? p.groups[chip.index]?.color : undefined;
-      const style = isGroupColorId(color) ? GROUP_COLOR_STYLES[color] : null;
+      const normalizedColor = sanitizeGroupColor(color);
+      const style = normalizedColor ? GROUP_COLOR_STYLES[normalizedColor] : null;
       roundRect(ctx, x, y, chip.width, chips.chipHeight, chips.chipHeight / 2);
       ctx.fillStyle = style ? style.bg : 'rgba(255, 255, 255, 0.12)';
       ctx.fill();
@@ -1926,7 +1927,8 @@ function draw3dChips(
     let x = theme.align === 'center' ? theme.left + (theme.width - row.width) / 2 : theme.left;
     for (const chip of row.chips) {
       const color = chip.index >= 0 ? p.groups[chip.index]?.color : undefined;
-      const style = isGroupColorId(color) ? GROUP_COLOR_STYLES[color] : null;
+      const normalizedColor = sanitizeGroupColor(color);
+      const style = normalizedColor ? GROUP_COLOR_STYLES[normalizedColor] : null;
       const r = chips.chipHeight / 2;
 
       // Shadow + 5px 3D bottom ledge.

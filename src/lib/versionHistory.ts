@@ -19,6 +19,91 @@ export interface ChangelogEntry {
 /** Shipped product milestones for the real app, newest first. */
 export const VERSION_HISTORY: ChangelogEntry[] = [
   {
+    "id": "unified-30-group-colors",
+    "version": "0.13.23",
+    "date": "02.01.2027",
+    "kind": "feature",
+    "text": {
+      "en": {
+        "title": "Unified palette with 30 group colors",
+        "items": [
+          "Removed the four similar older colors and the separate previous colors section. Five rows now offer 30 colors, including six new dark colors with white text.",
+          "Groups saved with a removed color automatically receive one of the new colors. You can change it at any time."
+        ]
+      },
+      "de": {
+        "title": "Einheitliche Palette mit 30 Gruppenfarben",
+        "items": [
+          "Die vier ähnlichen älteren Farben und der separate Bereich für bisherige Farben wurden entfernt. Fünf Reihen bieten jetzt 30 Farben, darunter sechs neue dunkle Farben mit weissem Text.",
+          "Gruppen, die mit einer entfernten Farbe gespeichert wurden, erhalten automatisch eine der neuen Farben. Du kannst sie jederzeit ändern."
+        ]
+      },
+      "pt-BR": {
+        "title": "Paleta única com 30 cores para os grupos",
+        "items": [
+          "As quatro cores antigas semelhantes e a seção separada de cores anteriores foram removidas. Cinco linhas agora oferecem 30 cores, incluindo seis novas cores escuras com texto branco.",
+          "Os grupos salvos com uma cor removida recebem automaticamente uma das novas cores. Você pode alterá-la a qualquer momento."
+        ]
+      },
+      "es": {
+        "title": "Paleta única con 30 colores de grupo",
+        "items": [
+          "Se eliminaron los cuatro colores antiguos similares y la sección separada de colores anteriores. Cinco filas ofrecen ahora 30 colores, incluidos seis nuevos colores oscuros con texto blanco.",
+          "Los grupos guardados con un color eliminado reciben automáticamente uno de los nuevos colores. Puedes cambiarlo en cualquier momento."
+        ]
+      },
+      "fr": {
+        "title": "Palette unique de 30 couleurs de groupe",
+        "items": [
+          "Les quatre anciennes couleurs similaires et la section séparée des couleurs précédentes ont été supprimées. Cinq rangées proposent désormais 30 couleurs, dont six nouvelles couleurs foncées avec du texte blanc.",
+          "Les groupes enregistrés avec une couleur supprimée reçoivent automatiquement l’une des nouvelles couleurs. Vous pouvez la modifier à tout moment."
+        ]
+      },
+      "it": {
+        "title": "Tavolozza unica con 30 colori per i gruppi",
+        "items": [
+          "I quattro colori precedenti simili e la sezione separata dei colori precedenti sono stati rimossi. Cinque righe offrono ora 30 colori, tra cui sei nuovi colori scuri con testo bianco.",
+          "I gruppi salvati con un colore rimosso ricevono automaticamente uno dei nuovi colori. Puoi cambiarlo in qualsiasi momento."
+        ]
+      },
+      "nl": {
+        "title": "Eén palet met 30 groepskleuren",
+        "items": [
+          "De vier vergelijkbare oudere kleuren en het aparte gedeelte met vorige kleuren zijn verwijderd. Vijf rijen bieden nu 30 kleuren, waaronder zes nieuwe donkere kleuren met witte tekst.",
+          "Groepen die met een verwijderde kleur zijn opgeslagen, krijgen automatisch een van de nieuwe kleuren. Je kunt deze op elk moment wijzigen."
+        ]
+      },
+      "pl": {
+        "title": "Jedna paleta z 30 kolorami grup",
+        "items": [
+          "Usunięto cztery podobne starsze kolory oraz osobną sekcję poprzednich kolorów. Pięć rzędów oferuje teraz 30 kolorów, w tym sześć nowych ciemnych kolorów z białym tekstem.",
+          "Grupy zapisane z usuniętym kolorem automatycznie otrzymują jeden z nowych kolorów. Możesz go zmienić w dowolnym momencie."
+        ]
+      },
+      "ru": {
+        "title": "Единая палитра из 30 цветов групп",
+        "items": [
+          "Четыре похожих старых цвета и отдельный раздел предыдущих цветов удалены. Теперь в пяти рядах доступны 30 цветов, включая шесть новых тёмных цветов с белым текстом.",
+          "Группы, сохранённые с удалённым цветом, автоматически получают один из новых цветов. Его можно изменить в любое время."
+        ]
+      },
+      "sv": {
+        "title": "En samlad palett med 30 gruppfärger",
+        "items": [
+          "De fyra liknande äldre färgerna och det separata avsnittet med tidigare färger har tagits bort. Fem rader erbjuder nu 30 färger, däribland sex nya mörka färger med vit text.",
+          "Grupper som sparats med en borttagen färg får automatiskt en av de nya färgerna. Du kan ändra den när som helst."
+        ]
+      },
+      "ht": {
+        "title": "Yon sèl palèt ak 30 koulè pou gwoup yo",
+        "items": [
+          "Nou retire kat ansyen koulè ki te sanble yo ansanm ak seksyon apa pou koulè anvan yo. Senk ran kounye a ofri 30 koulè, ak sis nouvo koulè fonse ki gen tèks blan.",
+          "Gwoup ki te anrejistre ak yon koulè nou retire a resevwa youn nan nouvo koulè yo otomatikman. Ou ka chanje l nenpòt lè."
+        ]
+      }
+    }
+  },
+  {
     "id": "group-gender-categories",
     "version": "0.13.22",
     "date": "02.01.2027",

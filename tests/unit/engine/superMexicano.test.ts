@@ -415,7 +415,7 @@ describe('Super Mexicano engine', () => {
       ],
       groups: [
         { id: 'ga', name: 'Grupo A', color: 'amber' },
-        { id: 'gb', name: 'Grupo B', color: 'teal' },
+        { id: 'gb', name: 'Grupo B', color: 'pine' },
       ],
       courtPriorities: { ga: [3, 1], gb: [2] },
       players: [

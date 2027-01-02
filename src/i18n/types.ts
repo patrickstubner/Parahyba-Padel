@@ -1028,12 +1028,8 @@ export interface CopyBundle {
   groupColorSky: string;
   groupColorAmber: string;
   groupColorViolet: string;
-  groupColorRose: string;
   groupColorCyan: string;
   groupColorLime: string;
-  groupColorCoral: string;
-  groupColorIndigo: string;
-  groupColorTeal: string;
   groupColorFuchsia: string;
   groupColorGold: string;
   groupColorSlate: string;
@@ -1052,9 +1048,14 @@ export interface CopyBundle {
   groupColorGray: string;
   groupColorTan: string;
   groupColorForest: string;
+  groupColorRust: string;
+  groupColorRaspberry: string;
+  groupColorPurple: string;
+  groupColorDenim: string;
+  groupColorPine: string;
+  groupColorMoss: string;
   groupColorUsedBy: string;
   groupColorUsedLegend: string;
-  groupColorPrevious: string;
   gripoImportTitle: string;
   gripoImportHint: string;
   gripoFileBtn: string;

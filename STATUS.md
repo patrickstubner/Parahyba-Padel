@@ -2,13 +2,20 @@
 
 > **Agent note:** Read the top sections first. Search older entries with `rg` only when needed.
 
+## Addendum 2 January 2027: unified group color palette (v0.13.23)
+Branch feat/palette-cleanup-v0.13.23, rebased onto main 6fb7f811 (v0.13.22), which includes the group gender categories.
+- Done: removed the four retired colors and their separate picker section; added six dark colors, giving 30 colors in one grid. Retired stored ids are remapped when read, with no database migration and no new dependencies.
+- Tests: 1050/1050 tests passed after rebasing; lint, typecheck, and build passed. Browser checks at 320px and 390px showed no horizontal overflow.
+- Open: CI and independent review; draft PR, not merged or deployed.
+- Tools: Git, GitHub CLI (gh), ripgrep, Playwright, and gitleaks locally; no cloud agent.
+
 ## Addendum 2 January 2027: group gender categories and player gender (v0.13.22)
 Branch `feat/group-gender-categories`, based on `origin/main` `c78d2c5` (v0.13.20; version `0.13.22` chosen to leave `0.13.21` free for the parallel group color palette PR). Tracks issue #142.
 - Done: optional `Group.genderCategory` (`all` | `men` | `women` | `mixed`) and `Player.gender` (`male` | `female`); strict 1M+1F Mixed pairing in Americano, Mexicano (all modes), Smart Americano, and Finals; opposite-gender move guards across Setup DnD, multi-group dialog, Live move, Late Arrival, and server snapshot validation; organizer-only emergency substitution override logged as `kind: 'gender_substitution'` in the append-only `multiGroupOverrides` log (never relaxing the two-courts-at-once clash rule); import gender column mapping and group-name inference; expand-only migration `migrations/0014_group_gender_categories.sql` with read/write fallback when columns are not yet present; all 11 locales and version history updated.
 - Follow-up: Setup uses two checkboxes (Women, Men) with a translated explanation; `src/lib/groupDisplayName.ts` appends the localized category to displayed group names only.
 - Review fixes: player gender removed from public and TV data; engine-level Mixed fixed-team rejection; emergency overrides bound to specific substitute, replaced player, and matches; unassigned players shown with a hint.
 - Tests: `tests/unit/engine/genderCategories.test.ts`, `tests/unit/genderPersistence.test.ts`, `src/groupGenderUi.test.tsx`, `src/genderReviewFixes.test.tsx`, and `src/resultsShare.test.tsx` cover gender categories, checkbox mapping, review fixes, and display-only suffixes.
-- Open: CI and independent review; draft PR, not merged or deployed. Apply migration 0014 to production D1 before deploying.
+- Released: merged into main as 6fb7f811 and deployed to the club account after a production D1 backup, restore test and migration 0014.
 ## Addendum 2 January 2027: expanded group color palette (v0.13.21)
 Branch feat/group-color-palette, based on main c78d2c57 (v0.13.20, deployed).
 - Done: the main group color picker offers 24 distinct colors; all previous colors remain available unchanged, with four similar previous colors in a separate section. Colors used by other groups are marked with numbered badges, a legend, tooltips, and accessible labels in setup and live tournaments. New groups use a more distinct default order. No migration and no new dependencies. Version 0.13.21 in all 11 languages.

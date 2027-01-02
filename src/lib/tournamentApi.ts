@@ -1,5 +1,5 @@
 import { sanitizeMultiGroupOverrides } from './multiGroupOverrides.ts';
-import { isGroupColorId } from './groupColors.ts';
+import { sanitizeGroupColor } from './groupColors.ts';
 import { parsePodiumEntries } from './podium.ts';
 import { sanitizeScheduleDays } from './scheduleDays.ts';
 import type { GroupGenderCategory, KnockoutStage, MatchStatus, PairingMode, PlayerGender, TournamentDay } from '../engine/types.ts';
@@ -121,11 +121,12 @@ export function buildTournamentSnapshot(tournament: StoredTournament): Tournamen
       const priorities = engine.courtPriorities[group.id]?.filter(
         (n, idx, list) => Number.isInteger(n) && n >= 1 && n <= 32 && list.indexOf(n) === idx,
       );
+      const color = sanitizeGroupColor(group.color);
       return {
         id: group.id,
         name: group.name,
         courtCount: Math.max(1, priorities?.length || defaultCourtCount),
-        ...(isGroupColorId(group.color) ? { color: group.color } : {}),
+        ...(color ? { color } : {}),
         ...(priorities && priorities.length > 0 ? { courtPriorities: priorities } : {}),
       };
     }),

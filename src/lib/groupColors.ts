@@ -1,19 +1,20 @@
 /**
  * Curated group color palette. Groups store only a palette id (never raw CSS),
  * so colors are always resolved through this allowlist.
- * The original order is retained for tournaments saved before colors were stored.
+ * The original 14 positions are retained for tournaments saved before colors were stored,
+ * with retired colors replaced by current ones.
  */
 export const LEGACY_GROUP_COLOR_ORDER = [
   'emerald',
   'sky',
   'violet',
   'amber',
-  'rose',
+  'raspberry',
   'cyan',
   'lime',
-  'coral',
-  'indigo',
-  'teal',
+  'rust',
+  'purple',
+  'pine',
   'fuchsia',
   'gold',
   'slate',
@@ -36,6 +37,8 @@ export const GROUP_COLOR_IDS = [
   'gray',
   'tan',
   'forest',
+  'denim',
+  'moss',
 ] as const;
 
 export type GroupColorId = (typeof GROUP_COLOR_IDS)[number];
@@ -46,9 +49,18 @@ export function isGroupColorId(value: unknown): value is GroupColorId {
   return typeof value === 'string' && GROUP_COLOR_SET.has(value);
 }
 
-/** Returns the palette id when valid, otherwise undefined. */
+/** Retired stored ids are read as distinct colors from the current palette; no database migration is needed. */
+const RETIRED_GROUP_COLORS: ReadonlyMap<string, GroupColorId> = new Map([
+  ['rose', 'raspberry'],
+  ['coral', 'rust'],
+  ['indigo', 'purple'],
+  ['teal', 'pine'],
+]);
+
+/** Returns the current palette id, converting retired stored ids, otherwise undefined. */
 export function sanitizeGroupColor(value: unknown): GroupColorId | undefined {
-  return isGroupColorId(value) ? value : undefined;
+  if (isGroupColorId(value)) return value;
+  return typeof value === 'string' ? RETIRED_GROUP_COLORS.get(value) : undefined;
 }
 
 export interface GroupColorSource {
@@ -129,10 +141,13 @@ export const PRIMARY_GROUP_COLORS = [
   'mauve',
   'gray',
   'slate',
+  'rust',
+  'raspberry',
+  'purple',
+  'denim',
+  'pine',
+  'moss',
 ] as const satisfies readonly string[];
-
-/** Previous colors that closely resemble another primary color; still available unchanged. */
-export const PREVIOUS_GROUP_COLORS: readonly GroupColorId[] = ['rose', 'coral', 'indigo', 'teal'];
 
 /** Assignment order for new groups, starting with the most visually distinct colors. */
 export const DEFAULT_GROUP_COLOR_ORDER: readonly GroupColorId[] = [
@@ -160,13 +175,18 @@ export const DEFAULT_GROUP_COLOR_ORDER: readonly GroupColorId[] = [
   'red',
   'emerald',
   'mint',
+  'rust',
+  'raspberry',
+  'purple',
+  'denim',
+  'pine',
+  'moss',
 ];
 
-/** Color for a newly added group. Prefer unused primary colors, then unused previous colors. */
+/** Color for a newly added group. Prefer unused palette colors. */
 export function nextGroupColor(groups: readonly GroupColorSource[]): GroupColorId {
   const used = new Set(resolveGroupColors(groups).values());
-  const free = DEFAULT_GROUP_COLOR_ORDER.find((color) => !used.has(color))
-    ?? PREVIOUS_GROUP_COLORS.find((color) => !used.has(color));
+  const free = DEFAULT_GROUP_COLOR_ORDER.find((color) => !used.has(color));
   if (free) return free;
   const index = groups.length;
   return DEFAULT_GROUP_COLOR_ORDER[index % DEFAULT_GROUP_COLOR_ORDER.length] ?? 'amber';
@@ -175,9 +195,14 @@ export function nextGroupColor(groups: readonly GroupColorSource[]): GroupColorI
 /** Assigns the new default colors to groups created together in a new tournament. */
 export function withNewGroupColors<T extends GroupColorSource>(groups: readonly T[]): T[] {
   // Reserve explicit colors first so automatically assigned colors do not duplicate them.
-  const assigned: GroupColorSource[] = groups.filter((group) => isGroupColorId(group.color));
+  const assigned: GroupColorSource[] = groups.flatMap((group) => {
+    const color = sanitizeGroupColor(group.color);
+    return color ? [{ id: group.id, color }] : [];
+  });
   return groups.map((group) => {
     if (isGroupColorId(group.color)) return group;
+    const remapped = sanitizeGroupColor(group.color);
+    if (remapped) return { ...group, color: remapped };
     const color = nextGroupColor(assigned);
     assigned.push({ id: group.id, color });
     return { ...group, color };
@@ -239,12 +264,8 @@ export const GROUP_COLOR_STYLES: Readonly<Record<GroupColorId, GroupColorStyle>>
   sky: { bg: '#4DABF7', fg: '#041526' },
   amber: { bg: '#FCC419', fg: '#2B1D00' },
   violet: { bg: '#B197FC', fg: '#1B1033' },
-  rose: { bg: '#F783AC', fg: '#2B0A16' },
   cyan: { bg: '#22D3EE', fg: '#042027' },
   lime: { bg: '#D8F028', fg: '#051338' },
-  coral: { bg: '#FF8787', fg: '#2B0B0B' },
-  indigo: { bg: '#748FFC', fg: '#0B1030' },
-  teal: { bg: '#2DD4BF', fg: '#04201C' },
   fuchsia: { bg: '#E879F9', fg: '#2A0A30' },
   gold: { bg: '#FD7E14', fg: '#2A1200' },
   slate: { bg: '#CBD5E1', fg: '#0F172A' },
@@ -263,6 +284,12 @@ export const GROUP_COLOR_STYLES: Readonly<Record<GroupColorId, GroupColorStyle>>
   gray: { bg: '#9FA3A8', fg: '#051338' },
   tan: { bg: '#CDB58C', fg: '#051338' },
   forest: { bg: '#2E9E59', fg: '#000000' },
+  rust: { bg: '#923300', fg: '#FFFFFF' },
+  raspberry: { bg: '#A80054', fg: '#FFFFFF' },
+  purple: { bg: '#9F03EE', fg: '#FFFFFF' },
+  denim: { bg: '#3C5087', fg: '#FFFFFF' },
+  pine: { bg: '#0B6154', fg: '#FFFFFF' },
+  moss: { bg: '#616415', fg: '#FFFFFF' },
 };
 
 export function groupColorStyle(color: GroupColorId): GroupColorStyle {

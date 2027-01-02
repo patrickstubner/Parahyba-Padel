@@ -5,7 +5,6 @@ import type { CopyBundle } from '../i18n.ts';
 import type { GroupGenderCategory } from '../engine/types.ts';
 import {
   PRIMARY_GROUP_COLORS,
-  PREVIOUS_GROUP_COLORS,
   groupColorOf,
   otherGroupColorUsers,
   type GroupColorId,
@@ -17,12 +16,8 @@ export type GroupColorNameKey =
   | 'groupColorSky'
   | 'groupColorAmber'
   | 'groupColorViolet'
-  | 'groupColorRose'
   | 'groupColorCyan'
   | 'groupColorLime'
-  | 'groupColorCoral'
-  | 'groupColorIndigo'
-  | 'groupColorTeal'
   | 'groupColorFuchsia'
   | 'groupColorGold'
   | 'groupColorSlate'
@@ -40,19 +35,21 @@ export type GroupColorNameKey =
   | 'groupColorMauve'
   | 'groupColorGray'
   | 'groupColorTan'
-  | 'groupColorForest';
+  | 'groupColorForest'
+  | 'groupColorRust'
+  | 'groupColorRaspberry'
+  | 'groupColorPurple'
+  | 'groupColorDenim'
+  | 'groupColorPine'
+  | 'groupColorMoss';
 
 export const GROUP_COLOR_NAME_KEYS: Readonly<Record<GroupColorId, GroupColorNameKey>> = {
   emerald: 'groupColorEmerald',
   sky: 'groupColorSky',
   amber: 'groupColorAmber',
   violet: 'groupColorViolet',
-  rose: 'groupColorRose',
   cyan: 'groupColorCyan',
   lime: 'groupColorLime',
-  coral: 'groupColorCoral',
-  indigo: 'groupColorIndigo',
-  teal: 'groupColorTeal',
   fuchsia: 'groupColorFuchsia',
   gold: 'groupColorGold',
   slate: 'groupColorSlate',
@@ -71,6 +68,12 @@ export const GROUP_COLOR_NAME_KEYS: Readonly<Record<GroupColorId, GroupColorName
   gray: 'groupColorGray',
   tan: 'groupColorTan',
   forest: 'groupColorForest',
+  rust: 'groupColorRust',
+  raspberry: 'groupColorRaspberry',
+  purple: 'groupColorPurple',
+  denim: 'groupColorDenim',
+  pine: 'groupColorPine',
+  moss: 'groupColorMoss',
 };
 
 export function groupColorName(copy: CopyBundle, color: GroupColorId): string {
@@ -216,8 +219,6 @@ export function GroupColorPicker({ copy, groupId, groupName, color, groups, onSe
             <span id={legendId} className="pp-group-swatch-heading">{copy.groupColorUsedLegend}</span>
           ) : null}
           <span className="pp-group-swatch-grid">{PRIMARY_GROUP_COLORS.map(swatch)}</span>
-          <span className="pp-group-swatch-heading pp-group-swatch-previous">{copy.groupColorPrevious}</span>
-          <span className="pp-group-swatch-grid">{PREVIOUS_GROUP_COLORS.map(swatch)}</span>
           {others.length > 0 ? (
             <span className="pp-group-swatch-legend" data-group-color-legend="1">
               {others.map((user) => (
