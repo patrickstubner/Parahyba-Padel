@@ -675,7 +675,7 @@ export const sv: CopyBundle = {
   roleAdministrator: "Administratör",
   roleOrganizer: "Organisatör",
   roleCoOrganizer: "Medorganisatör",
-  finalsToggleLabel: "Slutspel",
+  finalsNone: "Inget slutspel",
   finalsModeLabel: "Slutspelsformat",
   finalsModeFinalOnly: "Endast Final (1:a mot 2:a)",
   finalsModeAllPlacements: "Spela alla placeringar (1:a mot 2:a, 3:a mot 4:a, ...)",

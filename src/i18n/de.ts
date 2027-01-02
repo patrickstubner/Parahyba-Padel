@@ -675,7 +675,7 @@ export const de: CopyBundle = {
   roleAdministrator: "Administrator",
   roleOrganizer: "Organisator",
   roleCoOrganizer: "Co-Organisator",
-  finalsToggleLabel: "Finalrunden",
+  finalsNone: "Keine Finalrunde",
   finalsModeLabel: "Modus der Finalrunden",
   finalsModeFinalOnly: "Nur Final (1. gegen 2.)",
   finalsModeAllPlacements: "Alle Plätze ausspielen (1. vs 2., 3. vs 4., ...)",

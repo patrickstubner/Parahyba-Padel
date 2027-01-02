@@ -675,7 +675,7 @@ export const ru: CopyBundle = {
   roleAdministrator: "Администратор",
   roleOrganizer: "Организатор",
   roleCoOrganizer: "Соорганизатор",
-  finalsToggleLabel: "Финальные раунды",
+  finalsNone: "Без финального раунда",
   finalsModeLabel: "Формат финальных раундов",
   finalsModeFinalOnly: "Только финал (1-е vs 2-е)",
   finalsModeAllPlacements: "Розыгрыш всех мест (1-е vs 2-е, 3-е vs 4-е, ...)",

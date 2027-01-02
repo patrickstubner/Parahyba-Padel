@@ -19,6 +19,91 @@ export interface ChangelogEntry {
 /** Shipped product milestones for the real app, newest first. */
 export const VERSION_HISTORY: ChangelogEntry[] = [
   {
+    "id": "compact-finals-dropdown",
+    "version": "0.13.25",
+    "date": "02.01.2027",
+    "kind": "feature",
+    "text": {
+      "en": {
+        "title": "Compact finals selection for each group",
+        "items": [
+          "Final rounds are now selected in a single dropdown. The first entry, No final round, is the default for new groups; any other entry enables that finals format.",
+          "The number of teams is shown to the right of the dropdown. The group name with its category appears directly above the name field and updates while you edit."
+        ]
+      },
+      "de": {
+        "title": "Kompakte Auswahl der Finalrunden pro Gruppe",
+        "items": [
+          "Die Finalrunden werden jetzt über eine einzige Auswahlliste eingestellt. Der erste Eintrag, Keine Finalrunde, ist die Voreinstellung für neue Gruppen; jeder andere Eintrag aktiviert den entsprechenden Modus.",
+          "Die Anzahl der Teams steht rechts neben der Auswahlliste. Der Gruppenname mit seiner Kategorie erscheint direkt über dem Namensfeld und wird beim Bearbeiten sofort aktualisiert."
+        ]
+      },
+      "pt-BR": {
+        "title": "Seleção compacta das finais em cada grupo",
+        "items": [
+          "As rodadas finais agora são escolhidas em uma única lista. A primeira opção, Sem rodada final, é o padrão para novos grupos; qualquer outra opção ativa o formato correspondente.",
+          "O número de duplas aparece à direita da lista. O nome do grupo com sua categoria aparece diretamente acima do campo de nome e é atualizado durante a edição."
+        ]
+      },
+      "es": {
+        "title": "Selección compacta de las finales en cada grupo",
+        "items": [
+          "Las rondas finales ahora se eligen en una sola lista desplegable. La primera opción, Sin ronda final, es la predeterminada para los grupos nuevos; cualquier otra opción activa el formato correspondiente.",
+          "El número de parejas aparece a la derecha de la lista. El nombre del grupo con su categoría aparece directamente encima del campo del nombre y se actualiza al editarlo."
+        ]
+      },
+      "fr": {
+        "title": "Sélection compacte des phases finales par groupe",
+        "items": [
+          "Les phases finales se choisissent désormais dans une seule liste déroulante. La première option, Aucune phase finale, est appliquée par défaut aux nouveaux groupes ; toute autre option active le format correspondant.",
+          "Le nombre d’équipes apparaît à droite de la liste. Le nom du groupe avec sa catégorie apparaît directement au-dessus du champ du nom et se met à jour pendant la modification."
+        ]
+      },
+      "it": {
+        "title": "Selezione compatta delle fasi finali per gruppo",
+        "items": [
+          "Le fasi finali ora si scelgono da un unico menu a tendina. La prima voce, Nessuna fase finale, è predefinita per i nuovi gruppi; ogni altra voce attiva il formato corrispondente.",
+          "Il numero di coppie appare a destra del menu. Il nome del gruppo con la sua categoria appare direttamente sopra il campo del nome e si aggiorna durante la modifica."
+        ]
+      },
+      "nl": {
+        "title": "Compacte keuze van finalerondes per groep",
+        "items": [
+          "Finalerondes kies je nu in één keuzelijst. De eerste optie, Geen finaleronde, is de standaard voor nieuwe groepen; elke andere optie schakelt het betreffende formaat in.",
+          "Het aantal teams staat rechts van de keuzelijst. De groepsnaam met de categorie staat direct boven het naamveld en wordt tijdens het bewerken bijgewerkt."
+        ]
+      },
+      "pl": {
+        "title": "Kompaktowy wybór rund finałowych dla grup",
+        "items": [
+          "Rundy finałowe wybiera się teraz z jednej listy rozwijanej. Pierwsza opcja, Bez rundy finałowej, jest domyślna dla nowych grup; każda inna włącza odpowiedni format.",
+          "Liczba par jest wyświetlana po prawej stronie listy. Nazwa grupy wraz z kategorią pojawia się bezpośrednio nad polem nazwy i aktualizuje się podczas edycji."
+        ]
+      },
+      "ru": {
+        "title": "Компактный выбор финальных раундов для групп",
+        "items": [
+          "Финальные раунды теперь выбираются в одном раскрывающемся списке. Первый пункт, Без финального раунда, используется по умолчанию для новых групп; любой другой пункт включает соответствующий формат.",
+          "Количество пар отображается справа от списка. Название группы с категорией отображается непосредственно над полем названия и обновляется при редактировании."
+        ]
+      },
+      "sv": {
+        "title": "Kompakt val av slutspel för varje grupp",
+        "items": [
+          "Slutspelet väljs nu i en enda rullgardinslista. Det första alternativet, Inget slutspel, är standard för nya grupper; alla andra alternativ aktiverar motsvarande format.",
+          "Antalet lag visas till höger om listan. Gruppens namn med kategori visas direkt ovanför namnfältet och uppdateras medan du redigerar."
+        ]
+      },
+      "ht": {
+        "title": "Chwa wonn final ki pi konpak pou chak gwoup",
+        "items": [
+          "Kounye a, ou chwazi wonn final yo nan yon sèl lis. Premye opsyon an, Pa gen wonn final, se li ki la pa default pou nouvo gwoup yo; nenpòt lòt opsyon aktive fòma korespondan an.",
+          "Kantite ekip yo parèt adwat lis la. Non gwoup la ak kategori li parèt dirèkteman anlè chan non an epi li chanje pandan w ap modifye li."
+        ]
+      }
+    }
+  },
+  {
     "id": "finals-in-group-editor",
     "version": "0.13.24",
     "date": "02.01.2027",

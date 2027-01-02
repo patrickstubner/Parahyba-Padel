@@ -85,18 +85,19 @@ describe('Americano Setup finals UI, spectator schedule filter, LiveScreen & TvS
     };
 
     const { container } = render(<SetupHarness initial={draft} />);
-    const toggle = container.querySelector<HTMLInputElement>('[data-am-finals-toggle="1"]')!;
     const select = container.querySelector<HTMLSelectElement>('[data-am-finals-select="1"]')!;
 
-    expect(toggle.checked).toBe(false);
-    expect(select.disabled).toBe(true);
-
-    // Enable finals -> dropdown unlocks
-    fireEvent.click(toggle);
-    expect(toggle.checked).toBe(true);
+    expect(container.querySelector('[data-am-finals-toggle]')).toBeNull();
+    expect(select.value).toBe('none');
     expect(select.disabled).toBe(false);
 
+    // Selecting a mode enables finals
+    fireEvent.change(select, { target: { value: 'final_only' } });
+    expect(select.value).toBe('final_only');
+
     const options = Array.from(select.options);
+    expect(options[0]!.value).toBe('none');
+    options.shift();
     expect(options.map((o) => o.value)).toEqual([
       'final_only',
       'all_placements',
@@ -450,15 +451,14 @@ describe('Knockout correction UI (PR #48 review)', () => {
 
     render(<SetupHarness initial={draft} />);
 
-    const toggleA = document.querySelector<HTMLInputElement>('[data-am-finals-toggle="g1"]')!;
     const selectA = document.querySelector<HTMLSelectElement>('[data-am-finals-select="g1"]')!;
-    const toggleB = document.querySelector<HTMLInputElement>('[data-am-finals-toggle="g2"]')!;
     const selectB = document.querySelector<HTMLSelectElement>('[data-am-finals-select="g2"]')!;
 
-    expect(toggleA.checked).toBe(true);
+    expect(document.querySelector('[data-am-finals-toggle]')).toBeNull();
+    expect(selectA.value).toBe('semifinals_final');
     expect(selectA.disabled).toBe(false);
-    expect(toggleB.checked).toBe(false);
-    expect(selectB.disabled).toBe(true);
+    expect(selectB.value).toBe('none');
+    expect(selectB.disabled).toBe(false);
 
     // Group A has 4 teams -> semifinals_final enabled, quarterfinals_final & round_of_32_final disabled
     const optASf = selectA.querySelector<HTMLOptionElement>('option[value="semifinals_final"]')!;

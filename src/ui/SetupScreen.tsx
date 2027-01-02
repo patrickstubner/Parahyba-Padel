@@ -2,7 +2,7 @@ import { groupCategoryFromCheckboxes, groupDisplayName, groupDisplayNameById } f
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CopyBundle, Locale } from '../i18n.ts';
 import { teamAmericanoMeta } from '../engine/americano.ts';
-import { effectiveFinalsMode, minTeamsForFinalsMode } from '../engine/finals.ts';
+import { effectiveFinalsMode, isAmericanoFinalsMode, minTeamsForFinalsMode } from '../engine/finals.ts';
 import { AMERICANO_FINALS_MODES, MAX_COURTS, MAX_TARGET, MIN_TARGET } from '../engine/types.ts';
 import { sanitizeGroupGenderCategory, validateGroupGenderMembers } from '../engine/gender.ts';
 import type { AmericanoFinalsMode, GroupGenderCategory, TournamentDay } from '../engine/types.ts';
@@ -95,6 +95,15 @@ function formatDate(iso: string): string {
   return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : iso;
 }
 
+// UI-only value; stored data keeps the existing enabled and mode fields.
+const NO_FINALS = 'none';
+
+function finalsSelectionPatch(value: string): { finalsEnabled?: boolean; finalsMode?: AmericanoFinalsMode } | null {
+  if (value === NO_FINALS) return { finalsEnabled: false };
+  if (isAmericanoFinalsMode(value)) return { finalsEnabled: true, finalsMode: value };
+  return null;
+}
+
 export function SetupScreen(props: SetupScreenProps) {
   const { copy, locale, draft, templates, selectedTemplate, startBlock, mergeOpen } = props;
   const [newGroup, setNewGroup] = useState('');
@@ -176,43 +185,34 @@ export function SetupScreen(props: SetupScreenProps) {
     const effectiveGroupMode = effectiveFinalsMode(selectedMode, groupTeams);
     return (
       <div className="pp-group-finals" data-am-group-finals={group.id}>
-        <label className="pp-group-finals-toggle">
-          <span className="pp-group-finals-label">
-            <input
-              type="checkbox"
-              data-am-finals-toggle={group.id}
-              aria-label={copy.finalsToggleLabel + ' (' + groupDisplayName(group, copy) + ')'}
-              checked={enabled}
-              onChange={(event) => updateGroupFinals(group.id, { finalsEnabled: event.target.checked })}
-            />
-            <span>{copy.finalsToggleLabel}</span>
-          </span>
-          <span className="pp-hint pp-group-finals-teams" data-am-finals-teams={group.id}>
-            {groupTeams} {copy.team}
-          </span>
-        </label>
-        <select
-          className="pp-select"
-          data-am-finals-select={group.id}
-          aria-label={`${copy.finalsModeLabel} (${groupDisplayName(group, copy)})`}
-          value={selectedMode}
-          disabled={!enabled}
-          onChange={(event) => updateGroupFinals(group.id, { finalsMode: event.target.value as AmericanoFinalsMode })}
-          style={{ opacity: enabled ? 1 : 0.55 }}
-        >
-          {AMERICANO_FINALS_MODES.map((mode) => {
-            const needed = minTeamsForFinalsMode(mode);
-            const insufficient = groupPlayers > 0 && groupTeams < needed;
-            const label = finalsModeLabel(copy, mode);
-            return (
-              <option key={mode} value={mode} disabled={insufficient}>
-                {insufficient ? `${label} (${copy.finalsMinTeams.replace('{n}', String(needed))})` : label}
-              </option>
-            );
-          })}
-        </select>
+        <div className="pp-finals-line">
+          <select
+            className="pp-select"
+            data-am-finals-select={group.id}
+            aria-label={`${copy.finalsModeLabel} (${groupDisplayName(group, copy)})`}
+            value={enabled ? selectedMode : NO_FINALS}
+            title={enabled ? finalsModeLabel(copy, selectedMode) : copy.finalsNone}
+            onChange={(event) => {
+              const patch = finalsSelectionPatch(event.target.value);
+              if (patch) updateGroupFinals(group.id, patch);
+            }}
+          >
+            <option value={NO_FINALS}>{copy.finalsNone}</option>
+            {AMERICANO_FINALS_MODES.map((mode) => {
+              const needed = minTeamsForFinalsMode(mode);
+              const insufficient = groupPlayers > 0 && groupTeams < needed;
+              const label = finalsModeLabel(copy, mode);
+              return (
+                <option key={mode} value={mode} disabled={insufficient}>
+                  {insufficient ? `${label} (${copy.finalsMinTeams.replace('{n}', String(needed))})` : label}
+                </option>
+              );
+            })}
+          </select>
+          <span className="pp-hint pp-finals-teams" data-am-finals-teams={group.id}>{groupTeams} {copy.team}</span>
+        </div>
         {enabled && groupPlayers >= 4 && groupTeams < minTeamsForFinalsMode(selectedMode) && effectiveGroupMode ? (
-          <div className="pp-alert" data-am-finals-fallback={group.id}>
+          <div className="pp-finals-fallback" data-am-finals-fallback={group.id}>
             {copy.finalsFallbackNote
               .replace('{teams}', String(groupTeams))
               .replace('{mode}', finalsModeLabel(copy, effectiveGroupMode))}
@@ -557,35 +557,32 @@ export function SetupScreen(props: SetupScreenProps) {
               ) : null}
               {groups.length === 0 ? (
                 <div data-am-finals-panel="1" style={{ marginTop: 10, padding: '10px 12px', borderRadius: 10, border: '1px solid rgba(247, 136, 18, 0.4)', background: 'rgba(10, 31, 86, 0.45)', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 8, minWidth: 0 }}>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontWeight: 800, fontSize: 13, color: '#FFFFFF' }}>
-                    <input
-                      type="checkbox"
-                      data-am-finals-toggle="1"
-                      checked={draft.finalsEnabled}
-                      onChange={(event) => props.onChange({ ...draft, finalsEnabled: event.target.checked })}
-                    />
-                    <span>{copy.finalsToggleLabel}</span>
-                  </label>
-                  <select
-                    className="pp-select"
-                    data-am-finals-select="1"
-                    aria-label={copy.finalsModeLabel}
-                    value={draft.finalsMode}
-                    disabled={!draft.finalsEnabled}
-                    onChange={(event) => props.onChange({ ...draft, finalsMode: event.target.value as AmericanoFinalsMode })}
-                    style={{ opacity: draft.finalsEnabled ? 1 : 0.55 }}
-                  >
-                    {AMERICANO_FINALS_MODES.map((mode) => {
-                      const needed = minTeamsForFinalsMode(mode);
-                      const insufficient = draft.players.length > 0 && openFinalsTeamCount < needed;
-                      const label = finalsModeLabel(copy, mode);
-                      return (
-                        <option key={mode} value={mode} disabled={insufficient}>
-                          {insufficient ? `${label} (${copy.finalsMinTeams.replace('{n}', String(needed))})` : label}
-                        </option>
-                      );
-                    })}
-                  </select>
+                  <div className="pp-finals-line">
+                    <select
+                      className="pp-select"
+                      data-am-finals-select="1"
+                      aria-label={copy.finalsModeLabel}
+                      value={draft.finalsEnabled ? draft.finalsMode : NO_FINALS}
+                      title={draft.finalsEnabled ? finalsModeLabel(copy, draft.finalsMode) : copy.finalsNone}
+                      onChange={(event) => {
+                        const patch = finalsSelectionPatch(event.target.value);
+                        if (patch) props.onChange({ ...draft, ...patch });
+                      }}
+                    >
+                      <option value={NO_FINALS}>{copy.finalsNone}</option>
+                      {AMERICANO_FINALS_MODES.map((mode) => {
+                        const needed = minTeamsForFinalsMode(mode);
+                        const insufficient = draft.players.length > 0 && openFinalsTeamCount < needed;
+                        const label = finalsModeLabel(copy, mode);
+                        return (
+                          <option key={mode} value={mode} disabled={insufficient}>
+                            {insufficient ? `${label} (${copy.finalsMinTeams.replace('{n}', String(needed))})` : label}
+                          </option>
+                        );
+                      })}
+                    </select>
+                    <span className="pp-hint pp-finals-teams" data-am-finals-teams="1">{openFinalsTeamCount} {copy.team}</span>
+                  </div>
                   {draft.finalsEnabled ? (
                     <>
                       <div className="pp-hint" data-am-finals-seeding="1">
@@ -668,6 +665,11 @@ export function SetupScreen(props: SetupScreenProps) {
               const currentCategory: GroupGenderCategory = sanitizeGroupGenderCategory(group.genderCategory);
               return (
               <div key={group.id} className="pp-group-item">
+                {group.active && currentCategory !== 'all' ? (
+                  <div className="pp-group-display-name" data-group-display-name={group.id}>
+                    {groupDisplayName(group, copy)}
+                  </div>
+                ) : null}
                 <div className="pp-group-row">
                 <input
                   type="checkbox"
@@ -776,11 +778,6 @@ export function SetupScreen(props: SetupScreenProps) {
                     >
                       {copy.groupGenderExplanation}
                     </div>
-                    {currentCategory !== 'all' ? (
-                      <div className="pp-group-display-name" data-group-display-name={group.id}>
-                        {groupDisplayName(group, copy)}
-                      </div>
-                    ) : null}
                   </>
                 ) : null}
               </div>

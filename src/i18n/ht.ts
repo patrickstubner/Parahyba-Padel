@@ -675,7 +675,7 @@ export const ht: CopyBundle = {
   roleAdministrator: "Administratè",
   roleOrganizer: "Òganizatè",
   roleCoOrganizer: "Ko-òganizatè",
-  finalsToggleLabel: "Wonn final yo",
+  finalsNone: "Pa gen wonn final",
   finalsModeLabel: "Fòma wonn final yo",
   finalsModeFinalOnly: "Final sèlman (1ye kont 2yèm)",
   finalsModeAllPlacements: "Jwe tout plas yo (1ye kont 2yèm, 3yèm kont 4yèm, ...)",
