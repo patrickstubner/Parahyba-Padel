@@ -17,6 +17,20 @@ export const GROUP_COLOR_IDS = [
   'gold',
   'slate',
   'red',
+  'brown',
+  'peach',
+  'cream',
+  'olive',
+  'green',
+  'mint',
+  'petrol',
+  'blue',
+  'orchid',
+  'magenta',
+  'mauve',
+  'gray',
+  'tan',
+  'forest',
 ] as const;
 
 export type GroupColorId = (typeof GROUP_COLOR_IDS)[number];

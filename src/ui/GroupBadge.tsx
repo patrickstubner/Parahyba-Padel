@@ -1,6 +1,13 @@
 import { useId, useState } from 'react';
 import type { CopyBundle } from '../i18n.ts';
-import { GROUP_COLOR_IDS, groupColorOf, type GroupColorId, type GroupColorSource } from '../lib/groupColors.ts';
+import {
+  PRIMARY_GROUP_COLORS,
+  PREVIOUS_GROUP_COLORS,
+  groupColorOf,
+  otherGroupColorUsers,
+  type GroupColorId,
+  type GroupColorSource,
+} from '../lib/groupColors.ts';
 
 export type GroupColorNameKey =
   | 'groupColorEmerald'
@@ -16,7 +23,21 @@ export type GroupColorNameKey =
   | 'groupColorFuchsia'
   | 'groupColorGold'
   | 'groupColorSlate'
-  | 'groupColorRed';
+  | 'groupColorRed'
+  | 'groupColorBrown'
+  | 'groupColorPeach'
+  | 'groupColorCream'
+  | 'groupColorOlive'
+  | 'groupColorGreen'
+  | 'groupColorMint'
+  | 'groupColorPetrol'
+  | 'groupColorBlue'
+  | 'groupColorOrchid'
+  | 'groupColorMagenta'
+  | 'groupColorMauve'
+  | 'groupColorGray'
+  | 'groupColorTan'
+  | 'groupColorForest';
 
 export const GROUP_COLOR_NAME_KEYS: Readonly<Record<GroupColorId, GroupColorNameKey>> = {
   emerald: 'groupColorEmerald',
@@ -33,6 +54,20 @@ export const GROUP_COLOR_NAME_KEYS: Readonly<Record<GroupColorId, GroupColorName
   gold: 'groupColorGold',
   slate: 'groupColorSlate',
   red: 'groupColorRed',
+  brown: 'groupColorBrown',
+  peach: 'groupColorPeach',
+  cream: 'groupColorCream',
+  olive: 'groupColorOlive',
+  green: 'groupColorGreen',
+  mint: 'groupColorMint',
+  petrol: 'groupColorPetrol',
+  blue: 'groupColorBlue',
+  orchid: 'groupColorOrchid',
+  magenta: 'groupColorMagenta',
+  mauve: 'groupColorMauve',
+  gray: 'groupColorGray',
+  tan: 'groupColorTan',
+  forest: 'groupColorForest',
 };
 
 export function groupColorName(copy: CopyBundle, color: GroupColorId): string {
@@ -89,14 +124,56 @@ interface GroupColorPickerProps {
   groupId: string;
   groupName: string;
   color: GroupColorId;
+  groups: readonly (GroupColorSource & { name: string })[];
   onSelect: (color: GroupColorId) => void;
 }
 
-/** Compact color button that expands a radiogroup of the 14 palette swatches. */
-export function GroupColorPicker({ copy, groupId, groupName, color, onSelect }: GroupColorPickerProps) {
+/** Compact color button that expands a radiogroup of palette swatches. */
+export function GroupColorPicker({ copy, groupId, groupName, color, groups, onSelect }: GroupColorPickerProps) {
   const [open, setOpen] = useState(false);
   const panelId = useId();
+  const legendId = useId();
   const label = copy.groupColorFor.replace('{name}', groupName);
+  const used = otherGroupColorUsers(groups, groupId);
+  const others = [...used.entries()]
+    .flatMap(([usedColor, users]) => users.map((user) => ({ ...user, color: usedColor })))
+    .sort((a, b) => a.number - b.number);
+
+  function swatch(option: GroupColorId) {
+    const users = used.get(option) ?? [];
+    const selected = option === color;
+    const names = users.map((user) => user.name || String(user.number)).join(', ');
+    const usage = users.length > 0 ? copy.groupColorUsedBy.replace('{groups}', () => names) : '';
+    const description = groupColorName(copy, option) + (usage ? ' – ' + usage : '');
+    const first = users[0];
+    return (
+      <button
+        key={option}
+        type="button"
+        role="radio"
+        aria-checked={selected}
+        aria-label={description}
+        title={description}
+        className={'pp-group-swatch' + (selected ? ' is-selected' : '') + (first ? ' is-used' : ' is-unused')}
+        data-group-swatch={option}
+        data-group-color={option}
+        onClick={() => {
+          onSelect(option);
+          setOpen(false);
+        }}
+      >
+        {first ? (
+          <span className="pp-group-swatch-used" aria-hidden="true">
+            {first.number}
+            {users.length > 1 ? '+' + (users.length - 1) : ''}
+          </span>
+        ) : selected ? (
+          <span className="pp-group-swatch-check" aria-hidden="true">✓</span>
+        ) : null}
+      </button>
+    );
+  }
+
   return (
     <span className="pp-group-color">
       <button
@@ -113,24 +190,30 @@ export function GroupColorPicker({ copy, groupId, groupName, color, onSelect }: 
         <span className="pp-group-color-btn-swatch" data-group-color={color} aria-hidden="true" />
       </button>
       {open ? (
-        <span id={panelId} className="pp-group-swatches" role="radiogroup" aria-label={label} data-group-swatches={groupId}>
-          {GROUP_COLOR_IDS.map((option) => (
-            <button
-              key={option}
-              type="button"
-              role="radio"
-              aria-checked={option === color}
-              aria-label={groupColorName(copy, option)}
-              title={groupColorName(copy, option)}
-              className={option === color ? 'pp-group-swatch is-selected' : 'pp-group-swatch'}
-              data-group-swatch={option}
-              data-group-color={option}
-              onClick={() => {
-                onSelect(option);
-                setOpen(false);
-              }}
-            />
-          ))}
+        <span
+          id={panelId}
+          className="pp-group-swatches"
+          role="radiogroup"
+          aria-label={label}
+          aria-describedby={others.length > 0 ? legendId : undefined}
+          data-group-swatches={groupId}
+        >
+          {others.length > 0 ? (
+            <span id={legendId} className="pp-group-swatch-heading">{copy.groupColorUsedLegend}</span>
+          ) : null}
+          <span className="pp-group-swatch-grid">{PRIMARY_GROUP_COLORS.map(swatch)}</span>
+          <span className="pp-group-swatch-heading pp-group-swatch-previous">{copy.groupColorPrevious}</span>
+          <span className="pp-group-swatch-grid">{PREVIOUS_GROUP_COLORS.map(swatch)}</span>
+          {others.length > 0 ? (
+            <span className="pp-group-swatch-legend" data-group-color-legend="1">
+              {others.map((user) => (
+                <span key={user.id} className="pp-group-swatch-legend-item">
+                  <span className="pp-group-swatch-legend-number" data-group-color={user.color} aria-hidden="true">{user.number}</span>
+                  <span className="pp-group-swatch-legend-name">{user.name}</span>
+                </span>
+              ))}
+            </span>
+          ) : null}
         </span>
       ) : null}
     </span>

@@ -1238,6 +1238,7 @@ export function LiveScreen({
                           groupId={group.id}
                           groupName={group.name}
                           color={resolveGroupColors(state.groups).get(group.id) ?? 'emerald'}
+                          groups={state.groups}
                           onSelect={(color) => changeGroupColor(group.id, color)}
                         />
                       ) : null}

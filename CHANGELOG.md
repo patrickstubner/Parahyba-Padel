@@ -4,6 +4,15 @@ All notable changes to Parahyba Padel are documented in this file.
 
 ## [Unreleased]
 
+## [0.13.21] — 2027-01-02
+
+### Changed
+- **Expanded group color palette:** The main picker offers 24 colors chosen for perceptual distinctness in OKLCH on the dark navy background, all with WCAG AA contrast for dark badge text. All 14 previous colors retain their original values; four previous colors that closely resemble other colors remain available in a separate "Previous colors" section.
+- **Used color marking:** In setup and live tournaments, colors used by other groups show a numbered marker linked to a legend of group names. Tooltips and accessible labels name those groups. The current group's color retains its white selection ring, and used colors remain selectable.
+- **Default colors:** New tournaments, built-in templates, manually added groups, and imported new groups use a new default order whose first nine colors are highly distinct. Existing saved groups and saved custom templates keep their colors.
+- New strings and version history are available in all 11 languages. No migration and no new dependencies.
+- Tests: src/groupColorExpansion.test.tsx, src/groupColors.test.ts, src/groupColorsUi.test.tsx.
+
 ## [0.13.20] — 2027-01-01
 
 ### Security

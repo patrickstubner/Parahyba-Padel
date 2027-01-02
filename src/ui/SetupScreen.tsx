@@ -697,6 +697,7 @@ export function SetupScreen(props: SetupScreenProps) {
                   groupId={group.id}
                   groupName={group.name}
                   color={setupGroupColors.get(group.id) ?? 'emerald'}
+                  groups={draft.groups}
                   onSelect={(color) => props.onChange(setGroupColor(draft, group.id, color))}
                 />
                 <span className="pp-group-order">

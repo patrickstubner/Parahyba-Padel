@@ -422,7 +422,7 @@ export function addGroupToDraft(draft: SetupDraft, name: string): SetupDraft {
     finalsMode: 'final_only' as const,
     color: nextGroupColor(draft.groups),
   };
-  return assignDefaultGroups({ ...draft, grouped: true, groups: [...draft.groups, group] });
+  return assignDefaultGroups({ ...draft, grouped: true, groups: [...withGroupColors(draft.groups), group] });
 }
 
 /** Sets the color of a setup group. Unknown groups or colors outside the palette are ignored. */
