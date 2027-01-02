@@ -2,6 +2,13 @@
 
 > **Agent note:** Read the top sections first. Search older entries with `rg` only when needed.
 
+## Addendum 2 January 2027: expanded group color palette (v0.13.21)
+Branch feat/group-color-palette, based on main c78d2c57 (v0.13.20, deployed).
+- Done: the main group color picker offers 24 distinct colors; all previous colors remain available unchanged, with four similar previous colors in a separate section. Colors used by other groups are marked with numbered badges, a legend, tooltips, and accessible labels in setup and live tournaments. New groups use a more distinct default order. No migration and no new dependencies. Version 0.13.21 in all 11 languages.
+- Tests: 1007/1007 tests passed; lint, typecheck, and build passed. Browser checks at 320px and 390px showed no horizontal overflow.
+- Open: CI and independent review; draft PR, not merged or deployed.
+- Tools: Git, GitHub CLI (gh), ripgrep, Playwright, and gitleaks locally; no cloud agent.
+
 ## Addendum 1 January 2027: override log privacy and append-only storage (v0.13.20)
 Branch fix/override-log-privacy, based on main 4b8a309 (v0.13.19, deployed).
 - Done: GET /api/t/:slug no longer returns multiGroupOverrides (including the organizer name in by); the log stays visible to the organizer on the organizer device. The server-side override log is append-only: stored entries are never deleted or modified by a client list, incoming entries are deduplicated by a stable key, new entries keep the server-side author, and the 200-entry cap never drops stored entries. No migration and no new dependencies. Version 0.13.20 in all 11 languages.

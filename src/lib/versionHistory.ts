@@ -19,6 +19,102 @@ export interface ChangelogEntry {
 /** Shipped product milestones for the real app, newest first. */
 export const VERSION_HISTORY: ChangelogEntry[] = [
   {
+    "id": "expanded-group-colors",
+    "version": "0.13.21",
+    "date": "02.01.2027",
+    "kind": "feature",
+    "text": {
+      "en": {
+        "title": "More distinct group colors",
+        "items": [
+          "The color picker now offers 24 main colors with dark, easy-to-read badge text. All previous colors remain available unchanged.",
+          "A number on a color shows which other group already uses it. You can still choose the same color for several groups.",
+          "New groups automatically receive colors that are easier to tell apart."
+        ]
+      },
+      "de": {
+        "title": "Mehr und besser unterscheidbare Gruppenfarben",
+        "items": [
+          "Die Farbauswahl bietet jetzt 24 Hauptfarben mit dunklem, gut lesbarem Text auf den Gruppenabzeichen. Alle bisherigen Farben bleiben unverändert verfügbar.",
+          "Eine Nummer auf einer Farbe zeigt, welche andere Gruppe sie bereits verwendet. Mehrere Gruppen können weiterhin dieselbe Farbe erhalten.",
+          "Neue Gruppen erhalten automatisch Farben, die sich leichter voneinander unterscheiden lassen."
+        ]
+      },
+      "pt-BR": {
+        "title": "Mais cores distintas para os grupos",
+        "items": [
+          "O seletor de cores agora oferece 24 cores principais com texto escuro e fácil de ler nas etiquetas. Todas as cores anteriores continuam disponíveis sem alterações.",
+          "Um número em uma cor mostra qual outro grupo já a utiliza. Você ainda pode escolher a mesma cor para vários grupos.",
+          "Novos grupos recebem automaticamente cores mais fáceis de distinguir."
+        ]
+      },
+      "es": {
+        "title": "Más colores distintos para los grupos",
+        "items": [
+          "El selector de colores ahora ofrece 24 colores principales con texto oscuro y fácil de leer en las etiquetas. Todos los colores anteriores siguen disponibles sin cambios.",
+          "Un número en un color muestra qué otro grupo ya lo utiliza. Aún puedes elegir el mismo color para varios grupos.",
+          "Los nuevos grupos reciben automáticamente colores más fáciles de distinguir."
+        ]
+      },
+      "fr": {
+        "title": "Des couleurs de groupe plus nombreuses et distinctes",
+        "items": [
+          "Le sélecteur propose maintenant 24 couleurs principales avec un texte sombre et lisible sur les badges. Toutes les couleurs précédentes restent disponibles sans modification.",
+          "Un numéro sur une couleur indique quel autre groupe l’utilise déjà. Vous pouvez toujours choisir la même couleur pour plusieurs groupes.",
+          "Les nouveaux groupes reçoivent automatiquement des couleurs plus faciles à distinguer."
+        ]
+      },
+      "it": {
+        "title": "Più colori distinti per i gruppi",
+        "items": [
+          "Il selettore ora offre 24 colori principali con testo scuro e leggibile sulle etichette. Tutti i colori precedenti rimangono disponibili senza modifiche.",
+          "Un numero su un colore indica quale altro gruppo lo utilizza già. Puoi comunque scegliere lo stesso colore per più gruppi.",
+          "I nuovi gruppi ricevono automaticamente colori più facili da distinguere."
+        ]
+      },
+      "nl": {
+        "title": "Meer en beter te onderscheiden groepskleuren",
+        "items": [
+          "De kleurenkiezer biedt nu 24 hoofdkleuren met donkere, goed leesbare tekst op de labels. Alle vorige kleuren blijven ongewijzigd beschikbaar.",
+          "Een nummer op een kleur toont welke andere groep deze al gebruikt. Je kunt nog steeds dezelfde kleur voor meerdere groepen kiezen.",
+          "Nieuwe groepen krijgen automatisch kleuren die gemakkelijker van elkaar te onderscheiden zijn."
+        ]
+      },
+      "pl": {
+        "title": "Więcej wyraźnie różnych kolorów grup",
+        "items": [
+          "Selektor kolorów oferuje teraz 24 główne kolory z ciemnym, czytelnym tekstem na etykietach. Wszystkie poprzednie kolory pozostają dostępne bez zmian.",
+          "Numer na kolorze wskazuje, która inna grupa już go używa. Nadal można wybrać ten sam kolor dla kilku grup.",
+          "Nowe grupy automatycznie otrzymują kolory, które łatwiej od siebie odróżnić."
+        ]
+      },
+      "ru": {
+        "title": "Больше хорошо различимых цветов групп",
+        "items": [
+          "Теперь доступно 24 основных цвета с тёмным, хорошо читаемым текстом на метках. Все предыдущие цвета остаются доступны без изменений.",
+          "Цифра на цвете показывает, какая другая группа уже его использует. По-прежнему можно выбрать один цвет для нескольких групп.",
+          "Новые группы автоматически получают цвета, которые легче отличить друг от друга."
+        ]
+      },
+      "sv": {
+        "title": "Fler och tydligare gruppfärger",
+        "items": [
+          "Färgväljaren har nu 24 huvudfärger med mörk, lättläst text på etiketter. Alla tidigare färger finns kvar oförändrade.",
+          "En siffra på en färg visar vilken annan grupp som redan använder den. Du kan fortfarande välja samma färg för flera grupper.",
+          "Nya grupper får automatiskt färger som är lättare att skilja åt."
+        ]
+      },
+      "ht": {
+        "title": "Plis koulè diferan pou gwoup yo",
+        "items": [
+          "Chwa koulè a kounye a gen 24 koulè prensipal ak tèks fonse ki fasil pou li sou etikèt yo. Tout koulè anvan yo rete disponib san chanjman.",
+          "Yon nimewo sou yon koulè montre ki lòt gwoup ki deja itilize l. Ou toujou ka chwazi menm koulè a pou plizyè gwoup.",
+          "Nouvo gwoup yo resevwa otomatikman koulè ki pi fasil pou distenge."
+        ]
+      }
+    }
+  },
+  {
     "id": "override-log-privacy",
     "version": "0.13.20",
     "date": "01.01.2027",

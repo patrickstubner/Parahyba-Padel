@@ -63,7 +63,7 @@ describe('group colors and colored group badges', () => {
     expect(buttons[0]!.getAttribute('aria-label')).toContain(readSession().draft.groups[0]!.name);
     fireEvent.click(buttons[0]!);
     const swatches = [...document.querySelectorAll('[data-group-swatches] [data-group-swatch]')];
-    expect(swatches).toHaveLength(14);
+    expect(swatches).toHaveLength(28);
     expect(swatches.filter((swatch) => swatch.getAttribute('aria-checked') === 'true')).toHaveLength(1);
     const red = swatches.find((swatch) => swatch.getAttribute('data-group-swatch') === 'red')!;
     fireEvent.click(red);

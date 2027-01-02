@@ -1,6 +1,7 @@
 import { describe, expect, it } from '@rstest/core';
 import {
   GROUP_COLOR_IDS,
+  LEGACY_GROUP_COLOR_ORDER,
   GROUP_COLOR_STYLES,
   groupColorOf,
   isGroupColorId,
@@ -30,9 +31,9 @@ function contrast(a: string, b: string): number {
 }
 
 describe('group color palette', () => {
-  it('offers 14 distinct palette ids with WCAG AA badge contrast', () => {
-    expect(GROUP_COLOR_IDS).toHaveLength(14);
-    expect(new Set(GROUP_COLOR_IDS).size).toBe(14);
+  it('offers distinct palette ids with WCAG AA badge contrast', () => {
+    expect(GROUP_COLOR_IDS).toHaveLength(28);
+    expect(new Set(GROUP_COLOR_IDS).size).toBe(28);
     expect([...SERVER_GROUP_COLOR_IDS]).toEqual([...GROUP_COLOR_IDS]);
     for (const id of GROUP_COLOR_IDS) {
       const style = GROUP_COLOR_STYLES[id];
@@ -64,7 +65,7 @@ describe('automatic group colors', () => {
   it('gives every group a different palette color by position', () => {
     const groups = Array.from({ length: 14 }, (_, index) => ({ id: `g${index}` }));
     const colors = [...resolveGroupColors(groups).values()];
-    expect(colors).toEqual([...GROUP_COLOR_IDS]);
+    expect(colors).toEqual([...LEGACY_GROUP_COLOR_ORDER]);
   });
 
   it('keeps valid stored colors and replaces invalid ones deterministically', () => {
@@ -98,9 +99,9 @@ describe('automatic group colors', () => {
   });
 
   it('picks the first unused color for a newly added group', () => {
-    expect(nextGroupColor([])).toBe('emerald');
-    expect(nextGroupColor([{ id: 'a' }, { id: 'b' }])).toBe('violet');
-    expect(nextGroupColor([{ id: 'a', color: 'amber' }, { id: 'b', color: 'emerald' }])).toBe('sky');
+    expect(nextGroupColor([])).toBe('amber');
+    expect(nextGroupColor([{ id: 'a' }, { id: 'b' }])).toBe('amber');
+    expect(nextGroupColor([{ id: 'a', color: 'amber' }, { id: 'b', color: 'emerald' }])).toBe('blue');
   });
 
   it('materializes colors without changing already colored groups', () => {

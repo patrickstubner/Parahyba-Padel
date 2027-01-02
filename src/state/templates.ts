@@ -1,5 +1,5 @@
 import type { Locale } from '../i18n.ts';
-import { withGroupColors, type GroupColorId } from '../lib/groupColors.ts';
+import { withGroupColors, withNewGroupColors, type GroupColorId } from '../lib/groupColors.ts';
 import type { AmericanoFinalsMode, AmericanoVariant, ScoreMode, ScoreUnit, TournamentDay, TournamentFormat } from '../engine/types.ts';
 import { areStorageWritesEnabled } from './storageGate.ts';
 
@@ -117,7 +117,7 @@ export function emptyDraft(eventDate: string): SetupDraft {
     minPlayers: '',
     maxPlayers: '',
     grouped: false,
-    groups: DEFAULT_GROUPS.map((group) => ({ ...group })),
+    groups: withNewGroupColors(DEFAULT_GROUPS.map((group) => ({ ...group }))),
     players: [],
     courts: [
       { number: 1, name: 'Quadra 1', livestreamUrl: '', priority: 1 },
@@ -137,7 +137,7 @@ export const TEMPLATES: TournamentTemplate[] = [
     scoreUnit: 'games',
     scoreMode: 'total',
     targetValue: 6,
-    groupDefs: DEFAULT_GROUPS.map((group) => ({ ...group })),
+    groupDefs: withNewGroupColors(DEFAULT_GROUPS.map((group) => ({ ...group }))),
     courtNames: ['Quadra 1', 'Quadra 2'],
     courtStreams: ['', ''],
     courtPrios: {},
@@ -153,7 +153,7 @@ export const TEMPLATES: TournamentTemplate[] = [
     scoreUnit: 'games',
     scoreMode: 'total',
     targetValue: 6,
-    groupDefs: DEFAULT_GROUPS.map((group) => ({ ...group, active: true })),
+    groupDefs: withNewGroupColors(DEFAULT_GROUPS.map((group) => ({ ...group, active: true }))),
     courtNames: ['Quadra 1', 'Quadra 2', 'Quadra 3'],
     courtStreams: ['', '', ''],
     courtPrios: { 'g-iniciante': [1, 2], 'g-intermediario': [2, 3], 'g-avancado': [3, 1] },
@@ -169,11 +169,11 @@ export const TEMPLATES: TournamentTemplate[] = [
     scoreUnit: 'games',
     scoreMode: 'total',
     targetValue: 6,
-    groupDefs: [
+    groupDefs: withNewGroupColors([
       { id: 'g-iniciante', name: 'Iniciante', active: true },
       { id: 'g-intermediario', name: 'Intermediário', active: false },
       { id: 'g-avancado', name: 'Avançado', active: true },
-    ],
+    ]),
     courtNames: ['Quadra 1', 'Quadra 2', 'Quadra 3'],
     courtStreams: ['', '', ''],
     courtPrios: { 'g-iniciante': [1, 2], 'g-avancado': [3, 1] },
