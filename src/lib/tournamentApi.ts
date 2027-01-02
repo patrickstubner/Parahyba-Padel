@@ -2,7 +2,8 @@ import { sanitizeMultiGroupOverrides } from './multiGroupOverrides.ts';
 import { sanitizeGroupColor } from './groupColors.ts';
 import { parsePodiumEntries } from './podium.ts';
 import { sanitizeScheduleDays } from './scheduleDays.ts';
-import type { GroupGenderCategory, KnockoutStage, MatchStatus, PairingMode, PlayerGender, TournamentDay } from '../engine/types.ts';
+import { sanitizeScheduleOverrides } from './scheduleOverrides.ts';
+import type { AmericanoScheduleOverride, GroupGenderCategory, KnockoutStage, MatchStatus, PairingMode, PlayerGender, TournamentDay } from '../engine/types.ts';
 import { groupFixedPairing, isStrictMixedGroup, sanitizeGroupGenderCategory } from '../engine/gender.ts';
 import { isFixedTeamConfig } from '../engine/options.ts';
 import { isSubstitutedOut } from '../engine/smartAmericano.ts';
@@ -23,6 +24,7 @@ export interface TournamentSnapshotPayload {
   startTime: string | null;
   endTime: string | null;
   scheduleDays?: TournamentDay[];
+  scheduleOverrides?: AmericanoScheduleOverride[];
   revision: number;
   pairingMode: PairingMode;
   isTest: boolean;
@@ -204,6 +206,7 @@ export function buildTournamentSnapshot(tournament: StoredTournament): Tournamen
       ...(typeof match.placementRank === 'number' ? { placementRank: match.placementRank } : {}),
       ...(typeof match.finishSeq === 'number' ? { finishSeq: match.finishSeq } : {}),
     })),
+    scheduleOverrides: sanitizeScheduleOverrides(engine.scheduleOverrides),
     groupRounds: { ...engine.groupRounds },
   };
 }

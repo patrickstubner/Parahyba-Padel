@@ -79,6 +79,7 @@ import type { ReactNode } from 'react';
 import { ScanPanel, type ScanImportItem } from './ScanPanel.tsx';
 import { LiveSyncIndicator } from './LiveSyncIndicator.tsx';
 import { AmericanoScheduleView } from './AmericanoScheduleView.tsx';
+import { applyAmericanoScheduleMove, type ScheduleMoveRequest } from '../engine/americanoSchedule.ts';
 import { GroupBadge, GroupBadgeFor, GroupColorDot, GroupColorPicker } from './GroupBadge.tsx';
 import { groupColorOf, resolveGroupColors, type GroupColorId } from '../lib/groupColors.ts';
 import type { LiveSyncStatus } from '../lib/liveSync.ts';
@@ -304,6 +305,7 @@ export function LiveScreen({
   coOrganizersSlot,
   photosSlot,
 }: LiveScreenProps) {
+  const [liveScheduleOpen, setLiveScheduleOpen] = useState(false);
   const state = tournament.engine;
   const phase: TournamentPhase = tournament.phase;
   const [moreOpen, setMoreOpen] = useState(false);
@@ -2697,7 +2699,18 @@ export function LiveScreen({
             ) : null}
 
             {phase === 'upcoming' && state.config.format === 'americano' ? (
-              <AmericanoScheduleView copy={copy} tournament={tournament} />
+              <AmericanoScheduleView
+                copy={copy}
+                tournament={tournament}
+                canEdit={!readOnly && !spectator}
+                onMoveGame={(request: ScheduleMoveRequest) => {
+                  if (readOnly || spectator) return;
+                  const moved = applyAmericanoScheduleMove(state, request);
+                  if (!moved.ok) return;
+                  onTournament({ ...tournament, engine: moved.value.state, version: tournament.version + 1 });
+                  onToast(copy.scheduleMoveDoneToast);
+                }}
+              />
             ) : grouped ? (
               <div style={{ display: 'grid', gap: 12 }}>
                 {sortGroupBlocksByCourtSetup(
@@ -3033,11 +3046,31 @@ export function LiveScreen({
             </>
             ) : null}
             {phase === 'live' && state.config.format === 'americano' ? (
-              <details className="pp-subtle pp-full-schedule-details" data-live-full-schedule="1" style={{ marginTop: 12 }}>
+              <details
+                className="pp-subtle pp-full-schedule-details"
+                data-live-full-schedule="1"
+                style={{ marginTop: 12 }}
+                open={liveScheduleOpen}
+                onToggle={(event) => setLiveScheduleOpen(event.currentTarget.open)}
+              >
                 <summary style={{ cursor: 'pointer', fontSize: 13, fontWeight: 800, color: '#FF9B1A' }}>{copy.fullScheduleHeading}</summary>
-                <div style={{ marginTop: 8 }}>
-                  <AmericanoScheduleView copy={copy} tournament={tournament} showPlayed />
-                </div>
+                {liveScheduleOpen ? (
+                  <div style={{ marginTop: 8 }}>
+                    <AmericanoScheduleView
+                      copy={copy}
+                      tournament={tournament}
+                      showPlayed
+                      canEdit={!readOnly && !spectator}
+                      onMoveGame={(request: ScheduleMoveRequest) => {
+                        if (readOnly || spectator) return;
+                        const moved = applyAmericanoScheduleMove(state, request);
+                        if (!moved.ok) return;
+                        onTournament({ ...tournament, engine: moved.value.state, version: tournament.version + 1 });
+                        onToast(copy.scheduleMoveDoneToast);
+                      }}
+                    />
+                  </div>
+                ) : null}
               </details>
             ) : null}
           </section>

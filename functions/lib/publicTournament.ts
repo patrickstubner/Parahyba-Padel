@@ -4,6 +4,7 @@ import { TEST_KEY_HEADER, canViewPrivateTest, loadPrivateTestBySlug } from './pr
 import { applySecurityHeaders } from './headers.ts';
 import { loadActivePublicSponsors, sponsorEtagFingerprint, type PublicSponsorPayload } from './sponsors.ts';
 import { parseScheduleDaysFromDb } from '../../src/lib/scheduleDays.ts';
+import { parseScheduleOverridesFromDb } from '../../src/lib/scheduleOverrides.ts';
 import { isValidSlug, validateLivestreamUrl } from './validation.ts';
 import type { D1Database, Env } from '../types.ts';
 
@@ -19,6 +20,7 @@ interface TournamentRow {
   start_time: string | null;
   end_time: string | null;
   schedule_days?: string | null;
+  schedule_overrides?: string | null;
   status: string;
   version: number;
 }
@@ -208,10 +210,15 @@ export async function loadPublicTournament(
   privateAccess = false,
 ): Promise<Record<string, unknown> | null> {
   // Authorized viewers of a private test tournament may read it in any status (draft included).
-  const loadRow = async (withScheduleDays: boolean): Promise<TournamentRow | null> => {
-    const cols = withScheduleDays
-      ? 'id, slug, title, event_date, format, score_unit, score_mode, target_value, start_time, end_time, schedule_days, status, version'
-      : 'id, slug, title, event_date, format, score_unit, score_mode, target_value, start_time, end_time, status, version';
+  const loadRow = async (withScheduleDays: boolean, withScheduleOverrides: boolean): Promise<TournamentRow | null> => {
+    const extras = [
+      ...(withScheduleDays ? ['schedule_days'] : []),
+      ...(withScheduleOverrides ? ['schedule_overrides'] : []),
+    ];
+    const cols = [
+      'id', 'slug', 'title', 'event_date', 'format', 'score_unit', 'score_mode', 'target_value',
+      'start_time', 'end_time', ...extras, 'status', 'version',
+    ].join(', ');
     return privateAccess
       ? queryFirst<TournamentRow>(db, `SELECT ${cols} FROM tournaments WHERE is_private_test = ? AND slug = ?`, [1, slug])
       : queryFirst<TournamentRow>(
@@ -222,11 +229,22 @@ export async function loadPublicTournament(
   };
   let tournament: TournamentRow | null;
   try {
-    tournament = await loadRow(true);
+    tournament = await loadRow(true, true);
   } catch (error) {
     const msg = error instanceof Error ? error.message : String(error ?? '');
-    if (/no such column:\s*schedule_days/i.test(msg)) {
-      tournament = await loadRow(false);
+    if (/no such column:\s*schedule_overrides/i.test(msg)) {
+      try {
+        tournament = await loadRow(true, false);
+      } catch (innerError) {
+        const innerMsg = innerError instanceof Error ? innerError.message : String(innerError ?? '');
+        if (/no such column:\s*schedule_days/i.test(innerMsg)) {
+          tournament = await loadRow(false, false);
+        } else {
+          throw innerError;
+        }
+      }
+    } else if (/no such column:\s*schedule_days/i.test(msg)) {
+      tournament = await loadRow(false, false);
     } else {
       throw error;
     }
@@ -286,6 +304,7 @@ export async function loadPublicTournament(
 
   const formatDetails = deriveFormatDetails(tournament.format, rounds);
   const scheduleDays = parseScheduleDaysFromDb(tournament.schedule_days);
+  const scheduleOverrides = parseScheduleOverridesFromDb(tournament.schedule_overrides);
 
   return {
     slug: tournament.slug,
@@ -301,6 +320,7 @@ export async function loadPublicTournament(
     startTime: tournament.start_time,
     endTime: tournament.end_time,
     ...(scheduleDays.length >= 2 ? { scheduleDays } : {}),
+    ...(scheduleOverrides.length > 0 ? { scheduleOverrides } : {}),
     groups: groups.map((group) => {
       const color = sanitizeStoredGroupColor(group.color);
       const genderCategory =

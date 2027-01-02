@@ -1,5 +1,6 @@
 import { allocateCourts } from './courts.ts';
 import { applyScore, generateRound, rebuildUnplayedFinalRound } from './engine.ts';
+import { reconcileScheduleOverrides } from './reconcileScheduleOverrides.ts';
 import { err, ok, type Result } from './errors.ts';
 import { finalsStatus } from './finals.ts';
 import { matchId } from './ids.ts';
@@ -401,6 +402,7 @@ export function setPlayerPresence(
 
   let recalculatedCurrentRound = false;
   if (!inFinals) {
+    next = reconcileScheduleOverrides(next, groupId);
     const refreshed = refreshCurrentRoundForPresence(next, groupId, toggledIds, present);
     next = refreshed.state;
     recalculatedCurrentRound = refreshed.recalculated;

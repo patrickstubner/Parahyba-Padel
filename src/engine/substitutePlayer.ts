@@ -8,6 +8,7 @@ import { multiGroupBlockForSubstitution } from './multiGroup.ts';
 import type { Match, MixedPool, Player, PlayerGender, TournamentState } from './types.ts';
 import { OPEN_GROUP_KEY } from './types.ts';
 import { personOf } from './personId.ts';
+import { reconcileScheduleOverrides } from './reconcileScheduleOverrides.ts';
 
 export type SubstitutionSource = 'walk_in' | 'eliminated' | 'other_team';
 
@@ -519,8 +520,14 @@ export function substitutePlayer(
 
   const overlapWarning = chosen !== null && chosen.active && appearsInUnplayed(state, chosen.id);
 
+  const nextState = reconcileScheduleOverrides(
+    { ...state, players, matches, mixedPools },
+    injured.groupId,
+    { preserveMovedSchedule: true },
+  );
+
   return ok({
-    state: { ...state, players, matches, mixedPools },
+    state: nextState,
     injuredPlayerId: injured.id,
     substitutePlayerId: substituteId,
     substituteName: name,

@@ -5,6 +5,7 @@ import { areStorageWritesEnabled } from './storageGate.ts';
 import { isAmericanoFinalsMode, isGroupGenderCategory, isPlayerGender } from '../engine/index.ts';
 import type { TournamentDay, TournamentState } from '../engine/types.ts';
 import { sanitizeScheduleDays } from '../lib/scheduleDays.ts';
+import { sanitizeScheduleOverrides } from '../lib/scheduleOverrides.ts';
 import { sanitizeMultiGroupOverrides, type MultiGroupOverride } from '../lib/multiGroupOverrides.ts';
 import type { PublicSponsor } from '../lib/sponsors.ts';
 import type { ScoreDraft } from './scoreDraft.ts';
@@ -350,7 +351,12 @@ export function parseSession(raw: unknown, fallback: AppSession): AppSession {
         const waitingGroups = Array.isArray(rawWaiting)
           ? [...new Set(rawWaiting.filter((item): item is string => typeof item === 'string' && groupIds.has(item)))]
           : [];
-        const baseEngine = { ...raw.tournament.engine, groups: withGroupColors(raw.tournament.engine.groups) };
+        const scheduleOverrides = sanitizeScheduleOverrides((raw.tournament.engine as { scheduleOverrides?: unknown }).scheduleOverrides);
+        const baseEngine = {
+          ...raw.tournament.engine,
+          groups: withGroupColors(raw.tournament.engine.groups),
+          ...(scheduleOverrides.length > 0 ? { scheduleOverrides } : { scheduleOverrides: undefined }),
+        };
         if (waitingGroups.length > 0) {
           return { ...baseEngine, waitingGroups };
         }

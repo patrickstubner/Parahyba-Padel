@@ -48,6 +48,7 @@ import { isIntegerInRange, isNonEmptyString, isValidId, isValidSlug, validateLiv
 import type { D1Database, Env, PagesContext } from '../types.ts';
 import { podiumForTournamentState, type PodiumEntry } from '../../src/lib/podium.ts';
 import { parseStrictScheduleDays, serializeScheduleDaysForDb } from '../../src/lib/scheduleDays.ts';
+import { parseStrictScheduleOverrides, serializeScheduleOverridesForDb } from '../../src/lib/scheduleOverrides.ts';
 import type { KnockoutStage, Match, TournamentState } from '../../src/engine/types.ts';
 
 const TITLE_MAX = 120;
@@ -728,6 +729,8 @@ interface ParsedSnapshot {
   startTime: string | null;
   endTime: string | null;
   scheduleDaysJson: string | null;
+  scheduleOverridesJson: string | null;
+  scheduleOverridesProvided: boolean;
   multiGroupOverrides: MultiGroupOverride[];
   multiGroupOverridesProvided: boolean;
   revision: number;
@@ -1050,6 +1053,20 @@ function parseSnapshotBody(body: Record<string, unknown>): ParsedSnapshot | null
     return null;
   }
 
+  const validPlayerIds = new Set(players.map((p) => p.id));
+  const validGroupIds = new Set(groups.map((g) => g.id));
+  const validCourtNumbers = new Set(courts.map((c) => c.number));
+  const parsedScheduleOverrides = parseStrictScheduleOverrides(
+    body.scheduleOverrides,
+    validPlayerIds,
+    validGroupIds,
+    validCourtNumbers,
+  );
+  if (parsedScheduleOverrides === null) {
+    return null;
+  }
+  const scheduleOverridesJson = serializeScheduleOverridesForDb(parsedScheduleOverrides);
+
   return {
     id,
     title,
@@ -1062,6 +1079,8 @@ function parseSnapshotBody(body: Record<string, unknown>): ParsedSnapshot | null
     startTime,
     endTime,
     scheduleDaysJson,
+    scheduleOverridesJson,
+    scheduleOverridesProvided: body.scheduleOverrides !== undefined,
     multiGroupOverrides,
     multiGroupOverridesProvided: body.multiGroupOverrides !== undefined,
     revision,
@@ -1385,6 +1404,13 @@ export async function handlePublishTournamentSnapshot(context: PagesContext, now
 
   // Save an authorizing emergency override atomically with the players it authorizes.
   const atomicOverrideLog = emergencyExceptions > 0 && snapshot.multiGroupOverridesProvided;
+  if (snapshot.scheduleOverridesProvided) {
+    statements.push({
+      sql: 'UPDATE tournaments SET schedule_overrides = ? WHERE id = ?',
+      params: [snapshot.scheduleOverridesJson, tournamentId],
+    });
+  }
+
   if (atomicOverrideLog) {
     statements.push({
       sql: 'UPDATE tournaments SET multi_group_overrides = ? WHERE id = ?',
@@ -1414,6 +1440,17 @@ export async function handlePublishTournamentSnapshot(context: PagesContext, now
           params: nextParams,
         };
       });
+      try {
+        await executeBatch(db, fallbackStatements);
+      } catch {
+        return unavailable();
+      }
+    } else if (
+      snapshot.scheduleOverridesJson === null &&
+      /no such column:\s*schedule_overrides/i.test(message) &&
+      statements.length > 0
+    ) {
+      const fallbackStatements = statements.filter((stmt) => !stmt.sql.includes('schedule_overrides'));
       try {
         await executeBatch(db, fallbackStatements);
       } catch {

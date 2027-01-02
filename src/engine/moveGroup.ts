@@ -1,4 +1,5 @@
 import { generateRound, rebuildUnplayedFinalRound, voidMatch } from './engine.ts';
+import { reconcileScheduleOverrides } from './reconcileScheduleOverrides.ts';
 import { matchId } from './ids.ts';
 import { finalsStatus } from './finals.ts';
 import { groupCategoryOf, isPersonAllowedInGroup } from './gender.ts';
@@ -288,6 +289,8 @@ export function movePlayerToGroup(
       ? [...remaining, ...movedPlayers]
       : [...remaining.slice(0, insertAt + 1), ...movedPlayers, ...remaining.slice(insertAt + 1)];
   next = { ...next, players };
+  next = reconcileScheduleOverrides(next, sourceGroupId);
+  next = reconcileScheduleOverrides(next, targetGroupId);
 
   const sourceBefore = currentMatchesOf(state, sourceGroupId);
   const targetBefore = currentMatchesOf(state, targetGroupId);

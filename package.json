@@ -1,6 +1,6 @@
 {
   "name": "parahyba-padel",
-  "version": "0.13.28",
+  "version": "0.13.29",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@10.34.10",

@@ -181,6 +181,20 @@ export interface TournamentConfig {
   seed: number;
 }
 
+/** Persisted organizer override for one Americano group-phase game (issue #154, phase 2). */
+export interface AmericanoScheduleOverride {
+  /** Stable match id from the un-overridden Americano schedule. */
+  matchId: string;
+  /** Group id of the match (null for open tournaments). */
+  groupId: string | null;
+  /** Overridden target time slot (1-based round number). */
+  roundNumber: number;
+  /** Overridden target court number (1-based). */
+  courtNumber: number;
+  teamA: [string, string];
+  teamB: [string, string];
+}
+
 export interface TournamentState {
   config: TournamentConfig;
   status: TournamentStatus;
@@ -197,6 +211,8 @@ export interface TournamentState {
   waitingGroups?: string[];
   courtPriorities: Record<string, number[]>;
   mixedPools: Record<string, MixedPool>;
+  /** Optional persisted Americano game moves (issue #154, phase 2). */
+  scheduleOverrides?: AmericanoScheduleOverride[];
 }
 
 export interface TournamentInput {
@@ -237,6 +253,8 @@ export interface GenerateRoundOptions {
    * It never skips the clash rule.
    */
   allowMultiGroupRestOverride?: boolean;
+  /** Internal flag used by schedule projection to compute canonical base pairings before overrides. */
+  ignoreScheduleOverrides?: boolean;
 }
 
 export interface GeneratedRound {
