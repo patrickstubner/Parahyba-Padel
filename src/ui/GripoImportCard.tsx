@@ -1,3 +1,5 @@
+import { formatGroupName } from '../lib/groupDisplayName.ts';
+import { inferGroupGenderCategoryFromName } from '../engine/gender.ts';
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import type { CopyBundle } from '../i18n.ts';
 import { foldName } from '../lib/foldName.ts';
@@ -309,6 +311,12 @@ export function GripoImportCard({ copy, draft, maxPlayersCap, onApply, onToast }
     }
     return [...map.values()];
   }, [draft.groups, preview, mode, playersOnly]);
+
+  function importGroupDisplayName(name: string): string {
+    const key = foldName(normalizeImportedName(name));
+    const existing = mode === 'merge' ? draft.groups.find((group) => group.active && foldName(group.name) === key) : undefined;
+    return formatGroupName(name, existing ? existing.genderCategory : inferGroupGenderCategoryFromName(name), copy);
+  }
 
   function confirmApply() {
     if (!preview) return;
@@ -714,7 +722,7 @@ export function GripoImportCard({ copy, draft, maxPlayersCap, onApply, onToast }
                     >
                       {targetGroupChoices.map((gName) => (
                         <option key={gName} value={gName}>
-                          {gName}
+                          {importGroupDisplayName(gName)}
                         </option>
                       ))}
                     </select>
@@ -767,7 +775,7 @@ export function GripoImportCard({ copy, draft, maxPlayersCap, onApply, onToast }
                     >
                       {targetGroupChoices.map((gName) => (
                         <option key={gName} value={gName}>
-                          {gName}
+                          {importGroupDisplayName(gName)}
                         </option>
                       ))}
                     </select>

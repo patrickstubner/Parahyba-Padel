@@ -1,13 +1,14 @@
 import { isFixedTeamConfig } from '../engine/options.ts';
 import { isPlayedMatch } from '../engine/scoring.ts';
 import { computeStandings, computeTeamStandings } from '../engine/standings.ts';
-import type { TournamentState } from '../engine/types.ts';
+import type { GroupGenderCategory, TournamentState } from '../engine/types.ts';
 import { resolveGroupColors, sanitizeGroupColor, type GroupColorId } from './groupColors.ts';
 
 export interface PodiumEntry {
   groupId: string | null;
   groupName: string | null;
   groupColor?: GroupColorId;
+  genderCategory?: GroupGenderCategory;
   /** Top 1..3 display names (player name or fixed team "Player A & Player B"). */
   places: string[];
 }
@@ -56,6 +57,7 @@ export function podiumForTournamentState(state: TournamentState): PodiumEntry[] 
       groupId: group.id,
       groupName: group.name,
       ...(color ? { groupColor: color } : {}),
+      ...(group.genderCategory && group.genderCategory !== 'all' ? { genderCategory: group.genderCategory } : {}),
       places,
     });
   }
@@ -89,10 +91,15 @@ export function parsePodiumEntries(value: unknown): PodiumEntry[] {
         ? raw.groupName.trim().slice(0, MAX_LABEL_LENGTH)
         : null;
     const groupColor = sanitizeGroupColor(raw.groupColor);
+    const genderCategory =
+      raw.genderCategory === 'men' || raw.genderCategory === 'women' || raw.genderCategory === 'mixed'
+        ? raw.genderCategory
+        : undefined;
     out.push({
       groupId,
       groupName,
       ...(groupColor ? { groupColor } : {}),
+      ...(genderCategory ? { genderCategory } : {}),
       places,
     });
   }

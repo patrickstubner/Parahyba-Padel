@@ -782,6 +782,7 @@ export interface CopyBundle {
   groupGenderMen: string;
   groupGenderWomen: string;
   groupGenderMixed: string;
+  groupGenderExplanation: string;
   groupGenderBadgeMen: string;
   groupGenderBadgeWomen: string;
   groupGenderBadgeMixed: string;

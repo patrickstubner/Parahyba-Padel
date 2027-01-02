@@ -87,6 +87,7 @@ export interface TournamentListItem {
 
 interface PodiumGroupRow {
   id: string;
+  gender_category?: string | null;
   name: string;
   color: string | null;
   court_priorities: string | null;
@@ -161,9 +162,19 @@ async function loadTournamentPodium(db: D1Database, tournamentId: string): Promi
       ),
       queryAll<PodiumGroupRow>(
         db,
-        'SELECT id, name, color, court_priorities FROM groups WHERE tournament_id = ? ORDER BY rowid ASC',
+        'SELECT id, name, color, court_priorities, gender_category FROM groups WHERE tournament_id = ? ORDER BY rowid ASC',
         [tournamentId],
-      ),
+      ).catch((err: unknown) => {
+        const message = err instanceof Error ? err.message : String(err);
+        if (message.includes('no such column') && message.includes('gender_category')) {
+          return queryAll<PodiumGroupRow>(
+            db,
+            'SELECT id, name, color, court_priorities FROM groups WHERE tournament_id = ? ORDER BY rowid ASC',
+            [tournamentId],
+          );
+        }
+        throw err;
+      }),
       queryAll<PodiumPlayerRow>(
         db,
         'SELECT id, name, group_id, active, joined_from_round FROM players WHERE tournament_id = ? ORDER BY rowid ASC',
@@ -244,9 +255,16 @@ async function loadTournamentPodium(db: D1Database, tournamentId: string): Promi
       courts: [],
       groups: groups.map((g) => {
         const color = sanitizeStoredGroupColor(g.color);
-        return color
-          ? { id: unscopeRowId(tournamentId, g.id), name: g.name, color }
-          : { id: unscopeRowId(tournamentId, g.id), name: g.name };
+        const genderCategory =
+          g.gender_category === 'men' || g.gender_category === 'women' || g.gender_category === 'mixed'
+            ? g.gender_category
+            : undefined;
+        return {
+          id: unscopeRowId(tournamentId, g.id),
+          name: g.name,
+          ...(color ? { color } : {}),
+          ...(genderCategory ? { genderCategory } : {}),
+        };
       }),
       players: players.map((p) => ({
         id: unscopeRowId(tournamentId, p.id),

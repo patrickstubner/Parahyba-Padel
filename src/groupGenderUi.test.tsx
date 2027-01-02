@@ -1,3 +1,10 @@
+import { LOCALES } from './i18n.ts';
+import { formatGroupName } from './lib/groupDisplayName.ts';
+import { StandingsTable } from './ui/StandingsTable.tsx';
+import { TvScreen } from './ui/TvScreen.tsx';
+import { PlayerBoard } from './ui/PlayerBoard.tsx';
+import { GroupBadge, GroupNameCopyContext } from './ui/GroupBadge.tsx';
+import { flyerContentFromDraft } from './ui/FlyerGeneratorCard.tsx';
 import { describe, expect, it } from '@rstest/core';
 import { fireEvent, render, within } from '@testing-library/react';
 import { COPY } from './i18n.ts';
@@ -36,7 +43,7 @@ function makeGenderDraft(): SetupDraft {
 }
 
 describe('Group gender categories UI', () => {
-  it('renders group category radios, preselects new group from (Mix), and hides player toggles when all groups are All', () => {
+  it('renders two group category checkboxes, preselects new group from (Mix), and hides player toggles when all groups are All', () => {
     let draft = emptyDraft('de');
     draft = {
       ...draft,
@@ -71,16 +78,68 @@ describe('Group gender categories UI', () => {
       />,
     );
 
-    // Radios exist for active group and default to All
-    const allRadio = container.querySelector<HTMLInputElement>('[data-group-gender-radio="g1:all"]');
-    expect(allRadio?.checked).toBe(true);
+    // Two checkboxes exist for the active group; neither is checked by default
+    const checkboxes = [...container.querySelectorAll<HTMLInputElement>('[data-group-gender-checkboxes="g1"] input')];
+    expect(checkboxes).toHaveLength(2);
+    expect(checkboxes.map((box) => box.type)).toEqual(['checkbox', 'checkbox']);
+    expect(checkboxes.map((box) => box.parentElement?.textContent?.trim())).toEqual(['Frauen', 'Männer']);
+    expect(checkboxes.every((box) => !box.checked)).toBe(true);
+    expect(container.querySelector('[data-group-gender-explanation="g1"]')?.textContent).toBe(COPY.de.groupGenderExplanation);
+    expect(container.querySelector('[data-group-display-name="g1"]')).toBeNull();
     // Player gender toggle is NOT shown when all groups are All
     expect(container.querySelector('[data-gender-toggle="p1"]')).toBeNull();
 
-    // Selecting Mixed turns on player gender toggle
-    const mixedRadio = container.querySelector<HTMLInputElement>('[data-group-gender-radio="g1:mixed"]')!;
-    fireEvent.click(mixedRadio);
+    const women = checkboxes[0]!;
+    const men = checkboxes[1]!;
+    function sync() {
+      rerender(
+        <SetupScreen
+          copy={COPY.de}
+          locale="de"
+          draft={draft}
+          templates={[]}
+          selectedTemplate=""
+          startBlock=""
+          mergeOpen={false}
+          mergeSel={[]}
+          mergeName=""
+          onChange={(next) => { draft = next; }}
+          onSelectTemplate={() => {}}
+          onSaveTemplate={() => {}}
+          onDeleteTemplate={() => {}}
+          onPrepare={() => {}}
+          onMergeToggle={() => {}}
+          onMergeName={() => {}}
+          onMergeConfirm={() => {}}
+          onMergeAll={() => {}}
+          onMergeWithout={() => {}}
+          onMergeClose={() => {}}
+          onToast={() => {}}
+        />,
+      );
+    }
+    fireEvent.click(women);
+    sync();
+    expect(draft.groups[0]?.genderCategory).toBe('women');
+    expect(container.querySelector('[data-group-display-name="g1"]')?.textContent).toBe('Open (Frauen)');
+    fireEvent.click(women);
+    sync();
+    fireEvent.click(men);
+    sync();
+    expect(draft.groups[0]?.genderCategory).toBe('men');
+    expect(container.querySelector('[data-group-display-name="g1"]')?.textContent).toBe('Open (Männer)');
+    fireEvent.click(men);
+    sync();
+    expect(draft.groups[0]?.genderCategory ?? 'all').toBe('all');
+
+    // Checking both means Mixed and turns on the player gender toggle
+    fireEvent.click(women);
+    sync();
+    fireEvent.click(men);
+    sync();
     expect(draft.groups[0]?.genderCategory).toBe('mixed');
+    expect(container.querySelector('[data-group-display-name="g1"]')?.textContent).toBe('Open (Mixed)');
+    expect(draft.groups[0]?.name).toBe('Open');
 
     rerender(
       <SetupScreen
@@ -275,5 +334,147 @@ describe('Group gender categories UI', () => {
     fireEvent.click(container.querySelector<HTMLButtonElement>(`[data-sub-confirm="${injuredMale}"]`)!);
 
     expect(current.multiGroupOverrides?.some((o) => o.kind === 'gender_substitution')).toBe(true);
+  });
+});
+
+describe('Display-only group category suffixes', () => {
+  it('appends localized categories and does not duplicate equivalent trailing tags', () => {
+    expect(formatGroupName('Open', undefined, COPY.de)).toBe('Open');
+    expect(formatGroupName('Open', 'all', COPY.de)).toBe('Open');
+    expect(formatGroupName('Avançado', 'mixed', COPY.de)).toBe('Avançado (Mixed)');
+    expect(formatGroupName('Iniciante', 'women', COPY.de)).toBe('Iniciante (Frauen)');
+    expect(formatGroupName('Iniciante', 'men', COPY.en)).toBe('Iniciante (Men)');
+    for (const locale of LOCALES) {
+      const copy = COPY[locale];
+      expect(copy.groupGenderExplanation.length).toBeGreaterThan(20);
+      const labels = { men: copy.groupGenderMen, women: copy.groupGenderWomen, mixed: copy.groupGenderMixed };
+      const short = { men: 'M', women: 'F', mixed: 'Mix' };
+      for (const category of ['men', 'women', 'mixed'] as const) {
+        const shown = formatGroupName('Group', category, copy);
+        expect(shown).toBe('Group (' + labels[category] + ')');
+        expect(formatGroupName(shown, category, copy)).toBe(shown);
+        expect(formatGroupName('Group (' + short[category] + ')', category, copy)).toBe('Group (' + short[category] + ')');
+      }
+    }
+    expect(formatGroupName('A (Evening)', 'women', COPY.en)).toBe('A (Evening) (Women)');
+    expect(formatGroupName('A (M)', 'women', COPY.en)).toBe('A (M) (Women)');
+    expect(formatGroupName('', 'mixed', COPY.en)).toBe('');
+  });
+
+  it('shows suffixes in live, spectator, standings, and TV views without changing stored names', () => {
+    const created = createTournament({
+      format: 'americano',
+      americanoVariant: 'individual',
+      courtCount: 2,
+      groups: [
+        { id: 'gM', name: 'Men', genderCategory: 'men' },
+        { id: 'gF', name: 'Women', genderCategory: 'women' },
+      ],
+      players: [
+        { id: 'm1', name: 'M1', groupId: 'gM', gender: 'male' },
+        { id: 'm2', name: 'M2', groupId: 'gM', gender: 'male' },
+        { id: 'm3', name: 'M3', groupId: 'gM', gender: 'male' },
+        { id: 'm4', name: 'M4', groupId: 'gM', gender: 'male' },
+        { id: 'm5', name: 'M5', groupId: 'gM', gender: 'male' },
+        { id: 'f1', name: 'F1', groupId: 'gF', gender: 'female' },
+        { id: 'f2', name: 'F2', groupId: 'gF', gender: 'female' },
+        { id: 'f3', name: 'F3', groupId: 'gF', gender: 'female' },
+        { id: 'f4', name: 'F4', groupId: 'gF', gender: 'female' },
+        { id: 'f5', name: 'F5', groupId: 'gF', gender: 'female' },
+      ],
+    });
+    if (!created.ok) throw new Error(created.error.message);
+    const first = generateRound(created.value, { groupId: 'gM' });
+    if (!first.ok) throw new Error(first.error.message);
+    const second = generateRound(first.value.state, { groupId: 'gF' });
+    if (!second.ok) throw new Error(second.error.message);
+    const engine = {
+      ...second.value.state,
+      groups: second.value.state.groups.map((group) => ({ ...group, name: group.id === 'gM' ? 'Avançado' : 'Iniciante' })),
+    };
+    const current: StoredTournament = {
+      id: 't1',
+      slug: 't1',
+      title: 'Live Gender Test',
+      eventDate: '2027-01-02',
+      completedAt: null,
+      livestreams: {},
+      engine,
+      phase: 'live',
+      startTime: '18:00',
+      endTime: '21:00',
+      randomRounds: [],
+      groupRandomRounds: {},
+      queuedMatchIds: [],
+      version: 1,
+      isTest: false,
+    };
+    current.engine = engine;
+    const before = JSON.stringify(current);
+
+    for (const readOnly of [false, true]) {
+      const view = render(
+        <LiveScreen
+          copy={COPY.de}
+          locale="de"
+          tournament={current}
+          pendingScores={{}}
+          readOnly={readOnly}
+          spectator={readOnly}
+          onPending={() => {}}
+          onTournament={() => {}}
+          onSetup={() => {}}
+          onToast={() => {}}
+        />,
+      );
+      expect(view.container.textContent).toContain('Avançado (Männer)');
+      expect(view.container.textContent).toContain('Iniciante (Frauen)');
+      expect(view.container.querySelector('[data-group-category-tag]')).toBeNull();
+      view.unmount();
+    }
+
+    const standingsView = render(<StandingsTable copy={COPY.de} state={engine} phase="live" />);
+    expect(standingsView.container.textContent).toContain('Avançado (Männer)');
+    expect(standingsView.container.textContent).toContain('Iniciante (Frauen)');
+    standingsView.unmount();
+
+    const tv = render(<TvScreen copy={COPY.fr} tournament={current} />);
+    expect(tv.container.textContent).toContain('Avançado (' + COPY.fr.groupGenderMen + ')');
+    expect(tv.container.textContent).toContain('Iniciante (' + COPY.fr.groupGenderWomen + ')');
+    tv.unmount();
+
+    const appBadge = render(
+      <GroupNameCopyContext.Provider value={COPY.it}>
+        <GroupBadge name="Avançado" genderCategory="mixed" color={null} />
+      </GroupNameCopyContext.Provider>,
+    );
+    expect(appBadge.container.textContent).toBe('Avançado (Misto)');
+    appBadge.unmount();
+
+    expect(JSON.stringify(current)).toBe(before);
+  });
+
+  it('shows suffixes on flyers, podium summaries, and in the setup player board', () => {
+    const draft = makeGenderDraft();
+    draft.groups = draft.groups.map((group, index) => ({ ...group, name: ['Men open', 'Iniciante', 'Avançado'][index] ?? group.name }));
+    const before = JSON.stringify(draft);
+    expect(flyerContentFromDraft(COPY.de, 'de', draft, '').groups).toEqual([
+      'Men open (Männer)',
+      'Iniciante (Frauen)',
+      'Avançado (Mixed)',
+    ]);
+    const board = render(
+      <PlayerBoard
+        copy={COPY.de}
+        draft={draft}
+        maxReached={false}
+        onChange={() => {}}
+        onToast={() => {}}
+      />,
+    );
+    expect(board.container.textContent).toContain('Iniciante (Frauen)');
+    expect(board.container.querySelector('[data-group-category-tag]')).toBeNull();
+    board.unmount();
+    expect(JSON.stringify(draft)).toBe(before);
   });
 });

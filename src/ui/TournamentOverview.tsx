@@ -207,7 +207,7 @@ export function TournamentOverview({
                     data-overview-podium-group={entry.groupId ?? 'open'}
                   >
                     {entry.groupName ? (
-                      <GroupBadge name={entry.groupName} color={entry.groupColor ?? null} />
+                      <GroupBadge copy={copy} name={entry.groupName} genderCategory={entry.genderCategory} color={entry.groupColor ?? null} />
                     ) : null}
                     <div className="pp-overview-podium-places">
                       {entry.places.map((name, placeIndex) => (

@@ -5108,20 +5108,21 @@ form .pp-label[for='login-email'] {
   }
 }
 
-/* Group gender category radios & player gender toggles */
+/* Group gender category checkboxes & player gender toggles */
 .pp-group-item {
   display: grid;
   gap: 6px;
 }
 
-.pp-group-gender-radios {
+.pp-group-gender-checkboxes {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 6px 8px;
   padding-left: 28px;
+  min-width: 0;
 }
 
-.pp-gender-radio {
+.pp-gender-checkbox {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -5136,12 +5137,20 @@ form .pp-label[for='login-email'] {
   cursor: pointer;
 }
 
-.pp-gender-radio input[type="radio"] {
+.pp-group-gender-checkboxes .pp-gender-checkbox {
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.pp-gender-checkbox input[type="checkbox"] {
+  flex-shrink: 0;
   accent-color: #D8F028;
   margin: 0;
 }
 
-.pp-gender-radio.is-active {
+.pp-gender-checkbox.is-active {
   border-color: #D8F028;
   background: rgba(216, 240, 40, 0.16);
   color: #FFFFFF;
@@ -5179,18 +5188,19 @@ form .pp-label[for='login-email'] {
   color: #FCE7F3;
 }
 
-.pp-group-category-tag {
-  display: inline-flex;
-  align-items: center;
-  margin-left: 5px;
-  padding: 0 5px;
-  border-radius: 999px;
-  background: rgba(5, 19, 56, 0.45);
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  font-size: 10px;
-  font-weight: 900;
-  line-height: 1.5;
-  letter-spacing: 0.02em;
+.pp-group-display-name,
+.pp-group-gender-explanation {
+  padding-left: 28px;
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: #C9D8F5;
+  overflow-wrap: anywhere;
+}
+
+.pp-group-display-name {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #ffffff;
 }
 
 .pp-group-section.is-rejected {

@@ -1,9 +1,10 @@
+import { groupCategoryFromCheckboxes, groupDisplayName, groupDisplayNameById } from '../lib/groupDisplayName.ts';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CopyBundle, Locale } from '../i18n.ts';
 import { teamAmericanoMeta } from '../engine/americano.ts';
 import { effectiveFinalsMode, minTeamsForFinalsMode } from '../engine/finals.ts';
 import { AMERICANO_FINALS_MODES, MAX_COURTS, MAX_TARGET, MIN_TARGET } from '../engine/types.ts';
-import { GROUP_GENDER_CATEGORIES, sanitizeGroupGenderCategory, validateGroupGenderMembers } from '../engine/gender.ts';
+import { sanitizeGroupGenderCategory, validateGroupGenderMembers } from '../engine/gender.ts';
 import type { AmericanoFinalsMode, GroupGenderCategory, TournamentDay } from '../engine/types.ts';
 import { finalsModeLabel } from './finalsLabels.ts';
 import { validateLivestreamUrl } from '../lib/livestream.ts';
@@ -240,10 +241,10 @@ export function SetupScreen(props: SetupScreenProps) {
         if (check.impossiblePairing) {
           const message =
             check.blockReason === 'wrong_gender'
-              ? copy.groupGenderStartBlockedWrong.replace('{group}', group.name)
+              ? copy.groupGenderStartBlockedWrong.replace('{group}', groupDisplayName(group, copy))
               : check.blockReason === 'mixed_fixed_teams'
-                ? copy.groupGenderStartBlockedMixedFixed.replace('{group}', group.name)
-                : copy.groupGenderStartBlockedMixedMin.replace('{group}', group.name);
+                ? copy.groupGenderStartBlockedMixedFixed.replace('{group}', groupDisplayName(group, copy))
+                : copy.groupGenderStartBlockedMixedMin.replace('{group}', groupDisplayName(group, copy));
           issues.push({ field: 'players', message });
           break;
         }
@@ -527,7 +528,7 @@ export function SetupScreen(props: SetupScreenProps) {
                                   style={{ flexShrink: 0 }}
                                   onChange={(event) => updateGroupFinals(group.id, { finalsEnabled: event.target.checked })}
                                 />
-                                <span style={{ minWidth: 0, overflowWrap: 'anywhere', wordBreak: 'break-word' }}>{group.name}</span>
+                                <span style={{ minWidth: 0, overflowWrap: 'anywhere', wordBreak: 'break-word' }}>{groupDisplayName(group, copy)}</span>
                               </span>
                               <span className="pp-hint" style={{ fontSize: 11, flexShrink: 0 }}>
                                 {groupTeams} {copy.team}
@@ -536,7 +537,7 @@ export function SetupScreen(props: SetupScreenProps) {
                             <select
                               className="pp-select"
                               data-am-finals-select={group.id}
-                              aria-label={`${copy.finalsModeLabel} (${group.name})`}
+                              aria-label={`${copy.finalsModeLabel} (${groupDisplayName(group, copy)})`}
                               value={selectedMode}
                               disabled={!enabled}
                               onChange={(event) => updateGroupFinals(group.id, { finalsMode: event.target.value as AmericanoFinalsMode })}
@@ -682,14 +683,6 @@ export function SetupScreen(props: SetupScreenProps) {
           <div style={{ display: 'grid', gap: 6, marginBottom: 8 }}>
             {draft.groups.map((group) => {
               const currentCategory: GroupGenderCategory = sanitizeGroupGenderCategory(group.genderCategory);
-              const categoryLabel = (cat: GroupGenderCategory) =>
-                cat === 'men'
-                  ? copy.groupGenderMen
-                  : cat === 'women'
-                    ? copy.groupGenderWomen
-                    : cat === 'mixed'
-                      ? copy.groupGenderMixed
-                      : copy.groupGenderAll;
               return (
               <div key={group.id} className="pp-group-item">
                 <div className="pp-group-row">
@@ -697,7 +690,7 @@ export function SetupScreen(props: SetupScreenProps) {
                   type="checkbox"
                   checked={group.active}
                   data-group-active-toggle={group.id}
-                  aria-label={group.name + copy.groupActive}
+                  aria-label={groupDisplayName(group, copy) + copy.groupActive}
                   onChange={(event) => {
                     if (!group.active) {
                       // Reactivating: keep the existing automatic distribution of unassigned players.
@@ -723,7 +716,7 @@ export function SetupScreen(props: SetupScreenProps) {
                 <GroupColorPicker
                   copy={copy}
                   groupId={group.id}
-                  groupName={group.name}
+                  groupName={groupDisplayName(group, copy)}
                   color={setupGroupColors.get(group.id) ?? 'emerald'}
                   groups={draft.groups}
                   onSelect={(color) => props.onChange(setGroupColor(draft, group.id, color))}
@@ -734,7 +727,7 @@ export function SetupScreen(props: SetupScreenProps) {
                     className="pp-icon-btn pp-group-order-btn"
                     data-group-move-up={group.id}
                     disabled={draft.groups.indexOf(group) === 0}
-                    aria-label={copy.moveGroupUp.replace('{name}', group.name)}
+                    aria-label={copy.moveGroupUp.replace('{name}', groupDisplayName(group, copy))}
                     onClick={() => props.onChange(reorderGroup(draft, group.id, -1))}
                   >
                     ↑
@@ -744,41 +737,64 @@ export function SetupScreen(props: SetupScreenProps) {
                     className="pp-icon-btn pp-group-order-btn"
                     data-group-move-down={group.id}
                     disabled={draft.groups.indexOf(group) === draft.groups.length - 1}
-                    aria-label={copy.moveGroupDown.replace('{name}', group.name)}
+                    aria-label={copy.moveGroupDown.replace('{name}', groupDisplayName(group, copy))}
                     onClick={() => props.onChange(reorderGroup(draft, group.id, 1))}
                   >
                     ↓
                   </button>
                 </span>
                 </div>
-                {group.active ? (
-                  <div
-                    className="pp-group-gender-radios"
-                    role="radiogroup"
-                    aria-label={`${group.name} — ${copy.groupGenderLabel}`}
-                    data-group-gender-radios={group.id}
-                  >
-                    {GROUP_GENDER_CATEGORIES.map((cat) => {
-                      const activeCat = currentCategory === cat;
-                      return (
-                        <label
-                          key={cat}
-                          className={activeCat ? 'pp-gender-radio is-active' : 'pp-gender-radio'}
-                          data-group-gender-option={`${group.id}:${cat}`}
-                        >
-                          <input
-                            type="radio"
-                            name={`pp-group-gender-${group.id}`}
-                            value={cat}
-                            checked={activeCat}
-                            data-group-gender-radio={`${group.id}:${cat}`}
-                            onChange={() => props.onChange(setGroupGenderCategory(draft, group.id, cat))}
-                          />
-                          <span>{categoryLabel(cat)}</span>
-                        </label>
-                      );
-                    })}
+                {group.active && currentCategory !== 'all' ? (
+                  <div className="pp-group-display-name" data-group-display-name={group.id}>
+                    {groupDisplayName(group, copy)}
                   </div>
+                ) : null}
+                {group.active ? (
+                  <>
+                    <div
+                      className="pp-group-gender-checkboxes"
+                      role="group"
+                      aria-label={`${group.name}: ${copy.groupGenderLabel}`}
+                      aria-describedby={`pp-group-gender-help-${group.id}`}
+                      data-group-gender-checkboxes={group.id}
+                    >
+                      {(['women', 'men'] as const).map((gender) => {
+                        const women = currentCategory === 'women' || currentCategory === 'mixed';
+                        const men = currentCategory === 'men' || currentCategory === 'mixed';
+                        const checked = gender === 'women' ? women : men;
+                        return (
+                          <label
+                            key={gender}
+                            className={checked ? 'pp-gender-checkbox is-active' : 'pp-gender-checkbox'}
+                            data-group-gender-option={`${group.id}:${gender}`}
+                          >
+                            <input
+                              type="checkbox"
+                              value={gender}
+                              checked={checked}
+                              data-group-gender-checkbox={`${group.id}:${gender}`}
+                              onChange={(event) => {
+                                const next = event.target.checked;
+                                const category =
+                                  gender === 'women'
+                                    ? groupCategoryFromCheckboxes(next, men)
+                                    : groupCategoryFromCheckboxes(women, next);
+                                props.onChange(setGroupGenderCategory(draft, group.id, category));
+                              }}
+                            />
+                            <span>{gender === 'women' ? copy.groupGenderWomen : copy.groupGenderMen}</span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                    <div
+                      id={`pp-group-gender-help-${group.id}`}
+                      className="pp-group-gender-explanation"
+                      data-group-gender-explanation={group.id}
+                    >
+                      {copy.groupGenderExplanation}
+                    </div>
+                  </>
                 ) : null}
               </div>
               );
@@ -798,7 +814,7 @@ export function SetupScreen(props: SetupScreenProps) {
               {copy.addGroup}
             </button>
           </div>
-          <div className="pp-hint">{groups.length > 0 ? copy.groupedHint + groups.map((group) => group.name).join(', ') : copy.openGroupsHint}</div>
+          <div className="pp-hint">{groups.length > 0 ? copy.groupedHint + groups.map((group) => groupDisplayName(group, copy)).join(', ') : copy.openGroupsHint}</div>
         </div>
 
         <div style={{ marginBottom: 20 }}>
@@ -876,7 +892,7 @@ export function SetupScreen(props: SetupScreenProps) {
                   }
                   return (
                     <div key={group.id} style={{ background: '#071947', borderRadius: 10, padding: '7px 8px' }}>
-                      <div style={{ marginBottom: 6 }}><GroupBadge name={group.name} color={groupColorOf(draft.groups, group.id)} /></div>
+                      <div style={{ marginBottom: 6 }}><GroupBadge copy={copy} name={group.name} genderCategory={group.genderCategory} color={groupColorOf(draft.groups, group.id)} /></div>
                       <div className="pp-inline">
                         {Array.from({ length: slots }, (_, slot) => (
                           <label key={slot} className="pp-inline" style={{ fontSize: 12, fontWeight: 800 }}>
@@ -886,7 +902,7 @@ export function SetupScreen(props: SetupScreenProps) {
                               style={{ width: 'auto' }}
                               data-prio-select={`${group.id}-${slot + 1}`}
                               value={list[slot] ?? 0}
-                              aria-label={`${group.name} Prio ${slot + 1}`}
+                              aria-label={`${groupDisplayName(group, copy)} Prio ${slot + 1}`}
                               onChange={(event) => {
                                 const value = Number(event.target.value);
                                 const next = [...Array.from({ length: slots }, (_, index) => list[index] ?? 0)];
@@ -941,7 +957,7 @@ export function SetupScreen(props: SetupScreenProps) {
           <div style={{ fontSize: 16, fontWeight: 900, fontStyle: 'italic', color: '#FF9B1A' }}>
             {copy.participantsTitle} · {draft.courts.length} {draft.courts.length === 1 ? copy.courtWord : copy.courtsWord}
           </div>
-          {groups.length > 0 ? <div className="pp-hint" style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{groups.map((group) => group.name).join(', ')}</div> : null}
+          {groups.length > 0 ? <div className="pp-hint" style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{groups.map((group) => groupDisplayName(group, copy)).join(', ')}</div> : null}
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8, maxWidth: 420, marginBottom: 12 }}>
           <div>
@@ -1076,11 +1092,11 @@ export function SetupScreen(props: SetupScreenProps) {
       {deactivatingGroupId !== null && draft.groups.some((group) => group.id === deactivatingGroupId && group.active) ? (
         <GroupDeactivateDialog
           copy={copy}
-          groupName={draft.groups.find((group) => group.id === deactivatingGroupId)?.name ?? ''}
+          groupName={groupDisplayNameById(draft.groups, deactivatingGroupId, copy) ?? ''}
           players={draft.players.filter((player) => player.groupId === deactivatingGroupId).map((player) => ({ id: player.id, name: player.name }))}
           targets={draft.groups
             .filter((group) => group.active && group.id !== deactivatingGroupId)
-            .map((group) => ({ id: group.id, name: group.name }))}
+            .map((group) => ({ id: group.id, name: groupDisplayName(group, copy) }))}
           onCancel={cancelDeactivation}
           onConfirm={(assignments) => {
             props.onChange(deactivateGroupWithReassignment(draft, deactivatingGroupId, assignments));

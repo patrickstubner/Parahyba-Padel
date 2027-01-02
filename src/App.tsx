@@ -1,3 +1,5 @@
+import { groupDisplayName } from './lib/groupDisplayName.ts';
+import { GroupNameCopyContext } from './ui/GroupBadge.tsx';
 import { validateGroupGenderMembers } from './engine/gender.ts';
 import { isFixedTeamDraft } from './state/draftOps.ts';
 import { useEffect, useMemo, useState } from 'react';
@@ -558,10 +560,10 @@ export function App() {
       if (check.impossiblePairing) {
         const msg =
           check.blockReason === 'wrong_gender'
-            ? copy.groupGenderStartBlockedWrong.replace('{group}', group.name)
+            ? copy.groupGenderStartBlockedWrong.replace('{group}', groupDisplayName(group, copy))
             : check.blockReason === 'mixed_fixed_teams'
-              ? copy.groupGenderStartBlockedMixedFixed.replace('{group}', group.name)
-              : copy.groupGenderStartBlockedMixedMin.replace('{group}', group.name);
+              ? copy.groupGenderStartBlockedMixedFixed.replace('{group}', groupDisplayName(group, copy))
+              : copy.groupGenderStartBlockedMixedMin.replace('{group}', groupDisplayName(group, copy));
         setStartBlock(msg);
         return;
       }
@@ -810,6 +812,7 @@ export function App() {
   });
 
   return (
+    <GroupNameCopyContext.Provider value={copy}>
     <div className={tvOpen ? 'pp-root is-tv' : 'pp-root'} data-spectator={spectator ? '1' : undefined} data-public-tv={publicTv ? '1' : undefined}>
       <div className="pp-outer">
         <div className="pp-frame">
@@ -1314,6 +1317,7 @@ export function App() {
         </div>
       </div>
     </div>
+    </GroupNameCopyContext.Provider>
   );
 }
 

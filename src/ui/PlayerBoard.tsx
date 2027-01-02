@@ -1,3 +1,4 @@
+import { groupDisplayName } from '../lib/groupDisplayName.ts';
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import type { CopyBundle } from '../i18n.ts';
 import { isGenderAllowedInGroup, sanitizeGroupGenderCategory, validateGroupGenderMembers } from '../engine/index.ts';
@@ -271,7 +272,7 @@ export function PlayerBoard({ copy, draft, maxReached, onChange, onToast, nameIn
                   : copy.groupGenderDisallowedWomen;
               const msg = copy.groupGenderDropRejected
                 .replace('{name}', dragged.name)
-                .replace('{group}', targetGroup.name)
+                .replace('{group}', groupDisplayName(targetGroup, copy))
                 .replace('{reason}', reason);
               setDropRejectedHint(msg);
               onToast(msg);
@@ -375,7 +376,7 @@ export function PlayerBoard({ copy, draft, maxReached, onChange, onToast, nameIn
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginBottom: 8, minWidth: 0 }}>
                   <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 900, fontSize: 14, color: '#FF9B1A', minWidth: 0, maxWidth: '100%', flex: '1 1 0%' }}>
                     {sparse ? <span title={copy.groupSmaller} style={{ width: 8, height: 8, borderRadius: 999, background: '#F78812', flexShrink: 0 }} /> : null}
-                    <GroupBadge name={group.name} color={groupColorOf(groups, group.id)} genderCategory={group.genderCategory} />
+                    <GroupBadge copy={copy} name={group.name} color={groupColorOf(groups, group.id)} genderCategory={group.genderCategory} />
                   </span>
                   <span style={{ background: '#F78812', color: '#051338', fontWeight: 900, fontSize: 12, padding: '2px 9px', borderRadius: 999, flexShrink: 0 }}>
                     {members.length} {members.length === 1 ? copy.playerWord : copy.playersWord}
@@ -551,7 +552,7 @@ export function PlayerBoard({ copy, draft, maxReached, onChange, onToast, nameIn
                                       role="checkbox"
                                       aria-checked={selected}
                                       aria-disabled={disabled || undefined}
-                                      title={disallowed && reason ? `${target.name} (${reason})` : target.name}
+                                      title={disallowed && reason ? `${groupDisplayName(target, copy)} (${reason})` : groupDisplayName(target, copy)}
                                       style={{
                                         width: '100%',
                                         minHeight: 46,
@@ -571,7 +572,7 @@ export function PlayerBoard({ copy, draft, maxReached, onChange, onToast, nameIn
                                     >
                                       <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>
                                         <GroupColorDot color={groupColorOf(groups, target.id)} />
-                                        {target.name} · {count} {count === 1 ? copy.playerWord : copy.playersWord}
+                                        {groupDisplayName(target, copy)} · {count} {count === 1 ? copy.playerWord : copy.playersWord}
                                         {disallowed && reason ? (
                                           <span style={{ marginLeft: 6, fontSize: 11, color: '#FDA4AF' }}>({reason})</span>
                                         ) : null}

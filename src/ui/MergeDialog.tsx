@@ -1,3 +1,4 @@
+import { groupDisplayName } from '../lib/groupDisplayName.ts';
 import type { CopyBundle } from '../i18n.ts';
 import { GroupColorDot } from './GroupBadge.tsx';
 import { groupColorOf } from '../lib/groupColors.ts';
@@ -42,9 +43,9 @@ export function MergeDialog({
   const canMerge = sel.length >= 2 && total >= 4;
   const stillSmall = sel.length >= 2 && groups.some((group) => !selected.includes(group.id) && sizeOf(group.id) < 4);
   const allChecked = groups.length > 0 && groups.every((group) => selected.includes(group.id));
-  const smallText = small.map((group) => `${group.name} (${sizeOf(group.id)})`).join(', ');
+  const smallText = small.map((group) => `${groupDisplayName(group, copy)} (${sizeOf(group.id)})`).join(', ');
   const withoutLabel =
-    small.length === 1 ? `${copy.mergeWithoutOne}${small[0]?.name ?? ''}` : `${copy.mergeWithoutMany}${small.length}`;
+    small.length === 1 ? `${copy.mergeWithoutOne}${small[0] ? groupDisplayName(small[0], copy) : ''}` : `${copy.mergeWithoutMany}${small.length}`;
 
   return (
     <div data-merge-dialog="1" role="dialog" aria-label={copy.mergeTitle} style={{ position: 'relative', marginBottom: 10, padding: 12, borderRadius: 14, border: '2px solid #FF9B1A', background: '#0A1F56' }}>
@@ -67,10 +68,10 @@ export function MergeDialog({
           const checked = selected.includes(group.id);
           return (
             <label key={group.id} style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 44, padding: '2px 10px', borderRadius: 10, background: checked ? 'rgba(247, 136, 18, 0.16)' : 'rgba(255,255,255,0.04)', border: checked ? '2px solid #F78812' : '1.5px solid rgba(201, 216, 245, 0.3)' }}>
-              <input type="checkbox" checked={checked} onChange={() => onToggle(group.id)} aria-label={group.name} />
+              <input type="checkbox" checked={checked} onChange={() => onToggle(group.id)} aria-label={groupDisplayName(group, copy)} />
               <span style={{ fontWeight: 800, color: count < 4 ? '#FF9B1A' : '#fff' }}>
                 <GroupColorDot color={groupColorOf(groups, group.id)} />
-                {group.name} · {count} {count === 1 ? copy.playerWord : copy.playersWord}
+                {groupDisplayName(group, copy)} · {count} {count === 1 ? copy.playerWord : copy.playersWord}
               </span>
             </label>
           );
