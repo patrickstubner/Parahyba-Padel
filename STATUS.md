@@ -2,6 +2,11 @@
 
 > **Agent note:** Read the top sections first. Search older entries with `rg` only when needed.
 
+## Addendum 2 January 2027: group gender categories and player gender (v0.13.22)
+Branch `feat/group-gender-categories`, based on `origin/main` `c78d2c5` (v0.13.20; version `0.13.22` chosen to leave `0.13.21` free for the parallel group color palette PR). Tracks issue #142.
+- Done: optional `Group.genderCategory` (`all` | `men` | `women` | `mixed`) and `Player.gender` (`male` | `female`); strict 1M+1F Mixed pairing in Americano, Mexicano (all modes), Smart Americano, and Finals; opposite-gender move guards across Setup DnD, multi-group dialog, Live move, Late Arrival, and server snapshot validation; organizer-only emergency substitution override logged as `kind: 'gender_substitution'` in the append-only `multiGroupOverrides` log (never relaxing the two-courts-at-once clash rule); import gender column mapping and group-name inference; expand-only migration `migrations/0014_group_gender_categories.sql` with read/write fallback when columns are not yet present; all 11 locales and version history updated.
+- Tests: `tests/unit/engine/genderCategories.test.ts`, `tests/unit/genderPersistence.test.ts`, and `src/groupGenderUi.test.tsx` (21 new tests, all passing alongside the existing suite).
+- Open: CI and independent review; draft PR, not merged or deployed. Apply migration 0014 to production D1 before deploying.
 ## Addendum 2 January 2027: expanded group color palette (v0.13.21)
 Branch feat/group-color-palette, based on main c78d2c57 (v0.13.20, deployed).
 - Done: the main group color picker offers 24 distinct colors; all previous colors remain available unchanged, with four similar previous colors in a separate section. Colors used by other groups are marked with numbered badges, a legend, tooltips, and accessible labels in setup and live tournaments. New groups use a more distinct default order. No migration and no new dependencies. Version 0.13.21 in all 11 languages.

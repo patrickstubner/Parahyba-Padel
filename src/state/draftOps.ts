@@ -1,7 +1,7 @@
 import { createTournament, generateAllGroupRounds, generateRound } from '../engine/index.ts';
-import { linkedPersonRoot, personOf } from '../engine/index.ts';
+import { inferGroupGenderCategoryFromName, isGenderAllowedInGroup, isGroupGenderCategory, isPlayerGender, linkedPersonRoot, personOf, sanitizeGroupGenderCategory } from '../engine/index.ts';
 import type { Result } from '../engine/errors.ts';
-import type { GroupFinalsConfig, ScoreMode, ScoreUnit, TournamentInput, TournamentState } from '../engine/types.ts';
+import type { GroupFinalsConfig, GroupGenderCategory, PlayerGender, ScoreMode, ScoreUnit, TournamentInput, TournamentState } from '../engine/types.ts';
 import { MAX_COURTS, MAX_TARGET, MIN_TARGET } from '../engine/types.ts';
 import { livestreamHref } from '../lib/livestream.ts';
 import { nextGroupId, nextPlayerId } from './ids.ts';
@@ -57,8 +57,10 @@ export function assignDefaultGroups(draft: SetupDraft): SetupDraft {
       counts.set(player.groupId, (counts.get(player.groupId) ?? 0) + 1);
       return player;
     }
-    let best = active[0]?.id ?? null;
-    for (const group of active) {
+    const allowed = active.filter((group) => isGenderAllowedInGroup(player.gender, group.genderCategory));
+    const candidates = allowed.length > 0 ? allowed : active;
+    let best = candidates[0]?.id ?? null;
+    for (const group of candidates) {
       if ((counts.get(group.id) ?? 0) < (counts.get(best ?? '') ?? 0)) {
         best = group.id;
       }
@@ -107,7 +109,7 @@ export function personGroupIds(draft: SetupDraft, playerId: string): string[] {
 
 export type ApplyPlayerGroupsResult =
   | { ok: true; draft: SetupDraft }
-  | { ok: false; reason: 'none_selected' | 'limit' | 'unknown_player' };
+  | { ok: false; reason: 'none_selected' | 'limit' | 'unknown_player' | 'gender_mismatch' };
 
 function nextLinkedId(root: string, existing: readonly string[]): string {
   const used = new Set(existing);
@@ -152,6 +154,12 @@ export function applyPlayerGroups(
     }
   }
   const additions = wanted.filter((groupId) => !keptGroups.has(groupId));
+  for (const groupId of additions) {
+    const targetGroup = active.find((group) => group.id === groupId);
+    if (targetGroup && !isGenderAllowedInGroup(source.gender, targetGroup.genderCategory)) {
+      return { ok: false, reason: 'gender_mismatch' };
+    }
+  }
   const total = draft.players.length - removeIds.size + additions.length;
   if (maxPlayers !== null && additions.length > 0 && total > maxPlayers && total > draft.players.length) {
     return { ok: false, reason: 'limit' };
@@ -169,7 +177,8 @@ export function applyPlayerGroups(
         id,
         name: template.name,
         groupId,
-        mixedPool: players.length % 2 === 0 ? 'A' : 'B',
+        mixedPool: template.gender === 'male' ? 'A' : template.gender === 'female' ? 'B' : players.length % 2 === 0 ? 'A' : 'B',
+        ...(template.gender ? { gender: template.gender } : {}),
       },
     ];
   }
@@ -197,6 +206,16 @@ export function removePlayerFromDraft(draft: SetupDraft, playerId: string): Setu
   return { ...draft, players: draft.players.filter((player) => player.id !== playerId) };
 }
 
+/** True when moving `playerId` into `targetGroupId` is permitted by the group's gender category. */
+export function canMovePlayerToGroup(draft: SetupDraft, playerId: string, targetGroupId: string | null): boolean {
+  if (!targetGroupId) return true;
+  const player = draft.players.find((item) => item.id === playerId);
+  if (!player) return false;
+  const targetGroup = draft.groups.find((group) => group.id === targetGroupId);
+  if (!targetGroup) return false;
+  return isGenderAllowedInGroup(player.gender, targetGroup.genderCategory);
+}
+
 export function movePlayerInDraft(
   draft: SetupDraft,
   playerId: string,
@@ -209,14 +228,14 @@ export function movePlayerInDraft(
   }
   const remaining = draft.players.filter((item) => item.id !== playerId);
   const grouped = activeGroups(draft).length > 0;
-  if (
-    grouped &&
-    targetGroupId !== null &&
-    targetGroupId !== player.groupId &&
-    remaining.some((item) => item.groupId === targetGroupId && personOf(item.id) === personOf(player.id))
-  ) {
-    // The same person already has an entry in the target group.
-    return draft;
+  if (grouped && targetGroupId !== null && targetGroupId !== player.groupId) {
+    if (!canMovePlayerToGroup(draft, playerId, targetGroupId)) {
+      return draft;
+    }
+    if (remaining.some((item) => item.groupId === targetGroupId && personOf(item.id) === personOf(player.id))) {
+      // The same person already has an entry in the target group.
+      return draft;
+    }
   }
   const nextPlayer = { ...player, groupId: grouped ? targetGroupId : null };
   if (typeof targetIndex !== 'number') {
@@ -414,6 +433,7 @@ export function addGroupToDraft(draft: SetupDraft, name: string): SetupDraft {
   if (!clean) {
     return draft;
   }
+  const inferredCategory = inferGroupGenderCategoryFromName(clean);
   const group = {
     id: nextGroupId(draft.groups.map((item) => item.id)),
     name: clean,
@@ -421,8 +441,69 @@ export function addGroupToDraft(draft: SetupDraft, name: string): SetupDraft {
     finalsEnabled: false,
     finalsMode: 'final_only' as const,
     color: nextGroupColor(draft.groups),
+    ...(inferredCategory !== 'all' ? { genderCategory: inferredCategory } : {}),
   };
   return assignDefaultGroups({ ...draft, grouped: true, groups: [...withGroupColors(draft.groups), group] });
+}
+
+/** Sets the gender category of a setup group. */
+export function setGroupGenderCategory(
+  draft: SetupDraft,
+  groupId: string,
+  category: GroupGenderCategory,
+): SetupDraft {
+  if (!isGroupGenderCategory(category) || !draft.groups.some((group) => group.id === groupId)) {
+    return draft;
+  }
+  return {
+    ...draft,
+    groups: draft.groups.map((group) => {
+      if (group.id !== groupId) return group;
+      if (category === 'all') {
+        const rest = { ...group };
+        delete rest.genderCategory;
+        return rest;
+      }
+      return { ...group, genderCategory: category };
+    }),
+  };
+}
+
+/** Sets or clears a player's gender across all linked multi-group entries of the same person. */
+export function setPlayerGender(
+  draft: SetupDraft,
+  playerId: string,
+  gender: PlayerGender | undefined,
+): SetupDraft {
+  if (gender !== undefined && !isPlayerGender(gender)) {
+    return draft;
+  }
+  const source = draft.players.find((player) => player.id === playerId);
+  if (!source) {
+    return draft;
+  }
+  const person = personOf(playerId);
+  return {
+    ...draft,
+    players: draft.players.map((player) => {
+      if (personOf(player.id) !== person) return player;
+      if (!gender) {
+        const rest = { ...player };
+        delete rest.gender;
+        return rest;
+      }
+      return {
+        ...player,
+        gender,
+        mixedPool: gender === 'male' ? 'A' : 'B',
+      };
+    }),
+  };
+}
+
+/** True when at least one active group uses a gendered category (men, women, or mixed). */
+export function hasGenderedGroups(draft: Pick<SetupDraft, 'groups'>): boolean {
+  return draft.groups.some((group) => group.active && sanitizeGroupGenderCategory(group.genderCategory) !== 'all');
 }
 
 /** Sets the color of a setup group. Unknown groups or colors outside the palette are ignored. */
@@ -561,16 +642,21 @@ export function toTournamentInput(draft: SetupDraft): TournamentInput {
       return Number.isFinite(n) && n > 0 ? n : null;
     })(),
     groups: grouped
-        ? withGroupColors(groupedList).map((group) => ({
-            id: group.id,
-            name: group.name,
-            ...(group.color ? { color: group.color } : {}),
-          }))
+        ? withGroupColors(groupedList).map((group) => {
+            const category = sanitizeGroupGenderCategory(group.genderCategory);
+            return {
+              id: group.id,
+              name: group.name,
+              ...(group.color ? { color: group.color } : {}),
+              ...(category !== 'all' ? { genderCategory: category } : {}),
+            };
+          })
         : [],
     players: draft.players.map((player) => ({
       id: player.id,
       name: player.name,
       groupId: grouped ? player.groupId : null,
+      ...(player.gender ? { gender: player.gender } : {}),
     })),
     courts: draft.courts.map((court) => ({
       number: court.number,
@@ -579,7 +665,7 @@ export function toTournamentInput(draft: SetupDraft): TournamentInput {
       priority: court.priority,
     })),
     courtPriorities: grouped ? draft.courtPriorities : {},
-    mixedPools: draft.format === 'americano' && draft.americanoVariant === 'mixed' ? mixedPools : undefined,
+    mixedPools: (draft.format === 'americano' && draft.americanoVariant === 'mixed') || groupedList.some((g) => g.genderCategory === 'mixed') ? mixedPools : undefined,
   };
 }
 

@@ -1,17 +1,18 @@
 import { err, ok, type Result } from './errors.ts';
 import { isNonEmptyName } from './ids.ts';
 import { isDecidedKnockoutMatch, loserOf } from './finals.ts';
+import { groupCategoryOf, isGenderAllowedInGroup, isMixedGroup, isPlayerGender, sanitizePlayerGender } from './gender.ts';
 import { isFixedTeamConfig } from './options.ts';
 import { fixedTeamsOf } from './standings.ts';
 import { isVoidedMatch } from './scoring.ts';
 import { multiGroupBlockForSubstitution } from './multiGroup.ts';
-import type { Match, MixedPool, Player, TournamentState } from './types.ts';
+import type { Match, MixedPool, Player, PlayerGender, TournamentState } from './types.ts';
 import { OPEN_GROUP_KEY } from './types.ts';
 
 export type SubstitutionSource = 'walk_in' | 'eliminated' | 'other_team';
 
 export type SubstituteReplacement =
-  | { kind: 'walk_in'; name: string; mixedPool?: MixedPool }
+  | { kind: 'walk_in'; name: string; mixedPool?: MixedPool; gender?: PlayerGender }
   | { kind: 'eliminated'; playerId: string }
   | { kind: 'other_team'; playerId: string };
 
@@ -26,6 +27,8 @@ export interface SubstitutePlayerResult {
   replacedMatchIds: string[];
   /** True when the substitute is still active elsewhere, so matches may overlap. */
   overlapWarning: boolean;
+  /** True when the organizer explicitly used the emergency gender override for this substitution. */
+  genderOverrideUsed: boolean;
 }
 
 export interface SubstitutionCandidate {
@@ -35,6 +38,10 @@ export interface SubstitutionCandidate {
   source: 'eliminated' | 'other_team';
   /** True when the candidate is still active elsewhere (overlap possible). */
   activeElsewhere: boolean;
+  /** Optional gender of the candidate player. */
+  gender?: PlayerGender;
+  /** True when selecting this candidate requires the emergency gender override. */
+  requiresGenderOverride?: boolean;
 }
 
 /**
@@ -194,8 +201,33 @@ function isTeamMode(state: TournamentState): boolean {
   return isFixedTeamConfig(state.config);
 }
 
-function isMixed(state: TournamentState): boolean {
-  return state.config.format === 'americano' && state.config.americanoVariant === 'mixed';
+function isMixedForInjured(state: TournamentState, injured: Player): boolean {
+  return isMixedGroup(state, injured.groupId);
+}
+
+function isGenderCompatibleForSubstitution(
+  state: TournamentState,
+  injured: Player,
+  candidateGender: PlayerGender | undefined,
+  candidatePool?: MixedPool,
+): boolean {
+  const category = groupCategoryOf(state.groups, injured.groupId);
+  if (category === 'men' || category === 'women') {
+    return isGenderAllowedInGroup(candidateGender, category);
+  }
+  if (category === 'mixed') {
+    if (injured.gender === 'male') {
+      return candidateGender === 'male';
+    }
+    if (injured.gender === 'female') {
+      return candidateGender === 'female';
+    }
+    const injuredPool = state.mixedPools[injured.id];
+    if (injuredPool === 'A') return candidateGender === 'male' || (!candidateGender && candidatePool === 'A');
+    if (injuredPool === 'B') return candidateGender === 'female' || (!candidateGender && candidatePool === 'B');
+    return true;
+  }
+  return true;
 }
 
 function groupPlayers(state: TournamentState, groupId: string | null): Player[] {
@@ -244,9 +276,19 @@ function appearsInUnplayed(state: TournamentState, playerId: string): boolean {
  * Lists players that can replace `injuredPlayerId`, split into eliminated/inactive players and
  * active players from another team or group.
  */
-export function substitutionCandidates(state: TournamentState, injuredPlayerId: string): SubstitutionCandidate[] {
+export interface SubstitutionCandidatesOptions {
+  /** When true, include opposite-gender candidates (marked with requiresGenderOverride: true). */
+  allowAnyGenderOverride?: boolean;
+}
+
+export function substitutionCandidates(
+  state: TournamentState,
+  injuredPlayerId: string,
+  options: SubstitutionCandidatesOptions = {},
+): SubstitutionCandidate[] {
   const injured = state.players.find((player) => player.id === injuredPlayerId);
   if (!injured) return [];
+  const allowAnyGender = options.allowAnyGenderOverride === true;
   const teamMode = isTeamMode(state);
   const partner = teamMode ? teamPartnerOf(state, injured) : null;
   const partnerPerson = partner ? personOf(partner) : null;
@@ -257,16 +299,22 @@ export function substitutionCandidates(state: TournamentState, injuredPlayerId: 
     const person = personOf(player.id);
     if (person === injuredPerson || person === partnerPerson) continue;
     if (player.id === partner) continue;
+    const compatible = isGenderCompatibleForSubstitution(state, injured, player.gender, state.mixedPools[player.id]);
+    if (!compatible && !allowAnyGender) continue;
+    const genderMeta = {
+      ...(player.gender ? { gender: player.gender } : {}),
+      ...(!compatible ? { requiresGenderOverride: true } : {}),
+    };
     if (!player.active) {
       if (seenPersons.has(person)) continue;
       seenPersons.add(person);
-      result.push({ playerId: player.id, name: player.name, groupId: player.groupId, source: 'eliminated', activeElsewhere: false });
+      result.push({ playerId: player.id, name: player.name, groupId: player.groupId, source: 'eliminated', activeElsewhere: false, ...genderMeta });
       continue;
     }
     if (lostKnockout(state, player.id)) {
       if (seenPersons.has(person)) continue;
       seenPersons.add(person);
-      result.push({ playerId: player.id, name: player.name, groupId: player.groupId, source: 'eliminated', activeElsewhere: appearsInUnplayed(state, player.id) });
+      result.push({ playerId: player.id, name: player.name, groupId: player.groupId, source: 'eliminated', activeElsewhere: appearsInUnplayed(state, player.id), ...genderMeta });
       continue;
     }
     const sameGroup = player.groupId === injured.groupId;
@@ -274,7 +322,7 @@ export function substitutionCandidates(state: TournamentState, injuredPlayerId: 
     if (!eligibleOther) continue;
     if (seenPersons.has('active:' + person)) continue;
     seenPersons.add('active:' + person);
-    result.push({ playerId: player.id, name: player.name, groupId: player.groupId, source: 'other_team', activeElsewhere: true });
+    result.push({ playerId: player.id, name: player.name, groupId: player.groupId, source: 'other_team', activeElsewhere: true, ...genderMeta });
   }
   // A person listed as eliminated should not also appear as active elsewhere.
   const eliminatedPersons = new Set(result.filter((item) => item.source === 'eliminated').map((item) => personOf(item.playerId)));
@@ -303,6 +351,11 @@ export interface SubstitutePlayerOptions {
    * It never skips the clash rule (a person on two courts at the same time).
    */
   allowMultiGroupRestOverride?: boolean;
+  /**
+   * Emergency organizer override ("Allow any gender for this substitution"): relaxes only
+   * the gender/category check for this single substitution; never relaxes the clash rule.
+   */
+  allowAnyGenderOverride?: boolean;
 }
 
 export function substitutePlayer(
@@ -326,13 +379,20 @@ export function substitutePlayer(
   let personId: string | null;
   let source: SubstitutionSource;
   let chosen: Player | null = null;
+  let substituteGender: PlayerGender | undefined;
+  let candidatePool: MixedPool | undefined;
   if (replacement.kind === 'walk_in') {
     if (typeof replacement.name !== 'string' || !isNonEmptyName(replacement.name)) {
       return err('INVALID_PLAYER', 'the substitute needs a non-empty name of at most 80 characters');
     }
+    if (replacement.gender !== undefined && !isPlayerGender(replacement.gender)) {
+      return err('INVALID_PLAYER', 'invalid gender for substitute');
+    }
     name = replacement.name.trim();
     personId = null;
     source = 'walk_in';
+    substituteGender = sanitizePlayerGender(replacement.gender);
+    candidatePool = replacement.mixedPool;
   } else {
     if (replacement.kind !== 'eliminated' && replacement.kind !== 'other_team') {
       return err('SUBSTITUTION_INVALID', 'unknown replacement source');
@@ -347,13 +407,21 @@ export function substitutePlayer(
     name = chosen.name;
     personId = personOf(chosen.id);
     source = replacement.kind;
-    const candidate = substitutionCandidates(state, injured.id).find(
+    substituteGender = chosen.gender;
+    candidatePool = state.mixedPools[chosen.id];
+    const candidate = substitutionCandidates(state, injured.id, { allowAnyGenderOverride: true }).find(
       (item) => personOf(item.playerId) === personId && item.source === source,
     );
     if (!candidate) {
       return err('SUBSTITUTION_INVALID', 'this player is not available as a ' + source + ' substitute');
     }
   }
+
+  const genderCompatible = isGenderCompatibleForSubstitution(state, injured, substituteGender, candidatePool);
+  if (!genderCompatible && options.allowAnyGenderOverride !== true) {
+    return err('GROUP_GENDER_MISMATCH', 'substitute gender does not match the group category');
+  }
+  const genderOverrideUsed = !genderCompatible && options.allowAnyGenderOverride === true;
 
   if (isTeamMode(state)) {
     const partner = teamPartnerOf(state, injured);
@@ -404,6 +472,7 @@ export function substitutePlayer(
     groupId: injured.groupId,
     active: true,
     joinedFromRound: Math.max(1, Math.min(injured.joinedFromRound, Math.max(1, round))),
+    ...(substituteGender ? { gender: substituteGender } : {}),
   };
 
   const players: Player[] = [];
@@ -431,12 +500,22 @@ export function substitutePlayer(
   });
 
   let mixedPools = state.mixedPools;
-  if (isMixed(state)) {
-    const inherited = state.mixedPools[injured.id];
-    const pool: MixedPool | undefined =
-      replacement.kind === 'walk_in' && (replacement.mixedPool === 'A' || replacement.mixedPool === 'B')
-        ? replacement.mixedPool
-        : inherited;
+  if (isMixedForInjured(state, injured)) {
+    const inherited: MixedPool | undefined =
+      injured.gender === 'male'
+        ? 'A'
+        : injured.gender === 'female'
+          ? 'B'
+          : state.mixedPools[injured.id];
+    const pool: MixedPool | undefined = genderOverrideUsed
+      ? inherited
+      : substituteGender === 'male'
+        ? 'A'
+        : substituteGender === 'female'
+          ? 'B'
+          : replacement.kind === 'walk_in' && (replacement.mixedPool === 'A' || replacement.mixedPool === 'B')
+            ? replacement.mixedPool
+            : inherited;
     if (pool) {
       mixedPools = { ...state.mixedPools, [substituteId]: pool };
     }
@@ -452,5 +531,6 @@ export function substitutePlayer(
     source,
     replacedMatchIds,
     overlapWarning,
+    genderOverrideUsed,
   });
 }

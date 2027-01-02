@@ -1,6 +1,22 @@
 import { MAX_MULTI_GROUP_OVERRIDES, sanitizeMultiGroupOverrides, serializeMultiGroupOverridesForDb, type MultiGroupOverride } from '../../src/lib/multiGroupOverrides.ts';
 import { personOf } from '../../src/engine/substitutePlayer.ts';
 import { sanitizeStoredGroupColor } from './groupColors.ts';
+
+const GROUP_GENDER_CATEGORIES = new Set(['all', 'men', 'women', 'mixed']);
+const PLAYER_GENDERS = new Set(['male', 'female']);
+const SUBSTITUTE_RECORD_ID = /^sub-\d+--[A-Za-z0-9_-]+--.+/;
+
+function parseGroupGenderCategory(value: unknown): { ok: true; category: 'men' | 'women' | 'mixed' | null } | { ok: false } {
+  if (value === undefined || value === null) return { ok: true, category: null };
+  if (typeof value !== 'string' || !GROUP_GENDER_CATEGORIES.has(value)) return { ok: false };
+  return { ok: true, category: value === 'all' ? null : (value as 'men' | 'women' | 'mixed') };
+}
+
+function parsePlayerGender(value: unknown): { ok: true; gender: 'male' | 'female' | null } | { ok: false } {
+  if (value === undefined || value === null) return { ok: true, gender: null };
+  if (typeof value !== 'string' || !PLAYER_GENDERS.has(value)) return { ok: false };
+  return { ok: true, gender: value as 'male' | 'female' };
+}
 import { isSuperAdminSession } from './adminAuth.ts';
 import {
   generatePrivateViewKey,
@@ -699,9 +715,9 @@ interface ParsedSnapshot {
   pairingMode: string;
   isTest: boolean;
   isPrivateTest: boolean;
-  groups: Array<{ id: string; name: string; courtCount: number; color: string | null; courtPriorities: number[] | null }>;
+  groups: Array<{ id: string; name: string; courtCount: number; color: string | null; genderCategory: 'men' | 'women' | 'mixed' | null; courtPriorities: number[] | null }>;
   courts: Array<{ number: number; name: string; livestreamUrl: string | null }>;
-  players: Array<{ id: string; name: string; groupId: string | null; active: boolean; joinedFromRound: number }>;
+  players: Array<{ id: string; name: string; groupId: string | null; active: boolean; joinedFromRound: number; gender: 'male' | 'female' | null }>;
   rounds: Array<{ groupId: string | null; roundNumber: number; pairingMode: string }>;
   matches: Array<{
     id: string;
@@ -848,7 +864,11 @@ function parseSnapshotBody(body: Record<string, unknown>): ParsedSnapshot | null
     }
     groupIds.add(raw.id);
     // Unknown or missing colors are stored as NULL instead of rejecting the whole snapshot.
-    groups.push({ id: raw.id, name, courtCount, color: sanitizeStoredGroupColor(raw.color), courtPriorities: groupPriorities });
+    const parsedCategory = parseGroupGenderCategory(raw.genderCategory);
+    if (!parsedCategory.ok) {
+      return null;
+    }
+    groups.push({ id: raw.id, name, courtCount, color: sanitizeStoredGroupColor(raw.color), genderCategory: parsedCategory.category, courtPriorities: groupPriorities });
   }
 
   const courts: ParsedSnapshot['courts'] = [];
@@ -891,7 +911,11 @@ function parseSnapshotBody(body: Record<string, unknown>): ParsedSnapshot | null
       return null;
     }
     playerIds.add(raw.id);
-    players.push({ id: raw.id, name, groupId, active: raw.active, joinedFromRound });
+    const parsedGender = parsePlayerGender(raw.gender);
+    if (!parsedGender.ok) {
+      return null;
+    }
+    players.push({ id: raw.id, name, groupId, active: raw.active, joinedFromRound, gender: parsedGender.gender });
   }
 
   const matches: ParsedSnapshot['matches'] = [];
@@ -1221,7 +1245,7 @@ export async function handlePublishTournamentSnapshot(context: PagesContext, now
 
   for (const group of snapshot.groups) {
     statements.push({
-      sql: 'INSERT INTO groups (id, tournament_id, name, court_count, color, court_priorities) VALUES (?, ?, ?, ?, ?, ?)',
+      sql: 'INSERT INTO groups (id, tournament_id, name, court_count, color, court_priorities, gender_category) VALUES (?, ?, ?, ?, ?, ?, ?)',
       params: [
         scopedChildId(tournamentId, group.id),
         tournamentId,
@@ -1229,6 +1253,7 @@ export async function handlePublishTournamentSnapshot(context: PagesContext, now
         group.courtCount,
         group.color,
         group.courtPriorities ? JSON.stringify(group.courtPriorities) : null,
+        group.genderCategory,
       ],
     });
   }
@@ -1242,7 +1267,7 @@ export async function handlePublishTournamentSnapshot(context: PagesContext, now
 
   for (const player of snapshot.players) {
     statements.push({
-      sql: 'INSERT INTO players (id, tournament_id, group_id, name, active, joined_from_round) VALUES (?, ?, ?, ?, ?, ?)',
+      sql: 'INSERT INTO players (id, tournament_id, group_id, name, active, joined_from_round, gender) VALUES (?, ?, ?, ?, ?, ?, ?)',
       params: [
         scopedChildId(tournamentId, player.id),
         tournamentId,
@@ -1250,6 +1275,7 @@ export async function handlePublishTournamentSnapshot(context: PagesContext, now
         player.name,
         player.active ? 1 : 0,
         player.joinedFromRound,
+        player.gender,
       ],
     });
   }
@@ -1306,6 +1332,31 @@ export async function handlePublishTournamentSnapshot(context: PagesContext, now
     return jsonResponse({ error: 'multi_group_clash' }, 409);
   }
 
+  // Enforce single-gender group membership rule server-side: a player with set gender
+  // cannot be in an opposite single-gender group, except emergency substitute records
+  // backed by an explicit gender_substitution override entry.
+  const groupCategoryById = new Map(snapshot.groups.map((g) => [g.id, g.genderCategory]));
+  const genderOverrideGroups = new Set<string>();
+  const allOverrides = [
+    ...snapshot.multiGroupOverrides,
+    ...(existing ? await loadStoredMultiGroupOverrides(db, tournamentId) : []),
+  ];
+  for (const entry of allOverrides) {
+    if (entry.kind === 'gender_substitution' && entry.groupId) {
+      genderOverrideGroups.add(entry.groupId);
+    }
+  }
+  for (const player of snapshot.players) {
+    if (!player.gender || !player.groupId) continue;
+    const cat = groupCategoryById.get(player.groupId);
+    const mismatch = (cat === 'men' && player.gender === 'female') || (cat === 'women' && player.gender === 'male');
+    if (!mismatch) continue;
+    const isEmergencySub = SUBSTITUTE_RECORD_ID.test(player.id) && genderOverrideGroups.has(player.groupId);
+    if (!isEmergencySub) {
+      return jsonResponse({ error: 'group_gender_mismatch' }, 400);
+    }
+  }
+
   try {
     await executeBatch(db, statements);
   } catch (err) {
@@ -1333,19 +1384,45 @@ export async function handlePublishTournamentSnapshot(context: PagesContext, now
       } catch {
         return unavailable();
       }
-    } else if (/finish_seq/i.test(message) && statements.length > 0) {
-      // Migration 0013 not applied yet: store the snapshot without the completion order.
-      const withoutFinishSeq = statements.map((stmt) => {
-        if (!stmt.sql.includes('finish_seq')) return stmt;
-        return {
-          sql: stmt.sql.replace(', finish_seq', '').replace(/, \?\)$/, ')'),
-          params: stmt.params.slice(0, -1),
-        };
-      });
+    } else if (/(?:finish_seq|gender_category|gender)/i.test(message) && statements.length > 0) {
+      // Migration 0013 or 0014 not applied yet: strip the missing optional columns and retry.
+      const stripOptionalColumns = (list: typeof statements, dropFinishSeq: boolean, dropGender: boolean) =>
+        list.map((stmt) => {
+          if (dropFinishSeq && stmt.sql.includes('finish_seq')) {
+            return {
+              sql: stmt.sql.replace(', finish_seq', '').replace(/, \?\)$/, ')'),
+              params: stmt.params.slice(0, -1),
+            };
+          }
+          if (dropGender && stmt.sql.includes(', gender_category)')) {
+            return {
+              sql: stmt.sql.replace(', gender_category)', ')').replace(/, \?\)$/, ')'),
+              params: stmt.params.slice(0, -1),
+            };
+          }
+          if (dropGender && stmt.sql.includes(', gender)')) {
+            return {
+              sql: stmt.sql.replace(', gender)', ')').replace(/, \?\)$/, ')'),
+              params: stmt.params.slice(0, -1),
+            };
+          }
+          return stmt;
+        });
+      const dropFinish = /finish_seq/i.test(message);
+      const dropGender = /gender/i.test(message);
       try {
-        await executeBatch(db, withoutFinishSeq);
-      } catch {
-        return unavailable();
+        await executeBatch(db, stripOptionalColumns(statements, dropFinish, dropGender));
+      } catch (retryErr) {
+        const retryMsg = retryErr instanceof Error ? retryErr.message : String(retryErr);
+        if (/(?:finish_seq|gender_category|gender)/i.test(retryMsg)) {
+          try {
+            await executeBatch(db, stripOptionalColumns(statements, true, true));
+          } catch {
+            return unavailable();
+          }
+        } else {
+          return unavailable();
+        }
       }
     } else {
       return unavailable();
@@ -1404,6 +1481,19 @@ function crossGroupClash(snapshot: ParsedSnapshot): string | null {
  * author; new entries are attributed to the authenticated actor, never to a client-sent name.
  * The log is append-only: existing entries are never deleted or modified by a client list.
  */
+async function loadStoredMultiGroupOverrides(db: D1Database, tournamentId: string) {
+  try {
+    const row = await queryFirst<{ multi_group_overrides: string | null }>(
+      db,
+      'SELECT multi_group_overrides FROM tournaments WHERE id = ?',
+      [tournamentId],
+    );
+    return sanitizeMultiGroupOverrides(row?.multi_group_overrides);
+  } catch {
+    return [];
+  }
+}
+
 async function storeMultiGroupOverrides(
   db: D1Database,
   tournamentId: string,

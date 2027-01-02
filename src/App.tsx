@@ -1,3 +1,5 @@
+import { validateGroupGenderMembers } from './engine/gender.ts';
+import { isFixedTeamDraft } from './state/draftOps.ts';
 import { useEffect, useMemo, useState } from 'react';
 import './App.css';
 import { COPY, detectBrowserLocale, type Locale } from './i18n.ts';
@@ -549,13 +551,36 @@ export function App() {
       setStartBlock('');
       return;
     }
+    const fixedTeams = isFixedTeamDraft(draft);
+    for (const group of groups) {
+      const members = draft.players.filter((player) => player.groupId === group.id);
+      const check = validateGroupGenderMembers(group.genderCategory, members, fixedTeams);
+      if (check.impossiblePairing) {
+        const msg =
+          check.blockReason === 'wrong_gender'
+            ? copy.groupGenderStartBlockedWrong.replace('{group}', group.name)
+            : check.blockReason === 'mixed_fixed_teams'
+              ? copy.groupGenderStartBlockedMixedFixed.replace('{group}', group.name)
+              : copy.groupGenderStartBlockedMixedMin.replace('{group}', group.name);
+        setStartBlock(msg);
+        return;
+      }
+    }
     if (session.tournament && !replaceActive) {
       setPendingStart(draft);
       return;
     }
     const started = startTournamentFromDraft(assignDefaultGroups(draft));
     if (!started.ok) {
-      setStartBlock(started.error.code === 'SUPER8_REQUIRES_EIGHT' ? copy.super8NeedEight : started.error.message.includes('even') ? copy.evenTeams : copy.errorGeneric);
+      setStartBlock(
+        started.error.code === 'SUPER8_REQUIRES_EIGHT'
+          ? copy.super8NeedEight
+          : started.error.code === 'GROUP_GENDER_MISMATCH'
+            ? copy.groupGenderWrongHint.replace('{count}', '1')
+            : started.error.message.includes('even')
+              ? copy.evenTeams
+              : copy.errorGeneric,
+      );
       return;
     }
     const id = `t${Date.now()}`;

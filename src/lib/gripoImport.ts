@@ -1,3 +1,5 @@
+import { inferGroupGenderCategoryFromName } from '../engine/gender.ts';
+import type { PlayerGender } from '../engine/types.ts';
 import { foldName } from './foldName.ts';
 import { nextGroupColor, withGroupColors, type GroupColorId } from './groupColors.ts';
 import { classifyScanLine, stripWhatsAppMeta } from './ocr/parse.ts';
@@ -36,6 +38,8 @@ export interface ParsedRoster {
   groups: ParsedRosterGroup[];
   ungrouped: string[];
   reserves: string[];
+  /** Optional detected gender per folded player name (from gender/sex column or inline marker). */
+  playerGenders?: Record<string, PlayerGender>;
   duplicateCount: number;
   skippedLines: number;
   truncated: boolean;
@@ -50,6 +54,8 @@ export type GripoImportMode = 'merge' | 'replace';
 export interface GripoImportPlan {
   groups: Array<{ name: string; players: string[] }>;
   ungrouped: string[];
+  /** Optional detected gender per folded player name. */
+  playerGenders?: Record<string, PlayerGender>;
   /** Optional target group name (folded) for ungrouped players when groups are active. */
   ungroupedTargetGroupName?: string | null;
 }
@@ -584,6 +590,103 @@ function isGroupHeaderCell(cell: string): boolean {
   return GROUP_HEADER_TOKENS.has(first);
 }
 
+const GENDER_HEADER_TOKENS = new Set([
+  'gender',
+  'sex',
+  'sexo',
+  'genero',
+  'geschlecht',
+  'sexe',
+  'sesso',
+  'geslacht',
+  'plec',
+  'kon',
+  'pol',
+  'seks',
+  'mf',
+  'mw',
+]);
+
+const MALE_TOKENS = new Set([
+  'm',
+  'male',
+  'man',
+  'men',
+  'masculino',
+  'masc',
+  'homem',
+  'homens',
+  'mann',
+  'maenner',
+  'maennlich',
+  'mannlich',
+  'h',
+  'homme',
+  'hommes',
+  'uomo',
+  'uomini',
+  'hombre',
+  'hombres',
+  'masculin',
+  'maschile',
+  'mezczyzna',
+  'muzhchina',
+  'gason',
+]);
+
+const FEMALE_TOKENS = new Set([
+  'f',
+  'female',
+  'woman',
+  'women',
+  'feminino',
+  'fem',
+  'mulher',
+  'mulheres',
+  'frau',
+  'frauen',
+  'weiblich',
+  'w',
+  'femme',
+  'femmes',
+  'donna',
+  'donne',
+  'mujer',
+  'mujeres',
+  'feminin',
+  'femminile',
+  'kobieta',
+  'zhenshchina',
+  'fanm',
+]);
+
+export function parseImportedGender(raw: string): PlayerGender | undefined {
+  const trimmed = raw.trim();
+  if (!trimmed) return undefined;
+  if (trimmed === '♂') return 'male';
+  if (trimmed === '♀') return 'female';
+  const token = foldName(trimmed).replace(/[^a-z]/g, '');
+  if (!token) return undefined;
+  if (MALE_TOKENS.has(token)) return 'male';
+  if (FEMALE_TOKENS.has(token)) return 'female';
+  return undefined;
+}
+
+function extractInlineGenderMarker(raw: string): PlayerGender | undefined {
+  const match = raw.match(/\(\s*([MmFfWw]|♂|♀|male|female|masc\.?|fem\.?)\s*\)\s*$/i);
+  if (!match?.[1]) return undefined;
+  return parseImportedGender(match[1]);
+}
+
+function isGenderHeaderCell(cell: string): boolean {
+  const token = headerToken(cell);
+  if (GENDER_HEADER_TOKENS.has(token)) {
+    return true;
+  }
+  const first = foldName(cell).split(/[\s/_-]+/)[0] ?? '';
+  return GENDER_HEADER_TOKENS.has(first);
+}
+
 function isPlayerHeaderCell(cell: string): boolean {
   const token = headerToken(cell);
   if (PLAYER_HEADER_TOKENS.has(token)) {
@@ -598,6 +701,7 @@ class RosterAccumulator {
   private readonly seenPlayers = new Set<string>();
   private readonly ungrouped: string[] = [];
   private readonly reserves: string[] = [];
+  private readonly playerGenders: Record<string, PlayerGender> = {};
   private totalPlayers = 0;
   public duplicateCount = 0;
   public skippedLines = 0;
@@ -625,7 +729,8 @@ class RosterAccumulator {
     return created;
   }
 
-  addPlayer(rawName: string, rawGroupName: string | null, reserve = false): void {
+  addPlayer(rawName: string, rawGroupName: string | null, reserve = false, explicitGender?: PlayerGender): void {
+    const detectedGender = explicitGender ?? extractInlineGenderMarker(rawName);
     const name = stripPlayerPrefix(rawName);
     if (!name || !looksLikePlayerName(name)) {
       this.skippedLines += 1;
@@ -643,6 +748,9 @@ class RosterAccumulator {
     if (this.totalPlayers >= GRIPO_MAX_PLAYERS) {
       this.truncated = true;
       return;
+    }
+    if (detectedGender) {
+      this.playerGenders[key] = detectedGender;
     }
     if (reserve) {
       this.seenPlayers.add(key);
@@ -670,6 +778,7 @@ class RosterAccumulator {
       groups: nonEmptyGroups,
       ungrouped: this.ungrouped,
       reserves: this.reserves,
+      ...(Object.keys(this.playerGenders).length > 0 ? { playerGenders: { ...this.playerGenders } } : {}),
       duplicateCount: this.duplicateCount,
       skippedLines: this.skippedLines,
       truncated: this.truncated,
@@ -736,6 +845,7 @@ export function parseRosterMatrix(
   const firstRow = rows[0] ?? [];
   const groupCols: number[] = [];
   const playerCols: number[] = [];
+  const genderCols: number[] = [];
   for (let c = 0; c < firstRow.length; c += 1) {
     const cell = firstRow[c] ?? '';
     if (!cell) continue;
@@ -743,11 +853,14 @@ export function parseRosterMatrix(
       groupCols.push(c);
     } else if (isPlayerHeaderCell(cell)) {
       playerCols.push(c);
+    } else if (isGenderHeaderCell(cell)) {
+      genderCols.push(c);
     }
   }
 
   if (playerCols.length > 0) {
     const groupCol = groupCols[0] ?? -1;
+    const genderCol = genderCols[0] ?? -1;
     let lastGroup: string | null = fallbackGroupName;
     let inReserves = Boolean(fallbackGroupName && isReserveSectionLabel(fallbackGroupName));
     if (inReserves) {
@@ -767,10 +880,11 @@ export function parseRosterMatrix(
           }
         }
       }
+      const rowGender = genderCol >= 0 ? parseImportedGender(row[genderCol] ?? '') : undefined;
       for (const pCol of playerCols) {
         const pCell = row[pCol] ?? '';
         if (pCell.trim().length > 0) {
-          acc.addPlayer(pCell, inReserves ? null : lastGroup, inReserves);
+          acc.addPlayer(pCell, inReserves ? null : lastGroup, inReserves, rowGender);
         }
       }
     }
@@ -1868,10 +1982,12 @@ export function applyGripoImport(
     const prior = existingByKey.get(entry.key);
     const id = prior ? prior.id : nextGroupId(nextGroups.map((g) => g.id));
     const color = prior?.color ?? nextGroupColor(nextGroups);
+    const inferredCategory = prior ? prior.genderCategory : inferGroupGenderCategoryFromName(entry.name);
     nextGroups.push({
       id,
       name: entry.name,
       color,
+      ...(inferredCategory && inferredCategory !== 'all' ? { genderCategory: inferredCategory } : {}),
       active: true,
     });
     groupIdByKey.set(entry.key, id);
@@ -1908,11 +2024,20 @@ export function applyGripoImport(
       return;
     }
     seenPlayerKeys.add(key);
+    const importedGender = plan.playerGenders?.[key];
     nextPlayers.push({
       id: nextPlayerId(nextPlayers.map((p) => p.id)),
       name: clean,
       groupId,
-      mixedPool: nextPlayers.length % 2 === 0 ? 'A' : 'B',
+      mixedPool:
+        importedGender === 'male'
+          ? 'A'
+          : importedGender === 'female'
+            ? 'B'
+            : nextPlayers.length % 2 === 0
+              ? 'A'
+              : 'B',
+      ...(importedGender ? { gender: importedGender } : {}),
     });
     playersAdded += 1;
   };

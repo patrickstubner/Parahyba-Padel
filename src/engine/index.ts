@@ -72,6 +72,7 @@ export type {
   GeneratedRound,
   Group,
   GroupFinalsConfig,
+  GroupGenderCategory,
   KnockoutStage,
   Match,
   MexicanoAlgoInput,
@@ -79,6 +80,7 @@ export type {
   MixedPool,
   PairingMode,
   Player,
+  PlayerGender,
   PlayerScheduledRound,
   ScoreMode,
   ScoreUnit,
@@ -103,5 +105,21 @@ export {
   OPEN_GROUP_KEY,
   SUPER8_PLAYER_COUNT,
 } from './types.ts';
+export {
+  GROUP_GENDER_CATEGORIES,
+  PLAYER_GENDERS,
+  groupCategoryOf,
+  inferGroupGenderCategoryFromName,
+  isGenderAllowedInGroup,
+  isGroupGenderCategory,
+  isMixedGroup,
+  isPlayerGender,
+  isStrictMixedGroup,
+  resolveMixedPools,
+  sanitizeGroupGenderCategory,
+  sanitizePlayerGender,
+  validateGroupGenderMembers,
+} from './gender.ts';
+export type { GroupGenderValidation } from './gender.ts';
 export { linkedPersonRoot, hasMultiGroupPersons, multiGroupBlockForRound, stampFinishSequence, personClashes, personNeedsRest } from './multiGroup.ts';
 export type { SubstitutePlayerOptions } from './substitutePlayer.ts';

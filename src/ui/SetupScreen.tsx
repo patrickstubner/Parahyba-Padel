@@ -3,7 +3,8 @@ import type { CopyBundle, Locale } from '../i18n.ts';
 import { teamAmericanoMeta } from '../engine/americano.ts';
 import { effectiveFinalsMode, minTeamsForFinalsMode } from '../engine/finals.ts';
 import { AMERICANO_FINALS_MODES, MAX_COURTS, MAX_TARGET, MIN_TARGET } from '../engine/types.ts';
-import type { AmericanoFinalsMode, TournamentDay } from '../engine/types.ts';
+import { GROUP_GENDER_CATEGORIES, sanitizeGroupGenderCategory, validateGroupGenderMembers } from '../engine/gender.ts';
+import type { AmericanoFinalsMode, GroupGenderCategory, TournamentDay } from '../engine/types.ts';
 import { finalsModeLabel } from './finalsLabels.ts';
 import { validateLivestreamUrl } from '../lib/livestream.ts';
 import { MAX_TOURNAMENT_DAYS, hasInvalidScheduleDays, nextCalendarDate } from '../lib/scheduleDays.ts';
@@ -20,6 +21,7 @@ import {
   renameDraftGroup,
   scoringDefaultsForUnit,
   setGroupColor,
+  setGroupGenderCategory,
   setCourtCount,
 } from '../state/draftOps.ts';
 import { applyMexicanoAlgo, applyTemplate, templateDisplayName, type SetupDraft, type TournamentTemplate } from '../state/templates.ts';
@@ -231,6 +233,21 @@ export function SetupScreen(props: SetupScreenProps) {
       issues.push({ field: 'players', message: copy.startNeedFour + draft.players.length + '.' });
     } else if (teamOdd) {
       issues.push({ field: 'players', message: copy.evenTeams });
+    } else if (groups.length > 0) {
+      for (const group of groups) {
+        const members = draft.players.filter((player) => player.groupId === group.id);
+        const check = validateGroupGenderMembers(group.genderCategory, members, fixedTeams);
+        if (check.impossiblePairing) {
+          const message =
+            check.blockReason === 'wrong_gender'
+              ? copy.groupGenderStartBlockedWrong.replace('{group}', group.name)
+              : check.blockReason === 'mixed_fixed_teams'
+                ? copy.groupGenderStartBlockedMixedFixed.replace('{group}', group.name)
+                : copy.groupGenderStartBlockedMixedMin.replace('{group}', group.name);
+          issues.push({ field: 'players', message });
+          break;
+        }
+      }
     }
     return issues;
   }
@@ -663,8 +680,19 @@ export function SetupScreen(props: SetupScreenProps) {
         <div style={{ marginBottom: 20 }}>
           <div className="pp-label">{copy.groupsLabel}</div>
           <div style={{ display: 'grid', gap: 6, marginBottom: 8 }}>
-            {draft.groups.map((group) => (
-              <div key={group.id} className="pp-group-row">
+            {draft.groups.map((group) => {
+              const currentCategory: GroupGenderCategory = sanitizeGroupGenderCategory(group.genderCategory);
+              const categoryLabel = (cat: GroupGenderCategory) =>
+                cat === 'men'
+                  ? copy.groupGenderMen
+                  : cat === 'women'
+                    ? copy.groupGenderWomen
+                    : cat === 'mixed'
+                      ? copy.groupGenderMixed
+                      : copy.groupGenderAll;
+              return (
+              <div key={group.id} className="pp-group-item">
+                <div className="pp-group-row">
                 <input
                   type="checkbox"
                   checked={group.active}
@@ -722,8 +750,39 @@ export function SetupScreen(props: SetupScreenProps) {
                     ↓
                   </button>
                 </span>
+                </div>
+                {group.active ? (
+                  <div
+                    className="pp-group-gender-radios"
+                    role="radiogroup"
+                    aria-label={`${group.name} — ${copy.groupGenderLabel}`}
+                    data-group-gender-radios={group.id}
+                  >
+                    {GROUP_GENDER_CATEGORIES.map((cat) => {
+                      const activeCat = currentCategory === cat;
+                      return (
+                        <label
+                          key={cat}
+                          className={activeCat ? 'pp-gender-radio is-active' : 'pp-gender-radio'}
+                          data-group-gender-option={`${group.id}:${cat}`}
+                        >
+                          <input
+                            type="radio"
+                            name={`pp-group-gender-${group.id}`}
+                            value={cat}
+                            checked={activeCat}
+                            data-group-gender-radio={`${group.id}:${cat}`}
+                            onChange={() => props.onChange(setGroupGenderCategory(draft, group.id, cat))}
+                          />
+                          <span>{categoryLabel(cat)}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                ) : null}
               </div>
-            ))}
+              );
+            })}
           </div>
           <div className="pp-inline" style={{ marginBottom: 8 }}>
             <input className="pp-input" style={{ flex: 1 }} value={newGroup} placeholder={copy.newGroup} aria-label={copy.newGroupName} onChange={(event) => setNewGroup(event.target.value)} />

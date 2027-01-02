@@ -1,6 +1,7 @@
 import { generateRound, rebuildUnplayedFinalRound, voidMatch } from './engine.ts';
 import { matchId } from './ids.ts';
 import { finalsStatus } from './finals.ts';
+import { groupCategoryOf, isGenderAllowedInGroup } from './gender.ts';
 import { err, ok, type Result } from './errors.ts';
 import { isFixedTeamConfig } from './options.ts';
 import { isPlayedMatch, isVoidedMatch } from './scoring.ts';
@@ -218,6 +219,10 @@ export function movePlayerToGroup(
       .filter((item): item is Player => item !== undefined);
   }
   const movedIds = new Set(moved.map((item) => item.id));
+  const targetCategory = groupCategoryOf(state.groups, targetGroupId);
+  if (moved.some((item) => !isGenderAllowedInGroup(item.gender, targetCategory))) {
+    return err('GROUP_GENDER_MISMATCH', 'player gender is not allowed in the target group');
+  }
 
   // The same real person must never be active twice in one group (substitution aliases).
   const movedPersons = new Set(moved.map((item) => personOf(item.id)));

@@ -15,6 +15,7 @@ import type {
 import { AMERICANO_FINALS_MODES, OPEN_GROUP_KEY } from './types.ts';
 import { hasSubstitutions, resolveSubstitutedPair } from './substitutePlayer.ts';
 import { avoidDuplicatePersons } from './duplicatePerson.ts';
+import { isMixedGroup, isStrictMixedGroup, resolveMixedPools } from './gender.ts';
 import { eligiblePlayers, openCourts } from './validation.ts';
 
 export interface FinalsStatus {
@@ -152,13 +153,15 @@ export function americanoGroupRounds(state: TournamentState, groupId: string | n
     return teamAmericanoMeta(pool.length, courts, maxRounds).plannedRounds;
   }
 
-  if (state.config.americanoVariant === 'mixed') {
+  if (isMixedGroup(state, groupId)) {
+    const strictMixed = isStrictMixedGroup(state, groupId);
+    const effectivePools = resolveMixedPools(state.players, state.mixedPools, strictMixed, groupId);
     let countA = 0;
     let countB = 0;
     pool.forEach((playerId, index) => {
-      const tag = state.mixedPools[playerId] ?? (index % 2 === 0 ? 'A' : 'B');
+      const tag = strictMixed ? effectivePools[playerId] : (effectivePools[playerId] ?? (index % 2 === 0 ? 'A' : 'B'));
       if (tag === 'A') countA += 1;
-      else countB += 1;
+      else if (tag === 'B') countB += 1;
     });
     const full = Math.max(1, Math.min(countA, countB));
     return maxRounds && maxRounds > 0 ? Math.min(maxRounds, full) : full;
@@ -178,6 +181,23 @@ export function seededPairsForFinals(state: TournamentState, groupId: string | n
     return computeGroupTeamStandings(state, groupId).map((row) => row.playerIds);
   }
   const standings = computeGroupStandings(state, groupId);
+  if (isMixedGroup(state, groupId)) {
+    const strictMixed = isStrictMixedGroup(state, groupId);
+    const effectivePools = resolveMixedPools(state.players, state.mixedPools, strictMixed, groupId);
+    const poolA: string[] = [];
+    const poolB: string[] = [];
+    standings.forEach((row, index) => {
+      const tag = strictMixed ? effectivePools[row.playerId] : (effectivePools[row.playerId] ?? (index % 2 === 0 ? 'A' : 'B'));
+      if (tag === 'A') poolA.push(row.playerId);
+      else if (tag === 'B') poolB.push(row.playerId);
+    });
+    const count = Math.min(poolA.length, poolB.length);
+    const pairs: Array<[string, string]> = [];
+    for (let i = 0; i < count; i += 1) {
+      pairs.push([poolA[i]!, poolB[i]!]);
+    }
+    return pairs;
+  }
   const pairs: Array<[string, string]> = [];
   for (let i = 0; i + 1 < standings.length; i += 2) {
     const a = standings[i];
@@ -516,12 +536,15 @@ export function upcomingAmericanoSchedule(state: TournamentState, playerId: stri
     }
     const smart = planSmartAmericanoRound(state, groupId, roundNumber, pool, maxCourts, state.config.americanoVariant, projectedMatches);
     let plans: CourtPlan[];
+    const strictMixed = isStrictMixedGroup(state, groupId);
+    const mixedForGroup = state.config.americanoVariant !== 'team' && isMixedGroup(state, groupId);
+    const effectiveMixedPools = resolveMixedPools(state.players, state.mixedPools, strictMixed, groupId);
     if (smart !== null) {
       plans = smart;
+    } else if (mixedForGroup) {
+      plans = planMixedAmericano(roundNumber, pool, maxCourts, effectiveMixedPools, strictMixed);
     } else if (state.config.americanoVariant === 'individual') {
       plans = planIndividualAmericano(roundNumber, pool, maxCourts);
-    } else if (state.config.americanoVariant === 'mixed') {
-      plans = planMixedAmericano(roundNumber, pool, maxCourts, state.mixedPools);
     } else {
       plans = planTeamAmericano(roundNumber, pool, maxCourts);
     }

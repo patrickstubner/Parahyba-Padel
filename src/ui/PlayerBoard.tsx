@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import type { CopyBundle } from '../i18n.ts';
-import { addPlayerToDraft, applyPlayerGroups, isFixedTeamDraft, movePlayerInDraft, personGroupIds, removePlayerFromDraft, reorderPlayer, activeGroups } from '../state/draftOps.ts';
+import { isGenderAllowedInGroup, sanitizeGroupGenderCategory, validateGroupGenderMembers } from '../engine/index.ts';
+import { addPlayerToDraft, applyPlayerGroups, canMovePlayerToGroup, hasGenderedGroups, isFixedTeamDraft, movePlayerInDraft, personGroupIds, removePlayerFromDraft, reorderPlayer, setPlayerGender, activeGroups } from '../state/draftOps.ts';
 import type { SetupDraft } from '../state/templates.ts';
 import { GroupBadge, GroupColorDot } from './GroupBadge.tsx';
 import { groupColorOf } from '../lib/groupColors.ts';
@@ -39,7 +40,8 @@ export function PlayerBoard({ copy, draft, maxReached, onChange, onToast, nameIn
   const [moveFor, setMoveFor] = useState<string | null>(null);
   /** Pending multi-group selection inside the open dialog; discarded on cancel/close. */
   const [groupSelection, setGroupSelection] = useState<string[] | null>(null);
-  const [groupHint, setGroupHint] = useState<'none' | 'limit' | null>(null);
+  const [groupHint, setGroupHint] = useState<'none' | 'limit' | 'gender_mismatch' | null>(null);
+  const [dropRejectedHint, setDropRejectedHint] = useState<string | null>(null);
   const [newOnes, setNewOnes] = useState<string[]>([]);
   const [dragPlayer, setDragPlayer] = useState<string | null>(null);
   const [dragPos, setDragPos] = useState({ x: 0, y: 0 });
@@ -49,6 +51,8 @@ export function PlayerBoard({ copy, draft, maxReached, onChange, onToast, nameIn
   const pendingTap = useRef<string | null>(null);
   const draftRef = useRef(draft);
   const groups = activeGroups(draft);
+  const showGenderToggle = hasGenderedGroups(draft) || (draft.format === 'americano' && draft.americanoVariant === 'mixed');
+  const fixedTeams = isFixedTeamDraft(draft);
 
   function openMoveMenu(playerId: string | null, source: SetupDraft = draftRef.current) {
     setMoveFor(playerId);
@@ -73,6 +77,8 @@ export function PlayerBoard({ copy, draft, maxReached, onChange, onToast, nameIn
         setGroupHint('none');
       } else if (result.reason === 'limit') {
         setGroupHint('limit');
+      } else if (result.reason === 'gender_mismatch') {
+        setGroupHint('gender_mismatch');
       }
       return;
     }
@@ -155,7 +161,7 @@ export function PlayerBoard({ copy, draft, maxReached, onChange, onToast, nameIn
 
   function beginCardPointer(event: ReactPointerEvent, playerId: string, fromHandle: boolean) {
     const target = event.target as HTMLElement | null;
-    if (!fromHandle && target?.closest?.('[data-remove-player]')) {
+    if (!fromHandle && (target?.closest?.('[data-remove-player]') || target?.closest?.('[data-gender-toggle]'))) {
       return;
     }
     if (event.pointerType === 'mouse' && event.button !== 0) {
@@ -254,8 +260,27 @@ export function PlayerBoard({ copy, draft, maxReached, onChange, onToast, nameIn
         const spot = dropSpotAt(event.clientX, event.clientY, state.playerId);
         if (spot) {
           const current = draftRef.current;
-          onChange(movePlayerInDraft(current, state.playerId, spot.groupId || null, spot.index));
-          setNewOnes((list) => list.filter((id) => id !== state.playerId));
+          const targetGroupId = spot.groupId || null;
+          if (targetGroupId && !canMovePlayerToGroup(current, state.playerId, targetGroupId)) {
+            const dragged = current.players.find((item) => item.id === state.playerId);
+            const targetGroup = current.groups.find((item) => item.id === targetGroupId);
+            if (dragged && targetGroup) {
+              const reason =
+                targetGroup.genderCategory === 'men'
+                  ? copy.groupGenderDisallowedMen
+                  : copy.groupGenderDisallowedWomen;
+              const msg = copy.groupGenderDropRejected
+                .replace('{name}', dragged.name)
+                .replace('{group}', targetGroup.name)
+                .replace('{reason}', reason);
+              setDropRejectedHint(msg);
+              onToast(msg);
+            }
+          } else {
+            setDropRejectedHint(null);
+            onChange(movePlayerInDraft(current, state.playerId, targetGroupId, spot.index));
+            setNewOnes((list) => list.filter((id) => id !== state.playerId));
+          }
         }
         setDragPlayer(null);
         setDropSpot(null);
@@ -333,12 +358,24 @@ export function PlayerBoard({ copy, draft, maxReached, onChange, onToast, nameIn
             const maxCount = Math.max(0, ...groups.map((item) => draft.players.filter((player) => player.groupId === item.id).length));
             const sparse = maxCount - members.length >= 2;
             const over = dropSpot?.groupId === group.id && dragPlayer !== null;
+            const rejectedOver = over && dragPlayer !== null && !canMovePlayerToGroup(draft, dragPlayer, group.id);
+            const genderCheck = validateGroupGenderMembers(group.genderCategory, members, fixedTeams);
+            const sectionClass = rejectedOver
+              ? 'pp-group-section is-rejected'
+              : over
+                ? 'pp-group-section is-over'
+                : 'pp-group-section';
             return (
-              <div key={group.id} className={over ? 'pp-group-section is-over' : 'pp-group-section'} data-group-drop={group.id}>
+              <div
+                key={group.id}
+                className={sectionClass}
+                data-group-drop={group.id}
+                data-drop-rejected={rejectedOver ? '1' : undefined}
+              >
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginBottom: 8, minWidth: 0 }}>
                   <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 900, fontSize: 14, color: '#FF9B1A', minWidth: 0, maxWidth: '100%', flex: '1 1 0%' }}>
                     {sparse ? <span title={copy.groupSmaller} style={{ width: 8, height: 8, borderRadius: 999, background: '#F78812', flexShrink: 0 }} /> : null}
-                    <GroupBadge name={group.name} color={groupColorOf(groups, group.id)} />
+                    <GroupBadge name={group.name} color={groupColorOf(groups, group.id)} genderCategory={group.genderCategory} />
                   </span>
                   <span style={{ background: '#F78812', color: '#051338', fontWeight: 900, fontSize: 12, padding: '2px 9px', borderRadius: 999, flexShrink: 0 }}>
                     {members.length} {members.length === 1 ? copy.playerWord : copy.playersWord}
@@ -353,7 +390,7 @@ export function PlayerBoard({ copy, draft, maxReached, onChange, onToast, nameIn
                     {members.map((player, pos) => {
                       const isNew = newOnes.includes(player.id);
                       const others = members.filter((item) => item.id !== dragPlayer);
-                      const spotHere = dropSpot !== null && dragPlayer !== null && dropSpot.groupId === group.id;
+                      const spotHere = dropSpot !== null && dragPlayer !== null && dropSpot.groupId === group.id && !rejectedOver;
                       const lineBefore = spotHere && dropSpot.index < others.length && others[dropSpot.index]?.id === player.id;
                       const lineAfter = Boolean(spotHere && player.id !== dragPlayer && dropSpot && dropSpot.index === others.length && others[others.length - 1]?.id === player.id);
                       return (
@@ -415,6 +452,42 @@ export function PlayerBoard({ copy, draft, maxReached, onChange, onToast, nameIn
                                 <span style={{ background: '#38BDF8', color: '#051338', fontSize: 9, fontWeight: 900, padding: '1px 5px', borderRadius: 999 }}>{copy.newBadge}</span>
                               ) : null}
                             </span>
+                            {showGenderToggle ? (
+                              <span
+                                className="pp-gender-toggle"
+                                data-gender-toggle={player.id}
+                                onClick={(event) => event.stopPropagation()}
+                              >
+                                <button
+                                  type="button"
+                                  className={player.gender === 'male' ? 'pp-gender-btn is-male' : 'pp-gender-btn'}
+                                  data-player-gender-m={player.id}
+                                  aria-pressed={player.gender === 'male'}
+                                  aria-label={`${player.name}: ${copy.playerGenderMale}`}
+                                  title={copy.playerGenderMale}
+                                  onClick={(event) => {
+                                    event.stopPropagation();
+                                    onChange(setPlayerGender(draft, player.id, player.gender === 'male' ? undefined : 'male'));
+                                  }}
+                                >
+                                  {copy.playerGenderMaleShort}
+                                </button>
+                                <button
+                                  type="button"
+                                  className={player.gender === 'female' ? 'pp-gender-btn is-female' : 'pp-gender-btn'}
+                                  data-player-gender-f={player.id}
+                                  aria-pressed={player.gender === 'female'}
+                                  aria-label={`${player.name}: ${copy.playerGenderFemale}`}
+                                  title={copy.playerGenderFemale}
+                                  onClick={(event) => {
+                                    event.stopPropagation();
+                                    onChange(setPlayerGender(draft, player.id, player.gender === 'female' ? undefined : 'female'));
+                                  }}
+                                >
+                                  {copy.playerGenderFemaleShort}
+                                </button>
+                              </span>
+                            ) : null}
                             <button
                               type="button"
                               data-remove-player="1"
@@ -457,16 +530,28 @@ export function PlayerBoard({ copy, draft, maxReached, onChange, onToast, nameIn
                                 {groups.map((target) => {
                                   const count = draft.players.filter((item) => item.groupId === target.id).length;
                                   const selected = (groupSelection ?? personGroupIds(draft, player.id)).includes(target.id);
+                                  const targetCat = sanitizeGroupGenderCategory(target.genderCategory);
+                                  const disallowed = !isGenderAllowedInGroup(player.gender, targetCat);
+                                  const disabled = disallowed && !selected;
+                                  const reason =
+                                    targetCat === 'men'
+                                      ? copy.groupGenderDisallowedMen
+                                      : targetCat === 'women'
+                                        ? copy.groupGenderDisallowedWomen
+                                        : '';
                                   return (
                                     <button
                                       key={target.id}
                                       type="button"
+                                      disabled={disabled}
                                       data-move-target={target.id}
                                       data-group-selected={selected ? '1' : '0'}
+                                      data-group-disallowed={disallowed ? '1' : undefined}
                                       className="pp-pill"
                                       role="checkbox"
                                       aria-checked={selected}
-                                      title={target.name}
+                                      aria-disabled={disabled || undefined}
+                                      title={disallowed && reason ? `${target.name} (${reason})` : target.name}
                                       style={{
                                         width: '100%',
                                         minHeight: 46,
@@ -474,14 +559,22 @@ export function PlayerBoard({ copy, draft, maxReached, onChange, onToast, nameIn
                                         alignItems: 'center',
                                         gap: 8,
                                         display: 'flex',
+                                        opacity: disabled ? 0.5 : 1,
+                                        cursor: disabled ? 'not-allowed' : 'pointer',
                                         background: selected ? 'rgba(216, 240, 40, 0.16)' : '#0A1F56',
                                         border: selected ? '2px solid #D8F028' : '1.5px solid rgba(247, 136, 18, 0.6)',
                                       }}
-                                      onClick={() => toggleGroupSelection(target.id)}
+                                      onClick={() => {
+                                        if (disabled) return;
+                                        toggleGroupSelection(target.id);
+                                      }}
                                     >
                                       <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>
                                         <GroupColorDot color={groupColorOf(groups, target.id)} />
                                         {target.name} · {count} {count === 1 ? copy.playerWord : copy.playersWord}
+                                        {disallowed && reason ? (
+                                          <span style={{ marginLeft: 6, fontSize: 11, color: '#FDA4AF' }}>({reason})</span>
+                                        ) : null}
                                       </span>
                                       {selected ? (
                                         <span data-group-check="1" aria-hidden="true" style={{ color: '#D8F028', fontSize: 16, fontWeight: 900, flexShrink: 0 }}>
@@ -499,7 +592,11 @@ export function PlayerBoard({ copy, draft, maxReached, onChange, onToast, nameIn
                               ) : null}
                               {groupHint ? (
                                 <div className="pp-alert" data-group-selection-hint={groupHint} role="alert" style={{ marginTop: 8 }}>
-                                  {groupHint === 'none' ? copy.playerGroupsNeedOne : copy.maxReachedHint}
+                                  {groupHint === 'none'
+                                    ? copy.playerGroupsNeedOne
+                                    : groupHint === 'gender_mismatch'
+                                      ? copy.groupGenderWrongHint.replace('{count}', '1')
+                                      : copy.maxReachedHint}
                                 </div>
                               ) : null}
                               <div className="pp-group-dialog-actions" data-group-dialog-actions="1">
@@ -517,9 +614,47 @@ export function PlayerBoard({ copy, draft, maxReached, onChange, onToast, nameIn
                     })}
                   </div>
                 )}
+                {genderCheck.category !== 'all' && members.length > 0 ? (
+                  <div data-group-gender-hints={group.id}>
+                    {genderCheck.wrongGenderCount > 0 ? (
+                      <div className="pp-group-gender-hint is-error" data-group-gender-wrong={group.id} role="alert">
+                        {copy.groupGenderWrongHint.replace('{count}', String(genderCheck.wrongGenderCount))}
+                      </div>
+                    ) : null}
+                    {genderCheck.missingGenderCount > 0 ? (
+                      <div className="pp-group-gender-hint" data-group-gender-missing={group.id}>
+                        {copy.groupGenderMissingHint.replace('{count}', String(genderCheck.missingGenderCount))}
+                      </div>
+                    ) : null}
+                    {genderCheck.category === 'mixed' && genderCheck.blockReason === 'mixed_fixed_teams' ? (
+                      <div className="pp-group-gender-hint is-error" data-group-gender-mixed-fixed={group.id} role="alert">
+                        {copy.groupGenderMixedFixedTeamsHint}
+                      </div>
+                    ) : null}
+                    {genderCheck.category === 'mixed' && genderCheck.blockReason === 'mixed_min' ? (
+                      <div className="pp-group-gender-hint is-error" data-group-gender-mixed-min={group.id} role="alert">
+                        {copy.groupGenderMixedMinHint
+                          .replace('{men}', String(genderCheck.menCount))
+                          .replace('{women}', String(genderCheck.womenCount))}
+                      </div>
+                    ) : null}
+                    {genderCheck.category === 'mixed' && genderCheck.unevenMixed && !genderCheck.impossiblePairing ? (
+                      <div className="pp-group-gender-hint" data-group-gender-mixed-uneven={group.id}>
+                        {copy.groupGenderMixedUnevenHint
+                          .replace('{men}', String(genderCheck.menCount))
+                          .replace('{women}', String(genderCheck.womenCount))}
+                      </div>
+                    ) : null}
+                  </div>
+                ) : null}
               </div>
             );
           })}
+          {dropRejectedHint ? (
+            <div className="pp-alert" data-drop-rejected-hint="1" role="alert">
+              {dropRejectedHint}
+            </div>
+          ) : null}
           {newOnes.some((id) => draft.players.some((player) => player.id === id)) ? (
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 12, color: '#38BDF8', fontWeight: 700 }}>
               <span>{'● ' + copy.newLegend}</span>

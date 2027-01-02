@@ -1,5 +1,6 @@
 import { useId, useState } from 'react';
 import type { CopyBundle } from '../i18n.ts';
+import type { GroupGenderCategory } from '../engine/types.ts';
 import {
   PRIMARY_GROUP_COLORS,
   PREVIOUS_GROUP_COLORS,
@@ -74,26 +75,40 @@ export function groupColorName(copy: CopyBundle, color: GroupColorId): string {
   return copy[GROUP_COLOR_NAME_KEYS[color]];
 }
 
+export function groupGenderTag(category: GroupGenderCategory | undefined): string | null {
+  if (category === 'men') return 'M';
+  if (category === 'women') return 'F';
+  if (category === 'mixed') return 'Mix';
+  return null;
+}
+
 interface GroupBadgeProps {
   name: string;
   color: GroupColorId | null;
+  genderCategory?: GroupGenderCategory;
   className?: string;
   /** Optional data attribute name used by tests, e.g. "data-group-badge". */
   testId?: string;
 }
 
 /** Colored pill with the group name, used everywhere a group is shown. */
-export function GroupBadge({ name, color, className, testId }: GroupBadgeProps) {
+export function GroupBadge({ name, color, genderCategory, className, testId }: GroupBadgeProps) {
   const classes = ['pp-group-badge', className].filter(Boolean).join(' ');
+  const tag = groupGenderTag(genderCategory);
   return (
-    <span className={classes} data-group-color={color ?? undefined} data-group-badge={testId ?? '1'} title={name}>
-      {name}
+    <span className={classes} data-group-color={color ?? undefined} data-group-gender={genderCategory && genderCategory !== 'all' ? genderCategory : undefined} data-group-badge={testId ?? '1'} title={name}>
+      <span>{name}</span>
+      {tag ? (
+        <span className="pp-group-category-tag" data-group-category-tag={genderCategory}>
+          {tag}
+        </span>
+      ) : null}
     </span>
   );
 }
 
 interface GroupBadgeForProps {
-  groups: readonly (GroupColorSource & { name: string })[];
+  groups: readonly (GroupColorSource & { name: string; genderCategory?: GroupGenderCategory })[];
   groupId: string | null | undefined;
   className?: string;
   testId?: string;
@@ -108,7 +123,7 @@ export function GroupBadgeFor({ groups, groupId, className, testId }: GroupBadge
   if (!group) {
     return null;
   }
-  return <GroupBadge name={group.name} color={groupColorOf(groups, groupId)} className={className} testId={testId} />;
+  return <GroupBadge name={group.name} color={groupColorOf(groups, groupId)} genderCategory={group.genderCategory} className={className} testId={testId} />;
 }
 
 /** Small colored dot used inside filter pills and dropdown-free compact controls. */

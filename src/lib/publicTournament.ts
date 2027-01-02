@@ -2,7 +2,7 @@ import { sanitizeMultiGroupOverrides, type MultiGroupOverride } from './multiGro
 import { sanitizeGroupColor, withGroupColors, type GroupColorId } from './groupColors.ts';
 import { sanitizeScheduleDays } from './scheduleDays.ts';
 import { parsePublicSponsors, type PublicSponsor } from './sponsors.ts';
-import type { KnockoutStage, Match, MatchStatus, TournamentDay, TournamentState } from '../engine/types.ts';
+import type { GroupGenderCategory, KnockoutStage, Match, MatchStatus, PlayerGender, TournamentDay, TournamentState } from '../engine/types.ts';
 import type { StoredTournament, TournamentPhase } from '../state/storage.ts';
 import { isValidId, isValidSlug } from '../../functions/lib/validation.ts';
 
@@ -32,9 +32,9 @@ export interface PublicTournamentPayload {
   startTime: string | null;
   endTime: string | null;
   scheduleDays?: TournamentDay[];
-  groups: Array<{ id: string; name: string; color?: GroupColorId }>;
+  groups: Array<{ id: string; name: string; color?: GroupColorId; genderCategory?: GroupGenderCategory }>;
   courts: Array<{ number: number; name: string; livestreamUrl: string | null }>;
-  players: Array<{ id: string; name: string; groupId: string | null; active: boolean; joinedFromRound: number }>;
+  players: Array<{ id: string; name: string; groupId: string | null; active: boolean; joinedFromRound: number; gender?: PlayerGender }>;
   matches: Array<{
     id: string;
     groupId: string | null;
@@ -103,7 +103,11 @@ export function parsePublicTournament(value: unknown): PublicTournamentPayload |
       return [];
     }
     const color = sanitizeGroupColor(group.color);
-    return [color ? { id: group.id, name: group.name, color } : { id: group.id, name: group.name }];
+    const genderCategory: GroupGenderCategory | undefined =
+      group.genderCategory === 'men' || group.genderCategory === 'women' || group.genderCategory === 'mixed'
+        ? group.genderCategory
+        : undefined;
+    return [{ id: group.id, name: group.name, ...(color ? { color } : {}), ...(genderCategory ? { genderCategory } : {}) }];
   });
   if (groups.length !== value.groups.length) {
     return null;

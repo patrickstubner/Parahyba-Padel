@@ -2,7 +2,7 @@
  * Durable log of organizer overrides of the multi-group rest rule.
  * Stored with the tournament (locally and in the snapshot column `multi_group_overrides`).
  */
-export type MultiGroupOverrideKind = 'round' | 'substitution';
+export type MultiGroupOverrideKind = 'round' | 'substitution' | 'gender_substitution';
 
 export interface MultiGroupOverride {
   /** ISO timestamp of the override. */
@@ -19,7 +19,7 @@ export interface MultiGroupOverride {
 
 export const MAX_MULTI_GROUP_OVERRIDES = 200;
 
-const KINDS = new Set<string>(['round', 'substitution']);
+const KINDS = new Set<string>(['round', 'substitution', 'gender_substitution']);
 
 function cleanText(value: unknown, max: number): string | null {
   if (typeof value !== 'string') return null;

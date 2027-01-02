@@ -2,7 +2,7 @@ import type { Locale } from '../i18n.ts';
 import { withGroupColors } from '../lib/groupColors.ts';
 import { matchLocale } from '../i18n.ts';
 import { areStorageWritesEnabled } from './storageGate.ts';
-import { isAmericanoFinalsMode } from '../engine/index.ts';
+import { isAmericanoFinalsMode, isGroupGenderCategory, isPlayerGender } from '../engine/index.ts';
 import type { TournamentDay, TournamentState } from '../engine/types.ts';
 import { sanitizeScheduleDays } from '../lib/scheduleDays.ts';
 import { sanitizeMultiGroupOverrides, type MultiGroupOverride } from '../lib/multiGroupOverrides.ts';
@@ -79,7 +79,8 @@ function isSetupGroup(value: unknown): value is SetupGroup {
     typeof value.name === 'string' &&
     (value.active === undefined || typeof value.active === 'boolean') &&
     (value.finalsEnabled === undefined || typeof value.finalsEnabled === 'boolean') &&
-    (value.finalsMode === undefined || isAmericanoFinalsMode(value.finalsMode))
+    (value.finalsMode === undefined || isAmericanoFinalsMode(value.finalsMode)) &&
+    (value.genderCategory === undefined || isGroupGenderCategory(value.genderCategory))
   );
 }
 
@@ -112,7 +113,8 @@ function isSetupPlayer(value: unknown): value is SetupPlayer {
     typeof value.id === 'string' &&
     typeof value.name === 'string' &&
     (value.groupId === null || typeof value.groupId === 'string') &&
-    (value.mixedPool === 'A' || value.mixedPool === 'B')
+    (value.mixedPool === 'A' || value.mixedPool === 'B') &&
+    (value.gender === undefined || isPlayerGender(value.gender))
   );
 }
 

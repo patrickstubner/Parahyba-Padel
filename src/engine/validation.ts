@@ -1,5 +1,6 @@
 import { err, ok, type Result } from './errors.ts';
 import { sanitizeGroupColor } from '../lib/groupColors.ts';
+import { isGenderAllowedInGroup, isGroupGenderCategory, isPlayerGender, sanitizeGroupGenderCategory, sanitizePlayerGender } from './gender.ts';
 import { isNonEmptyName, isValidEngineId } from './ids.ts';
 import { isEloAlgo, isFixedTeamConfig, normalizeMexicanoOption } from './options.ts';
 import { validateTargetValue } from './scoring.ts';
@@ -142,14 +143,19 @@ export function validateTournamentInput(input: TournamentInput): Result<Tourname
 
   const groups = input.groups ?? [];
   const groupIds = new Set<string>();
+  const groupCategories = new Map<string, ReturnType<typeof sanitizeGroupGenderCategory>>();
   for (const group of groups) {
     if (!isValidEngineId(group.id) || !isNonEmptyName(group.name)) {
       return err('INVALID_GROUP', 'each group needs a valid id and a non-empty name');
+    }
+    if (group.genderCategory !== undefined && !isGroupGenderCategory(group.genderCategory)) {
+      return err('INVALID_GROUP', `invalid gender category for group ${group.id}`);
     }
     if (groupIds.has(group.id)) {
       return err('DUPLICATE_GROUP_ID', `duplicate group id: ${group.id}`);
     }
     groupIds.add(group.id);
+    groupCategories.set(group.id, sanitizeGroupGenderCategory(group.genderCategory));
   }
 
   if (!Array.isArray(input.players) || input.players.length === 0) {
@@ -180,13 +186,22 @@ export function validateTournamentInput(input: TournamentInput): Result<Tourname
     if (typeof joinedFromRound !== 'number' || !Number.isInteger(joinedFromRound) || joinedFromRound < 1) {
       return err('INVALID_PLAYER', 'joined_from_round must be an integer >= 1');
     }
+    if (raw.gender !== undefined && !isPlayerGender(raw.gender)) {
+      return err('INVALID_PLAYER', `invalid gender for player ${raw.id}`);
+    }
+    const gender = sanitizePlayerGender(raw.gender);
+    const resolvedGroupId = groups.length === 0 ? null : groupId;
+    if (resolvedGroupId !== null && !isGenderAllowedInGroup(gender, groupCategories.get(resolvedGroupId))) {
+      return err('GROUP_GENDER_MISMATCH', `player ${raw.id} gender is not allowed in group ${resolvedGroupId}`);
+    }
 
     players.push({
       id: raw.id,
       name: raw.name.trim(),
-      groupId: groups.length === 0 ? null : groupId,
+      groupId: resolvedGroupId,
       active: raw.active ?? true,
       joinedFromRound,
+      ...(gender ? { gender } : {}),
     });
   }
 
@@ -310,6 +325,13 @@ export function validateTournamentInput(input: TournamentInput): Result<Tourname
       mixedPools[playerId] = pool;
     }
   }
+  for (const player of players) {
+    if (player.gender === 'male') {
+      mixedPools[player.id] = 'A';
+    } else if (player.gender === 'female') {
+      mixedPools[player.id] = 'B';
+    }
+  }
 
   const groupRounds: Record<string, number> = {};
   if (groups.length === 0) {
@@ -339,7 +361,13 @@ export function validateTournamentInput(input: TournamentInput): Result<Tourname
     courts,
     groups: groups.map((group) => {
       const color = sanitizeGroupColor(group.color);
-      return color ? { id: group.id, name: group.name.trim(), color } : { id: group.id, name: group.name.trim() };
+      const genderCategory = sanitizeGroupGenderCategory(group.genderCategory);
+      return {
+        id: group.id,
+        name: group.name.trim(),
+        ...(color ? { color } : {}),
+        ...(genderCategory !== 'all' ? { genderCategory } : {}),
+      };
     }),
     players,
     matches: [],

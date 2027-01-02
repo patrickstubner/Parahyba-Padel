@@ -3,7 +3,7 @@ import { pairKey } from './ids.ts';
 import { shuffle } from './rng.ts';
 import { isPlayedMatch } from './scoring.ts';
 import { playedCountMap, pointsMap, rankIndexMap } from './standings.ts';
-import type { CourtPlan, Match, MexicanoOption, StandingRow, TeamStandingRow } from './types.ts';
+import type { CourtPlan, Match, MexicanoOption, MixedPool, StandingRow, TeamStandingRow } from './types.ts';
 import { SUPER8_PLAYER_COUNT } from './types.ts';
 
 const TEAM_SPLITS: Array<[[number, number], [number, number]]> = [
@@ -696,6 +696,283 @@ export function planTeamMexicano(args: {
   return plans;
 }
 
+
+function selectFairMixedSide(
+  side: readonly string[],
+  count: number,
+  playedOf: Map<string, number>,
+  rankOf: Map<string, number>,
+  random: boolean,
+  rng: () => number,
+): string[] {
+  if (random) {
+    const byPlayed = new Map<number, string[]>();
+    for (const id of side) {
+      const p = playedOf.get(id) ?? 0;
+      const list = byPlayed.get(p) ?? [];
+      list.push(id);
+      byPlayed.set(p, list);
+    }
+    const picked: string[] = [];
+    for (const p of [...byPlayed.keys()].sort((a, b) => a - b)) {
+      const bucket = shuffle(byPlayed.get(p) ?? [], rng);
+      for (const id of bucket) {
+        if (picked.length < count) picked.push(id);
+      }
+    }
+    return picked;
+  }
+  return [...side]
+    .sort(
+      (a, b) =>
+        (playedOf.get(a) ?? 0) - (playedOf.get(b) ?? 0) ||
+        (rankOf.get(a) ?? 999) - (rankOf.get(b) ?? 999) ||
+        (a < b ? -1 : a > b ? 1 : 0),
+    )
+    .slice(0, count);
+}
+
+function mixedCourtCost(
+  m0: string,
+  m1: string,
+  w0: string,
+  w1: string,
+  swapWomen: boolean,
+  counts: HistoryCounts,
+  value: Map<string, number>,
+  useElo: boolean,
+  courtIdx: number,
+  orderMen: Map<string, number>,
+  orderWomen: Map<string, number>,
+  windowWeight: number,
+): number {
+  const aW = swapWomen ? w1 : w0;
+  const bW = swapWomen ? w0 : w1;
+  let cost = 0;
+  cost += 1000 * (counts.partner.get(pairKey(m0, aW)) ?? 0);
+  cost += 1000 * (counts.partner.get(pairKey(m1, bW)) ?? 0);
+  cost += 120 * (counts.opponent.get(pairKey(m0, m1)) ?? 0);
+  cost += 120 * (counts.opponent.get(pairKey(m0, bW)) ?? 0);
+  cost += 120 * (counts.opponent.get(pairKey(aW, m1)) ?? 0);
+  cost += 120 * (counts.opponent.get(pairKey(aW, bW)) ?? 0);
+  const valA = (value.get(m0) ?? 0) + (value.get(aW) ?? 0);
+  const valB = (value.get(m1) ?? 0) + (value.get(bW) ?? 0);
+  cost += (useElo ? 1.5 : 8) * Math.abs(valA - valB);
+  if (windowWeight > 0) {
+    const mid = 2 * courtIdx + 0.5;
+    cost += windowWeight * Math.abs((orderMen.get(m0) ?? 0) - mid);
+    cost += windowWeight * Math.abs((orderMen.get(m1) ?? 0) - mid);
+    cost += windowWeight * Math.abs((orderWomen.get(w0) ?? 0) - mid);
+    cost += windowWeight * Math.abs((orderWomen.get(w1) ?? 0) - mid);
+  }
+  return cost;
+}
+
+function bestMixedSplitForCourt(
+  m0: string,
+  m1: string,
+  w0: string,
+  w1: string,
+  counts: HistoryCounts,
+  value: Map<string, number>,
+  useElo: boolean,
+  courtIdx: number,
+  orderMen: Map<string, number>,
+  orderWomen: Map<string, number>,
+  windowWeight: number,
+): { plan: CourtPlan; cost: number } {
+  const c0 = mixedCourtCost(m0, m1, w0, w1, false, counts, value, useElo, courtIdx, orderMen, orderWomen, windowWeight);
+  const c1 = mixedCourtCost(m0, m1, w0, w1, true, counts, value, useElo, courtIdx, orderMen, orderWomen, windowWeight);
+  if (c1 < c0 - 1e-9) {
+    return { plan: { teamA: [m0, w1], teamB: [m1, w0] }, cost: c1 };
+  }
+  return { plan: { teamA: [m0, w0], teamB: [m1, w1] }, cost: c0 };
+}
+
+/**
+ * Strict Mixed Mexicano planner: every team is guaranteed 1 pool-A (man) + 1 pool-B (woman).
+ * Handles odd/unequal counts via per-gender fairness selection, and supports all Mexicano options.
+ */
+export function planMixedMexicano(args: {
+  round: number;
+  pool: string[];
+  standings: StandingRow[];
+  teamStandings?: readonly TeamStandingRow[];
+  maxCourts: number;
+  option: MexicanoOption;
+  history: readonly Match[];
+  random: boolean;
+  useElo: boolean;
+  rng: () => number;
+  mixedPools: Readonly<Record<string, MixedPool>>;
+}): CourtPlan[] {
+  const { pool, standings, teamStandings, maxCourts, option, history, random, useElo, rng, mixedPools } = args;
+  if (pool.length < 4 || maxCourts < 1) {
+    return [];
+  }
+  if (option === 'team' && !useElo) {
+    // Filter fixed pairs to strictly valid M+F teams only.
+    const validFlat: string[] = [];
+    for (let i = 0; i + 1 < pool.length; i += 2) {
+      const a = pool[i]!;
+      const b = pool[i + 1]!;
+      const pa = mixedPools[a];
+      const pb = mixedPools[b];
+      if ((pa === 'A' && pb === 'B') || (pa === 'B' && pb === 'A')) {
+        validFlat.push(a, b);
+      }
+    }
+    return planTeamMexicano({
+      pool: validFlat,
+      teamStandings: teamStandings ?? [],
+      maxCourts,
+      history,
+      random,
+      rng,
+    });
+  }
+
+  const men = pool.filter((id) => mixedPools[id] === 'A');
+  const women = pool.filter((id) => mixedPools[id] === 'B');
+  const courts = Math.min(maxCourts, Math.floor(men.length / 2), Math.floor(women.length / 2));
+  if (courts < 1) {
+    return [];
+  }
+
+  const need = courts * 2;
+  const playedOf = playedCountMap(standings);
+  const rankOf = rankIndexMap(standings);
+  const isRandom = random || option === 'random';
+
+  const activeMen = selectFairMixedSide(men, need, playedOf, rankOf, isRandom, rng);
+  const activeWomen = selectFairMixedSide(women, need, playedOf, rankOf, isRandom, rng);
+
+  if (isRandom) {
+    const shM = shuffle(activeMen, rng);
+    const shW = shuffle(activeWomen, rng);
+    const plans: CourtPlan[] = [];
+    for (let c = 0; c < courts; c += 1) {
+      plans.push({
+        teamA: [shM[2 * c]!, shW[2 * c]!],
+        teamB: [shM[2 * c + 1]!, shW[2 * c + 1]!],
+      });
+    }
+    return plans;
+  }
+
+  const pointsOf = pointsMap(standings);
+  const elo = useElo ? computeEloRatings(pool, history) : null;
+  const value = elo ?? pointsOf;
+
+  const sortSide = (side: string[]) =>
+    [...side].sort((a, b) => {
+      if (elo) {
+        const diff = (elo.get(b) ?? 1000) - (elo.get(a) ?? 1000);
+        if (Math.abs(diff) > 1e-9) return diff;
+      }
+      return (rankOf.get(a) ?? 999) - (rankOf.get(b) ?? 999) || (a < b ? -1 : a > b ? 1 : 0);
+    });
+
+  const sortedMen = sortSide(activeMen);
+  const sortedWomen = sortSide(activeWomen);
+
+  if ((option === 'ranked' || option === 'super_mexicano') && !useElo) {
+    const plans: CourtPlan[] = [];
+    for (let c = 0; c < courts; c += 1) {
+      plans.push({
+        teamA: [sortedMen[2 * c]!, sortedWomen[2 * c + 1]!],
+        teamB: [sortedMen[2 * c + 1]!, sortedWomen[2 * c]!],
+      });
+    }
+    return plans;
+  }
+
+  const counts = buildHistoryCounts(pool, history);
+  const orderMen = new Map(sortedMen.map((id, idx) => [id, idx]));
+  const orderWomen = new Map(sortedWomen.map((id, idx) => [id, idx]));
+  const windowWeight = useElo ? 0 : 40;
+
+  const courtMen: Array<[string, string]> = [];
+  const courtWomen: Array<[string, string]> = [];
+  for (let c = 0; c < courts; c += 1) {
+    courtMen.push([sortedMen[2 * c]!, sortedMen[2 * c + 1]!]);
+    courtWomen.push([sortedWomen[2 * c]!, sortedWomen[2 * c + 1]!]);
+  }
+
+  // 2-opt swaps preserving 2 men + 2 women on every court.
+  const costOf = (c: number) =>
+    bestMixedSplitForCourt(
+      courtMen[c]![0],
+      courtMen[c]![1],
+      courtWomen[c]![0],
+      courtWomen[c]![1],
+      counts,
+      value,
+      useElo,
+      c,
+      orderMen,
+      orderWomen,
+      windowWeight,
+    ).cost;
+
+  for (let pass = 0; pass < 4; pass += 1) {
+    let improved = false;
+    for (let i = 0; i < courts; i += 1) {
+      for (let j = i + 1; j < courts; j += 1) {
+        // Try swapping men between court i and j
+        for (const a of [0, 1] as const) {
+          for (const b of [0, 1] as const) {
+            const before = costOf(i) + costOf(j);
+            const tmp = courtMen[i]![a];
+            courtMen[i]![a] = courtMen[j]![b];
+            courtMen[j]![b] = tmp;
+            const after = costOf(i) + costOf(j);
+            if (after < before - 1e-9) {
+              improved = true;
+            } else {
+              courtMen[j]![b] = courtMen[i]![a];
+              courtMen[i]![a] = tmp;
+            }
+          }
+        }
+        // Try swapping women between court i and j
+        for (const a of [0, 1] as const) {
+          for (const b of [0, 1] as const) {
+            const before = costOf(i) + costOf(j);
+            const tmp = courtWomen[i]![a];
+            courtWomen[i]![a] = courtWomen[j]![b];
+            courtWomen[j]![b] = tmp;
+            const after = costOf(i) + costOf(j);
+            if (after < before - 1e-9) {
+              improved = true;
+            } else {
+              courtWomen[j]![b] = courtWomen[i]![a];
+              courtWomen[i]![a] = tmp;
+            }
+          }
+        }
+      }
+    }
+    if (!improved) break;
+  }
+
+  return Array.from({ length: courts }, (_, c) =>
+    bestMixedSplitForCourt(
+      courtMen[c]![0],
+      courtMen[c]![1],
+      courtWomen[c]![0],
+      courtWomen[c]![1],
+      counts,
+      value,
+      useElo,
+      c,
+      orderMen,
+      orderWomen,
+      windowWeight,
+    ).plan,
+  );
+}
+
 export function planMexicano(args: {
   round: number;
   pool: string[];
@@ -707,10 +984,27 @@ export function planMexicano(args: {
   random: boolean;
   useElo: boolean;
   rng: () => number;
+  mixedPools?: Readonly<Record<string, MixedPool>>;
+  strictMixed?: boolean;
 }): CourtPlan[] {
-  const { round, pool, standings, teamStandings, maxCourts, option, history, random, useElo, rng } = args;
+  const { round, pool, standings, teamStandings, maxCourts, option, history, random, useElo, rng, mixedPools, strictMixed } = args;
   if (pool.length < 4 || maxCourts < 1) {
     return [];
+  }
+  if (strictMixed && mixedPools) {
+    return planMixedMexicano({
+      round,
+      pool,
+      standings,
+      teamStandings,
+      maxCourts,
+      option,
+      history,
+      random,
+      useElo,
+      rng,
+      mixedPools,
+    });
   }
   if (option === 'team' && !useElo) {
     return planTeamMexicano({

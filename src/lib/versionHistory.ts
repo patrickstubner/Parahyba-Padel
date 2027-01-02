@@ -19,6 +19,102 @@ export interface ChangelogEntry {
 /** Shipped product milestones for the real app, newest first. */
 export const VERSION_HISTORY: ChangelogEntry[] = [
   {
+    "id": "group-gender-categories",
+    "version": "0.13.22",
+    "date": "02.01.2027",
+    "kind": "feature",
+    "text": {
+      "pt-BR": {
+        "title": "Categorias de gênero por grupo e Misto rigoroso",
+        "items": [
+          "Cada grupo pode agora ser definido como Todos, Masculino, Feminino ou Misto, com uma etiqueta curta no emblema do grupo. Os jogadores só mostram o botão M/F quando existe pelo menos um grupo com categoria de gênero.",
+          "Nos grupos Mistos, o pareamento forma rigorosamente duplas de 1 homem e 1 mulher em Americano e Mexicano (incluindo variantes de ranking, desempate e finais), e o sistema impede mover jogadores com gênero definido para o grupo de gênero oposto.",
+          "Para emergências durante o torneio, o organizador pode ativar uma exceção única na substituição para permitir qualquer gênero naquela troca, mantendo a regra contra dois jogos ao mesmo tempo e registrando tudo no histórico de exceções."
+        ]
+      },
+      "de": {
+        "title": "Geschlechter-Kategorien pro Gruppe und striktes Mixed",
+        "items": [
+          "Jede Gruppe lässt sich nun als Alle, Herren, Damen oder Mixed festlegen, inklusive kurzem Kürzel auf dem Gruppen-Badge. Der M/F-Schalter bei den Spielenden erscheint erst, sobald mindestens eine Gruppe eine Geschlechter-Kategorie nutzt.",
+          "In Mixed-Gruppen bildet die Paarung im Americano und Mexicano (inklusive aller Varianten und Finals) strikt Teams aus 1 Mann und 1 Frau; Spielende mit gesetztem Geschlecht können nicht in die entgegengesetzte Einzelgeschlechter-Gruppe verschoben werden.",
+          "Für echte Notfälle im laufenden Turnier kann der Organisator bei einer einzelnen Einwechslung eine Ausnahme für jedes Geschlecht freischalten; die Doppelspiel-Sperre bleibt aktiv und jede Ausnahme wird im Protokoll festgehalten."
+        ]
+      },
+      "en": {
+        "title": "Group gender categories and strict Mixed pairing",
+        "items": [
+          "Each group can now be set to All, Men, Women, or Mixed, with a short tag on the group badge. The lightweight M/F toggle on players only appears when at least one group uses a gender category.",
+          "Mixed groups strictly pair 1 man + 1 woman per team in both Americano and Mexicano (including all variants and finals), and players with a set gender cannot be moved into an opposite single-gender group.",
+          "For real emergencies during live play, the organizer can toggle a one-off any-gender override on a single substitution; the two-courts-at-once clash rule still applies and every override is recorded in the append-only override log."
+        ]
+      },
+      "es": {
+        "title": "Categorías de género por grupo y Mixto estricto",
+        "items": [
+          "Cada grupo puede configurarse como Todos, Hombres, Mujeres o Mixto, con una etiqueta corta en la insignia del grupo. El botón M/F en los jugadores solo aparece cuando al menos un grupo usa categoría de género.",
+          "En los grupos Mixtos el emparejamiento forma estrictamente parejas de 1 hombre y 1 mujer en Americano y Mexicano (incluidas todas las variantes y finales), y no se puede mover a jugadores con género definido al grupo del género opuesto.",
+          "Para emergencias reales durante el torneo, el organizador puede activar una excepción puntual para permitir cualquier género en una sustitución, manteniendo la regla contra jugar en dos pistas a la vez y registrándola en el historial."
+        ]
+      },
+      "fr": {
+        "title": "Catégories de genre par groupe et Mixte strict",
+        "items": [
+          "Chaque groupe peut désormais être défini sur Tous, Hommes, Femmes ou Mixte, avec une courte mention sur le badge du groupe. Le bouton M/F n'apparaît sur les joueurs que lorsqu'au moins un groupe utilise une catégorie de genre.",
+          "Dans les groupes Mixtes, le tirage associe strictement 1 homme et 1 femme par équipe en Americano et Mexicano (y compris toutes les variantes et finales), et un joueur au genre défini ne peut pas être déplacé vers le groupe du genre opposé.",
+          "En cas d'urgence réelle pendant le tournoi, l'organisateur peut activer une exception ponctuelle pour autoriser tout genre lors d'un remplacement ; la règle des deux terrains simultanés reste active et chaque exception est journalisée."
+        ]
+      },
+      "it": {
+        "title": "Categorie di genere per gruppo e Misto rigoroso",
+        "items": [
+          "Ogni gruppo può ora essere impostato su Tutti, Uomini, Donne o Misto, con una breve etichetta sul badge del gruppo. Il selettore M/F sui giocatori compare solo quando almeno un gruppo usa una categoria di genere.",
+          "Nei gruppi Misti l'abbinamento forma rigorosamente coppie di 1 uomo e 1 donna in Americano e Mexicano (incluse tutte le varianti e le finali), e non è possibile spostare giocatori con genere impostato nel gruppo del genere opposto.",
+          "Per vere emergenze durante il torneo, l'organizzatore può attivare un'eccezione singola per consentire qualsiasi genere in una sostituzione, mantenendo il divieto di due campi contemporanei e registrando tutto nel registro delle eccezioni."
+        ]
+      },
+      "nl": {
+        "title": "Geslachtscategorieën per groep en strikt Gemengd",
+        "items": [
+          "Elke groep kan nu worden ingesteld op Alle, Heren, Dames of Gemengd, met een kort label op de groepsbadge. De M/F-knop bij spelers verschijnt alleen wanneer minstens één groep een geslachtscategorie gebruikt.",
+          "In Gemengde groepen worden in Americano en Mexicano (inclusief alle varianten en finales) strikt koppels van 1 man en 1 vrouw gevormd, en spelers met een ingesteld geslacht kunnen niet naar de tegenovergestelde groep worden verplaatst.",
+          "Voor echte noodgevallen tijdens het toernooi kan de organisator bij een enkele wissel elk geslacht toestaan; het verbod op twee banen tegelijk blijft gelden en elke uitzondering wordt vastgelegd in het logboek."
+        ]
+      },
+      "pl": {
+        "title": "Kategorie płci w grupach i ścisły Mikst",
+        "items": [
+          "Każdą grupę można teraz ustawić jako Wszyscy, Mężczyźni, Kobiety lub Mikst, z krótkim oznaczeniem na plakietce grupy. Przełącznik M/F przy graczach pojawia się tylko wtedy, gdy co najmniej jedna grupa korzysta z kategorii płci.",
+          "W grupach Mikst pary w Americano i Mexicano (w tym wszystkie warianty i finały) są tworzone ściśle z 1 mężczyzny i 1 kobiety, a graczy z ustawioną płcią nie można przenieść do grupy przeciwnej płci.",
+          "W nagłych sytuacjach podczas turnieju organizator może włączyć jednorazowy wyjątek dla dowolnej płci przy jednej zmianie; zakaz gry na dwóch kortach naraz nadal obowiązuje, a każdy wyjątek trafia do dziennika."
+        ]
+      },
+      "ru": {
+        "title": "Категории по полу в группах и строгий Микст",
+        "items": [
+          "Для каждой группы теперь можно выбрать Все, Мужчины, Женщины или Микст с короткой меткой на значке группы. Переключатель M/F у игроков показывается только тогда, когда хотя бы в одной группе задана категория по полу.",
+          "В группах Микст пары в Американо и Мексикано (включая все варианты и финалы) строго формируются из 1 мужчины и 1 женщины, а игроков с указанным полом нельзя перенести в группу противоположного пола.",
+          "В экстренном случае во время турнира организатор может включить разовое исключение для любого пола при одной замене; запрет игры на двух кортах одновременно сохраняется, а каждое исключение записывается в журнал."
+        ]
+      },
+      "sv": {
+        "title": "Könskategorier per grupp och strikt Mixed",
+        "items": [
+          "Varje grupp kan nu ställas in på Alla, Herrar, Damer eller Mixed, med en kort etikett på gruppbrickan. M/F-knappen på spelare visas bara när minst en grupp använder en könskategori.",
+          "I Mixed-grupper paras lagen strikt som 1 man och 1 kvinna i både Americano och Mexicano (inklusive alla varianter och finaler), och spelare med angivet kön kan inte flyttas till gruppen för motsatt kön.",
+          "Vid verkliga nödfall under turneringen kan arrangören slå på ett engångsundantag för valfritt kön vid ett enskilt byte; spärren mot två banor samtidigt gäller fortfarande och varje undantag loggas."
+        ]
+      },
+      "ht": {
+        "title": "Kategori sèks pa gwoup ak Miks strik",
+        "items": [
+          "Kounye a ou ka mete chak gwoup sou Tout, Gason, Fi oswa Miks, ak yon ti etikèt sou badj gwoup la. Bouton M/F sou jwè yo parèt sèlman lè omwen yon gwoup itilize yon kategori sèks.",
+          "Nan gwoup Miks yo, pè yo fòme strikteman ak 1 gason ak 1 fi nan Americano ak Mexicano (ansanm ak tout varyant ak final yo), epi ou pa ka deplase yon jwè ki gen sèks li defini nan gwoup sèks opoze a.",
+          "Pou vrè ijans pandan tounwa a, òganizatè a ka aktive yon eksepsyon pou yon sèl ranplasman pou pèmèt nenpòt sèks; règ kont jwe sou de teren an menm tan rete aktif epi chak eksepsyon anrejistre nan jounal la."
+        ]
+      }
+    }
+  },
+  {
     "id": "expanded-group-colors",
     "version": "0.13.21",
     "date": "02.01.2027",

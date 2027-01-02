@@ -28,6 +28,7 @@ interface GroupRow {
   name: string;
   color: string | null;
   court_priorities: string | null;
+  gender_category?: string | null;
 }
 
 interface CourtRow {
@@ -42,6 +43,7 @@ interface PlayerRow {
   group_id: string | null;
   active: number;
   joined_from_round: number;
+  gender?: string | null;
 }
 
 interface MatchRow {
@@ -71,6 +73,46 @@ interface RoundRow {
 
 const MATCH_COLUMNS =
   'id, group_id, round_number, court_number, team_a_p1, team_a_p2, team_b_p1, team_b_p2, score_a, score_b, status, voided, stage, placement_rank';
+
+async function loadGroupRows(db: D1Database, tournamentId: string): Promise<GroupRow[]> {
+  try {
+    return await queryAll<GroupRow>(
+      db,
+      'SELECT id, name, color, court_priorities, gender_category FROM groups WHERE tournament_id = ? ORDER BY rowid ASC',
+      [tournamentId],
+    );
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    if (/no such column:\s*gender_category/i.test(msg)) {
+      return await queryAll<GroupRow>(
+        db,
+        'SELECT id, name, color, court_priorities FROM groups WHERE tournament_id = ? ORDER BY rowid ASC',
+        [tournamentId],
+      );
+    }
+    throw err;
+  }
+}
+
+async function loadPlayerRows(db: D1Database, tournamentId: string): Promise<PlayerRow[]> {
+  try {
+    return await queryAll<PlayerRow>(
+      db,
+      'SELECT id, name, group_id, active, joined_from_round, gender FROM players WHERE tournament_id = ? ORDER BY rowid ASC',
+      [tournamentId],
+    );
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    if (/no such column:\s*gender/i.test(msg)) {
+      return await queryAll<PlayerRow>(
+        db,
+        'SELECT id, name, group_id, active, joined_from_round FROM players WHERE tournament_id = ? ORDER BY rowid ASC',
+        [tournamentId],
+      );
+    }
+    throw err;
+  }
+}
 
 /** Loads match rows including finish_seq; falls back when migration 0013 is not applied yet. */
 async function loadMatchRows(db: D1Database, tournamentId: string): Promise<MatchRow[]> {
@@ -212,17 +254,9 @@ export async function loadPublicTournament(
   const isPublicDraft = !privateAccess && normalizedStatus === 'draft';
 
   const [groups, courts, players, matches, rounds, sponsors] = await Promise.all([
-    queryAll<GroupRow>(
-      db,
-      'SELECT id, name, color, court_priorities FROM groups WHERE tournament_id = ? ORDER BY rowid ASC',
-      [tournament.id],
-    ),
+    loadGroupRows(db, tournament.id),
     queryAll<CourtRow>(db, 'SELECT position, name, livestream_url FROM courts WHERE tournament_id = ? ORDER BY position ASC', [tournament.id]),
-    queryAll<PlayerRow>(
-      db,
-      'SELECT id, name, group_id, active, joined_from_round FROM players WHERE tournament_id = ? ORDER BY rowid ASC',
-      [tournament.id],
-    ),
+    loadPlayerRows(db, tournament.id),
     isPublicDraft ? Promise.resolve<MatchRow[]>([]) : loadMatchRows(db, tournament.id),
     queryAll<RoundRow>(db, 'SELECT group_id, round_number, pairing_mode FROM rounds WHERE tournament_id = ? ORDER BY round_number DESC', [tournament.id]),
     loadActivePublicSponsors(db, tournament.id, privateAccess),
@@ -281,9 +315,16 @@ export async function loadPublicTournament(
     ...(scheduleDays.length >= 2 ? { scheduleDays } : {}),
     groups: groups.map((group) => {
       const color = sanitizeStoredGroupColor(group.color);
-      return color
-        ? { id: unscopeId(tournament.id, group.id), name: group.name, color }
-        : { id: unscopeId(tournament.id, group.id), name: group.name };
+      const genderCategory =
+        group.gender_category === 'men' || group.gender_category === 'women' || group.gender_category === 'mixed'
+          ? group.gender_category
+          : undefined;
+      return {
+        id: unscopeId(tournament.id, group.id),
+        name: group.name,
+        ...(color ? { color } : {}),
+        ...(genderCategory ? { genderCategory } : {}),
+      };
     }),
     courts: courts.map((court) => {
       if (isPublicDraft) {
@@ -306,6 +347,7 @@ export async function loadPublicTournament(
       groupId: unscopeNullableId(tournament.id, player.group_id),
       active: player.active === 1,
       joinedFromRound: player.joined_from_round,
+      ...(player.gender === 'male' || player.gender === 'female' ? { gender: player.gender } : {}),
     })),
     matches: isPublicDraft
       ? []
