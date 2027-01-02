@@ -709,7 +709,6 @@ export const ht: CopyBundle = {
   finalsBracketUpdated: "Koreksyon an anrejistre — pwochen wonn final la mete ajou otomatikman.",
   finalsModeRoundOf32: "Sezyèm + Wityèm + Ka + Demi + Final",
   stageRoundOf32: "Sezyèm de final",
-  finalsPerGroupTitle: "Wonn final pou chak gwoup",
   etaApproxTime: "~{time}",
   etaApproxNote: "Lè yo se estimasyon epi yo ajiste otomatikman selon ritm tounwa a.",
   voidMatchAction: "Anile",

@@ -709,7 +709,6 @@ export const nl: CopyBundle = {
   finalsBracketUpdated: "Correctie opgeslagen — de volgende finaleronde is automatisch bijgewerkt.",
   finalsModeRoundOf32: "Laatste 32 + Achtste + Kwart + Halve + Finale",
   stageRoundOf32: "Laatste 32",
-  finalsPerGroupTitle: "Finalerondes per groep",
   etaApproxTime: "ca. {time}",
   etaApproxNote: "Tijden zijn richttijden en passen zich automatisch aan het toernooitempo aan.",
   voidMatchAction: "Ongeldig maken",

@@ -709,7 +709,6 @@ export const ru: CopyBundle = {
   finalsBracketUpdated: "Исправление сохранено — следующий финальный раунд обновлён автоматически.",
   finalsModeRoundOf32: "1/16 финала + 1/8 + 1/4 + 1/2 + Финал",
   stageRoundOf32: "1/16 финала",
-  finalsPerGroupTitle: "Финальные раунды по группам",
   etaApproxTime: "~{time}",
   etaApproxNote: "Время ориентировочное и автоматически подстраивается под темп турнира.",
   voidMatchAction: "Аннулировать",

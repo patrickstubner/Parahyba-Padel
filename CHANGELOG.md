@@ -4,6 +4,12 @@ All notable changes to Parahyba Padel are documented in this file.
 
 ## [Unreleased]
 
+## [0.13.24] (2027-01-02)
+
+### Changed
+- **Finals in the group editor (#147):** Each active Americano group now shows its finals checkbox, finals format dropdown, team count and minimum team hints directly below the group row and above the gender options. The separate "Final rounds per group" section and its translation key are removed.
+- Existing per-group values and defaults are unchanged. The shared seeding hint appears once below the group list. Tournaments without active groups keep the tournament-wide finals setting. No database migration and no new dependencies.
+
 ## [0.13.23] — 2027-01-02
 
 ### Changed

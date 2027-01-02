@@ -709,7 +709,6 @@ export const sv: CopyBundle = {
   finalsBracketUpdated: "Rättelsen sparad — nästa slutspelsrunda uppdaterades automatiskt.",
   finalsModeRoundOf32: "Sextondelsfinal + Åttondel + Kvart + Semi + Final",
   stageRoundOf32: "Sextondelsfinal",
-  finalsPerGroupTitle: "Slutspel per grupp",
   etaApproxTime: "ca {time}",
   etaApproxNote: "Tiderna är ungefärliga och anpassas automatiskt efter turneringens tempo.",
   voidMatchAction: "Annullera",

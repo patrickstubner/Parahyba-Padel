@@ -5112,6 +5112,75 @@ form .pp-label[for='login-email'] {
   gap: 6px;
 }
 
+.pp-group-finals {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  min-width: 0;
+  margin-left: 28px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(7, 25, 71, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.pp-group-finals-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  min-width: 0;
+  min-height: 28px;
+  cursor: pointer;
+  font-weight: 800;
+  font-size: 13px;
+  color: #FFFFFF;
+}
+
+.pp-group-finals-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pp-group-finals-label input {
+  flex-shrink: 0;
+  margin: 0;
+  accent-color: #D8F028;
+}
+
+.pp-group-finals .pp-group-finals-teams {
+  font-size: 11px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.pp-group-finals .pp-select {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.pp-group-item {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.pp-group-item:has(.pp-group-finals) + .pp-group-item {
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+@media (max-width: 340px) {
+  .pp-group-finals {
+    margin-left: 0;
+    padding: 8px;
+  }
+}
+
 .pp-group-gender-checkboxes {
   display: flex;
   flex-wrap: wrap;
