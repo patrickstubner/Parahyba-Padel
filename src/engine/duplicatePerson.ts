@@ -1,5 +1,6 @@
 import { personOf } from './substitutePlayer.ts';
-import type { CourtPlan } from './types.ts';
+import type { CourtPlan, MixedPool } from './types.ts';
+import { isMixedPair } from './gender.ts';
 
 function planPlayers(plan: CourtPlan): string[] {
   return [...plan.teamA, ...plan.teamB];
@@ -82,7 +83,42 @@ function pairPlayers(players: string[], limit: number): CourtPlan[] {
  * conflicting match is dropped and its participants sit out that round.
  * Plans without such conflicts are returned unchanged.
  */
-export function avoidDuplicatePersons(plans: CourtPlan[], pool: readonly string[], teamMode: boolean): CourtPlan[] {
+/** Repairs conflicting individual matches while keeping every team mixed (one man and one woman). */
+function pairMixedPlayers(players: string[], limit: number, pools: Readonly<Record<string, MixedPool>>): CourtPlan[] {
+  const result: CourtPlan[] = [];
+  let free = [...players];
+  while (result.length < limit) {
+    const a = free.filter((id) => pools[id] === 'A');
+    const b = free.filter((id) => pools[id] === 'B');
+    let found: [string, string, string, string] | null = null;
+    search: for (let i = 0; i < a.length; i += 1) {
+      for (let j = i + 1; j < a.length; j += 1) {
+        for (let k = 0; k < b.length; k += 1) {
+          for (let l = k + 1; l < b.length; l += 1) {
+            const four: [string, string, string, string] = [a[i]!, b[k]!, a[j]!, b[l]!];
+            if (!hasDuplicatePerson(four)) {
+              found = four;
+              break search;
+            }
+          }
+        }
+      }
+    }
+    if (!found) break;
+    const [m1, f1, m2, f2] = found;
+    result.push({ teamA: [m1, f1], teamB: [m2, f2] });
+    const used = new Set<string>(found);
+    free = free.filter((id) => !used.has(id));
+  }
+  return result;
+}
+
+export function avoidDuplicatePersons(
+  plans: CourtPlan[],
+  pool: readonly string[],
+  teamMode: boolean,
+  strictMixedPools?: Readonly<Record<string, MixedPool>>,
+): CourtPlan[] {
   if (plans.length === 0 || !plansHaveDuplicatePerson(plans)) {
     return plans;
   }
@@ -91,10 +127,16 @@ export function avoidDuplicatePersons(plans: CourtPlan[], pool: readonly string[
   const good = plans.filter((plan) => !hasDuplicatePerson(planPlayers(plan)));
   const bad = plans.filter((plan) => hasDuplicatePerson(planPlayers(plan)));
   if (teamMode) {
-    const flexible: Array<[string, string]> = [...bad.flatMap((plan) => [plan.teamA, plan.teamB]), ...teamsOf(sittingOut)];
+    const sittingTeams = strictMixedPools
+      ? teamsOf([...pool]).filter(([a, b]) => !playing.has(a) && !playing.has(b)).filter((team) => isMixedPair(team, strictMixedPools))
+      : teamsOf(sittingOut);
+    const flexible: Array<[string, string]> = [...bad.flatMap((plan) => [plan.teamA, plan.teamB]), ...sittingTeams];
     return [...good, ...pairTeams(flexible, bad.length)];
   }
   const flexible = [...bad.flatMap(planPlayers), ...sittingOut];
+  if (strictMixedPools) {
+    return [...good, ...pairMixedPlayers(flexible, bad.length, strictMixedPools)];
+  }
   return [...good, ...pairPlayers(flexible, bad.length)];
 }
 

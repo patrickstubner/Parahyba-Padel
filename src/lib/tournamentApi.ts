@@ -2,7 +2,7 @@ import { sanitizeMultiGroupOverrides } from './multiGroupOverrides.ts';
 import { isGroupColorId } from './groupColors.ts';
 import { parsePodiumEntries } from './podium.ts';
 import { sanitizeScheduleDays } from './scheduleDays.ts';
-import type { KnockoutStage, MatchStatus, PairingMode, TournamentDay } from '../engine/types.ts';
+import type { GroupGenderCategory, KnockoutStage, MatchStatus, PairingMode, PlayerGender, TournamentDay } from '../engine/types.ts';
 import type { StoredTournament } from '../state/storage.ts';
 import { isOverviewTournament, type OverviewTournament } from '../state/tournamentCatalog.ts';
 
@@ -22,9 +22,9 @@ export interface TournamentSnapshotPayload {
   pairingMode: PairingMode;
   isTest: boolean;
   isPrivateTest: boolean;
-  groups: Array<{ id: string; name: string; courtCount: number; color?: string; courtPriorities?: number[] }>;
+  groups: Array<{ id: string; name: string; courtCount: number; color?: string; genderCategory?: GroupGenderCategory; courtPriorities?: number[] }>;
   courts: Array<{ number: number; name: string; livestreamUrl: string | null }>;
-  players: Array<{ id: string; name: string; groupId: string | null; active: boolean; joinedFromRound: number }>;
+  players: Array<{ id: string; name: string; groupId: string | null; active: boolean; joinedFromRound: number; gender?: PlayerGender }>;
   matches: Array<{
     id: string;
     groupId: string | null;
@@ -136,6 +136,7 @@ export function buildTournamentSnapshot(tournament: StoredTournament): Tournamen
       groupId: player.groupId,
       active: player.active,
       joinedFromRound: player.joinedFromRound,
+      ...(player.gender === 'male' || player.gender === 'female' ? { gender: player.gender } : {}),
     })),
     matches: engine.matches.map((match) => ({
       id: match.id,

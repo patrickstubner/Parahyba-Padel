@@ -1,6 +1,6 @@
 import type { Locale } from '../i18n.ts';
 import { withGroupColors, withNewGroupColors, type GroupColorId } from '../lib/groupColors.ts';
-import type { AmericanoFinalsMode, AmericanoVariant, ScoreMode, ScoreUnit, TournamentDay, TournamentFormat } from '../engine/types.ts';
+import type { AmericanoFinalsMode, AmericanoVariant, GroupGenderCategory, PlayerGender, ScoreMode, ScoreUnit, TournamentDay, TournamentFormat } from '../engine/types.ts';
 import { areStorageWritesEnabled } from './storageGate.ts';
 
 export type MexicanoAlgo = 'classic' | 'rotation' | 'swiss' | 'elo' | 'super8' | 'rei' | 'super_mexicano' | 'team';
@@ -10,6 +10,8 @@ export interface SetupPlayer {
   name: string;
   groupId: string | null;
   mixedPool: 'A' | 'B';
+  /** Optional player gender; relevant when any active group uses a gendered category. */
+  gender?: PlayerGender;
 }
 
 export interface SetupGroup {
@@ -17,6 +19,8 @@ export interface SetupGroup {
   name: string;
   /** Optional palette id of the group color. */
   color?: GroupColorId;
+  /** Optional gender category ('all' | 'men' | 'women' | 'mixed'). Defaults to 'all'. */
+  genderCategory?: GroupGenderCategory;
   active: boolean;
   finalsEnabled?: boolean;
   finalsMode?: AmericanoFinalsMode;

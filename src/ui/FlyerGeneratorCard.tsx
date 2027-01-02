@@ -1,3 +1,4 @@
+import { groupDisplayName } from '../lib/groupDisplayName.ts';
 import { resolveGroupColors } from '../lib/groupColors.ts';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CopyBundle, Locale } from '../i18n.ts';
@@ -60,7 +61,7 @@ export function flyerContentFromDraft(
     dateText,
     timeText,
     formatText: rules.title,
-    groups: activeGroups(draft).map((group) => group.name),
+    groups: activeGroups(draft).map((group) => groupDisplayName(group, copy)),
     groupColors: (() => {
       const active = activeGroups(draft);
       const colors = resolveGroupColors(draft.groups);

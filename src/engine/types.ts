@@ -26,6 +26,8 @@ export type ScoreUnit = 'games' | 'points';
 export type ScoreMode = 'total' | 'target';
 export type MatchStatus = 'scheduled' | 'live' | 'done';
 export type MixedPool = 'A' | 'B';
+export type GroupGenderCategory = 'all' | 'men' | 'women' | 'mixed';
+export type PlayerGender = 'male' | 'female';
 export type TournamentStatus = 'draft' | 'live' | 'completed';
 
 /**
@@ -71,6 +73,8 @@ export interface Player {
   groupId: string | null;
   active: boolean;
   joinedFromRound: number;
+  /** Optional player gender; relevant only in gendered groups (men, women, mixed). */
+  gender?: PlayerGender;
 }
 
 export interface Group {
@@ -78,6 +82,8 @@ export interface Group {
   name: string;
   /** Optional palette id of the group color (see src/lib/groupColors.ts). Missing on older tournaments. */
   color?: GroupColorId;
+  /** Optional gender category ('all' | 'men' | 'women' | 'mixed'). Missing defaults to 'all'. */
+  genderCategory?: GroupGenderCategory;
 }
 
 export interface Court {

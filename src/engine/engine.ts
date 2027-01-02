@@ -3,15 +3,18 @@ import { planSmartAmericanoRound } from './smartAmericano.ts';
 import { americanoGroupRounds, finalsStatus, planNextFinalsRound, resolveGroupFinalsConfig } from './finals.ts';
 import { assignRankedCourts, allocateCourts, priorityOrder } from './courts.ts';
 import { err, ok, type Result } from './errors.ts';
+import { groupCategoryOf, isGenderAllowedInGroup, isMixedGroup, isPlayerGender, isStrictMixedGroup, resolveMixedPools, sanitizePlayerGender } from './gender.ts';
 import { mergeGroups, renameGroup } from './groups.ts';
 import { isNonEmptyName, isValidEngineId, matchId } from './ids.ts';
 import { planMexicano } from './mexicano.ts';
 import { isEloAlgo, isFixedTeamConfig, normalizeMexicanoOption, pairingModeFor } from './options.ts';
 import { createRng } from './rng.ts';
 import { isPlayedMatch, isSettledMatch, isVoidedMatch, validateScorePair } from './scoring.ts';
-import { computeStandings, computeTeamStandings } from './standings.ts';
+import { computeStandings, computeTeamStandings, fixedTeamsOf } from './standings.ts';
+import { genderOfPerson, gendersByPerson, isMixedPair, isPersonAllowedInGroup } from './gender.ts';
 import type {
   AmericanoVariant,
+  PlayerGender,
   CourtPlan,
   GenerateRoundOptions,
   GeneratedRound,
@@ -24,7 +27,7 @@ import type {
 import { MIN_PLAYERS, OPEN_GROUP_KEY, SUPER8_PLAYER_COUNT } from './types.ts';
 import { eligiblePlayers, openCourts, validateTournamentInput } from './validation.ts';
 import { avoidDuplicatePersons, avoidDuplicatePersonsInKnockout, plansHaveDuplicatePerson, replaceConflictingKnockoutSeeds } from './duplicatePerson.ts';
-import { hasSubstitutions } from './substitutePlayer.ts';
+import { hasSubstitutions, personOf, replacedRecordOf } from './substitutePlayer.ts';
 import { linkedPersonOf, multiGroupBlockForRound, personName, reopenClash, stampFinishSequence } from './multiGroup.ts';
 import { seededPairsForFinals } from './finals.ts';
 
@@ -174,22 +177,26 @@ function plansForPool(
   const random = options.random === true || mexicanoOption === 'random';
   const rng = options.rng ?? createRng(state.config.seed + roundNumber * 1009 + (groupId ? groupId.length : 0));
 
+  const strictMixed = isStrictMixedGroup(state, groupId);
+  const mixedForGroup = isMixedGroup(state, groupId);
+  const effectiveMixedPools = resolveMixedPools(state.players, state.mixedPools, strictMixed, groupId);
+
   if (state.config.format === 'americano') {
     const smart = planSmartAmericanoRound(state, groupId, roundNumber, pool, maxCourts, americanoVariant);
     if (smart !== null) {
       return { plans: smart, random: false, mexicanoOption, americanoVariant, useElo };
     }
-    if (americanoVariant === 'individual') {
-      return { plans: planIndividualAmericano(roundNumber, pool, maxCourts), random: false, mexicanoOption, americanoVariant, useElo };
-    }
-    if (americanoVariant === 'mixed') {
+    if (americanoVariant !== 'team' && mixedForGroup) {
       return {
-        plans: planMixedAmericano(roundNumber, pool, maxCourts, state.mixedPools),
+        plans: planMixedAmericano(roundNumber, pool, maxCourts, effectiveMixedPools, strictMixed),
         random: false,
         mexicanoOption,
         americanoVariant,
         useElo,
       };
+    }
+    if (americanoVariant === 'individual') {
+      return { plans: planIndividualAmericano(roundNumber, pool, maxCourts), random: false, mexicanoOption, americanoVariant, useElo };
     }
     return { plans: planTeamAmericano(roundNumber, pool, maxCourts), random: false, mexicanoOption, americanoVariant, useElo };
   }
@@ -208,6 +215,7 @@ function plansForPool(
     random,
     useElo,
     rng,
+    ...(strictMixed ? { mixedPools: effectiveMixedPools, strictMixed: true } : {}),
   });
   return { plans, random, mexicanoOption, americanoVariant, useElo };
 }
@@ -330,6 +338,27 @@ export function generateRound(state: TournamentState, options: GenerateRoundOpti
     return err('INVALID_COURT', 'no court is available for this group round');
   }
 
+  if (isStrictMixedGroup(state, groupId)) {
+    const fixed = isFixedTeamConfig({
+      format: state.config.format,
+      americanoVariant,
+      mexicanoOption,
+      useElo: options.mexicanoOption ? isEloAlgo(options.mexicanoOption) : state.config.useElo,
+    });
+    if (fixed && !generatingFinals) {
+      const pools = resolveMixedPools(state.players, state.mixedPools, true, groupId);
+      const invalid = fixedTeamsOf(pool).find((team) => !isMixedPair(team, pools));
+      const group = state.groups.find((item) => item.id === groupId);
+      if (invalid) {
+        const names = invalid.map((id) => state.players.find((player) => player.id === id)?.name ?? id);
+        return err(
+          'GROUP_GENDER_MISMATCH',
+          'invalid fixed team ' + names.join(' + ') + ' in Mixed group ' + (group?.name ?? groupId) + ': every fixed team must consist of 1 man and 1 woman',
+        );
+      }
+    }
+  }
+
   let planned = generatingFinals
     ? (() => {
         const ko = planNextFinalsRound(state, groupId);
@@ -360,6 +389,9 @@ export function generateRound(state: TournamentState, options: GenerateRoundOpti
   if ('error' in planned && planned.error) {
     return planned.error;
   }
+  const strictPools = isStrictMixedGroup(state, groupId)
+    ? resolveMixedPools(state.players, state.mixedPools, true, groupId)
+    : undefined;
   if (hasSubstitutions(state)) {
     const teamMode = isFixedTeamConfig({
       format: state.config.format,
@@ -371,7 +403,7 @@ export function generateRound(state: TournamentState, options: GenerateRoundOpti
       ...planned,
       plans: generatingFinals
         ? avoidDuplicatePersonsInKnockout(planned.plans)
-        : avoidDuplicatePersons(planned.plans, pool, teamMode),
+        : avoidDuplicatePersons(planned.plans, pool, teamMode, strictPools),
     };
   }
   if (generatingFinals && plansHaveDuplicatePerson(planned.plans)) {
@@ -386,6 +418,40 @@ export function generateRound(state: TournamentState, options: GenerateRoundOpti
   }
   if (planned.plans.length === 0) {
     return err('INVALID_STATE', 'could not build pairings for this round');
+  }
+  // Final invariant for every planner, including Smart Americano, finals and duplicate-person repairs.
+  {
+    const category = groupCategoryOf(state.groups, groupId);
+    if (category === 'men' || category === 'women') {
+      const genders = gendersByPerson(state.players);
+      for (const plan of planned.plans) {
+        for (const id of [...plan.teamA, ...plan.teamB]) {
+          const player = state.players.find((item) => item.id === id);
+          const known = genders.get(personOf(id)) ?? new Set<PlayerGender>();
+          if (!player || player.groupId !== groupId) {
+            return err('GROUP_GENDER_MISMATCH', 'player ' + id + ' does not belong to this group');
+          }
+          for (const gender of known) {
+            if (!isGenderAllowedInGroup(gender, category) && replacedRecordOf(state, id) === null) {
+              return err('GROUP_GENDER_MISMATCH', 'player ' + player.name + ' gender is not allowed in group ' + groupId);
+            }
+          }
+        }
+      }
+    }
+    if (strictPools) {
+      for (const plan of planned.plans) {
+        for (const team of [plan.teamA, plan.teamB]) {
+          if (!isMixedPair(team, strictPools)) {
+            const names = team.map((id) => state.players.find((player) => player.id === id)?.name ?? id);
+            return err(
+              'GROUP_GENDER_MISMATCH',
+              'invalid team ' + names.join(' + ') + ' in Mixed group: every team must consist of 1 man and 1 woman',
+            );
+          }
+        }
+      }
+    }
   }
 
   const assigned = generatingFinals
@@ -834,7 +900,7 @@ export function recalculateCurrentRound(
 
 export function addLateJoiner(
   state: TournamentState,
-  player: { id: string; name: string; groupId?: string | null },
+  player: { id: string; name: string; groupId?: string | null; gender?: PlayerGender },
 ): Result<TournamentState> {
   if (state.config.format === 'mexicano' && state.config.mexicanoOption === 'super8') {
     return err('LATE_JOIN_BLOCKED', 'late joiners are blocked in Super 8');
@@ -845,10 +911,26 @@ export function addLateJoiner(
   if (!isValidEngineId(player.id) || !isNonEmptyName(player.name)) {
     return err('INVALID_PLAYER', 'late joiner needs a valid id and name');
   }
+  if (player.gender !== undefined && !isPlayerGender(player.gender)) {
+    return err('INVALID_PLAYER', 'invalid gender for late joiner');
+  }
+  const requestedGender = sanitizePlayerGender(player.gender);
+  const linkedGender = genderOfPerson(state.players, player.id);
+  if (requestedGender && linkedGender && requestedGender !== linkedGender) {
+    return err('GROUP_GENDER_MISMATCH', 'late joiner gender conflicts with another entry of the same person');
+  }
+  const gender = requestedGender ?? linkedGender;
 
   const groupId = state.groups.length === 0 ? null : (player.groupId ?? smallestGroupId(state));
   if (state.groups.length > 0 && (groupId === null || !state.groups.some((group) => group.id === groupId))) {
     return err('INVALID_GROUP', 'late joiner must belong to an existing group');
+  }
+  if (
+    groupId !== null &&
+    (!isGenderAllowedInGroup(gender, groupCategoryOf(state.groups, groupId)) ||
+      !isPersonAllowedInGroup(state.players, player.id, groupCategoryOf(state.groups, groupId)))
+  ) {
+    return err('GROUP_GENDER_MISMATCH', 'late joiner gender is not allowed in the target group');
   }
 
   const current = currentRoundOf(state, groupId);
@@ -859,11 +941,20 @@ export function addLateJoiner(
     groupId,
     active: true,
     joinedFromRound,
+    ...(gender ? { gender } : {}),
   };
+
+  const mixedPools =
+    gender === 'male'
+      ? { ...state.mixedPools, [player.id]: 'A' as const }
+      : gender === 'female'
+        ? { ...state.mixedPools, [player.id]: 'B' as const }
+        : state.mixedPools;
 
   return ok({
     ...state,
     players: [...state.players, nextPlayer],
+    mixedPools,
   });
 }
 

@@ -1,3 +1,4 @@
+import { parsePodiumEntries, podiumForTournamentState } from './lib/podium.ts';
 import { fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import {
@@ -183,6 +184,31 @@ describe('9:16 Instagram Story podium / results graphic', () => {
     });
     expect(groupedContent.groups).toHaveLength(2);
     expect(groupedContent.groups[0]?.groupColor).toBe('amber');
+    const categorized = {
+      ...done.value,
+      groups: done.value.groups.map((group, index) => ({
+        ...group,
+        name: 'Category group ' + String(index + 1),
+        genderCategory: index === 0 ? ('women' as const) : ('mixed' as const),
+      })),
+    };
+    const categorizedResults = buildResultsGraphicContent({
+      copy: COPY.de,
+      locale: 'de',
+      title: 'Results',
+      eventDate: '2026-12-28',
+      state: categorized,
+      showStandings: true,
+      publicLink: null,
+    });
+    expect(categorizedResults.groups.map((group) => group.groupName)).toEqual(['Category group 1 (Frauen)', 'Category group 2 (Mixed)']);
+    const podium = podiumForTournamentState(categorized);
+    expect(podium.map((entry) => [entry.groupName, entry.genderCategory])).toEqual([
+      ['Category group 1', 'women'],
+      ['Category group 2', 'mixed'],
+    ]);
+    expect(parsePodiumEntries(podium)).toEqual(podium);
+    expect(categorized.groups[0]?.name).toBe('Category group 1');
     expect(groupedContent.link?.url).toBe('https://parahyba-padel.pages.dev/t/parahyba-open');
 
     // Open ungrouped tournament with standings table & invalid link rejected.

@@ -4,6 +4,22 @@ All notable changes to Parahyba Padel are documented in this file.
 
 ## [Unreleased]
 
+## [0.13.22] — 2027-01-02
+
+### Added
+- **Group gender categories & optional player gender (#142):** Each group on the Setup screen has two checkboxes, Women and Men, on one line (wrapping only on very narrow screens), with a translated explanation underneath. Neither checked means `all`, only Women means `women`, only Men means `men`, and both means `mixed`. Categorized groups display a localized suffix such as `Avançado (Mixed)` in setup, live and public views, standings, TV, the tournament overview, flyers, and results graphics; the stored name is unchanged, and an equivalent existing trailing tag is not duplicated. The previous separate category badge is removed. The lightweight `M` / `F` toggle on players is hidden when all groups are `all` and appears automatically when any group uses `men`, `women`, or `mixed`. Multi-group linked entries share the same gender.
+- **Strict Mixed pairing across Americano & Mexicano:** `Mixed` groups enforce 1 male + 1 female per team in Americano (`planMixedAmericano` with Berger pairings), Mexicano (`planMixedMexicano` supporting ranked, random, rematch avoidance, balanced, court priority, Super Mexicano, Super 8, Elo, and fixed-team modes), Smart Americano pull-forward, and Finals seeding (`#1M + #1F`, `#2M + #2F`, …). Untagged players sit out in Mixed instead of being guessed into a pool.
+- **Opposite-gender move guards (client + server):** Players with a set gender (`male` or `female`) cannot be moved into an opposite single-gender group via Setup drag-and-drop (red rejection cue + toast), the multi-group "Groups for …" dialog (disabled option with reason), Live move-to-group, Live late-arrival, or server-side snapshot publish (`400 group_gender_mismatch`).
+- **Organizer-only emergency substitution override:** During live substitutions, the organizer can toggle an explicit opt-in checkbox ("Allow any gender for this substitution (emergency)") with a warning. It applies only to that single substitution, never relaxes group membership moves or the two-courts-at-once multi-group clash rule, and is recorded as `kind: 'gender_substitution'` in the append-only `multiGroupOverrides` log with server-side author attribution (hidden from public API responses).
+- **Import gender mapping & inference:** CSV/Excel/paste imports (`src/lib/gripoImport.ts`) recognize gender/sex columns and inline `(M)` / `(F)` markers, leave gender unset when absent, and infer group categories from `(M)` / `(F)` / `(Mix)` in new group headings.
+- **Expand-only D1 migration (`migrations/0014_group_gender_categories.sql`):** Adds nullable `groups.gender_category` and `players.gender` columns, with automatic fallback in `functions/lib/tournaments.ts` and `functions/lib/publicTournament.ts` when running before migration 0014 is applied.
+- **All 11 locales & tests:** Added 31 translated i18n keys across all 11 languages plus unit, persistence, migration-fallback, import, and UI tests (`tests/unit/engine/genderCategories.test.ts`, `tests/unit/genderPersistence.test.ts`, `src/groupGenderUi.test.tsx`).
+### Fixed
+- Public `/t` and `/tv` responses and live-sync snapshots no longer include individual player gender; group categories remain public.
+- The engine rejects fixed teams in Mixed groups that are not 1 man + 1 woman, and every generated Mixed round is checked, including Smart Americano and duplicate-person repairs.
+- An emergency gender substitution is authorized only for the exact substitute, replaced player, group, and matches recorded in the append-only log, which is saved atomically with the snapshot.
+- Players without an allowed group, including imported players, remain unassigned with a hint instead of entering an opposite-gender group. Linked entries share one gender check, and incompatible group merges are rejected.
+
 ## [0.13.21] — 2027-01-02
 
 ### Changed

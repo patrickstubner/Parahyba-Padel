@@ -1,3 +1,5 @@
+import type { GroupGenderCategory } from '../engine/types.ts';
+import { groupDisplayName, groupDisplayNameById } from '../lib/groupDisplayName.ts';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CopyBundle, Locale } from '../i18n.ts';
 import {
@@ -20,7 +22,10 @@ import {
   multiGroupRestOverrideAvailable,
   recalculateCurrentRound,
   moveMatchCourt,
+  groupCategoryOf,
+  isGenderAllowedInGroup,
   movePlayerToGroup,
+  sanitizeGroupGenderCategory,
   renamePlayer,
   substitutePlayer,
   substitutionCandidates,
@@ -40,6 +45,7 @@ import {
   superMexicanoCourtBonus,
 } from '../engine/index.ts';
 import { computeEloRatings } from '../engine/mexicano.ts';
+import type { PlayerGender } from '../engine/types.ts';
 import { knockoutStageLabel } from './finalsLabels.ts';
 import type { Match, MixedPool, TournamentDay, TournamentState } from '../engine/types.ts';
 import type { RoundScheduleSlot, SubstitutionSource } from '../engine/index.ts';
@@ -123,13 +129,13 @@ function currentMexicanoAlgo(config: TournamentState['config']): MexicanoAlgo {
 
 
 /** Current Elo ratings per group (or for the whole field), sorted from highest to lowest. */
-function eloGroupsOf(state: TournamentState): EloGroup[] {
+function eloGroupsOf(state: TournamentState, copy: CopyBundle): EloGroup[] {
   if (!state.matches.some((match) => isPlayedMatch(match))) {
     return [];
   }
   const pools: Array<{ label: string; players: TournamentState['players'] }> =
     state.groups.length > 0
-      ? state.groups.map((group) => ({ label: group.name, players: state.players.filter((player) => player.groupId === group.id) }))
+      ? state.groups.map((group) => ({ label: groupDisplayName(group, copy), players: state.players.filter((player) => player.groupId === group.id) }))
       : [{ label: '', players: state.players }];
   return pools
     .map((pool) => {
@@ -283,6 +289,7 @@ export function LiveScreen({
   const [historyOpen, setHistoryOpen] = useState(false);
   const [modeOpen, setModeOpen] = useState(false);
   const [lateName, setLateName] = useState('');
+  const [lateGender, setLateGender] = useState<'' | PlayerGender>('');
   const [lateGroup, setLateGroup] = useState(() => smallestGroupId(state));
   const [lateScanOpen, setLateScanOpen] = useState(false);
   const [courtMoveFor, setCourtMoveFor] = useState<string | null>(null);
@@ -432,6 +439,8 @@ export function LiveScreen({
     };
   }, [hasDisabledMexicano]);
   const [subError, setSubError] = useState<string | null>(null);
+  const [subAllowAnyGender, setSubAllowAnyGender] = useState(false);
+  const [subGender, setSubGender] = useState<'' | PlayerGender>('');
   /** Roster entry whose inline edit panel is open (only one at a time). */
   const [editFor, setEditFor] = useState<string | null>(null);
   /** Draft names in the rename inputs of the open edit panel, keyed by player id. */
@@ -579,7 +588,14 @@ export function LiveScreen({
       setMoveFor(null);
       return;
     }
-    const other = state.groups.find((group) => group.id !== groupId);
+    const movedPlayers = ids
+      .map((id) => state.players.find((player) => player.id === id))
+      .filter((player): player is NonNullable<typeof player> => player !== undefined);
+    const other = state.groups.find(
+      (group) =>
+        group.id !== groupId &&
+        movedPlayers.every((player) => isGenderAllowedInGroup(player.gender, group.genderCategory)),
+    );
     setMoveTarget(other?.id ?? '');
     setVoidOldMatches(hasScoredSourceMatch(ids, groupId));
     setMoveFor(key);
@@ -594,7 +610,9 @@ export function LiveScreen({
           ? copy.groupMoveTooFewPlayers
           : code === 'GROUP_MOVE_FINALS_STARTED'
             ? copy.groupMoveFinalsStarted
-            : copy.groupMoveFailed,
+            : code === 'GROUP_GENDER_MISMATCH'
+              ? copy.groupGenderWrongHint.replace('{count}', '1')
+              : copy.groupMoveFailed,
       );
       return;
     }
@@ -602,7 +620,7 @@ export function LiveScreen({
     const removed = new Set(state.matches.filter((match) => !keptIds.has(match.id)).map((match) => match.id));
     const cleaned = Object.fromEntries(Object.entries(pendingScores).filter(([id]) => !removed.has(id)));
     onTournament({ ...tournament, engine: moved.value.state }, cleaned);
-    const groupName = state.groups.find((group) => group.id === moveTarget)?.name ?? moveTarget;
+    const groupName = groupDisplayNameById(state.groups, moveTarget, copy) ?? moveTarget;
     const names = memberIds.map((id) => playerName(state, id)).join(' / ');
     onToast(copy.playerMovedToast.replace('{name}', names).replace('{group}', groupName));
     setMoveFor(null);
@@ -613,7 +631,7 @@ export function LiveScreen({
   const canMoveGroups = state.groups.length >= 2;
 
   function groupLabel(groupId: string | null): string {
-    return state.groups.find((group) => group.id === groupId)?.name ?? '';
+    return groupDisplayNameById(state.groups, groupId, copy) ?? '';
   }
 
   /** Name of the player record that this substitute replaced, if the record is a substitute. */
@@ -644,6 +662,7 @@ export function LiveScreen({
   function substitutionErrorText(code: string): string {
     if (code === 'SUBSTITUTION_CONFLICT') return copy.substitutionConflict;
     if (code === 'SUBSTITUTION_INVALID') return copy.substitutionInvalid;
+    if (code === 'GROUP_GENDER_MISMATCH') return copy.substituteGenderMismatchError;
     if (code === 'INVALID_PLAYER') return copy.substitutionInvalidName;
     return copy.substitutionFailed;
   }
@@ -655,9 +674,18 @@ export function LiveScreen({
     }
     const replacement =
       subSource === 'walk_in'
-        ? { kind: 'walk_in' as const, name: subName, ...(mixedMode && subPool ? { mixedPool: subPool } : {}) }
+        ? {
+            kind: 'walk_in' as const,
+            name: subName,
+            ...(mixedMode && subPool ? { mixedPool: subPool } : {}),
+            ...(subGender ? { gender: subGender } : {}),
+          }
         : { kind: subSource, playerId: subCandidate };
-    const result = substitutePlayer(state, injured.id, replacement, { allowMultiGroupRestOverride: overrideRest });
+    const allowAnyGender = organizerControls && subAllowAnyGender;
+    const result = substitutePlayer(state, injured.id, replacement, {
+      allowMultiGroupRestOverride: overrideRest,
+      allowAnyGenderOverride: allowAnyGender,
+    });
     if (!result.ok) {
       if (result.error.code === 'MULTI_GROUP_PLAYER_BUSY' || result.error.code === 'MULTI_GROUP_PLAYER_REST') {
         const name = blockedPersonName(result.error.message);
@@ -675,12 +703,36 @@ export function LiveScreen({
     }
     setSubError(null);
     setSubRestPrompt(null);
-    const nextTournament: StoredTournament = { ...tournament, engine: result.value.state };
-    onTournament(
-      overrideRest
-        ? recordOverride(nextTournament, 'substitution', injured.groupId, null, result.value.replacedMatchIds, result.value.substituteName)
-        : nextTournament,
-    );
+    let nextTournament: StoredTournament = { ...tournament, engine: result.value.state };
+    if (overrideRest) {
+      nextTournament = recordOverride(
+        nextTournament,
+        'substitution',
+        injured.groupId,
+        null,
+        result.value.replacedMatchIds,
+        result.value.substituteName,
+      );
+    }
+    if (result.value.genderOverrideUsed) {
+      nextTournament = recordOverride(
+        nextTournament,
+        'gender_substitution',
+        injured.groupId,
+        null,
+        result.value.replacedMatchIds,
+        result.value.substituteName,
+        {
+          substitutePlayerId: result.value.substitutePlayerId,
+          replacedPlayerId: result.value.injuredPlayerId,
+          substituteGender: result.value.state.players.find((player) => player.id === result.value.substitutePlayerId)
+            ?.gender,
+        },
+      );
+    }
+    onTournament(nextTournament);
+    setSubAllowAnyGender(false);
+    setSubGender('');
     const message = copy.substitutedToast.replace('{injured}', injured.name).replace('{substitute}', result.value.substituteName);
     onToast(message);
     setSubDone({ key, substituteId: result.value.substitutePlayerId, message, overlap: result.value.overlapWarning });
@@ -693,7 +745,10 @@ export function LiveScreen({
     if (!injured) {
       return null;
     }
-    const candidates = substitutionCandidates(state, injured.id);
+    const injuredGroupCategory = groupCategoryOf(state.groups, injured.groupId);
+    const isGenderedSubGroup = injuredGroupCategory !== 'all';
+    const allowAnyGender = organizerControls && subAllowAnyGender;
+    const candidates = substitutionCandidates(state, injured.id, { allowAnyGenderOverride: allowAnyGender });
     const sourceCandidates = candidates.filter((candidate) => candidate.source === subSource);
     const chosen = sourceCandidates.find((candidate) => candidate.playerId === subCandidate);
     const showOverlap = subSource !== 'walk_in' && chosen !== undefined && (subSource === 'other_team' || chosen.activeElsewhere);
@@ -768,7 +823,27 @@ export function LiveScreen({
                 }}
               />
             </label>
-            {mixedMode ? (
+            {isGenderedSubGroup ? (
+              <label className="pp-move-target">
+                <span className="pp-hint">{copy.playerGenderLabel}</span>
+                <select
+                  className="pp-select"
+                  data-sub-gender={key}
+                  value={subGender}
+                  aria-label={copy.playerGenderLabel}
+                  onChange={(event) => {
+                    const val = event.target.value;
+                    setSubGender(val === 'male' || val === 'female' ? val : '');
+                    setSubError(null);
+                  }}
+                >
+                  <option value="">{copy.playerGenderUnset}</option>
+                  <option value="male">{copy.playerGenderMale}</option>
+                  <option value="female">{copy.playerGenderFemale}</option>
+                </select>
+              </label>
+            ) : null}
+            {mixedMode && !isGenderedSubGroup ? (
               <label className="pp-move-target">
                 <span className="pp-hint">{copy.substitutePool}</span>
                 <select
@@ -810,6 +885,27 @@ export function LiveScreen({
             </select>
           </label>
         )}
+        {isGenderedSubGroup && organizerControls ? (
+          <div style={{ display: 'grid', gap: 6 }}>
+            <label className="pp-move-void">
+              <input
+                type="checkbox"
+                data-sub-allow-any-gender={key}
+                checked={subAllowAnyGender}
+                onChange={(event) => {
+                  setSubAllowAnyGender(event.target.checked);
+                  setSubError(null);
+                }}
+              />
+              <span>{copy.substituteAllowAnyGender}</span>
+            </label>
+            {subAllowAnyGender ? (
+              <div className="pp-sub-warning" role="status" data-sub-any-gender-warning={key}>
+                {'⚠ ' + copy.substituteAllowAnyGenderWarning}
+              </div>
+            ) : null}
+          </div>
+        ) : null}
         {showOverlap ? (
           <div className="pp-sub-warning" role="status" data-sub-overlap={key}>
             {'⚠ ' + copy.substituteOverlapWarning}
@@ -1045,11 +1141,23 @@ export function LiveScreen({
               >
                 {state.groups
                   .filter((item) => item.id !== groupId)
-                  .map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.name}
-                    </option>
-                  ))}
+                  .map((item) => {
+                    const movedPlayers = ids
+                      .map((id) => state.players.find((player) => player.id === id))
+                      .filter((player): player is NonNullable<typeof player> => player !== undefined);
+                    const allowed = movedPlayers.every((player) => isGenderAllowedInGroup(player.gender, item.genderCategory));
+                    const reason =
+                      item.genderCategory === 'men'
+                        ? copy.groupGenderDisallowedMen
+                        : item.genderCategory === 'women'
+                          ? copy.groupGenderDisallowedWomen
+                          : '';
+                    return (
+                      <option key={item.id} value={item.id} disabled={!allowed}>
+                        {allowed || !reason ? groupDisplayName(item, copy) : `${groupDisplayName(item, copy)} (${reason})`}
+                      </option>
+                    );
+                  })}
               </select>
             </label>
             <label className="pp-move-void">
@@ -1065,7 +1173,7 @@ export function LiveScreen({
               <button type="button" className="pp-pill" data-move-cancel={key} onClick={() => setMoveFor(null)}>
                 {copy.cancelMoveGroup}
               </button>
-              <button type="button" className="pp-btn pp-past-save" data-move-confirm={key} onClick={() => confirmMove(ids[0]!, ids)}>
+              <button type="button" className="pp-btn pp-past-save" data-move-confirm={key} disabled={!moveTarget} onClick={() => confirmMove(ids[0]!, ids)}>
                 {copy.confirmMoveGroup}
               </button>
             </div>
@@ -1166,7 +1274,7 @@ export function LiveScreen({
       return null;
     }
     const groupName = (groupId: string | null) =>
-      groupId === null ? '' : (state.groups.find((group) => group.id === groupId)?.name ?? groupId);
+      groupId === null ? '' : (groupDisplayNameById(state.groups, groupId, copy) ?? groupId);
     const formatTime = (iso: string) => {
       const date = new Date(iso);
       if (Number.isNaN(date.getTime())) return iso;
@@ -1210,8 +1318,8 @@ export function LiveScreen({
     if (!organizerControls) {
       return null;
     }
-    const sections: Array<{ id: string | null; name: string }> =
-      state.groups.length > 0 ? state.groups.map((group) => ({ id: group.id, name: group.name })) : [{ id: null, name: '' }];
+    const sections: Array<{ id: string | null; name: string; genderCategory?: GroupGenderCategory }> =
+      state.groups.length > 0 ? state.groups.map((group) => ({ id: group.id, name: group.name, genderCategory: group.genderCategory })) : [{ id: null, name: '' }];
     const totalAbsent = sections.reduce((sum, group) => sum + absentEntries(group.id).length, 0);
     return (
       <section className="pp-card pp-roster" data-roster="1">
@@ -1230,13 +1338,13 @@ export function LiveScreen({
                   {group.name ? (
                     <div className="pp-roster-group-head">
                       <div className="pp-roster-group-name">
-                        <GroupBadge name={group.name} color={groupColorOf(state.groups, group.id)} />
+                        <GroupBadge copy={copy} name={group.name} color={groupColorOf(state.groups, group.id)} genderCategory={state.groups.find((g) => g.id === group.id)?.genderCategory} />
                       </div>
                       {!readOnly && group.id ? (
                         <GroupColorPicker
                           copy={copy}
                           groupId={group.id}
-                          groupName={group.name}
+                          groupName={groupDisplayName(group, copy)}
                           color={resolveGroupColors(state.groups).get(group.id) ?? 'emerald'}
                           groups={state.groups}
                           onSelect={(color) => changeGroupColor(group.id, color)}
@@ -1249,7 +1357,7 @@ export function LiveScreen({
                             className="pp-icon-btn pp-group-order-btn"
                             data-group-move-up={group.id ?? ''}
                             disabled={sections.indexOf(group) === 0}
-                            aria-label={copy.moveGroupUp.replace('{name}', group.name)}
+                            aria-label={copy.moveGroupUp.replace('{name}', groupDisplayName(group, copy))}
                             onClick={() => moveGroupInOrder(group.id, -1)}
                           >
                             ↑
@@ -1259,7 +1367,7 @@ export function LiveScreen({
                             className="pp-icon-btn pp-group-order-btn"
                             data-group-move-down={group.id ?? ''}
                             disabled={sections.indexOf(group) === sections.length - 1}
-                            aria-label={copy.moveGroupDown.replace('{name}', group.name)}
+                            aria-label={copy.moveGroupDown.replace('{name}', groupDisplayName(group, copy))}
                             onClick={() => moveGroupInOrder(group.id, 1)}
                           >
                             ↓
@@ -1600,6 +1708,7 @@ export function LiveScreen({
     roundNumber: number | null,
     matchIds: string[],
     person: string,
+    substitution?: Pick<MultiGroupOverride, 'substitutePlayerId' | 'replacedPlayerId' | 'substituteGender'>,
   ): StoredTournament {
     const entry: MultiGroupOverride = {
       at: new Date().toISOString(),
@@ -1609,6 +1718,13 @@ export function LiveScreen({
       roundNumber,
       matchIds,
       person,
+      ...(substitution?.substitutePlayerId && substitution.replacedPlayerId
+        ? {
+            substitutePlayerId: substitution.substitutePlayerId,
+            replacedPlayerId: substitution.replacedPlayerId,
+            ...(substitution.substituteGender ? { substituteGender: substitution.substituteGender } : {}),
+          }
+        : {}),
     };
     return { ...target, multiGroupOverrides: [...(target.multiGroupOverrides ?? []), entry].slice(-MAX_MULTI_GROUP_OVERRIDES) };
   }
@@ -1663,7 +1779,7 @@ export function LiveScreen({
     if (!restOverridePrompt || restOverridePrompt.groupId !== groupId || !organizerControls) {
       return null;
     }
-    const groupName = state.groups.find((group) => group.id === groupId)?.name ?? groupId;
+    const groupName = groupDisplayNameById(state.groups, groupId, copy) ?? groupId;
     return (
       <div className="pp-recalc-prompt" role="alertdialog" data-multi-group-override={groupId}>
         <div className="pp-recalc-title">{copy.multiGroupOverrideTitle}</div>
@@ -1945,7 +2061,7 @@ export function LiveScreen({
         .map(([round, list]) => [round, list.filter((match) => match.groupId === group.id)] as [number, Match[]])
         .filter(([, list]) => list.length > 0);
       if (rounds.length > 0) {
-        sections.push({ key: group.id, name: group.name, rounds });
+        sections.push({ key: group.id, name: groupDisplayName(group, copy), rounds });
       }
     }
     if (activePastGroupFilter === 'all') {
@@ -1976,11 +2092,11 @@ export function LiveScreen({
               className={activePastGroupFilter === group.id ? 'pp-pill is-active' : 'pp-pill'}
               aria-pressed={activePastGroupFilter === group.id}
               data-past-group-pill={group.id}
-              title={group.name}
+              title={groupDisplayName(group, copy)}
               onClick={() => setPastGroupFilter({ tournamentId: tournament.id, groupId: group.id })}
             >
               <GroupColorDot color={groupColorOf(state.groups, group.id)} />
-              {group.name}
+              {groupDisplayName(group, copy)}
             </button>
           ))}
         </div>
@@ -1992,7 +2108,7 @@ export function LiveScreen({
           >
             {section.name !== null ? (
               <div data-past-group-heading={section.key} style={{ fontWeight: 900, marginTop: 4, overflowWrap: 'anywhere' }}>
-                <GroupBadge name={section.name} color={groupColorOf(state.groups, section.key)} />
+                <GroupBadge copy={copy} name={section.name} color={groupColorOf(state.groups, section.key)} genderCategory={state.groups.find((g) => g.id === section.key)?.genderCategory} />
               </div>
             ) : null}
             {section.rounds.map(([round, list]) =>
@@ -2164,7 +2280,7 @@ export function LiveScreen({
           })()}
           <span style={{ marginLeft: 'auto', display: 'inline-flex', gap: 6, alignItems: 'center' }}>
             {match.groupId ? (
-              <GroupBadgeFor groups={state.groups} groupId={match.groupId} className="pp-group-badge-court" />
+              <GroupBadgeFor copy={copy} groups={state.groups} groupId={match.groupId} className="pp-group-badge-court" />
             ) : null}
             {scoresEditable && state.courts.length > 1 && isOpenMatch(match, draft) && !blocked ? (
               <button type="button" className="pp-pill" data-court-move-btn={match.id} onClick={() => setCourtMoveFor((current) => (current === match.id ? null : match.id))}>
@@ -2584,7 +2700,7 @@ export function LiveScreen({
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginBottom: 8, minWidth: 0 }}>
                         <span style={{ fontWeight: 900, color: '#FF9B1A', display: 'inline-flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', minWidth: 0, maxWidth: '100%' }}>
                           <span style={{ minWidth: 0, maxWidth: '100%' }}>
-                            <GroupBadge name={group.name} color={groupColorOf(state.groups, group.id)} /> · {copy.roundLabel} {currentRound(state, group.id)}
+                            <GroupBadge copy={copy} name={group.name} color={groupColorOf(state.groups, group.id)} genderCategory={group.genderCategory} /> · {copy.roundLabel} {currentRound(state, group.id)}
                           </span>
                           {formatRoundSlotLabel(slotForRound(group.id, currentRound(state, group.id))) ? (
                             <span className="pp-eta-pill" data-group-round-day-slot={group.id}>
@@ -2631,17 +2747,17 @@ export function LiveScreen({
                             </button>
                           ) : canCloseWaiting ? (
                             <button type="button" className="pp-btn" data-group-finish={group.id} style={{ flex: 1 }} onClick={() => advance(group.id)}>
-                              {`${copy.groupFinishRound} (${group.name})`}
+                              {`${copy.groupFinishRound} (${groupDisplayName(group, copy)})`}
                             </button>
                           ) : ready ? (
                             <button type="button" className="pp-btn" data-group-next={group.id} style={{ flex: 1 }} onClick={() => advance(group.id)}>
                               {allGroupMatches.length === 0
-                                ? `${copy.groupStartRound} (${group.name}) →`
+                                ? `${copy.groupStartRound} (${groupDisplayName(group, copy)}) →`
                                 : groupFinals.enabled && !groupFinals.inFinals && groupFinals.nextStage
-                                  ? `🏆 ${copy.finalsStartNext} (${group.name}) →`
+                                  ? `🏆 ${copy.finalsStartNext} (${groupDisplayName(group, copy)}) →`
                                   : groupFinals.inFinals && groupFinals.nextStage
-                                    ? `🏆 ${knockoutStageLabel(copy, groupFinals.nextStage)} (${group.name}) →`
-                                    : `${copy.groupNextRound} (${group.name}) →`}
+                                    ? `🏆 ${knockoutStageLabel(copy, groupFinals.nextStage)} (${groupDisplayName(group, copy)}) →`
+                                    : `${copy.groupNextRound} (${groupDisplayName(group, copy)}) →`}
                             </button>
                           ) : (
                             <button type="button" className="pp-pill" disabled style={{ flex: 1 }}>
@@ -2766,9 +2882,25 @@ export function LiveScreen({
                     <select className="pp-select" value={lateGroup} onChange={(event) => setLateGroup(event.target.value)} aria-label={copy.groupsLabel}>
                       {state.groups.map((group) => (
                         <option key={group.id} value={group.id}>
-                          {group.name}
+                          {groupDisplayName(group, copy)}
                         </option>
                       ))}
+                    </select>
+                  ) : null}
+                  {grouped && sanitizeGroupGenderCategory(state.groups.find((group) => group.id === lateGroup)?.genderCategory) !== 'all' ? (
+                    <select
+                      className="pp-select"
+                      data-late-gender="1"
+                      value={lateGender}
+                      aria-label={copy.playerGenderLabel}
+                      onChange={(event) => {
+                        const val = event.target.value;
+                        setLateGender(val === 'male' || val === 'female' ? val : '');
+                      }}
+                    >
+                      <option value="">{copy.playerGenderUnset}</option>
+                      <option value="male">{copy.playerGenderMale}</option>
+                      <option value="female">{copy.playerGenderFemale}</option>
                     </select>
                   ) : null}
                   <button
@@ -2779,14 +2911,22 @@ export function LiveScreen({
                         id: nextPlayerId(state.players.map((player) => player.id)),
                         name: lateName,
                         groupId: grouped ? lateGroup : null,
+                        ...(lateGender ? { gender: lateGender } : {}),
                       });
                       if (!added.ok) {
-                        onToast(added.error.code === 'LATE_JOIN_BLOCKED' ? copy.lateJoinBlocked + copy.super8NeedEight : copy.errorGeneric);
+                        onToast(
+                          added.error.code === 'LATE_JOIN_BLOCKED'
+                            ? copy.lateJoinBlocked + copy.super8NeedEight
+                            : added.error.code === 'GROUP_GENDER_MISMATCH'
+                              ? copy.groupGenderWrongHint.replace('{count}', '1')
+                              : copy.errorGeneric,
+                        );
                         return;
                       }
                       onTournament({ ...tournament, engine: added.value });
                       onToast(lateName + copy.lateAdded + unit + copy.fromNextRound);
                       setLateName('');
+                      setLateGender('');
                       setLateGroup(smallestGroupId(added.value));
                     }}
                   >
@@ -2809,7 +2949,7 @@ export function LiveScreen({
                       copy={copy}
                       late
                       existingNames={state.players.map((player) => player.name)}
-                      groups={grouped ? state.groups.map((group) => ({ id: group.id, name: group.name })) : []}
+                      groups={grouped ? state.groups.map((group) => ({ id: group.id, name: groupDisplayName(group, copy) })) : []}
                       remainingSlots={null}
                       onImport={(items: ScanImportItem[]) => {
                         let next = state;
@@ -2940,7 +3080,7 @@ export function LiveScreen({
               {copy.superMexicanoOneCourtHint}
             </div>
           ) : null}
-          {algoInfo ? <AlgoInfo copy={copy} current={currentMexicanoAlgo(state.config)} eloGroups={eloGroupsOf(state)} onClose={() => setAlgoInfo(false)} /> : null}
+          {algoInfo ? <AlgoInfo copy={copy} current={currentMexicanoAlgo(state.config)} eloGroups={eloGroupsOf(state, copy)} onClose={() => setAlgoInfo(false)} /> : null}
         </div>
       ) : null}
 
@@ -3083,7 +3223,7 @@ export function LiveScreen({
               {(state.config.format === 'americano' ? copy.rulesAmWinner : copy.rulesMexWinner).replace('{unit}', unit)}
             </div>
             <div className="pp-rules-meta">
-              {(grouped ? state.groups.map((group) => group.name).join(', ') : copy.openGroupsHint) +
+              {(grouped ? state.groups.map((group) => groupDisplayName(group, copy)).join(', ') : copy.openGroupsHint) +
                 ' · ' +
                 formatEventDate(tournament.eventDate) +
                 (tournament.startTime ? ' · ' + tournament.startTime + 'h' : '') +

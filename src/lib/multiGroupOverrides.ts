@@ -2,7 +2,7 @@
  * Durable log of organizer overrides of the multi-group rest rule.
  * Stored with the tournament (locally and in the snapshot column `multi_group_overrides`).
  */
-export type MultiGroupOverrideKind = 'round' | 'substitution';
+export type MultiGroupOverrideKind = 'round' | 'substitution' | 'gender_substitution';
 
 export interface MultiGroupOverride {
   /** ISO timestamp of the override. */
@@ -15,11 +15,21 @@ export interface MultiGroupOverride {
   matchIds: string[];
   /** Name of the person whose rest was skipped. */
   person: string;
+  /** Gender substitution only: the substitute player record this override authorizes. */
+  substitutePlayerId?: string;
+  /** Gender substitution only: the player record that was replaced. */
+  replacedPlayerId?: string;
+  /** Gender substitution only: gender of the substitute at the time of the override. */
+  substituteGender?: 'male' | 'female';
 }
 
 export const MAX_MULTI_GROUP_OVERRIDES = 200;
 
-const KINDS = new Set<string>(['round', 'substitution']);
+const KINDS = new Set<string>(['round', 'substitution', 'gender_substitution']);
+
+function cleanId(value: unknown): string | null {
+  return typeof value === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(value) ? value : null;
+}
 
 function cleanText(value: unknown, max: number): string | null {
   if (typeof value !== 'string') return null;
@@ -60,7 +70,19 @@ export function sanitizeMultiGroupOverrides(value: unknown): MultiGroupOverride[
     const matchIds = Array.isArray(item.matchIds)
       ? item.matchIds.filter((id): id is string => typeof id === 'string' && id.length > 0 && id.length <= 120).slice(0, 32)
       : [];
-    result.push({ at, by, kind: item.kind as MultiGroupOverrideKind, groupId, roundNumber, matchIds, person });
+    const entry: MultiGroupOverride = { at, by, kind: item.kind as MultiGroupOverrideKind, groupId, roundNumber, matchIds, person };
+    if (item.kind === 'gender_substitution') {
+      const substitutePlayerId = cleanId(item.substitutePlayerId);
+      const replacedPlayerId = cleanId(item.replacedPlayerId);
+      if (substitutePlayerId && replacedPlayerId) {
+        entry.substitutePlayerId = substitutePlayerId;
+        entry.replacedPlayerId = replacedPlayerId;
+        if (item.substituteGender === 'male' || item.substituteGender === 'female') {
+          entry.substituteGender = item.substituteGender;
+        }
+      }
+    }
+    result.push(entry);
   }
   return result;
 }

@@ -30,6 +30,22 @@ function autoResponsePair(): WebSocketRequestResponsePairLike | undefined {
   return Ctor ? new Ctor('ping', 'pong') : undefined;
 }
 
+/** Removes private player gender from cached public snapshots, including ones stored by older versions. */
+function withoutPlayerGender(snapshot: unknown): unknown {
+  if (typeof snapshot !== 'object' || snapshot === null || !('players' in snapshot)) return snapshot;
+  const players = (snapshot as { players: unknown }).players;
+  if (!Array.isArray(players)) return snapshot;
+  return {
+    ...snapshot,
+    players: players.map((player: unknown) => {
+      if (typeof player !== 'object' || player === null || !('gender' in player)) return player;
+      const { gender: _gender, ...rest } = player as Record<string, unknown>;
+      void _gender;
+      return rest;
+    }),
+  };
+}
+
 export class TournamentRoom {
   private readonly ctx: DurableObjectState;
 
@@ -144,7 +160,7 @@ export class TournamentRoom {
     server.serializeAttachment(attachment);
     if (stored?.snapshot) {
       try {
-        const snapshot = JSON.parse(stored.snapshot) as unknown;
+        const snapshot = withoutPlayerGender(JSON.parse(stored.snapshot) as unknown);
         server.send(
           JSON.stringify({
             type: 'update',

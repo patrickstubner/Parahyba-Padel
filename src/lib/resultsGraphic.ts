@@ -1,3 +1,4 @@
+import { groupDisplayNameById } from './groupDisplayName.ts';
 import { isFixedTeamConfig } from '../engine/options.ts';
 import { computeStandings, computeTeamStandings } from '../engine/standings.ts';
 import type { StandingRow, TournamentDay, TournamentState } from '../engine/types.ts';
@@ -145,7 +146,12 @@ export function buildResultsGraphicContent(args: {
     formatText: rules.title,
     unitLabel: state.config.scoreUnit === 'points' ? copy.points : copy.gamesUnit,
     standingsLabel: copy.finalTable,
-    groups: extractResultsGroups(state),
+    groups: extractResultsGroups(state).map((entry) => {
+      const displayName = groupDisplayNameById(state.groups, entry.groupId, copy);
+      return entry.groupId !== null && entry.groupName && displayName !== undefined
+        ? { ...entry, groupName: displayName }
+        : entry;
+    }),
     showStandings,
     link: checked.status === 'valid' ? { url: checked.url, display: checked.display } : null,
     scanHint: copy.resultsShareScanHint,

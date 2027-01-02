@@ -1,3 +1,4 @@
+import { groupDisplayName } from '../lib/groupDisplayName.ts';
 import { useState } from 'react';
 import type { CopyBundle } from '../i18n.ts';
 import { groupColorOf, type GroupColorId } from '../lib/groupColors.ts';
@@ -58,7 +59,7 @@ export function TeamPairingTool({ copy, draft, onChange }: TeamPairingToolProps)
           .map((group) => ({
             key: group.id,
             groupId: group.id,
-            name: group.name,
+            name: groupDisplayName(group, copy),
             color: groupColorOf(draft.groups, group.id),
             members: draft.players.filter((player) => player.groupId === group.id),
           }))

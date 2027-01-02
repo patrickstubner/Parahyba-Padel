@@ -1,3 +1,4 @@
+import { groupDisplayName, groupDisplayNameById } from '../lib/groupDisplayName.ts';
 import { useMemo, useState } from 'react';
 import type { CopyBundle } from '../i18n.ts';
 import {
@@ -53,7 +54,7 @@ export function TvScreen({ copy, tournament, sponsors }: TvScreenProps) {
   const round = currentRound(state, grouped ? (groupFilter !== 'all' ? groupFilter : state.groups[0]?.id ?? null) : null);
   const unit = state.config.scoreUnit === 'points' ? copy.points : copy.gamesUnit;
   const teamMode = isFixedTeamConfig(state.config);
-  const groupLabel = grouped && groupFilter !== 'all' ? (state.groups.find((group) => group.id === groupFilter)?.name ?? copy.allGroups) : grouped ? copy.allGroups : '';
+  const groupLabel = grouped && groupFilter !== 'all' ? (groupDisplayNameById(state.groups, groupFilter, copy) ?? copy.allGroups) : grouped ? copy.allGroups : '';
 
   const liveMatches = state.matches.filter((match) => {
     const matchRound = currentRound(state, match.groupId);
@@ -189,7 +190,7 @@ export function TvScreen({ copy, tournament, sponsors }: TvScreenProps) {
     : [null];
 
   const groupNameOf = (groupId: string | null): string | null =>
-    multiGroup && groupId !== null ? (state.groups.find((group) => group.id === groupId)?.name ?? null) : null;
+    multiGroup && groupId !== null ? (groupDisplayNameById(state.groups, groupId, copy) ?? null) : null;
 
   const preview = useMemo(() => {
     if (tournament.phase !== 'live') {
@@ -241,11 +242,11 @@ export function TvScreen({ copy, tournament, sponsors }: TvScreenProps) {
                 type="button"
                 className={groupFilter === group.id ? 'pp-pill is-active' : 'pp-pill'}
                 aria-pressed={groupFilter === group.id}
-                title={group.name}
+                title={groupDisplayName(group, copy)}
                 onClick={() => setGroupFilter(group.id)}
               >
                 <GroupColorDot color={groupColorOf(state.groups, group.id)} />
-                {group.name}
+                {groupDisplayName(group, copy)}
               </button>
             ))}
           </div>
@@ -278,7 +279,7 @@ export function TvScreen({ copy, tournament, sponsors }: TvScreenProps) {
               <option value="">{copy.tvChooseGroup}</option>
               {state.groups.map((group) => (
                 <option key={group.id} value={group.id}>
-                  {group.name}
+                  {groupDisplayName(group, copy)}
                 </option>
               ))}
             </select>
@@ -340,7 +341,7 @@ export function TvScreen({ copy, tournament, sponsors }: TvScreenProps) {
                 {group ? (
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, minWidth: 0, padding: '6px 10px', background: 'rgba(247, 136, 18, 0.12)' }}>
                     <span data-tv-standings-group-name={group.id} style={{ fontWeight: 900, fontSize: 14, minWidth: 0, maxWidth: '100%' }}>
-                      <GroupBadge name={group.name} color={groupColorOf(state.groups, group.id)} />
+                      <GroupBadge copy={copy} name={group.name} genderCategory={state.groups.find((item) => item.id === group.id)?.genderCategory} color={groupColorOf(state.groups, group.id)} />
                     </span>
                     <span style={{ background: '#F78812', color: '#051338', fontWeight: 900, fontSize: 11, padding: '1px 8px', borderRadius: 999, flexShrink: 0 }}>
                       {state.players.filter((player) => player.groupId === group.id).length} {copy.playersWord}
@@ -427,7 +428,7 @@ export function TvScreen({ copy, tournament, sponsors }: TvScreenProps) {
                   <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 6, fontSize: 12, fontWeight: 900, color: '#FF9B1A', marginBottom: 6 }}>
                     <span data-tv-live-court={match.id}>{(court?.name ?? `${copy.courtWord} ${match.courtNumber}`).toUpperCase()}</span>
                     {groupNameOf(match.groupId) ? (
-                      <span data-tv-live-group={match.id} style={{ minWidth: 0, maxWidth: '100%' }}><GroupBadge name={groupNameOf(match.groupId) ?? ''} color={groupColorOf(state.groups, match.groupId)} /></span>
+                      <span data-tv-live-group={match.id} style={{ minWidth: 0, maxWidth: '100%' }}><GroupBadge copy={copy} name={groupNameOf(match.groupId) ?? ''} color={groupColorOf(state.groups, match.groupId)} /></span>
                     ) : null}
                     {multiGroup ? (
                       <span data-tv-live-round={match.id} style={{ color: '#D8F028' }}>
@@ -519,7 +520,7 @@ export function TvScreen({ copy, tournament, sponsors }: TvScreenProps) {
                     {(court?.name ?? `${copy.courtWord} ${match.courtNumber}`).toUpperCase()}
                   </span>
                   {groupNameOf(match.groupId) ? (
-                    <span data-tv-next-group={match.id} style={{ minWidth: 0, maxWidth: '100%' }}><GroupBadge name={groupNameOf(match.groupId) ?? ''} color={groupColorOf(state.groups, match.groupId)} /></span>
+                    <span data-tv-next-group={match.id} style={{ minWidth: 0, maxWidth: '100%' }}><GroupBadge copy={copy} name={groupNameOf(match.groupId) ?? ''} color={groupColorOf(state.groups, match.groupId)} /></span>
                   ) : null}
                   <span data-tv-next-round={match.id} style={{ fontWeight: 900, fontSize: 12, color: '#FF9B1A' }}>
                     · {copy.roundLabel} {match.roundNumber}

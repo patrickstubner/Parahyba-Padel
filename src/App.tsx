@@ -1,3 +1,7 @@
+import { groupDisplayName } from './lib/groupDisplayName.ts';
+import { GroupNameCopyContext } from './ui/GroupBadge.tsx';
+import { validateGroupGenderMembers } from './engine/gender.ts';
+import { isFixedTeamDraft } from './state/draftOps.ts';
 import { useEffect, useMemo, useState } from 'react';
 import './App.css';
 import { COPY, detectBrowserLocale, type Locale } from './i18n.ts';
@@ -549,13 +553,40 @@ export function App() {
       setStartBlock('');
       return;
     }
+    if (groups.length > 0 && assignDefaultGroups(draft).players.some((player) => player.groupId === null)) {
+      setStartBlock(copy.groupGenderUnassignedTitle + ': ' + copy.groupGenderUnassignedHint);
+      return;
+    }
+    const fixedTeams = isFixedTeamDraft(draft);
+    for (const group of groups) {
+      const members = draft.players.filter((player) => player.groupId === group.id);
+      const check = validateGroupGenderMembers(group.genderCategory, members, fixedTeams);
+      if (check.impossiblePairing) {
+        const msg =
+          check.blockReason === 'wrong_gender'
+            ? copy.groupGenderStartBlockedWrong.replace('{group}', groupDisplayName(group, copy))
+            : check.blockReason === 'mixed_fixed_teams'
+              ? copy.groupGenderStartBlockedMixedFixed.replace('{group}', groupDisplayName(group, copy))
+              : copy.groupGenderStartBlockedMixedMin.replace('{group}', groupDisplayName(group, copy));
+        setStartBlock(msg);
+        return;
+      }
+    }
     if (session.tournament && !replaceActive) {
       setPendingStart(draft);
       return;
     }
     const started = startTournamentFromDraft(assignDefaultGroups(draft));
     if (!started.ok) {
-      setStartBlock(started.error.code === 'SUPER8_REQUIRES_EIGHT' ? copy.super8NeedEight : started.error.message.includes('even') ? copy.evenTeams : copy.errorGeneric);
+      setStartBlock(
+        started.error.code === 'SUPER8_REQUIRES_EIGHT'
+          ? copy.super8NeedEight
+          : started.error.code === 'GROUP_GENDER_MISMATCH'
+            ? copy.groupGenderWrongHint.replace('{count}', '1')
+            : started.error.message.includes('even')
+              ? copy.evenTeams
+              : copy.errorGeneric,
+      );
       return;
     }
     const id = `t${Date.now()}`;
@@ -785,6 +816,7 @@ export function App() {
   });
 
   return (
+    <GroupNameCopyContext.Provider value={copy}>
     <div className={tvOpen ? 'pp-root is-tv' : 'pp-root'} data-spectator={spectator ? '1' : undefined} data-public-tv={publicTv ? '1' : undefined}>
       <div className="pp-outer">
         <div className="pp-frame">
@@ -1289,6 +1321,7 @@ export function App() {
         </div>
       </div>
     </div>
+    </GroupNameCopyContext.Provider>
   );
 }
 

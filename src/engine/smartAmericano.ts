@@ -1,5 +1,6 @@
 import { planIndividualAmericano, planMixedAmericano, planTeamAmericano } from './americano.ts';
 import { avoidDuplicatePersons, plansHaveDuplicatePerson } from './duplicatePerson.ts';
+import { isMixedGroup, isMixedPair, isStrictMixedGroup, resolveMixedPools } from './gender.ts';
 import { pairKey } from './ids.ts';
 import { isPlayedMatch, isVoidedMatch } from './scoring.ts';
 import { fixedTeamsOf } from './standings.ts';
@@ -35,12 +36,13 @@ function canonicalPlansFor(
   maxCourts: number,
   variant: AmericanoVariant,
   mixedPools: TournamentState['mixedPools'],
+  strictMixed = false,
 ): CourtPlan[] {
   if (variant === 'individual') {
     return planIndividualAmericano(round, pool, maxCourts);
   }
   if (variant === 'mixed') {
-    return planMixedAmericano(round, pool, maxCourts, mixedPools);
+    return planMixedAmericano(round, pool, maxCourts, mixedPools, strictMixed);
   }
   return planTeamAmericano(round, pool, maxCourts);
 }
@@ -160,6 +162,8 @@ function hasDivergedFromCanonical(
   activePool: string[],
   variant: AmericanoVariant,
   playedMatches: readonly Match[],
+  mixedPools: TournamentState['mixedPools'],
+  strictMixed: boolean,
 ): boolean {
   if (playedMatches.length === 0) {
     return false;
@@ -176,7 +180,7 @@ function hasDivergedFromCanonical(
     }
     let expected = roundsCache.get(match.roundNumber);
     if (!expected) {
-      const plans = canonicalPlansFor(match.roundNumber, activePool, fullCourts, variant, state.mixedPools);
+      const plans = canonicalPlansFor(match.roundNumber, activePool, fullCourts, variant, mixedPools, strictMixed);
       expected = new Set(plans.map((plan) => matchupKey(plan.teamA, plan.teamB)));
       roundsCache.set(match.roundNumber, expected);
     }
@@ -205,6 +209,9 @@ export function planSmartAmericanoRound(
   if (state.config.format !== 'americano' || activePool.length < 4 || maxCourts < 1) {
     return null;
   }
+  const strictMixed = isStrictMixedGroup(state, groupId);
+  const effectiveVariant: AmericanoVariant = variant !== 'team' && isMixedGroup(state, groupId) ? 'mixed' : variant;
+  const effectiveMixedPools = resolveMixedPools(state.players, state.mixedPools, strictMixed, groupId);
 
   const hasDisabled = state.players.some(
     (player) =>
@@ -221,7 +228,7 @@ export function planSmartAmericanoRound(
       isPlayedMatch(match),
   );
 
-  if (!hasDisabled && !hasDivergedFromCanonical(state, activePool, variant, playedMatches)) {
+  if (!hasDisabled && !hasDivergedFromCanonical(state, activePool, effectiveVariant, playedMatches, effectiveMixedPools, strictMixed)) {
     return null;
   }
 
@@ -263,7 +270,7 @@ export function planSmartAmericanoRound(
   const candidates: CandidatePlan[] = [];
 
   for (let r = 1; r <= horizon; r += 1) {
-    const plans = canonicalPlansFor(r, canonicalPool, fullCourts, variant, state.mixedPools);
+    const plans = canonicalPlansFor(r, canonicalPool, fullCourts, effectiveVariant, effectiveMixedPools, strictMixed);
     for (const plan of plans) {
       const players: [string, string, string, string] = [
         plan.teamA[0],
@@ -273,6 +280,7 @@ export function planSmartAmericanoRound(
       ];
       if (!players.every((id) => activeSet.has(id))) continue;
       if (plansHaveDuplicatePerson([plan])) continue;
+      if (strictMixed && (!isMixedPair(plan.teamA, effectiveMixedPools) || !isMixedPair(plan.teamB, effectiveMixedPools))) continue;
       const key = matchupKey(plan.teamA, plan.teamB);
       if (playedKeys.has(key) || seenCandidateKeys.has(key)) continue;
       seenCandidateKeys.add(key);
@@ -304,6 +312,7 @@ export function planSmartAmericanoRound(
         const teamB = teams[j]!;
         const plan: CourtPlan = { teamA, teamB };
         if (plansHaveDuplicatePerson([plan])) continue;
+        if (strictMixed && (!isMixedPair(teamA, effectiveMixedPools) || !isMixedPair(teamB, effectiveMixedPools))) continue;
         const key = matchupKey(teamA, teamB);
         if (playedKeys.has(key) || seenCandidateKeys.has(key)) continue;
         seenCandidateKeys.add(key);
@@ -341,9 +350,9 @@ export function planSmartAmericanoRound(
         .filter((id) => !usedPlayers.has(id))
         .sort((a, b) => (gamesPlayed.get(a) ?? 0) - (gamesPlayed.get(b) ?? 0));
       if (freePool.length >= 4) {
-        const extra = canonicalPlansFor(roundNumber, freePool, remainingCourts, variant, state.mixedPools);
+        const extra = canonicalPlansFor(roundNumber, freePool, remainingCourts, effectiveVariant, effectiveMixedPools, strictMixed);
         const safeExtra = plansHaveDuplicatePerson(extra)
-          ? avoidDuplicatePersons(extra, freePool, false)
+          ? avoidDuplicatePersons(extra, freePool, false, strictMixed ? effectiveMixedPools : undefined)
           : extra;
         selected.push(...safeExtra.slice(0, remainingCourts));
       }
@@ -352,13 +361,14 @@ export function planSmartAmericanoRound(
 
   // Final duplicate-person safety net.
   const finalPlans = plansHaveDuplicatePerson(selected)
-    ? avoidDuplicatePersons(selected, activePool, variant === 'team')
+    ? avoidDuplicatePersons(selected, activePool, variant === 'team', strictMixed ? effectiveMixedPools : undefined)
     : selected;
 
   // Ensure no duplicate person across any match in the round (defensive check).
   const usedPersons = new Set<string>();
   const clean: CourtPlan[] = [];
   for (const plan of finalPlans) {
+    if (strictMixed && (!isMixedPair(plan.teamA, effectiveMixedPools) || !isMixedPair(plan.teamB, effectiveMixedPools))) continue;
     const ids = [...plan.teamA, ...plan.teamB];
     const persons = ids.map((id) => personOf(id));
     if (new Set(persons).size !== 4) continue;

@@ -168,13 +168,15 @@ export function planMixedAmericano(
   pool: string[],
   maxCourts: number,
   mixedPools?: Record<string, MixedPool>,
+  strictMixed = false,
 ): CourtPlan[] {
   const poolA: string[] = [];
   const poolB: string[] = [];
   pool.forEach((player, index) => {
-    const tag = mixedPools?.[player] ?? (index % 2 === 0 ? 'A' : 'B');
+    const explicit = mixedPools?.[player];
+    const tag = strictMixed ? explicit : (explicit ?? (index % 2 === 0 ? 'A' : 'B'));
     if (tag === 'A') poolA.push(player);
-    else poolB.push(player);
+    else if (tag === 'B') poolB.push(player);
   });
   const courts = Math.min(maxCourts, Math.floor(poolA.length / 2), Math.floor(poolB.length / 2));
   if (courts < 1) {
@@ -197,18 +199,16 @@ export function planMixedAmericano(
     const partner = actB[(i + rotB) % need];
     return [a, partner ?? actB[0] ?? a];
   });
-  const oppShift = Math.floor((round - 1) / Math.max(1, need)) % Math.max(1, need - 1);
-  const plans: CourtPlan[] = [];
-  for (let k = 0; k < courts; k += 1) {
-    const idxA = (2 * k) % need;
-    const idxB = (2 * k + 1 + oppShift) % need;
-    const p1 = pairs[idxA];
-    const p2 = pairs[idxB === idxA ? (idxA + 1) % need : idxB];
-    if (p1 && p2) {
-      plans.push({ teamA: p1, teamB: p2 });
-    }
-  }
-  return plans;
+  // Pair the `need` M+F teams into `courts` disjoint matches using Berger round-robin
+  // rotation so no pair ever appears twice on the same round.
+  const oppRound = Math.floor((round - 1) / Math.max(1, need)) + 1;
+  return bergerPairings(need, oppRound)
+    .slice(0, courts)
+    .flatMap(([idxA, idxB]) => {
+      const p1 = pairs[idxA];
+      const p2 = pairs[idxB];
+      return p1 && p2 ? [{ teamA: p1, teamB: p2 }] : [];
+    });
 }
 
 export function planIndividualAmericano(round: number, pool: string[], maxCourts: number): CourtPlan[] {

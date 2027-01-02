@@ -1,3 +1,5 @@
+import { formatGroupName } from '../lib/groupDisplayName.ts';
+import { inferGroupGenderCategoryFromName } from '../engine/gender.ts';
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import type { CopyBundle } from '../i18n.ts';
 import { foldName } from '../lib/foldName.ts';
@@ -14,6 +16,7 @@ import {
 } from '../lib/gripoImport.ts';
 import { validateScanFile } from '../lib/ocr/file.ts';
 import { recognizePlayerListImage } from '../lib/ocr/recognize.ts';
+import type { PlayerGender } from '../engine/types.ts';
 import type { SetupDraft } from '../state/templates.ts';
 import type { GroupColorId } from '../lib/groupColors.ts';
 import { GroupColorDot } from './GroupBadge.tsx';
@@ -44,6 +47,7 @@ interface EditablePreview {
   groups: EditableGroup[];
   ungrouped: EditablePlayer[];
   reserves: EditablePlayer[];
+  playerGenders?: Record<string, PlayerGender>;
   duplicateCount: number;
   skippedLines: number;
   truncated: boolean;
@@ -67,6 +71,7 @@ function toEditablePreview(roster: ParsedRoster): EditablePreview {
     })),
     ungrouped: roster.ungrouped.map((name) => ({ id: nextUid('gu'), name, checked: true })),
     reserves: roster.reserves.map((name) => ({ id: nextUid('gr'), name, checked: false })),
+    ...(roster.playerGenders ? { playerGenders: roster.playerGenders } : {}),
     duplicateCount: roster.duplicateCount,
     skippedLines: roster.skippedLines,
     truncated: roster.truncated,
@@ -307,6 +312,12 @@ export function GripoImportCard({ copy, draft, maxPlayersCap, onApply, onToast }
     return [...map.values()];
   }, [draft.groups, preview, mode, playersOnly]);
 
+  function importGroupDisplayName(name: string): string {
+    const key = foldName(normalizeImportedName(name));
+    const existing = mode === 'merge' ? draft.groups.find((group) => group.active && foldName(group.name) === key) : undefined;
+    return formatGroupName(name, existing ? existing.genderCategory : inferGroupGenderCategoryFromName(name), copy);
+  }
+
   function confirmApply() {
     if (!preview) return;
     const checkedGroups = preview.groups
@@ -322,11 +333,13 @@ export function GripoImportCard({ copy, draft, maxPlayersCap, onApply, onToast }
       ? {
           groups: [],
           ungrouped: [...checkedGroups.flatMap((g) => g.players), ...checkedUngrouped, ...checkedReserves],
+          ...(preview.playerGenders ? { playerGenders: preview.playerGenders } : {}),
           ungroupedTargetGroupName: null,
         }
       : {
           groups: checkedGroups,
           ungrouped: [...checkedUngrouped, ...checkedReserves],
+          ...(preview.playerGenders ? { playerGenders: preview.playerGenders } : {}),
           ungroupedTargetGroupName:
             targetGroupChoices.length > 0 ? ungroupedTarget || targetGroupChoices[0] || null : null,
         };
@@ -709,7 +722,7 @@ export function GripoImportCard({ copy, draft, maxPlayersCap, onApply, onToast }
                     >
                       {targetGroupChoices.map((gName) => (
                         <option key={gName} value={gName}>
-                          {gName}
+                          {importGroupDisplayName(gName)}
                         </option>
                       ))}
                     </select>
@@ -762,7 +775,7 @@ export function GripoImportCard({ copy, draft, maxPlayersCap, onApply, onToast }
                     >
                       {targetGroupChoices.map((gName) => (
                         <option key={gName} value={gName}>
-                          {gName}
+                          {importGroupDisplayName(gName)}
                         </option>
                       ))}
                     </select>

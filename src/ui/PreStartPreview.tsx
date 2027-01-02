@@ -147,7 +147,7 @@ export function PreStartPreview({ copy, locale, tournament, liveSyncStatus = 'id
               return (
                 <div key={group.id} className="pp-prestart-group" data-pre-start-group={group.id}>
                   <div className="pp-prestart-group-head">
-                    <GroupBadge name={group.name} color={groupColors.get(group.id) ?? null} />
+                    <GroupBadge copy={copy} name={group.name} genderCategory={group.genderCategory} color={groupColors.get(group.id) ?? null} />
                     <span className="pp-prestart-group-count">{members.length}</span>
                   </div>
                   {members.length > 0 ? (

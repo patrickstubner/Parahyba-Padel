@@ -1,5 +1,8 @@
-import { useId, useState } from 'react';
+import { createContext, useContext, useId, useState } from 'react';
+import { COPY, DEFAULT_LOCALE } from '../i18n.ts';
+import { formatGroupName } from '../lib/groupDisplayName.ts';
 import type { CopyBundle } from '../i18n.ts';
+import type { GroupGenderCategory } from '../engine/types.ts';
 import {
   PRIMARY_GROUP_COLORS,
   PREVIOUS_GROUP_COLORS,
@@ -74,33 +77,42 @@ export function groupColorName(copy: CopyBundle, color: GroupColorId): string {
   return copy[GROUP_COLOR_NAME_KEYS[color]];
 }
 
+export const GroupNameCopyContext = createContext<CopyBundle | null>(null);
+
 interface GroupBadgeProps {
+  /** Translation bundle of the rendering screen; falls back to the app language. */
+  copy?: CopyBundle;
   name: string;
   color: GroupColorId | null;
+  genderCategory?: GroupGenderCategory;
   className?: string;
   /** Optional data attribute name used by tests, e.g. "data-group-badge". */
   testId?: string;
 }
 
 /** Colored pill with the group name, used everywhere a group is shown. */
-export function GroupBadge({ name, color, className, testId }: GroupBadgeProps) {
+export function GroupBadge({ copy: ownCopy, name, color, genderCategory, className, testId }: GroupBadgeProps) {
   const classes = ['pp-group-badge', className].filter(Boolean).join(' ');
+  const appCopy = useContext(GroupNameCopyContext);
+  const copy = ownCopy ?? appCopy ?? COPY[DEFAULT_LOCALE];
+  const displayName = formatGroupName(name, genderCategory, copy);
   return (
-    <span className={classes} data-group-color={color ?? undefined} data-group-badge={testId ?? '1'} title={name}>
-      {name}
+    <span className={classes} data-group-color={color ?? undefined} data-group-gender={genderCategory && genderCategory !== 'all' ? genderCategory : undefined} data-group-badge={testId ?? '1'} title={displayName}>
+      <span>{displayName}</span>
     </span>
   );
 }
 
 interface GroupBadgeForProps {
-  groups: readonly (GroupColorSource & { name: string })[];
+  copy?: CopyBundle;
+  groups: readonly (GroupColorSource & { name: string; genderCategory?: GroupGenderCategory })[];
   groupId: string | null | undefined;
   className?: string;
   testId?: string;
 }
 
 /** Badge for a group id, resolving the color from the tournament groups (deterministic fallback for older data). */
-export function GroupBadgeFor({ groups, groupId, className, testId }: GroupBadgeForProps) {
+export function GroupBadgeFor({ copy, groups, groupId, className, testId }: GroupBadgeForProps) {
   if (!groupId) {
     return null;
   }
@@ -108,7 +120,7 @@ export function GroupBadgeFor({ groups, groupId, className, testId }: GroupBadge
   if (!group) {
     return null;
   }
-  return <GroupBadge name={group.name} color={groupColorOf(groups, groupId)} className={className} testId={testId} />;
+  return <GroupBadge copy={copy} name={group.name} color={groupColorOf(groups, groupId)} genderCategory={group.genderCategory} className={className} testId={testId} />;
 }
 
 /** Small colored dot used inside filter pills and dropdown-free compact controls. */
@@ -124,7 +136,7 @@ interface GroupColorPickerProps {
   groupId: string;
   groupName: string;
   color: GroupColorId;
-  groups: readonly (GroupColorSource & { name: string })[];
+  groups: readonly (GroupColorSource & { name: string; genderCategory?: GroupGenderCategory })[];
   onSelect: (color: GroupColorId) => void;
 }
 
@@ -135,6 +147,8 @@ export function GroupColorPicker({ copy, groupId, groupName, color, groups, onSe
   const legendId = useId();
   const label = copy.groupColorFor.replace('{name}', groupName);
   const used = otherGroupColorUsers(groups, groupId);
+  const colorUserName = (user: { id: string; name: string; number: number }): string =>
+    user.name ? formatGroupName(user.name, groups.find((group) => group.id === user.id)?.genderCategory, copy) : String(user.number);
   const others = [...used.entries()]
     .flatMap(([usedColor, users]) => users.map((user) => ({ ...user, color: usedColor })))
     .sort((a, b) => a.number - b.number);
@@ -142,7 +156,7 @@ export function GroupColorPicker({ copy, groupId, groupName, color, groups, onSe
   function swatch(option: GroupColorId) {
     const users = used.get(option) ?? [];
     const selected = option === color;
-    const names = users.map((user) => user.name || String(user.number)).join(', ');
+    const names = users.map((user) => colorUserName(user)).join(', ');
     const usage = users.length > 0 ? copy.groupColorUsedBy.replace('{groups}', () => names) : '';
     const description = groupColorName(copy, option) + (usage ? ' – ' + usage : '');
     const first = users[0];
@@ -209,7 +223,7 @@ export function GroupColorPicker({ copy, groupId, groupName, color, groups, onSe
               {others.map((user) => (
                 <span key={user.id} className="pp-group-swatch-legend-item">
                   <span className="pp-group-swatch-legend-number" data-group-color={user.color} aria-hidden="true">{user.number}</span>
-                  <span className="pp-group-swatch-legend-name">{user.name}</span>
+                  <span className="pp-group-swatch-legend-name">{colorUserName(user)}</span>
                 </span>
               ))}
             </span>

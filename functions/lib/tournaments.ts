@@ -1,6 +1,23 @@
 import { MAX_MULTI_GROUP_OVERRIDES, sanitizeMultiGroupOverrides, serializeMultiGroupOverridesForDb, type MultiGroupOverride } from '../../src/lib/multiGroupOverrides.ts';
-import { personOf } from '../../src/engine/substitutePlayer.ts';
+import { personOf } from '../../src/engine/personId.ts';
+import { gendersByPerson, isGenderAllowedInGroup } from '../../src/engine/gender.ts';
+import { hasSpecificGenderSubstitution, OVERRIDE_LOG_KEY } from './genderSubstitution.ts';
 import { sanitizeStoredGroupColor } from './groupColors.ts';
+
+const GROUP_GENDER_CATEGORIES = new Set(['all', 'men', 'women', 'mixed']);
+const PLAYER_GENDERS = new Set(['male', 'female']);
+
+function parseGroupGenderCategory(value: unknown): { ok: true; category: 'men' | 'women' | 'mixed' | null } | { ok: false } {
+  if (value === undefined || value === null) return { ok: true, category: null };
+  if (typeof value !== 'string' || !GROUP_GENDER_CATEGORIES.has(value)) return { ok: false };
+  return { ok: true, category: value === 'all' ? null : (value as 'men' | 'women' | 'mixed') };
+}
+
+function parsePlayerGender(value: unknown): { ok: true; gender: 'male' | 'female' | null } | { ok: false } {
+  if (value === undefined || value === null) return { ok: true, gender: null };
+  if (typeof value !== 'string' || !PLAYER_GENDERS.has(value)) return { ok: false };
+  return { ok: true, gender: value as 'male' | 'female' };
+}
 import { isSuperAdminSession } from './adminAuth.ts';
 import {
   generatePrivateViewKey,
@@ -71,6 +88,7 @@ export interface TournamentListItem {
 
 interface PodiumGroupRow {
   id: string;
+  gender_category?: string | null;
   name: string;
   color: string | null;
   court_priorities: string | null;
@@ -145,9 +163,19 @@ async function loadTournamentPodium(db: D1Database, tournamentId: string): Promi
       ),
       queryAll<PodiumGroupRow>(
         db,
-        'SELECT id, name, color, court_priorities FROM groups WHERE tournament_id = ? ORDER BY rowid ASC',
+        'SELECT id, name, color, court_priorities, gender_category FROM groups WHERE tournament_id = ? ORDER BY rowid ASC',
         [tournamentId],
-      ),
+      ).catch((err: unknown) => {
+        const message = err instanceof Error ? err.message : String(err);
+        if (message.includes('no such column') && message.includes('gender_category')) {
+          return queryAll<PodiumGroupRow>(
+            db,
+            'SELECT id, name, color, court_priorities FROM groups WHERE tournament_id = ? ORDER BY rowid ASC',
+            [tournamentId],
+          );
+        }
+        throw err;
+      }),
       queryAll<PodiumPlayerRow>(
         db,
         'SELECT id, name, group_id, active, joined_from_round FROM players WHERE tournament_id = ? ORDER BY rowid ASC',
@@ -228,9 +256,16 @@ async function loadTournamentPodium(db: D1Database, tournamentId: string): Promi
       courts: [],
       groups: groups.map((g) => {
         const color = sanitizeStoredGroupColor(g.color);
-        return color
-          ? { id: unscopeRowId(tournamentId, g.id), name: g.name, color }
-          : { id: unscopeRowId(tournamentId, g.id), name: g.name };
+        const genderCategory =
+          g.gender_category === 'men' || g.gender_category === 'women' || g.gender_category === 'mixed'
+            ? g.gender_category
+            : undefined;
+        return {
+          id: unscopeRowId(tournamentId, g.id),
+          name: g.name,
+          ...(color ? { color } : {}),
+          ...(genderCategory ? { genderCategory } : {}),
+        };
       }),
       players: players.map((p) => ({
         id: unscopeRowId(tournamentId, p.id),
@@ -699,9 +734,9 @@ interface ParsedSnapshot {
   pairingMode: string;
   isTest: boolean;
   isPrivateTest: boolean;
-  groups: Array<{ id: string; name: string; courtCount: number; color: string | null; courtPriorities: number[] | null }>;
+  groups: Array<{ id: string; name: string; courtCount: number; color: string | null; genderCategory: 'men' | 'women' | 'mixed' | null; courtPriorities: number[] | null }>;
   courts: Array<{ number: number; name: string; livestreamUrl: string | null }>;
-  players: Array<{ id: string; name: string; groupId: string | null; active: boolean; joinedFromRound: number }>;
+  players: Array<{ id: string; name: string; groupId: string | null; active: boolean; joinedFromRound: number; gender: 'male' | 'female' | null }>;
   rounds: Array<{ groupId: string | null; roundNumber: number; pairingMode: string }>;
   matches: Array<{
     id: string;
@@ -848,7 +883,11 @@ function parseSnapshotBody(body: Record<string, unknown>): ParsedSnapshot | null
     }
     groupIds.add(raw.id);
     // Unknown or missing colors are stored as NULL instead of rejecting the whole snapshot.
-    groups.push({ id: raw.id, name, courtCount, color: sanitizeStoredGroupColor(raw.color), courtPriorities: groupPriorities });
+    const parsedCategory = parseGroupGenderCategory(raw.genderCategory);
+    if (!parsedCategory.ok) {
+      return null;
+    }
+    groups.push({ id: raw.id, name, courtCount, color: sanitizeStoredGroupColor(raw.color), genderCategory: parsedCategory.category, courtPriorities: groupPriorities });
   }
 
   const courts: ParsedSnapshot['courts'] = [];
@@ -891,7 +930,11 @@ function parseSnapshotBody(body: Record<string, unknown>): ParsedSnapshot | null
       return null;
     }
     playerIds.add(raw.id);
-    players.push({ id: raw.id, name, groupId, active: raw.active, joinedFromRound });
+    const parsedGender = parsePlayerGender(raw.gender);
+    if (!parsedGender.ok) {
+      return null;
+    }
+    players.push({ id: raw.id, name, groupId, active: raw.active, joinedFromRound, gender: parsedGender.gender });
   }
 
   const matches: ParsedSnapshot['matches'] = [];
@@ -1221,7 +1264,7 @@ export async function handlePublishTournamentSnapshot(context: PagesContext, now
 
   for (const group of snapshot.groups) {
     statements.push({
-      sql: 'INSERT INTO groups (id, tournament_id, name, court_count, color, court_priorities) VALUES (?, ?, ?, ?, ?, ?)',
+      sql: 'INSERT INTO groups (id, tournament_id, name, court_count, color, court_priorities, gender_category) VALUES (?, ?, ?, ?, ?, ?, ?)',
       params: [
         scopedChildId(tournamentId, group.id),
         tournamentId,
@@ -1229,6 +1272,7 @@ export async function handlePublishTournamentSnapshot(context: PagesContext, now
         group.courtCount,
         group.color,
         group.courtPriorities ? JSON.stringify(group.courtPriorities) : null,
+        group.genderCategory,
       ],
     });
   }
@@ -1242,7 +1286,7 @@ export async function handlePublishTournamentSnapshot(context: PagesContext, now
 
   for (const player of snapshot.players) {
     statements.push({
-      sql: 'INSERT INTO players (id, tournament_id, group_id, name, active, joined_from_round) VALUES (?, ?, ?, ?, ?, ?)',
+      sql: 'INSERT INTO players (id, tournament_id, group_id, name, active, joined_from_round, gender) VALUES (?, ?, ?, ?, ?, ?, ?)',
       params: [
         scopedChildId(tournamentId, player.id),
         tournamentId,
@@ -1250,6 +1294,7 @@ export async function handlePublishTournamentSnapshot(context: PagesContext, now
         player.name,
         player.active ? 1 : 0,
         player.joinedFromRound,
+        player.gender,
       ],
     });
   }
@@ -1306,6 +1351,47 @@ export async function handlePublishTournamentSnapshot(context: PagesContext, now
     return jsonResponse({ error: 'multi_group_clash' }, 409);
   }
 
+  // Enforce single-gender group membership rule server-side: a player with set gender
+  // cannot be in an opposite single-gender group, except emergency substitute records
+  // backed by an explicit gender_substitution override entry.
+  const groupCategoryById = new Map(snapshot.groups.map((g) => [g.id, g.genderCategory]));
+  const personGenders = gendersByPerson(snapshot.players);
+  let storedOverrides: MultiGroupOverride[] | null = null;
+  let effectiveOverrides: MultiGroupOverride[] = [];
+  let emergencyExceptions = 0;
+  for (const player of snapshot.players) {
+    if (!player.groupId) continue;
+    const cat = groupCategoryById.get(player.groupId);
+    if (cat !== 'men' && cat !== 'women') continue;
+    const known = personGenders.get(personOf(player.id)) ?? new Set<'male' | 'female'>();
+    const mismatch = [...known].some((gender) => !isGenderAllowedInGroup(gender, cat));
+    if (!mismatch) continue;
+    if (storedOverrides === null) {
+      storedOverrides = existing ? await loadStoredMultiGroupOverrides(db, tournamentId) : [];
+      // Only entries that are stored, or will be stored by this request, can authorize an exception.
+      effectiveOverrides = snapshot.multiGroupOverridesProvided
+        ? mergeMultiGroupOverrides(storedOverrides, snapshot.multiGroupOverrides, actorName)
+        : storedOverrides;
+    }
+    const isEmergencySub =
+      player.gender !== null &&
+      known.size === 1 &&
+      hasSpecificGenderSubstitution(snapshot, player, effectiveOverrides, storedOverrides);
+    if (!isEmergencySub) {
+      return jsonResponse({ error: 'group_gender_mismatch' }, 400);
+    }
+    emergencyExceptions += 1;
+  }
+
+  // Save an authorizing emergency override atomically with the players it authorizes.
+  const atomicOverrideLog = emergencyExceptions > 0 && snapshot.multiGroupOverridesProvided;
+  if (atomicOverrideLog) {
+    statements.push({
+      sql: 'UPDATE tournaments SET multi_group_overrides = ? WHERE id = ?',
+      params: [serializeMultiGroupOverridesForDb(effectiveOverrides), tournamentId],
+    });
+  }
+
   try {
     await executeBatch(db, statements);
   } catch (err) {
@@ -1333,26 +1419,52 @@ export async function handlePublishTournamentSnapshot(context: PagesContext, now
       } catch {
         return unavailable();
       }
-    } else if (/finish_seq/i.test(message) && statements.length > 0) {
-      // Migration 0013 not applied yet: store the snapshot without the completion order.
-      const withoutFinishSeq = statements.map((stmt) => {
-        if (!stmt.sql.includes('finish_seq')) return stmt;
-        return {
-          sql: stmt.sql.replace(', finish_seq', '').replace(/, \?\)$/, ')'),
-          params: stmt.params.slice(0, -1),
-        };
-      });
+    } else if (/(?:finish_seq|gender_category|gender)/i.test(message) && statements.length > 0) {
+      // Migration 0013 or 0014 not applied yet: strip the missing optional columns and retry.
+      const stripOptionalColumns = (list: typeof statements, dropFinishSeq: boolean, dropGender: boolean) =>
+        list.map((stmt) => {
+          if (dropFinishSeq && stmt.sql.includes('finish_seq')) {
+            return {
+              sql: stmt.sql.replace(', finish_seq', '').replace(/, \?\)$/, ')'),
+              params: stmt.params.slice(0, -1),
+            };
+          }
+          if (dropGender && stmt.sql.includes(', gender_category)')) {
+            return {
+              sql: stmt.sql.replace(', gender_category)', ')').replace(/, \?\)$/, ')'),
+              params: stmt.params.slice(0, -1),
+            };
+          }
+          if (dropGender && stmt.sql.includes(', gender)')) {
+            return {
+              sql: stmt.sql.replace(', gender)', ')').replace(/, \?\)$/, ')'),
+              params: stmt.params.slice(0, -1),
+            };
+          }
+          return stmt;
+        });
+      const dropFinish = /finish_seq/i.test(message);
+      const dropGender = /gender/i.test(message);
       try {
-        await executeBatch(db, withoutFinishSeq);
-      } catch {
-        return unavailable();
+        await executeBatch(db, stripOptionalColumns(statements, dropFinish, dropGender));
+      } catch (retryErr) {
+        const retryMsg = retryErr instanceof Error ? retryErr.message : String(retryErr);
+        if (/(?:finish_seq|gender_category|gender)/i.test(retryMsg)) {
+          try {
+            await executeBatch(db, stripOptionalColumns(statements, true, true));
+          } catch {
+            return unavailable();
+          }
+        } else {
+          return unavailable();
+        }
       }
     } else {
       return unavailable();
     }
   }
 
-  if (snapshot.multiGroupOverridesProvided) {
+  if (snapshot.multiGroupOverridesProvided && !atomicOverrideLog) {
     await storeMultiGroupOverrides(db, tournamentId, snapshot.multiGroupOverrides, actorName);
   }
 
@@ -1404,6 +1516,39 @@ function crossGroupClash(snapshot: ParsedSnapshot): string | null {
  * author; new entries are attributed to the authenticated actor, never to a client-sent name.
  * The log is append-only: existing entries are never deleted or modified by a client list.
  */
+async function loadStoredMultiGroupOverrides(db: D1Database, tournamentId: string) {
+  try {
+    const row = await queryFirst<{ multi_group_overrides: string | null }>(
+      db,
+      'SELECT multi_group_overrides FROM tournaments WHERE id = ?',
+      [tournamentId],
+    );
+    return sanitizeMultiGroupOverrides(row?.multi_group_overrides);
+  } catch {
+    return [];
+  }
+}
+
+function mergeMultiGroupOverrides(
+  stored: MultiGroupOverride[],
+  incoming: MultiGroupOverride[],
+  actorName: string,
+): MultiGroupOverride[] {
+  const key = OVERRIDE_LOG_KEY;
+  const seen = new Set(stored.map(key));
+  const merged: MultiGroupOverride[] = [...stored];
+  for (const entry of incoming) {
+    const k = key(entry);
+    if (seen.has(k)) continue;
+    seen.add(k);
+    merged.push({ ...entry, by: actorName });
+  }
+  // Size cap: stored entries are never dropped. New entries are appended only while the log
+  // is below the cap; beyond it, further new entries are not recorded.
+  const room = Math.max(0, MAX_MULTI_GROUP_OVERRIDES - stored.length);
+  return [...stored, ...merged.slice(stored.length, stored.length + room)];
+}
+
 async function storeMultiGroupOverrides(
   db: D1Database,
   tournamentId: string,
@@ -1420,20 +1565,7 @@ async function storeMultiGroupOverrides(
     // Append-only: stored entries are kept exactly as recorded (content, author and order).
     // Incoming entries whose stable key is already stored are ignored, so a publisher can
     // neither erase nor rewrite the log. New entries are attributed to the authenticated actor.
-    const key = (entry: MultiGroupOverride) =>
-      JSON.stringify([entry.at, entry.kind, entry.groupId, entry.roundNumber, [...entry.matchIds].sort(), entry.person]);
-    const seen = new Set(stored.map(key));
-    const merged: MultiGroupOverride[] = [...stored];
-    for (const entry of incoming) {
-      const k = key(entry);
-      if (seen.has(k)) continue;
-      seen.add(k);
-      merged.push({ ...entry, by: actorName });
-    }
-    // Size cap: stored entries are never dropped. New entries are appended only while the log
-    // is below the cap; beyond it, further new entries are not recorded.
-    const room = Math.max(0, MAX_MULTI_GROUP_OVERRIDES - stored.length);
-    const capped = [...stored, ...merged.slice(stored.length, stored.length + room)];
+    const capped = mergeMultiGroupOverrides(stored, incoming, actorName);
     await executeChanges(db, 'UPDATE tournaments SET multi_group_overrides = ? WHERE id = ?', [
       serializeMultiGroupOverridesForDb(capped),
       tournamentId,
