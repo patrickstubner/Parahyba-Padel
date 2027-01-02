@@ -9,7 +9,7 @@ All notable changes to Parahyba Padel are documented in this file.
 ### Added
 - **Move games in the Americano schedule (#154, part 2):** Organizers can move unplayed group-phase games before the start and during a running Americano tournament, both via drag and drop and via a dedicated "Move" button opening a slot/court picker.
 - **Mandatory confirmation popup:** Every move (including drag and drop) requires confirmation (Yes / Cancel; Cancel changes nothing). The dialog explains concretely what will happen (target court, day and approximate time), states clearly that the schedule will be changed, and on occupied slots offers **Swap** (preselected) or **Push later** (shifting only the same-court chain from that slot onward, listing every affected game with new times).
-- **Overflow & conflict warnings:** Warns when shifting runs past the planned end of the day and highlights double-booked players in the same time slot.
+- **Overflow warning & conflict blocking:** Warns when shifting runs past the planned end of the day, and blocks any move that would double-book a player or a court in the same round.
 - **Engine & live sync ("displayed == played"):** Moves are stored as persisted `scheduleOverrides` on `TournamentState` and honoured by both `projectAmericanoSchedule` and `generateRound`. Includes expand-only D1 migration `migrations/0015_schedule_overrides.sql` with graceful fallback on older schemas so spectators and TV receive the moved schedule via the existing snapshot/live-sync path.
 - **Schedule view polish:** Added a preview note ("Preview: may shift if the player list changes") and deferred computing the live-tournament schedule projection until the collapsible `<details>` section is opened. No new dependencies.
 

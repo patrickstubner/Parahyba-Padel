@@ -30,7 +30,7 @@ export const VERSION_HISTORY: ChangelogEntry[] = [
           "Organizers can now move unplayed games in the Americano schedule before the start and during a running tournament, via drag and drop or the Move button.",
           "Every move asks for confirmation in a popup showing the target court, day and approximate time, and clearly stating that the schedule will be changed.",
           "When the target slot is occupied, you can swap the two games (default) or push the games on that court one slot later with a preview of all affected games and an overflow warning if play would run past the end of the day.",
-          "Moved games are persisted and synced to spectators and TV views, and the tournament plays the exact moved schedule. Double-booked player conflicts are highlighted."
+          "Moved games are persisted and synced to spectators and TV views, and the tournament plays the exact moved schedule. Moves that would double-book a player or a court in the same round are blocked."
         ]
       },
       "de": {
@@ -39,7 +39,7 @@ export const VERSION_HISTORY: ChangelogEntry[] = [
           "Organisatoren können ungespielte Spiele im Americano-Spielplan vor dem Start und während des laufenden Turniers per Drag-and-Drop oder über den Knopf «Verschieben» umplatzieren.",
           "Jedes Verschieben muss in einem Popup bestätigt werden, das Zielplatz, Tag und ungefähre Zeit zeigt und klar festhält, dass der Spielplan geändert wird.",
           "Ist das Ziel-Zeitfenster belegt, kann man die beiden Spiele tauschen (vorausgewählt) oder die Spiele auf diesem Platz um ein Zeitfenster nach hinten schieben, inkl. Liste der betroffenen Spiele und Warnung bei Überschreitung des Tagesendes.",
-          "Verschobene Spiele werden gespeichert, mit Zuschauern und TV synchronisiert und exakt so gespielt. Doppelbelegungen einzelner Spieler im selben Zeitfenster werden markiert."
+          "Verschobene Spiele werden gespeichert, mit Zuschauern und TV synchronisiert und exakt so gespielt. Verschiebungen mit doppelter Spieler- oder Platzbelegung in derselben Runde werden blockiert."
         ]
       },
       "pt-BR": {
@@ -48,7 +48,7 @@ export const VERSION_HISTORY: ChangelogEntry[] = [
           "Organizadores agora podem mover jogos não disputados na programação do Americano antes do início e durante o torneio, arrastando ou usando o botão Mover.",
           "Cada movimentação exige confirmação em uma janela que mostra a quadra, o dia e o horário aproximado de destino e informa que a programação será alterada.",
           "Se o horário de destino estiver ocupado, é possível trocar os dois jogos (padrão) ou empurrar os jogos dessa quadra um horário para depois, com lista dos jogos afetados e aviso se ultrapassar o fim do dia.",
-          "Os jogos movidos são salvos e sincronizados com espectadores e TV, e o torneio segue exatamente a nova programação. Conflitos de jogadores no mesmo horário são destacados."
+          "Os jogos movidos são salvos e sincronizados com espectadores e TV, e o torneio segue exatamente a nova programação. Movimentações que escalem um jogador ou uma quadra duas vezes na mesma rodada são bloqueadas."
         ]
       },
       "es": {
@@ -57,7 +57,7 @@ export const VERSION_HISTORY: ChangelogEntry[] = [
           "Los organizadores ahora pueden mover partidos sin jugar en el calendario de Americano antes del inicio y durante el torneo, arrastrando o con el botón Mover.",
           "Cada cambio requiere confirmación en una ventana que muestra la pista, el día y la hora aproximada de destino y aclara que el calendario cambiará.",
           "Si el hueco está ocupado, se pueden intercambiar los dos partidos (predeterminado) o aplazar los partidos de esa pista una franja, con la lista de partidos afectados y aviso si se supera el fin del día.",
-          "Los cambios se guardan y sincronizan con espectadores y TV, y el torneo juega exactamente el calendario modificado. Se avisa si un jugador coincide en dos partidos a la vez."
+          "Los cambios se guardan y sincronizan con espectadores y TV, y el torneo juega exactamente el calendario modificado. Se bloquean los movimientos que pongan a un jugador o una pista dos veces en la misma ronda."
         ]
       },
       "fr": {
@@ -66,7 +66,7 @@ export const VERSION_HISTORY: ChangelogEntry[] = [
           "Les organisateurs peuvent désormais déplacer des matchs non joués dans le programme Americano avant le début et pendant le tournoi, par glisser-déposer ou via le bouton Déplacer.",
           "Chaque déplacement demande une confirmation dans une fenêtre indiquant le terrain, le jour et l’heure approximative, et précisant que le programme sera modifié.",
           "Si le créneau cible est occupé, vous pouvez échanger les deux matchs (par défaut) ou décaler les matchs de ce terrain d’un créneau plus tard, avec la liste des matchs concernés et une alerte en cas de dépassement de fin de journée.",
-          "Les déplacements sont enregistrés et synchronisés avec les spectateurs et la TV, et le tournoi joue exactement le programme déplacé. Les conflits de joueurs sur un même créneau sont signalés."
+          "Les déplacements sont enregistrés et synchronisés avec les spectateurs et la TV, et le tournoi joue exactement le programme déplacé. Les déplacements plaçant un joueur ou un terrain deux fois dans le même tour sont bloqués."
         ]
       },
       "it": {
@@ -75,7 +75,7 @@ export const VERSION_HISTORY: ChangelogEntry[] = [
           "Gli organizzatori possono ora spostare le partite non giocate nel programma Americano prima dell’inizio e durante il torneo, trascinandole o usando il pulsante Sposta.",
           "Ogni spostamento richiede conferma in una finestra che mostra campo, giorno e orario approssimativo di destinazione e indica chiaramente che il programma verrà modificato.",
           "Se lo slot è occupato, è possibile scambiare le due partite (predefinito) oppure spostare più tardi di uno slot le partite su quel campo, con l’elenco delle partite coinvolte e un avviso se si supera la fine della giornata.",
-          "Le partite spostate vengono salvate e sincronizzate con spettatori e TV, e il torneo gioca esattamente il programma aggiornato. I conflitti di giocatori nello stesso slot vengono evidenziati."
+          "Le partite spostate vengono salvate e sincronizzate con spettatori e TV, e il torneo gioca esattamente il programma aggiornato. Gli spostamenti che assegnano un giocatore o un campo due volte nello stesso turno vengono bloccati."
         ]
       },
       "nl": {
@@ -84,7 +84,7 @@ export const VERSION_HISTORY: ChangelogEntry[] = [
           "Organisatoren kunnen ongespeelde wedstrijden in het Americano-schema voor de start en tijdens het toernooi verplaatsen via slepen of de knop Verplaatsen.",
           "Elke verplaatsing vraagt bevestiging in een pop-up met doelbaan, dag en geschatte tijd en vermeldt duidelijk dat het schema wordt aangepast.",
           "Als het tijdvak bezet is, kun je de twee wedstrijden omruilen (standaard) of de wedstrijden op die baan één tijdvak opschuiven, met een overzicht van alle betrokken wedstrijden en een waarschuwing bij overschrijding van het dageinde.",
-          "Verplaatste wedstrijden worden opgeslagen en gesynchroniseerd met toeschouwers en tv, en het toernooi speelt exact het verplaatste schema. Dubbel ingedeelde spelers worden gemarkeerd."
+          "Verplaatste wedstrijden worden opgeslagen en gesynchroniseerd met toeschouwers en tv, en het toernooi speelt exact het verplaatste schema. Verplaatsingen waarbij een speler of baan dubbel staat in dezelfde ronde worden geblokkeerd."
         ]
       },
       "pl": {
@@ -93,7 +93,7 @@ export const VERSION_HISTORY: ChangelogEntry[] = [
           "Organizatorzy mogą teraz przenosić nierozegrane mecze w harmonogramie Americano przed startem i w trakcie turnieju przez przeciąganie lub przycisk Przenieś.",
           "Każde przeniesienie wymaga potwierdzenia w oknie z docelowym kortem, dniem i przybliżoną godziną oraz wyraźną informacją o zmianie harmonogramu.",
           "Gdy miejsce jest zajęte, można zamienić dwa mecze (domyślnie) lub przesunąć mecze na tym korcie o jeden slot później, z listą dotkniętych meczów i ostrzeżeniem o przekroczeniu końca dnia.",
-          "Przeniesione mecze są zapisywane i synchronizowane z widzami i TV, a turniej rozgrywa dokładnie zmodyfikowany harmonogram. Konflikty graczy w tym samym czasie są oznaczane."
+          "Przeniesione mecze są zapisywane i synchronizowane z widzami i TV, a turniej rozgrywa dokładnie zmodyfikowany harmonogram. Przeniesienia, które przypisałyby gracza lub kort dwa razy w tej samej rundzie, są blokowane."
         ]
       },
       "ru": {
@@ -102,7 +102,7 @@ export const VERSION_HISTORY: ChangelogEntry[] = [
           "Организаторы теперь могут переносить несыгранные матчи в расписании Americano до старта и во время турнира перетаскиванием или кнопкой «Перенести».",
           "Каждый перенос требует подтверждения в окне с указанием целевого корта, дня и примерного времени и предупреждением об изменении расписания.",
           "Если слот занят, можно поменять два матча местами (по умолчанию) или сдвинуть матчи на этом корте на один слот позже со списком затронутых матчей и предупреждением о выходе за конец дня.",
-          "Перенесённые матчи сохраняются, синхронизируются со зрителями и ТВ, и турнир играется точно по обновлённому расписанию. Двойные назначения игроков подсвечиваются."
+          "Перенесённые матчи сохраняются, синхронизируются со зрителями и ТВ, и турнир играется точно по обновлённому расписанию. Переносы, при которых игрок или корт оказываются заняты дважды в одном раунде, блокируются."
         ]
       },
       "sv": {
@@ -111,7 +111,7 @@ export const VERSION_HISTORY: ChangelogEntry[] = [
           "Arrangörer kan nu flytta ospelade matcher i Americano-spelschemat före start och under turneringen via dra och släpp eller knappen Flytta.",
           "Varje flytt kräver bekräftelse i en popup som visar målbana, dag och ungefärlig tid samt tydligt anger att spelschemat ändras.",
           "Om platsen är upptagen kan du byta plats på de två matcherna (förvalt) eller skjuta matcherna på banan ett steg framåt, med lista över berörda matcher och varning om spelet går över dagens slut.",
-          "Flyttade matcher sparas och synkroniseras med åskådare och TV, och turneringen spelar exakt det ändrade schemat. Dubbelbokade spelare markeras."
+          "Flyttade matcher sparas och synkroniseras med åskådare och TV, och turneringen spelar exakt det ändrade schemat. Flyttar som dubbelbokar en spelare eller en bana i samma omgång blockeras."
         ]
       },
       "ht": {
@@ -120,7 +120,7 @@ export const VERSION_HISTORY: ChangelogEntry[] = [
           "Òganizatè yo kapab kounye a deplase match ki poko jwe nan pwogram Americano a anvan kòmansman ak pandan tounwa a, lè yo trennen oswa peze bouton Deplase.",
           "Chak deplasman mande konfimasyon nan yon fenèt ki montre teren, jou ak lè apeprè sib la epi ki di klèman pwogram nan ap chanje.",
           "Si plas la okipe, ou ka chanje plas de match yo (chwa pa defo) oswa pouse match sou teren sa a yon lè pi ta, ak lis match ki konsène yo ak avètisman si sa depase fen jounen an.",
-          "Match ki deplase yo anrejistre epi senkronize ak espektatè yo ak TV a, epi tounwa a jwe egzakteman nouvo pwogram nan. Konfli jwè nan menm lè a parèt klè."
+          "Match ki deplase yo anrejistre epi senkronize ak espektatè yo ak TV a, epi tounwa a jwe egzakteman nouvo pwogram nan. Deplasman ki ta mete yon jwè oswa yon teren de fwa nan menm wonn lan bloke."
         ]
       }
     }

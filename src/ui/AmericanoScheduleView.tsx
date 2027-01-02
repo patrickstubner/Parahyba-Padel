@@ -626,7 +626,7 @@ export function AmericanoScheduleView({
                 .replace('{time}', slotDisplay(modalGame.groupId, modal.targetRound))}
             </div>
 
-            {movePlan && movePlan.ok && movePlan.occupied ? (
+            {movePlan && (movePlan.ok || movePlan.reason === 'conflict') && movePlan.occupied ? (
               <div className="pp-schedule-move-occupied" data-move-occupied="1">
                 <div className="pp-schedule-move-occupied-title">{copy.scheduleMoveOccupiedPrompt}</div>
 
@@ -696,15 +696,23 @@ export function AmericanoScheduleView({
               </div>
             ) : null}
 
-            {movePlan && movePlan.ok && movePlan.conflicts.length > 0 ? (
-              <div className="pp-alert pp-schedule-move-warn" data-move-conflict-warning="1">
-                {movePlan.conflicts.map((c) => (
-                  <div key={`${c.roundNumber}:${c.personId}`}>
-                    {copy.scheduleMoveConflictWarn
-                      .replace('{player}', playerName(tournament, c.playerId))
-                      .replace('{round}', String(c.roundNumber))}
-                  </div>
-                ))}
+            {movePlan && !movePlan.ok && movePlan.reason === 'conflict' ? (
+              <div className="pp-alert pp-schedule-move-error" role="alert" data-move-conflict-error="1">
+                {movePlan.conflicts.map((c) =>
+                  c.kind === 'player_double_booked' ? (
+                    <div key={`p:${c.roundNumber}:${c.personId}`}>
+                      {copy.scheduleMoveConflictWarn
+                        .replace('{player}', playerName(tournament, c.playerId))
+                        .replace('{round}', String(c.roundNumber))}
+                    </div>
+                  ) : (
+                    <div key={`c:${c.roundNumber}:${c.courtNumber}`}>
+                      {copy.scheduleMoveCourtConflict
+                        .replace('{court}', courtName(c.courtNumber))
+                        .replace('{round}', String(c.roundNumber))}
+                    </div>
+                  ),
+                )}
               </div>
             ) : null}
 

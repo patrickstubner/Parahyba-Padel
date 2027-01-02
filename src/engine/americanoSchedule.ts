@@ -2,7 +2,7 @@ import { americanoGroupRounds, baseAmericanoGroupRounds, finalsStatus, resolveGr
 import { applyScore, generateRound } from './engine.ts';
 import { err, ok, type Result } from './errors.ts';
 import { isSettledMatch } from './scoring.ts';
-import { personOf } from './substitutePlayer.ts';
+import { currentHolderOf, personOf } from './substitutePlayer.ts';
 import type { AmericanoScheduleOverride, Match, TournamentState } from './types.ts';
 import { OPEN_GROUP_KEY } from './types.ts';
 
@@ -50,13 +50,20 @@ export interface ShiftedGamePreview {
   toCourt: number;
 }
 
-export interface ScheduleConflict {
-  kind: 'player_double_booked';
-  roundNumber: number;
-  personId: string;
-  playerId: string;
-  matchIds: [string, string];
-}
+export type ScheduleConflict =
+  | {
+      kind: 'player_double_booked';
+      roundNumber: number;
+      personId: string;
+      playerId: string;
+      matchIds: [string, string];
+    }
+  | {
+      kind: 'court_double_booked';
+      roundNumber: number;
+      courtNumber: number;
+      matchIds: [string, string];
+    };
 
 export type ScheduleMovePlanError =
   | 'not_americano'
@@ -65,7 +72,8 @@ export type ScheduleMovePlanError =
   | 'invalid_target'
   | 'same_slot'
   | 'target_played'
-  | 'past_round';
+  | 'past_round'
+  | 'conflict';
 
 export type ScheduleMovePlan =
   | {
@@ -75,12 +83,22 @@ export type ScheduleMovePlan =
       occupied: boolean;
       strategy: ScheduleMoveStrategy;
       resultingGames: AmericanoScheduleGame[];
-      conflicts: ScheduleConflict[];
+      conflicts: [];
       nextOverrides: AmericanoScheduleOverride[];
     }
   | {
       ok: false;
-      reason: ScheduleMovePlanError;
+      reason: 'conflict';
+      moved: ShiftedGamePreview;
+      displaced: ShiftedGamePreview[];
+      occupied: boolean;
+      strategy: ScheduleMoveStrategy;
+      resultingGames: AmericanoScheduleGame[];
+      conflicts: ScheduleConflict[];
+    }
+  | {
+      ok: false;
+      reason: Exclude<ScheduleMovePlanError, 'conflict'>;
     };
 
 const MAX_SIMULATION_STEPS = 400;
@@ -129,9 +147,52 @@ function sortGames(games: AmericanoScheduleGame[]): AmericanoScheduleGame[] {
   );
 }
 
+interface ResolvedOverride {
+  entry: AmericanoScheduleOverride;
+  teamA: [string, string];
+  teamB: [string, string];
+}
+
+/**
+ * Resolves an override's teams through currentHolderOf (following substitutions)
+ * and verifies every player is active and still belongs to the override's group.
+ * Stale overrides (inactive or out-of-group players) return null and are ignored.
+ */
+function resolveOverride(state: TournamentState, entry: AmericanoScheduleOverride): ResolvedOverride | null {
+  const grouped = state.groups.length > 0;
+  if (grouped && (entry.groupId === null || !state.groups.some((group) => group.id === entry.groupId))) {
+    return null;
+  }
+  if (!grouped && entry.groupId !== null) {
+    return null;
+  }
+  const a0 = currentHolderOf(state, entry.teamA[0]);
+  const a1 = currentHolderOf(state, entry.teamA[1]);
+  const b0 = currentHolderOf(state, entry.teamB[0]);
+  const b1 = currentHolderOf(state, entry.teamB[1]);
+  const ids = [a0, a1, b0, b1];
+  if (new Set(ids).size !== 4 || new Set(ids.map((id) => personOf(id))).size !== 4) {
+    return null;
+  }
+  for (const id of ids) {
+    const player = state.players.find((item) => item.id === id);
+    if (!player || !player.active) {
+      return null;
+    }
+    if (grouped && player.groupId !== entry.groupId) {
+      return null;
+    }
+  }
+  return {
+    entry,
+    teamA: [a0, a1],
+    teamB: [b0, b1],
+  };
+}
+
 /**
  * Projects the full group-phase schedule of an Americano tournament,
- * honouring any persisted `state.scheduleOverrides`.
+ * always simulating the base plan and layering valid `state.scheduleOverrides` on top.
  *
  * Returns an empty projection for Mexicano.
  */
@@ -152,9 +213,12 @@ export function projectAmericanoSchedule(state: TournamentState): AmericanoSched
     }
   }
 
-  const overrideById = new Map<string, AmericanoScheduleOverride>();
+  const validOverrides = new Map<string, ResolvedOverride>();
   for (const entry of state.scheduleOverrides ?? []) {
-    overrideById.set(entry.matchId, entry);
+    const resolved = resolveOverride(state, entry);
+    if (resolved) {
+      validOverrides.set(entry.matchId, resolved);
+    }
   }
 
   const seenIds = new Set<string>();
@@ -169,28 +233,7 @@ export function projectAmericanoSchedule(state: TournamentState): AmericanoSched
     }
   }
 
-  if (overrideById.size > 0) {
-    for (const entry of overrideById.values()) {
-      if (seenIds.has(entry.matchId)) {
-        continue;
-      }
-      seenIds.add(entry.matchId);
-      games.push({
-        key: entry.matchId,
-        matchId: entry.matchId,
-        groupId: entry.groupId,
-        roundNumber: entry.roundNumber,
-        courtNumber: entry.courtNumber,
-        teamA: [entry.teamA[0], entry.teamA[1]],
-        teamB: [entry.teamB[0], entry.teamB[1]],
-        played: false,
-        generated: false,
-      });
-    }
-    sortGames(games);
-    return { games, finalsPending };
-  }
-
+  // Always simulate the base plan so partial or stale override lists never drop remaining future games.
   let sim: TournamentState = {
     ...state,
     status: state.status === 'completed' ? 'live' : state.status,
@@ -227,12 +270,14 @@ export function projectAmericanoSchedule(state: TournamentState): AmericanoSched
         if (seenIds.has(match.id) || match.stage !== undefined) {
           continue;
         }
-        const override = overrideById.get(match.id);
-        const effective: Match = override
+        const resolved = validOverrides.get(match.id);
+        const effective: Match = resolved
           ? {
               ...match,
-              roundNumber: override.roundNumber,
-              courtNumber: override.courtNumber,
+              roundNumber: resolved.entry.roundNumber,
+              courtNumber: resolved.entry.courtNumber,
+              teamA: [resolved.teamA[0], resolved.teamA[1]],
+              teamB: [resolved.teamB[0], resolved.teamB[1]],
             }
           : match;
         if (inEffectiveScope(effective)) {
@@ -246,8 +291,9 @@ export function projectAmericanoSchedule(state: TournamentState): AmericanoSched
     }
   }
 
-  // Include overridden matches whose original round already passed (e.g. moved out of Round 1 to a future round).
-  for (const entry of overrideById.values()) {
+  // Include valid overridden matches whose original round already passed (e.g. moved out of Round 1 to a future round).
+  for (const resolved of validOverrides.values()) {
+    const { entry } = resolved;
     if (seenIds.has(entry.matchId)) {
       continue;
     }
@@ -258,8 +304,8 @@ export function projectAmericanoSchedule(state: TournamentState): AmericanoSched
       groupId: entry.groupId,
       roundNumber: entry.roundNumber,
       courtNumber: entry.courtNumber,
-      teamA: [entry.teamA[0], entry.teamA[1]],
-      teamB: [entry.teamB[0], entry.teamB[1]],
+      teamA: [resolved.teamA[0], resolved.teamA[1]],
+      teamB: [resolved.teamB[0], resolved.teamB[1]],
       played: false,
       generated: false,
     });
@@ -270,7 +316,8 @@ export function projectAmericanoSchedule(state: TournamentState): AmericanoSched
 }
 
 /**
- * Detects players (or same-person entries across groups) scheduled in two games in the same time slot.
+ * Detects players (or same-person entries across groups) scheduled in two games in the same time slot,
+ * and two games assigned to the same court in the same time slot.
  */
 export function detectScheduleConflicts(games: readonly AmericanoScheduleGame[]): ScheduleConflict[] {
   const conflicts: ScheduleConflict[] = [];
@@ -280,17 +327,35 @@ export function detectScheduleConflicts(games: readonly AmericanoScheduleGame[])
     list.push(game);
     byRound.set(game.roundNumber, list);
   }
-  const seenPairs = new Set<string>();
+  const seenPlayerPairs = new Set<string>();
+  const seenCourtPairs = new Set<string>();
   for (const [roundNumber, roundGames] of byRound.entries()) {
     const ownerByPerson = new Map<string, { playerId: string; matchId: string }>();
+    const ownerByCourt = new Map<number, string>();
     for (const game of roundGames) {
+      const existingCourtOwner = ownerByCourt.get(game.courtNumber);
+      if (existingCourtOwner && existingCourtOwner !== game.matchId) {
+        const pairKey = [roundNumber, game.courtNumber, ...[existingCourtOwner, game.matchId].sort()].join('|');
+        if (!seenCourtPairs.has(pairKey)) {
+          seenCourtPairs.add(pairKey);
+          conflicts.push({
+            kind: 'court_double_booked',
+            roundNumber,
+            courtNumber: game.courtNumber,
+            matchIds: [existingCourtOwner, game.matchId],
+          });
+        }
+      } else {
+        ownerByCourt.set(game.courtNumber, game.matchId);
+      }
+
       for (const playerId of [...game.teamA, ...game.teamB]) {
         const pid = personOf(playerId);
         const existing = ownerByPerson.get(pid);
         if (existing && existing.matchId !== game.matchId) {
           const pairKey = [roundNumber, pid, ...[existing.matchId, game.matchId].sort()].join('|');
-          if (!seenPairs.has(pairKey)) {
-            seenPairs.add(pairKey);
+          if (!seenPlayerPairs.has(pairKey)) {
+            seenPlayerPairs.add(pairKey);
             conflicts.push({
               kind: 'player_double_booked',
               roundNumber,
@@ -305,7 +370,17 @@ export function detectScheduleConflicts(games: readonly AmericanoScheduleGame[])
       }
     }
   }
-  return conflicts.sort((a, b) => a.roundNumber - b.roundNumber || a.personId.localeCompare(b.personId));
+  return conflicts.sort((a, b) => {
+    if (a.roundNumber !== b.roundNumber) return a.roundNumber - b.roundNumber;
+    if (a.kind !== b.kind) return a.kind.localeCompare(b.kind);
+    if (a.kind === 'player_double_booked' && b.kind === 'player_double_booked') {
+      return a.personId.localeCompare(b.personId);
+    }
+    if (a.kind === 'court_double_booked' && b.kind === 'court_double_booked') {
+      return a.courtNumber - b.courtNumber;
+    }
+    return 0;
+  });
 }
 
 function minMovableRoundForGroup(state: TournamentState, groupId: string | null): number {
@@ -326,7 +401,7 @@ function toOverride(game: AmericanoScheduleGame, roundNumber: number, courtNumbe
 
 /**
  * Computes a dry-run preview of moving an unplayed Americano game to (targetRound, targetCourt).
- * Does not mutate state. Used both by the confirmation popup and by `applyAmericanoScheduleMove`.
+ * Does not mutate state. Rejects moves that double-book a player or a court in the same round.
  */
 export function planAmericanoScheduleMove(state: TournamentState, request: ScheduleMoveRequest): ScheduleMovePlan {
   if (state.config.format !== 'americano') {
@@ -426,6 +501,20 @@ export function planAmericanoScheduleMove(state: TournamentState, request: Sched
     }),
   );
 
+  const conflicts = detectScheduleConflicts(resultingGames);
+  if (conflicts.length > 0) {
+    return {
+      ok: false,
+      reason: 'conflict',
+      moved,
+      displaced,
+      occupied: occupant !== undefined,
+      strategy,
+      resultingGames,
+      conflicts,
+    };
+  }
+
   // Lock every unplayed game's exact position and teams so later rounds never drift when played out of order.
   const nextOverrideMap = new Map<string, AmericanoScheduleOverride>();
   for (const game of resultingGames) {
@@ -435,8 +524,6 @@ export function planAmericanoScheduleMove(state: TournamentState, request: Sched
   }
   const nextOverrides = [...nextOverrideMap.values()].sort((a, b) => a.matchId.localeCompare(b.matchId));
 
-  const conflicts = detectScheduleConflicts(resultingGames);
-
   return {
     ok: true,
     moved,
@@ -444,7 +531,7 @@ export function planAmericanoScheduleMove(state: TournamentState, request: Sched
     occupied: occupant !== undefined,
     strategy,
     resultingGames,
-    conflicts,
+    conflicts: [],
     nextOverrides,
   };
 }
@@ -461,6 +548,9 @@ export function applyAmericanoScheduleMove(
   const plan = planAmericanoScheduleMove(state, request);
   if (!plan.ok) {
     return err('INVALID_STATE', 'cannot move game: ' + plan.reason);
+  }
+  if (plan.conflicts.length > 0) {
+    return err('INVALID_STATE', 'cannot move game: conflict');
   }
 
   const grouped = state.groups.length > 0;

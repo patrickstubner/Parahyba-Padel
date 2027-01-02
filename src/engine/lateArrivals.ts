@@ -412,6 +412,16 @@ export function setPlayerPresence(
   if (clash) {
     return err('MULTI_GROUP_PLAYER_BUSY', `multi-group busy: ${personName(next, clash)}`);
   }
+  if (!inFinals && next.scheduleOverrides && next.scheduleOverrides.length > 0) {
+    const grouped = next.groups.length > 0;
+    const keptOverrides = grouped
+      ? next.scheduleOverrides.filter((entry) => entry.groupId !== groupId)
+      : [];
+    next = {
+      ...next,
+      scheduleOverrides: keptOverrides.length > 0 ? keptOverrides : undefined,
+    };
+  }
   next = { ...next, matches: stampFinishSequence(state.matches, next.matches) };
   return ok({
     state: next,

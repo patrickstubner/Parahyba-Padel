@@ -206,7 +206,7 @@ export function buildTournamentSnapshot(tournament: StoredTournament): Tournamen
       ...(typeof match.placementRank === 'number' ? { placementRank: match.placementRank } : {}),
       ...(typeof match.finishSeq === 'number' ? { finishSeq: match.finishSeq } : {}),
     })),
-    ...(sanitizeScheduleOverrides(engine.scheduleOverrides).length > 0 ? { scheduleOverrides: sanitizeScheduleOverrides(engine.scheduleOverrides) } : {}),
+    scheduleOverrides: sanitizeScheduleOverrides(engine.scheduleOverrides),
     groupRounds: { ...engine.groupRounds },
   };
 }

@@ -5536,3 +5536,13 @@ form .pp-label[for='login-email'] {
   margin-bottom: 8px;
   font-size: 12px;
 }
+
+.pp-schedule-move-error {
+  margin-top: 6px;
+  margin-bottom: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  border-color: #ef5350;
+  background: rgba(239, 83, 80, 0.16);
+  color: #ff8a80;
+}

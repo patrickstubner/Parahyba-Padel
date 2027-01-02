@@ -519,8 +519,16 @@ export function substitutePlayer(
 
   const overlapWarning = chosen !== null && chosen.active && appearsInUnplayed(state, chosen.id);
 
+  const scheduleOverrides = state.scheduleOverrides
+    ? state.scheduleOverrides.map((entry) => ({
+        ...entry,
+        teamA: [swap(entry.teamA[0]), swap(entry.teamA[1])] as [string, string],
+        teamB: [swap(entry.teamB[0]), swap(entry.teamB[1])] as [string, string],
+      }))
+    : undefined;
+
   return ok({
-    state: { ...state, players, matches, mixedPools },
+    state: { ...state, players, matches, mixedPools, ...(scheduleOverrides ? { scheduleOverrides } : {}) },
     injuredPlayerId: injured.id,
     substitutePlayerId: substituteId,
     substituteName: name,

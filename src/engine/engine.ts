@@ -310,6 +310,12 @@ export function generateRound(state: TournamentState, options: GenerateRoundOpti
     options.ignoreScheduleOverrides !== true &&
     (state.scheduleOverrides?.length ?? 0) > 0;
   if (useScheduleOverrides) {
+    if (poolIds(state, nextRound, groupId).length < MIN_PLAYERS) {
+      return err('INVALID_PLAYER_COUNT', `at least ${MIN_PLAYERS} eligible players are required`);
+    }
+    if (openCourts(state.courts).length === 0) {
+      return err('INVALID_COURT', 'at least one court must stay open');
+    }
     const projection = projectAmericanoSchedule(state);
     const candidates = projection.games.filter(
       (game) => !game.generated && !game.played && (grouped ? game.groupId === groupId : true) && game.roundNumber >= nextRound,
@@ -333,6 +339,91 @@ export function generateRound(state: TournamentState, options: GenerateRoundOpti
       status: 'live',
     }));
     const overridePool = poolIds(state, targetRound, groupId);
+    if (overridePool.length < MIN_PLAYERS) {
+      return err('INVALID_PLAYER_COUNT', `at least ${MIN_PLAYERS} eligible players are required`);
+    }
+    const availableCourts = openCourts(state.courts);
+    if (availableCourts.length === 0) {
+      return err('INVALID_COURT', 'at least one court must stay open');
+    }
+    const availableCourtNumbers = grouped
+      ? availableCourtsForGroupRound(state, groupId)
+      : priorityOrder(state.courts, state.courtPriorities[OPEN_GROUP_KEY]);
+    if (availableCourtNumbers.length === 0) {
+      return err('INVALID_COURT', 'no free court is available for this round');
+    }
+    const availableCourtSet = new Set(availableCourtNumbers);
+    const usedCourts = new Set<number>();
+    for (const match of overrideMatches) {
+      if (!availableCourtSet.has(match.courtNumber)) {
+        return err('INVALID_COURT', `court ${match.courtNumber} is not available for this round`);
+      }
+      if (usedCourts.has(match.courtNumber)) {
+        return err('INVALID_COURT', `court ${match.courtNumber} is double-booked in round ${targetRound}`);
+      }
+      usedCourts.add(match.courtNumber);
+    }
+
+    const poolSet = new Set(overridePool);
+    const seenPersons = new Set<string>();
+    for (const match of overrideMatches) {
+      for (const id of [...match.teamA, ...match.teamB]) {
+        if (!poolSet.has(id)) {
+          return err('INVALID_STATE', `player ${id} is not eligible for round ${targetRound}`);
+        }
+        const pid = personOf(id);
+        if (seenPersons.has(pid)) {
+          return err('INVALID_STATE', `player ${id} is double-booked in round ${targetRound}`);
+        }
+        seenPersons.add(pid);
+      }
+    }
+
+    const overrideCategory = groupCategoryOf(state.groups, groupId);
+    if (overrideCategory === 'men' || overrideCategory === 'women') {
+      const genders = gendersByPerson(state.players);
+      for (const match of overrideMatches) {
+        for (const id of [...match.teamA, ...match.teamB]) {
+          const player = state.players.find((item) => item.id === id);
+          const known = genders.get(personOf(id)) ?? new Set<PlayerGender>();
+          if (!player || player.groupId !== groupId) {
+            return err('GROUP_GENDER_MISMATCH', 'player ' + id + ' does not belong to this group');
+          }
+          for (const gender of known) {
+            if (!isGenderAllowedInGroup(gender, overrideCategory) && replacedRecordOf(state, id) === null) {
+              return err('GROUP_GENDER_MISMATCH', 'player ' + player.name + ' gender is not allowed in group ' + groupId);
+            }
+          }
+        }
+      }
+    }
+    if (isStrictMixedGroup(state, groupId)) {
+      const strictPools = resolveMixedPools(state.players, state.mixedPools, true, groupId);
+      for (const match of overrideMatches) {
+        for (const team of [match.teamA, match.teamB]) {
+          if (!isMixedPair(team, strictPools)) {
+            const names = team.map((id) => state.players.find((player) => player.id === id)?.name ?? id);
+            return err(
+              'GROUP_GENDER_MISMATCH',
+              'invalid team ' + names.join(' + ') + ' in Mixed group: every team must consist of 1 man and 1 woman',
+            );
+          }
+        }
+      }
+    }
+
+    if (grouped && groupId !== null) {
+      const block = multiGroupBlockForRound(state, groupId, overrideMatches, {
+        restExempt: options.multiGroupRestExempt ? new Set(options.multiGroupRestExempt) : undefined,
+        allowRestOverride: options.allowMultiGroupRestOverride === true,
+      });
+      if (block) {
+        return block.kind === 'busy'
+          ? err('MULTI_GROUP_PLAYER_BUSY', `multi-group busy: ${block.name}`)
+          : err('MULTI_GROUP_PLAYER_REST', `multi-group rest: ${block.name}`);
+      }
+    }
+
     const playing = new Set(overrideMatches.flatMap((m) => [...m.teamA, ...m.teamB]));
     const overrideByes = overridePool.filter((id) => !playing.has(id));
     const pairingMode = pairingModeFor(

@@ -303,6 +303,15 @@ export function movePlayerToGroup(
   if (clash) {
     return err('MULTI_GROUP_PLAYER_BUSY', `multi-group busy: ${personName(next, clash)}`);
   }
+  if (next.scheduleOverrides && next.scheduleOverrides.length > 0) {
+    const keptOverrides = next.scheduleOverrides.filter(
+      (entry) => entry.groupId !== sourceGroupId && entry.groupId !== targetGroupId,
+    );
+    next = {
+      ...next,
+      scheduleOverrides: keptOverrides.length > 0 ? keptOverrides : undefined,
+    };
+  }
   next = { ...next, matches: stampFinishSequence(state.matches, next.matches) };
   return ok({ state: next, movedPlayerIds: [...movedIds], sourceGroupId, targetGroupId, voidedMatchIds });
 }

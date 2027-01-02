@@ -723,6 +723,7 @@ export interface CopyBundle {
   scheduleMoveAffectedHeading: string;
   scheduleMoveOverflowWarn: string;
   scheduleMoveConflictWarn: string;
+  scheduleMoveCourtConflict: string;
   scheduleConflictBanner: string;
   scheduleConflictBadge: string;
   scheduleMoveConfirm: string;
