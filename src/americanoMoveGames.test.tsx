@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render } from '@testing-library/react';
 import { useState } from 'react';
 import { COPY } from './i18n.ts';
 import {
+  addLateJoiner,
   applyAmericanoScheduleMove,
   applyScore,
   createTournament,
@@ -429,6 +430,199 @@ describe('Americano schedule move engine (displayed == played)', () => {
     for (const game of projOutOfGroup.games.filter((g) => !g.generated && g.groupId === 'gA')) {
       expect([...game.teamA, ...game.teamB]).not.toContain('a1');
     }
+  });
+
+
+  // HIGH A REPRO: setPlayerPresence must reconcile overrides BEFORE recomputing current round
+  it('removes absent player from current R1 when setPlayerPresence runs after swapping R2 games (HIGH A)', () => {
+    const initial = startOpenAmericano({ players: makePlayers(8), courtCount: 2 });
+    const before = projectAmericanoSchedule(initial);
+    const r2c1 = before.games.find((g) => g.roundNumber === 2 && g.courtNumber === 1)!;
+    const moved = applyAmericanoScheduleMove(initial, {
+      matchId: r2c1.matchId,
+      targetRound: 2,
+      targetCourt: 2,
+      strategy: 'swap',
+    });
+    expect(moved.ok).toBe(true);
+    if (!moved.ok) return;
+
+    const absent = setPlayerPresence(moved.value.state, 'p1', false);
+    expect(absent.ok).toBe(true);
+    if (!absent.ok) return;
+
+    const r1Matches = absent.value.state.matches.filter((m) => m.roundNumber === 1);
+    expect(r1Matches.length).toBeGreaterThan(0);
+    for (const match of r1Matches) {
+      expect([...match.teamA, ...match.teamB]).not.toContain('p1');
+    }
+    expect(absent.value.state.scheduleOverrides).toBeUndefined();
+  });
+
+  // HIGH A variant: movePlayerToGroup must reconcile overrides BEFORE recomputing current rounds
+  it('removes moved player from source group R1 when movePlayerToGroup runs after swapping R2 games (HIGH A moveGroup)', () => {
+    const initial = startTwoGroupAmericano({
+      courtCount: 3,
+      maxRounds: null,
+      players: [...makePlayers(8, 'gA', 'a'), ...makePlayers(4, 'gB', 'b')],
+    });
+    const before = projectAmericanoSchedule(initial);
+    const gAr2Games = before.games.filter((g) => g.groupId === 'gA' && g.roundNumber === 2);
+    expect(gAr2Games.length).toBe(2);
+    const moved = applyAmericanoScheduleMove(initial, {
+      matchId: gAr2Games[0]!.matchId,
+      targetRound: 2,
+      targetCourt: gAr2Games[1]!.courtNumber,
+      strategy: 'swap',
+    });
+    expect(moved.ok).toBe(true);
+    if (!moved.ok) return;
+
+    const movedGrp = movePlayerToGroup(moved.value.state, 'a1', 'gB');
+    expect(movedGrp.ok).toBe(true);
+    if (!movedGrp.ok) return;
+
+    const gAr1Matches = movedGrp.value.state.matches.filter((m) => m.groupId === 'gA' && m.roundNumber === 1);
+    expect(gAr1Matches.length).toBeGreaterThan(0);
+    for (const match of gAr1Matches) {
+      expect([...match.teamA, ...match.teamB]).not.toContain('a1');
+    }
+    expect(movedGrp.value.state.scheduleOverrides).toBeUndefined();
+  });
+
+  // MEDIUM/HIGH B Repro 1: addLateJoiner after swapping R2 games must schedule the late joiner
+  it('schedules late joiner in future rounds after swapping R2 games (MEDIUM/HIGH B1)', () => {
+    const initial = startOpenAmericano({ players: makePlayers(8), courtCount: 2, maxRounds: 4 });
+    const before = projectAmericanoSchedule(initial);
+    const r2c1 = before.games.find((g) => g.roundNumber === 2 && g.courtNumber === 1)!;
+    const moved = applyAmericanoScheduleMove(initial, {
+      matchId: r2c1.matchId,
+      targetRound: 2,
+      targetCourt: 2,
+      strategy: 'swap',
+    });
+    expect(moved.ok).toBe(true);
+    if (!moved.ok) return;
+
+    const joined = addLateJoiner(moved.value.state, { id: 'late1', name: 'Late 1' });
+    expect(joined.ok).toBe(true);
+    if (!joined.ok) return;
+
+    const proj = projectAmericanoSchedule(joined.value);
+    const lateGames = proj.games.filter((g) => [...g.teamA, ...g.teamB].includes('late1'));
+    expect(lateGames.length).toBeGreaterThanOrEqual(3);
+
+    const finished = playThroughAll(joined.value);
+    const playedLateGames = finished.matches.filter((m) => [...m.teamA, ...m.teamB].includes('late1'));
+    expect(playedLateGames.length).toBe(lateGames.length);
+  });
+
+  // MEDIUM/HIGH B Repro 2: 7 players, push a game to R5, add late1 -> R2 must not fail with double-booked
+  it('does not double-book or stall generateRound R2 when adding late joiner after pushing a game to R5 (MEDIUM/HIGH B2)', () => {
+    const initial = startOpenAmericano({ players: makePlayers(7), courtCount: 2 });
+    const before = projectAmericanoSchedule(initial);
+    const r2 = before.games.find((g) => g.roundNumber === 2)!;
+    const moved = applyAmericanoScheduleMove(initial, {
+      matchId: r2.matchId,
+      targetRound: 5,
+      targetCourt: 1,
+      strategy: 'push_later',
+    });
+    expect(moved.ok).toBe(true);
+    if (!moved.ok) return;
+
+    const joined = addLateJoiner(moved.value.state, { id: 'late1', name: 'Late 1' });
+    expect(joined.ok).toBe(true);
+    if (!joined.ok) return;
+
+    // Settle R1 and generate R2 — must succeed without double-booking
+    let settled = joined.value;
+    for (const m of settled.matches) {
+      const scored = applyScore(settled, m.id, 4, 2);
+      expect(scored.ok).toBe(true);
+      if (scored.ok) settled = scored.value;
+    }
+    const r2Gen = generateRound(settled);
+    expect(r2Gen.ok).toBe(true);
+    if (!r2Gen.ok) return;
+    expect(r2Gen.value.round.matches.length).toBe(2);
+
+    // Tournament plays all the way through without getting stuck
+    const finished = playThroughAll(joined.value);
+    expect(finished.matches.some((m) => [...m.teamA, ...m.teamB].includes('late1'))).toBe(true);
+  });
+
+  // MEDIUM C REPRO: game pushed out of R1 must not be lost when a player is marked absent
+  it('preserves a game pushed out of R1 when another player is marked absent (MEDIUM C)', () => {
+    const initial = startTwoGroupAmericano({
+      courtCount: 2,
+      maxRounds: null,
+      players: [...makePlayers(5, 'gA', 'a'), ...makePlayers(4, 'gB', 'b')],
+    });
+    const before = projectAmericanoSchedule(initial);
+    const gAr1 = before.games.find((g) => g.groupId === 'gA' && g.roundNumber === 1)!;
+    expect(gAr1).toBeDefined();
+
+    // Push gA-r1-c1 to R5
+    const moved = applyAmericanoScheduleMove(initial, {
+      matchId: gAr1.matchId,
+      targetRound: 5,
+      targetCourt: gAr1.courtNumber,
+      strategy: 'push_later',
+    });
+    expect(moved.ok).toBe(true);
+    if (!moved.ok) return;
+
+    // Mark a5 (the player sitting out R1) absent -> 4 active players left in gA, must still play all 3 games
+    const absent = setPlayerPresence(moved.value.state, 'a5', false);
+    expect(absent.ok).toBe(true);
+    if (!absent.ok) return;
+
+    const projAfter = projectAmericanoSchedule(absent.value.state);
+    const gAGamesProj = projAfter.games.filter((g) => g.groupId === 'gA');
+    expect(gAGamesProj.length).toBe(3);
+    expect(detectScheduleConflicts(projAfter.games)).toEqual([]);
+
+    // Playing through the full tournament actually plays all 3 games for Group A
+    const finished = playThroughAll(absent.value.state);
+    const gAPlayed = finished.matches.filter((m) => m.groupId === 'gA');
+    expect(gAPlayed.length).toBe(3);
+  });
+
+  // MEDIUM C variant: if a player IN the pushed-out R1 game is marked absent, gA rewinds empty R1 and still plays 3 games
+  it('rewinds empty R1 when a player inside a pushed-out R1 game is marked absent (MEDIUM C invalid orphan)', () => {
+    const initial = startTwoGroupAmericano({
+      courtCount: 2,
+      maxRounds: null,
+      players: [...makePlayers(5, 'gA', 'a'), ...makePlayers(4, 'gB', 'b')],
+    });
+    const before = projectAmericanoSchedule(initial);
+    const gAr1 = before.games.find((g) => g.groupId === 'gA' && g.roundNumber === 1)!;
+    const playerInR1 = gAr1.teamA[0];
+
+    const moved = applyAmericanoScheduleMove(initial, {
+      matchId: gAr1.matchId,
+      targetRound: 5,
+      targetCourt: gAr1.courtNumber,
+      strategy: 'push_later',
+    });
+    expect(moved.ok).toBe(true);
+    if (!moved.ok) return;
+
+    const absent = setPlayerPresence(moved.value.state, playerInR1, false);
+    expect(absent.ok).toBe(true);
+    if (!absent.ok) return;
+
+    const projAfter = projectAmericanoSchedule(absent.value.state);
+    const gAGamesProj = projAfter.games.filter((g) => g.groupId === 'gA');
+    expect(gAGamesProj.length).toBe(3);
+    for (const g of gAGamesProj) {
+      expect([...g.teamA, ...g.teamB]).not.toContain(playerInR1);
+    }
+
+    const finished = playThroughAll(absent.value.state);
+    const gAPlayed = finished.matches.filter((m) => m.groupId === 'gA');
+    expect(gAPlayed.length).toBe(3);
   });
 
   // MEDIUM 3 REPRO: incomplete override list must not drop remaining future games

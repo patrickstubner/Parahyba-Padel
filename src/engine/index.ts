@@ -131,6 +131,7 @@ export {
   detectScheduleConflicts,
   planAmericanoScheduleMove,
   projectAmericanoSchedule,
+  reconcileScheduleOverrides,
 } from './americanoSchedule.ts';
 export type {
   AmericanoScheduleGame,

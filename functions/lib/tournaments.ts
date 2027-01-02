@@ -1445,7 +1445,11 @@ export async function handlePublishTournamentSnapshot(context: PagesContext, now
       } catch {
         return unavailable();
       }
-    } else if (/schedule_overrides/i.test(message) && statements.length > 0) {
+    } else if (
+      snapshot.scheduleOverridesJson === null &&
+      /no such column:\s*schedule_overrides/i.test(message) &&
+      statements.length > 0
+    ) {
       const fallbackStatements = statements.filter((stmt) => !stmt.sql.includes('schedule_overrides'));
       try {
         await executeBatch(db, fallbackStatements);

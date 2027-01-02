@@ -1,4 +1,5 @@
 import { generateRound, rebuildUnplayedFinalRound, voidMatch } from './engine.ts';
+import { reconcileScheduleOverrides } from './reconcileScheduleOverrides.ts';
 import { matchId } from './ids.ts';
 import { finalsStatus } from './finals.ts';
 import { groupCategoryOf, isPersonAllowedInGroup } from './gender.ts';
@@ -288,6 +289,8 @@ export function movePlayerToGroup(
       ? [...remaining, ...movedPlayers]
       : [...remaining.slice(0, insertAt + 1), ...movedPlayers, ...remaining.slice(insertAt + 1)];
   next = { ...next, players };
+  next = reconcileScheduleOverrides(next, sourceGroupId);
+  next = reconcileScheduleOverrides(next, targetGroupId);
 
   const sourceBefore = currentMatchesOf(state, sourceGroupId);
   const targetBefore = currentMatchesOf(state, targetGroupId);
@@ -302,15 +305,6 @@ export function movePlayerToGroup(
   const clash = introducedClash(state, next);
   if (clash) {
     return err('MULTI_GROUP_PLAYER_BUSY', `multi-group busy: ${personName(next, clash)}`);
-  }
-  if (next.scheduleOverrides && next.scheduleOverrides.length > 0) {
-    const keptOverrides = next.scheduleOverrides.filter(
-      (entry) => entry.groupId !== sourceGroupId && entry.groupId !== targetGroupId,
-    );
-    next = {
-      ...next,
-      scheduleOverrides: keptOverrides.length > 0 ? keptOverrides : undefined,
-    };
   }
   next = { ...next, matches: stampFinishSequence(state.matches, next.matches) };
   return ok({ state: next, movedPlayerIds: [...movedIds], sourceGroupId, targetGroupId, voidedMatchIds });

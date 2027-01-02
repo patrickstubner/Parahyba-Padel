@@ -1,4 +1,5 @@
 import { projectAmericanoSchedule } from './americanoSchedule.ts';
+import { reconcileScheduleOverrides } from './reconcileScheduleOverrides.ts';
 import { planIndividualAmericano, planMixedAmericano, planTeamAmericano } from './americano.ts';
 import { planSmartAmericanoRound } from './smartAmericano.ts';
 import { americanoGroupRounds, finalsStatus, planNextFinalsRound, resolveGroupFinalsConfig } from './finals.ts';
@@ -1120,11 +1121,16 @@ export function addLateJoiner(
         ? { ...state.mixedPools, [player.id]: 'B' as const }
         : state.mixedPools;
 
-  return ok({
-    ...state,
-    players: [...state.players, nextPlayer],
-    mixedPools,
-  });
+  return ok(
+    reconcileScheduleOverrides(
+      {
+        ...state,
+        players: [...state.players, nextPlayer],
+        mixedPools,
+      },
+      groupId,
+    ),
+  );
 }
 
 function smallestGroupId(state: TournamentState): string | null {

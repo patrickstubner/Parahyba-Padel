@@ -2,7 +2,10 @@ import { americanoGroupRounds, baseAmericanoGroupRounds, finalsStatus, resolveGr
 import { applyScore, generateRound } from './engine.ts';
 import { err, ok, type Result } from './errors.ts';
 import { isSettledMatch } from './scoring.ts';
-import { currentHolderOf, personOf } from './substitutePlayer.ts';
+import { personOf } from './substitutePlayer.ts';
+import { reconcileScheduleOverrides, resolveScheduleOverride, type ResolvedScheduleOverride } from './reconcileScheduleOverrides.ts';
+
+export { reconcileScheduleOverrides };
 import type { AmericanoScheduleOverride, Match, TournamentState } from './types.ts';
 import { OPEN_GROUP_KEY } from './types.ts';
 
@@ -147,48 +150,7 @@ function sortGames(games: AmericanoScheduleGame[]): AmericanoScheduleGame[] {
   );
 }
 
-interface ResolvedOverride {
-  entry: AmericanoScheduleOverride;
-  teamA: [string, string];
-  teamB: [string, string];
-}
 
-/**
- * Resolves an override's teams through currentHolderOf (following substitutions)
- * and verifies every player is active and still belongs to the override's group.
- * Stale overrides (inactive or out-of-group players) return null and are ignored.
- */
-function resolveOverride(state: TournamentState, entry: AmericanoScheduleOverride): ResolvedOverride | null {
-  const grouped = state.groups.length > 0;
-  if (grouped && (entry.groupId === null || !state.groups.some((group) => group.id === entry.groupId))) {
-    return null;
-  }
-  if (!grouped && entry.groupId !== null) {
-    return null;
-  }
-  const a0 = currentHolderOf(state, entry.teamA[0]);
-  const a1 = currentHolderOf(state, entry.teamA[1]);
-  const b0 = currentHolderOf(state, entry.teamB[0]);
-  const b1 = currentHolderOf(state, entry.teamB[1]);
-  const ids = [a0, a1, b0, b1];
-  if (new Set(ids).size !== 4 || new Set(ids.map((id) => personOf(id))).size !== 4) {
-    return null;
-  }
-  for (const id of ids) {
-    const player = state.players.find((item) => item.id === id);
-    if (!player || !player.active) {
-      return null;
-    }
-    if (grouped && player.groupId !== entry.groupId) {
-      return null;
-    }
-  }
-  return {
-    entry,
-    teamA: [a0, a1],
-    teamB: [b0, b1],
-  };
-}
 
 /**
  * Projects the full group-phase schedule of an Americano tournament,
@@ -213,9 +175,9 @@ export function projectAmericanoSchedule(state: TournamentState): AmericanoSched
     }
   }
 
-  const validOverrides = new Map<string, ResolvedOverride>();
+  const validOverrides = new Map<string, ResolvedScheduleOverride>();
   for (const entry of state.scheduleOverrides ?? []) {
-    const resolved = resolveOverride(state, entry);
+    const resolved = resolveScheduleOverride(state, entry);
     if (resolved) {
       validOverrides.set(entry.matchId, resolved);
     }
