@@ -4,7 +4,10 @@ import type { CopyBundle } from '../i18n.ts';
 import { groupColorOf, type GroupColorId } from '../lib/groupColors.ts';
 import {
   activeGroups,
+  draftFixedPairing,
   isFixedTeamDraft,
+  isInvalidMixedManualPair,
+  isMixedDraftGroup,
   pairOrSwapTeamPlayers,
   restoreTeamOrder,
   shuffleTeamPairs,
@@ -24,6 +27,8 @@ interface PairingSection {
   name: string | null;
   color: GroupColorId | null;
   members: SetupPlayer[];
+  pairs: Array<[SetupPlayer, SetupPlayer]>;
+  unpaired: SetupPlayer[];
 }
 
 function orderDiffers(currentIds: readonly string[], baselineIds: readonly string[]): boolean {
@@ -47,6 +52,7 @@ function orderDiffers(currentIds: readonly string[], baselineIds: readonly strin
 export function TeamPairingTool({ copy, draft, onChange }: TeamPairingToolProps) {
   const [selected, setSelected] = useState<{ sectionKey: string; playerId: string } | null>(null);
   const [baselines, setBaselines] = useState<Record<string, string[]>>({});
+  const [manualError, setManualError] = useState<string | null>(null);
 
   if (!isFixedTeamDraft(draft) || draft.players.length < 2) {
     return null;
@@ -62,6 +68,7 @@ export function TeamPairingTool({ copy, draft, onChange }: TeamPairingToolProps)
             name: groupDisplayName(group, copy),
             color: groupColorOf(draft.groups, group.id),
             members: draft.players.filter((player) => player.groupId === group.id),
+            ...draftFixedPairing(draft, group.id),
           }))
           .filter((section) => section.members.length >= 1)
       : [
@@ -71,6 +78,7 @@ export function TeamPairingTool({ copy, draft, onChange }: TeamPairingToolProps)
             name: null,
             color: null,
             members: draft.players,
+            ...draftFixedPairing(draft, null),
           },
         ];
 
@@ -88,6 +96,7 @@ export function TeamPairingTool({ copy, draft, onChange }: TeamPairingToolProps)
   }
 
   function handlePlayerClick(section: PairingSection, player: SetupPlayer) {
+    setManualError(null);
     if (!selected || selected.sectionKey !== section.key) {
       setSelected({ sectionKey: section.key, playerId: player.id });
       return;
@@ -102,7 +111,14 @@ export function TeamPairingTool({ copy, draft, onChange }: TeamPairingToolProps)
       setSelected({ sectionKey: section.key, playerId: player.id });
       return;
     }
-    if (Math.floor(posA / 2) === Math.floor(posB / 2)) {
+    if (isInvalidMixedManualPair(draft, selected.playerId, player.id)) {
+      setManualError(section.key);
+      return;
+    }
+    const sameTeam = isMixedDraftGroup(draft, section.groupId)
+      ? section.pairs.some((pair) => pair.some((item) => item.id === selected.playerId) && pair.some((item) => item.id === player.id))
+      : Math.floor(posA / 2) === Math.floor(posB / 2);
+    if (sameTeam) {
       setSelected(null);
       return;
     }
@@ -117,6 +133,7 @@ export function TeamPairingTool({ copy, draft, onChange }: TeamPairingToolProps)
     }
     ensureBaseline(section);
     setSelected(null);
+    setManualError(null);
     onChange(shuffleTeamPairs(draft, section.groupId));
   }
 
@@ -126,6 +143,7 @@ export function TeamPairingTool({ copy, draft, onChange }: TeamPairingToolProps)
       return;
     }
     setSelected(null);
+    setManualError(null);
     onChange(restoreTeamOrder(draft, saved, section.groupId));
     setBaselines((prev) => {
       const next = { ...prev };
@@ -143,8 +161,7 @@ export function TeamPairingTool({ copy, draft, onChange }: TeamPairingToolProps)
 
       <div className="pp-team-pair-sections">
         {sections.map((section) => {
-          const pairCount = Math.floor(section.members.length / 2);
-          const trailing = section.members.length % 2 === 1 ? section.members[section.members.length - 1] ?? null : null;
+          const pairCount = section.pairs.length;
           const activeSelection =
             selected && selected.sectionKey === section.key
               ? section.members.find((player) => player.id === selected.playerId) ?? null
@@ -199,10 +216,19 @@ export function TeamPairingTool({ copy, draft, onChange }: TeamPairingToolProps)
                 </div>
               ) : null}
 
+              {manualError === section.key ? (
+                <div className="pp-group-gender-hint is-error" data-team-pair-error={section.key} role="alert">
+                  {copy.groupGenderMixedFixedTeamsHint}
+                </div>
+              ) : null}
+              {isMixedDraftGroup(draft, section.groupId) && section.unpaired.length > 0 ? (
+                <div className="pp-group-gender-hint" data-team-pair-mixed-hint={section.key} role="status">
+                  {copy.teamPairMixedUnpairedHint.replace('{names}', () => section.unpaired.map((player) => player.name).join(', '))}
+                </div>
+              ) : null}
+
               <div className="pp-team-pair-list">
-                {Array.from({ length: pairCount }, (_, index) => {
-                  const playerA = section.members[index * 2]!;
-                  const playerB = section.members[index * 2 + 1]!;
+                {section.pairs.map(([playerA, playerB], index) => {
                   const selA = activeSelection?.id === playerA.id;
                   const selB = activeSelection?.id === playerB.id;
                   return (
@@ -234,8 +260,8 @@ export function TeamPairingTool({ copy, draft, onChange }: TeamPairingToolProps)
                     </div>
                   );
                 })}
-                {trailing ? (
-                  <div className="pp-team-pair-row is-unpaired" data-team-pair-unpaired={section.key}>
+                {section.unpaired.map((trailing) => (
+                  <div key={trailing.id} className="pp-team-pair-row is-unpaired" data-team-pair-unpaired={section.key}>
                     <span className="pp-team-pair-badge is-unpaired">–</span>
                     <div className="pp-team-pair-players">
                       <button
@@ -250,7 +276,7 @@ export function TeamPairingTool({ copy, draft, onChange }: TeamPairingToolProps)
                       <span className="pp-team-pair-unpaired-label">{copy.teamPairUnpaired}</span>
                     </div>
                   </div>
-                ) : null}
+                ))}
               </div>
             </div>
           );

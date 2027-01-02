@@ -1,6 +1,6 @@
 import { planIndividualAmericano, planMixedAmericano, planTeamAmericano } from './americano.ts';
 import { avoidDuplicatePersons, plansHaveDuplicatePerson } from './duplicatePerson.ts';
-import { isMixedGroup, isMixedPair, isStrictMixedGroup, resolveMixedPools } from './gender.ts';
+import { isMixedGroup, isMixedPair, isStrictMixedGroup, mixedFixedOrder, resolveMixedPools } from './gender.ts';
 import { pairKey } from './ids.ts';
 import { isPlayedMatch, isVoidedMatch } from './scoring.ts';
 import { fixedTeamsOf } from './standings.ts';
@@ -201,11 +201,15 @@ export function planSmartAmericanoRound(
   state: TournamentState,
   groupId: string | null,
   roundNumber: number,
-  activePool: string[],
+  inputPool: string[],
   maxCourts: number,
   variant: AmericanoVariant,
   extraPlayedMatches: readonly Match[] = [],
 ): CourtPlan[] | null {
+  const activePool =
+    variant === 'team' && isStrictMixedGroup(state, groupId)
+      ? mixedFixedOrder(state, groupId, inputPool, true)
+      : inputPool;
   if (state.config.format !== 'americano' || activePool.length < 4 || maxCourts < 1) {
     return null;
   }
@@ -241,6 +245,9 @@ export function planSmartAmericanoRound(
     )
     .map((player) => player.id);
 
+  const orderedCanonicalPool =
+    effectiveVariant === 'team' && strictMixed ? mixedFixedOrder(state, groupId, canonicalPool, true) : canonicalPool;
+
   const activeSet = new Set(activePool);
   const gamesPlayed = new Map<string, number>();
   for (const id of activePool) {
@@ -264,13 +271,13 @@ export function planSmartAmericanoRound(
     }
   }
 
-  const fullCourts = Math.max(1, Math.floor(canonicalPool.length / 4));
-  const horizon = Math.max(canonicalPool.length + 4, roundNumber + 6, 12);
+  const fullCourts = Math.max(1, Math.floor(orderedCanonicalPool.length / 4));
+  const horizon = Math.max(orderedCanonicalPool.length + 4, roundNumber + 6, 12);
   const seenCandidateKeys = new Set<string>();
   const candidates: CandidatePlan[] = [];
 
   for (let r = 1; r <= horizon; r += 1) {
-    const plans = canonicalPlansFor(r, canonicalPool, fullCourts, effectiveVariant, effectiveMixedPools, strictMixed);
+    const plans = canonicalPlansFor(r, orderedCanonicalPool, fullCourts, effectiveVariant, effectiveMixedPools, strictMixed);
     for (const plan of plans) {
       const players: [string, string, string, string] = [
         plan.teamA[0],

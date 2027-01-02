@@ -71,23 +71,20 @@ function finish(state: TournamentState): TournamentState {
 }
 
 describe('Mixed fixed teams and Smart Americano', () => {
-  it('rejects Team Americano in a Mixed group when fixed pair p7 and p8 are two men', () => {
-    // Reviewer reproduction: 5 men and 3 women.
+  it('never forms same-gender Team Americano teams in a Mixed group with unequal counts', () => {
+    // Reviewer reproduction: 5 men and 3 women. Surplus men sit out.
     const state = mixedTournament('M F M F M F M M');
-    const result = generateRound(state, { groupId: 'g1' });
-    expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.error.code).toBe('GROUP_GENDER_MISMATCH');
-      expect(result.error.message).toContain('P7 + P8');
-      expect(result.error.message).toContain('1 man and 1 woman');
-    }
-    expect(generateAllGroupRounds(state).ok).toBe(false);
+    const result = value(generateRound(state, { groupId: 'g1' }));
+    expectMixed(state, result.round.matches);
+    expect(result.round.byes).toEqual(expect.arrayContaining(['p7', 'p8']));
+    expect(generateAllGroupRounds(state).ok).toBe(true);
 
     const switching = mixedTournament('M F M F M F M M', { americanoVariant: 'individual' });
-    expect(generateRound(switching, { groupId: 'g1', americanoVariant: 'team' }).ok).toBe(false);
+    const switched = value(generateRound(switching, { groupId: 'g1', americanoVariant: 'team' }));
+    expectMixed(switching, switched.round.matches);
 
     const women = mixedTournament('F M F M F F');
-    expect(generateRound(women, { groupId: 'g1' }).ok).toBe(false);
+    expectMixed(women, value(generateRound(women, { groupId: 'g1' })).round.matches);
 
     const missing = mixedTournament('M F M F');
     const withoutGender = {

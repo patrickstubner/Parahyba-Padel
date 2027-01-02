@@ -24,6 +24,8 @@ import {
   setGroupColor,
   setGroupGenderCategory,
   setCourtCount,
+  draftFixedPairing,
+  draftGroupMembersWithGender,
 } from '../state/draftOps.ts';
 import { applyMexicanoAlgo, applyTemplate, templateDisplayName, type SetupDraft, type SetupGroup, type TournamentTemplate } from '../state/templates.ts';
 import { AlgoChips, AlgoInfo, AmChips, AmInfo } from './InfoDialogs.tsx';
@@ -179,7 +181,10 @@ export function SetupScreen(props: SetupScreenProps) {
   }
   function renderGroupFinals(group: SetupGroup) {
     const groupPlayers = draft.players.filter((player) => player.groupId === group.id).length;
-    const groupTeams = Math.floor(groupPlayers / 2);
+    const groupTeams =
+      group.genderCategory === 'mixed'
+        ? draftFixedPairing(draft, group.id).pairs.length
+        : Math.floor(groupPlayers / 2);
     const enabled = group.finalsEnabled ?? draft.finalsEnabled;
     const selectedMode = group.finalsMode ?? draft.finalsMode;
     const effectiveGroupMode = effectiveFinalsMode(selectedMode, groupTeams);
@@ -221,7 +226,17 @@ export function SetupScreen(props: SetupScreenProps) {
       </div>
     );
   }
+  const unpairedMixedCount = groups
+    .filter((group) => group.genderCategory === 'mixed')
+    .reduce((sum, group) => sum + draftFixedPairing(draft, group.id).unpaired.length, 0);
   const teamMeta = teamAmericanoMeta(draft.players.length, Math.max(1, draft.courts.length), Number.isFinite(parsedMax) && parsedMax > 0 ? parsedMax : null);
+  if (unpairedMixedCount > 0) {
+    const mixedAware = teamAmericanoMeta(draft.players.length - unpairedMixedCount, Math.max(1, draft.courts.length), Number.isFinite(parsedMax) && parsedMax > 0 ? parsedMax : null);
+    teamMeta.teams = mixedAware.teams;
+    teamMeta.fullRounds = mixedAware.fullRounds;
+    teamMeta.plannedRounds = mixedAware.plannedRounds;
+    teamMeta.isPartial = mixedAware.isPartial;
+  }
   const mixedA = draft.players.filter((player) => player.mixedPool === 'A').length;
   const mixedB = draft.players.filter((player) => player.mixedPool === 'B').length;
   const prioRelevant = groups.length >= 2 && draft.courts.length > 1;
@@ -289,14 +304,19 @@ export function SetupScreen(props: SetupScreenProps) {
       issues.push({ field: 'players', message: copy.evenTeams });
     } else if (groups.length > 0) {
       for (const group of groups) {
-        const members = draft.players.filter((player) => player.groupId === group.id);
+        const members =
+          group.genderCategory === 'mixed'
+            ? draftGroupMembersWithGender(draft, group.id)
+            : draft.players.filter((player) => player.groupId === group.id);
         const check = validateGroupGenderMembers(group.genderCategory, members, fixedTeams);
         if (check.impossiblePairing) {
           const message =
             check.blockReason === 'wrong_gender'
               ? copy.groupGenderStartBlockedWrong.replace('{group}', groupDisplayName(group, copy))
               : check.blockReason === 'mixed_fixed_teams'
-                ? copy.groupGenderStartBlockedMixedFixed.replace('{group}', groupDisplayName(group, copy))
+                ? (check.invalidFixedTeams === 0 && fixedTeams
+                  ? copy.teamPairMixedStartBlocked
+                  : copy.groupGenderStartBlockedMixedFixed).replace('{group}', () => groupDisplayName(group, copy))
                 : copy.groupGenderStartBlockedMixedMin.replace('{group}', groupDisplayName(group, copy));
           issues.push({ field: 'players', message });
           break;
@@ -526,7 +546,14 @@ export function SetupScreen(props: SetupScreenProps) {
                   {teamMeta.oddExtra ? (
                     <div className="pp-alert" data-am-odd-warn="1">
                       {copy.oddPlayers}
-                      {draft.players[draft.players.length - 1]?.name}
+                      {(() => {
+                        const last = draft.players[draft.players.length - 1];
+                        if (last?.groupId && groups.some((group) => group.id === last.groupId && group.genderCategory === 'mixed')) {
+                          const unpaired = draftFixedPairing(draft, last.groupId).unpaired;
+                          if (unpaired.length > 0) return unpaired[unpaired.length - 1]!.name;
+                        }
+                        return last?.name;
+                      })()}
                       {copy.noPartner}
                     </div>
                   ) : null}

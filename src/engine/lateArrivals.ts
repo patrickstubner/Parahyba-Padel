@@ -12,7 +12,7 @@ import {
 import { isFixedTeamConfig } from './options.ts';
 import { isPlayedMatch, isVoidedMatch } from './scoring.ts';
 import { isSubstitutedOut } from './smartAmericano.ts';
-import { fixedTeamsOf } from './standings.ts';
+import { groupFixedPairing } from './gender.ts';
 import { personOf } from './substitutePlayer.ts';
 import { introducedClash, personName, stampFinishSequence } from './multiGroup.ts';
 import type { Match, Player, TournamentState } from './types.ts';
@@ -147,7 +147,7 @@ function pairIdsForToggle(
         item.active === !present,
     )
     .map((item) => item.id);
-  const team = fixedTeamsOf(sameStatePool).find((ids) => ids.includes(player.id));
+  const team = groupFixedPairing(state, groupId, sameStatePool).pairs.find((ids) => ids.includes(player.id));
   return team ? [team[0], team[1]] : [player.id];
 }
 

@@ -10,8 +10,8 @@ import { planMexicano } from './mexicano.ts';
 import { isEloAlgo, isFixedTeamConfig, normalizeMexicanoOption, pairingModeFor } from './options.ts';
 import { createRng } from './rng.ts';
 import { isPlayedMatch, isSettledMatch, isVoidedMatch, validateScorePair } from './scoring.ts';
-import { computeStandings, computeTeamStandings, fixedTeamsOf } from './standings.ts';
-import { genderOfPerson, gendersByPerson, isMixedPair, isPersonAllowedInGroup } from './gender.ts';
+import { computeStandings, computeTeamStandings } from './standings.ts';
+import { genderOfPerson, gendersByPerson, groupFixedPairing, isMixedPair, isPersonAllowedInGroup, mixedFixedOrder } from './gender.ts';
 import type {
   AmericanoVariant,
   PlayerGender,
@@ -198,7 +198,7 @@ function plansForPool(
     if (americanoVariant === 'individual') {
       return { plans: planIndividualAmericano(roundNumber, pool, maxCourts), random: false, mexicanoOption, americanoVariant, useElo };
     }
-    return { plans: planTeamAmericano(roundNumber, pool, maxCourts), random: false, mexicanoOption, americanoVariant, useElo };
+    return { plans: planTeamAmericano(roundNumber, mixedFixedOrder(state, groupId, pool, true), maxCourts), random: false, mexicanoOption, americanoVariant, useElo };
   }
 
   const standings = computeStandings(state, groupId);
@@ -347,13 +347,20 @@ export function generateRound(state: TournamentState, options: GenerateRoundOpti
     });
     if (fixed && !generatingFinals) {
       const pools = resolveMixedPools(state.players, state.mixedPools, true, groupId);
-      const invalid = fixedTeamsOf(pool).find((team) => !isMixedPair(team, pools));
+      const fixedPairs = groupFixedPairing(state, groupId, pool).pairs;
+      const invalid = fixedPairs.find((team) => !isMixedPair(team, pools));
       const group = state.groups.find((item) => item.id === groupId);
       if (invalid) {
         const names = invalid.map((id) => state.players.find((player) => player.id === id)?.name ?? id);
         return err(
           'GROUP_GENDER_MISMATCH',
           'invalid fixed team ' + names.join(' + ') + ' in Mixed group ' + (group?.name ?? groupId) + ': every fixed team must consist of 1 man and 1 woman',
+        );
+      }
+      if (fixedPairs.length < 2) {
+        return err(
+          'GROUP_GENDER_MISMATCH',
+          'Mixed group ' + (group?.name ?? groupId) + ' needs at least 2 fixed teams: every fixed team must consist of 1 man and 1 woman',
         );
       }
     }
@@ -403,7 +410,12 @@ export function generateRound(state: TournamentState, options: GenerateRoundOpti
       ...planned,
       plans: generatingFinals
         ? avoidDuplicatePersonsInKnockout(planned.plans)
-        : avoidDuplicatePersons(planned.plans, pool, teamMode, strictPools),
+        : avoidDuplicatePersons(
+            planned.plans,
+            teamMode && strictPools ? mixedFixedOrder(state, groupId, pool, true) : pool,
+            teamMode,
+            strictPools,
+          ),
     };
   }
   if (generatingFinals && plansHaveDuplicatePerson(planned.plans)) {

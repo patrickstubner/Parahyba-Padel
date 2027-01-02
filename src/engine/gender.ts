@@ -198,18 +198,19 @@ export function validateGroupGenderMembers(
 
   // resolved === 'mixed'
   if (isFixedTeam) {
-    let invalidFixedTeams = 0;
-    let validFixedTeams = 0;
-    for (let i = 0; i + 1 < members.length; i += 2) {
-      const a = members[i]?.gender;
-      const b = members[i + 1]?.gender;
-      if ((a === 'male' && b === 'female') || (a === 'female' && b === 'male')) {
-        validFixedTeams += 1;
-      } else {
-        invalidFixedTeams += 1;
-      }
-    }
-    const impossiblePairing = members.length >= 4 && (invalidFixedTeams > 0 || validFixedTeams < 2);
+    const genderPool = (member: Pick<Player, 'id' | 'gender'>): MixedPool | undefined =>
+      member.gender === 'male' ? 'A' : member.gender === 'female' ? 'B' : undefined;
+    const { pairs, unpaired } = pairMixedPlayers(members, genderPool);
+    // Safeguard: every automatically formed fixed team must still be one man and one woman.
+    const invalidFixedTeams = pairs.filter(([a, b]) => {
+      const ga = genderPool(a);
+      const gb = genderPool(b);
+      return !((ga === 'A' && gb === 'B') || (ga === 'B' && gb === 'A'));
+    }).length;
+    const validFixedTeams = pairs.length - invalidFixedTeams;
+    // Fixed teams require a partner for every player, as with an odd number of players.
+    const hasLeftovers = unpaired.length > 0;
+    const impossiblePairing = members.length >= 4 && (invalidFixedTeams > 0 || hasLeftovers || validFixedTeams < 2);
     const blockReason =
       members.length < 4
         ? null
@@ -217,7 +218,9 @@ export function validateGroupGenderMembers(
           ? 'mixed_fixed_teams'
           : validFixedTeams < 2
             ? 'mixed_min'
-            : null;
+            : hasLeftovers
+              ? 'mixed_fixed_teams'
+              : null;
     return {
       category: 'mixed',
       wrongGenderCount: 0,
@@ -296,4 +299,79 @@ export function isPersonAllowedInGroup(
   if (cat !== 'men' && cat !== 'women') return true;
   const person = personOf(playerId);
   return players.every((player) => personOf(player.id) !== person || isGenderAllowedInGroup(player.gender ?? undefined, cat));
+}
+
+/** Pairs players of opposite pools in list order. Players without a known pool are never paired. */
+export function pairMixedPlayers<T>(
+  items: readonly T[],
+  poolOf: (item: T) => MixedPool | undefined,
+): { pairs: Array<[T, T]>; unpaired: T[] } {
+  const pairs: Array<[T, T]> = [];
+  const paired = new Set<number>();
+  const waiting: Record<MixedPool, number[]> = { A: [], B: [] };
+  const heads: Record<MixedPool, number> = { A: 0, B: 0 };
+  items.forEach((item, index) => {
+    const pool = poolOf(item);
+    if (pool !== 'A' && pool !== 'B') return;
+    const opposite: MixedPool = pool === 'A' ? 'B' : 'A';
+    const head = heads[opposite];
+    const partner = waiting[opposite][head];
+    if (partner !== undefined) {
+      heads[opposite] = head + 1;
+      pairs.push([items[partner]!, item]);
+      paired.add(partner);
+      paired.add(index);
+    } else {
+      waiting[pool].push(index);
+    }
+  });
+  return { pairs, unpaired: items.filter((_, index) => !paired.has(index)) };
+}
+
+/** Maps tournament player ids to their known Mixed pools using a Map (safe for any id). */
+export function mixedPoolLookup(
+  state: Pick<TournamentState, 'players' | 'mixedPools'>,
+  groupId: string | null,
+): (id: string) => MixedPool | undefined {
+  const resolved = resolveMixedPools(state.players, state.mixedPools, true, groupId);
+  const pools = new Map(Object.entries(resolved));
+  return (id) => pools.get(id);
+}
+
+/** Fixed team pairing for a group: opposite genders in Mixed groups, consecutive players otherwise. */
+export function groupFixedPairing(
+  state: Pick<TournamentState, 'groups' | 'players' | 'mixedPools'>,
+  groupId: string | null | undefined,
+  ids: readonly string[],
+): { pairs: Array<[string, string]>; unpaired: string[] } {
+  if (isStrictMixedGroup(state, groupId ?? null)) {
+    return pairMixedPlayers(ids, mixedPoolLookup(state, groupId ?? null));
+  }
+  const pairs: Array<[string, string]> = [];
+  for (let i = 0; i + 1 < ids.length; i += 2) {
+    const a = ids[i];
+    const b = ids[i + 1];
+    if (a && b) pairs.push([a, b]);
+  }
+  return { pairs, unpaired: ids.length % 2 === 1 ? [ids[ids.length - 1]!] : [] };
+}
+
+/** True when the viewer has no gender data for this group, as in public and TV views. */
+export function lacksGroupGenderData(
+  state: Pick<TournamentState, 'players'>,
+  groupId: string | null,
+): boolean {
+  return !state.players.some((player) => player.groupId === groupId && (player.gender === 'male' || player.gender === 'female'));
+}
+
+/** Places Mixed fixed teams next to each other for planners that read consecutive pairs. */
+export function mixedFixedOrder(
+  state: Pick<TournamentState, 'groups' | 'players' | 'mixedPools'>,
+  groupId: string | null,
+  ids: string[],
+  discardUnpaired = false,
+): string[] {
+  if (!isStrictMixedGroup(state, groupId)) return ids;
+  const { pairs, unpaired } = pairMixedPlayers(ids, mixedPoolLookup(state, groupId));
+  return discardUnpaired ? pairs.flat() : [...pairs.flat(), ...unpaired];
 }

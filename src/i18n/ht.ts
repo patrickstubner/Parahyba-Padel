@@ -1074,6 +1074,8 @@ export const ht: CopyBundle = {
   teamPairRandom: "Pè o aza",
   teamPairReset: "Retabli lòd la",
   teamPairUnpaired: "Poko gen patnè",
+  teamPairMixedUnpairedHint: "Pa gen patnè pou: {names}. Nan Mixed, chak moun bezwen yon patnè ki lòt sèks, epi sèks chak jwè dwe defini. Ajoute oswa deplase jwè, oswa defini sèks ki manke a.",
+  teamPairMixedStartBlocked: "Ou pa ka prepare tounwa a: kèk jwè nan {group} pa gen patnè pou yon ekip Mixed. Gwoup la bezwen menm kantite gason ak fanm, epi sèks tout jwè yo dwe defini.",
   sponsorsHeading: "Patwonaj / Sipò",
   sponsorVisitLink: "Ouvri sit {name} nan yon nouvo onglet",
   sponsorQrAria: "Kòd QR pou {name}",

@@ -1074,6 +1074,8 @@ export const pl: CopyBundle = {
   teamPairRandom: "Losowe pary",
   teamPairReset: "Przywróć kolejność",
   teamPairUnpaired: "Jeszcze bez partnera",
+  teamPairMixedUnpairedHint: "Brak partnera dla: {names}. W kategorii Mix każda osoba potrzebuje partnera przeciwnej płci, a płeć każdego gracza musi być określona. Dodaj lub przenieś graczy albo uzupełnij brakującą płeć.",
+  teamPairMixedStartBlocked: "Nie można przygotować turnieju: niektórzy gracze w grupie {group} nie mają partnera do debla mieszanego. Grupa musi mieć tyle samo mężczyzn co kobiet, a płeć wszystkich graczy musi być określona.",
   sponsorsHeading: "Sponsorzy / Partnerzy",
   sponsorVisitLink: "Otwórz stronę {name} w nowej karcie",
   sponsorQrAria: "Kod QR dla {name}",

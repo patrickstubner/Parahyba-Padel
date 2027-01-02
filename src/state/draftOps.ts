@@ -1,4 +1,5 @@
 import { createTournament, generateAllGroupRounds, generateRound } from '../engine/index.ts';
+import { gendersByPerson, pairMixedPlayers } from '../engine/gender.ts';
 import { genderOfPerson, inferGroupGenderCategoryFromName, isGroupGenderCategory, isPersonAllowedInGroup, isPlayerGender, linkedPersonRoot, personOf, sanitizeGroupGenderCategory } from '../engine/index.ts';
 import type { Result } from '../engine/errors.ts';
 import type { GroupFinalsConfig, GroupGenderCategory, PlayerGender, ScoreMode, ScoreUnit, TournamentInput, TournamentState } from '../engine/types.ts';
@@ -303,6 +304,101 @@ function teamPairSignature(players: readonly SetupPlayer[]): string {
   return pairs.sort().join('|');
 }
 
+/** True for an active setup group whose category is Mixed. */
+export function isMixedDraftGroup(draft: Pick<SetupDraft, 'groups'>, groupId: string | null | undefined): boolean {
+  return Boolean(groupId) && draft.groups.some((group) => group.active && group.id === groupId && group.genderCategory === 'mixed');
+}
+
+/** Mixed groups use the gender of the real person, including linked multi-group entries, as creation does. */
+export function draftGroupMembersWithGender(draft: SetupDraft, groupId: string | null): SetupPlayer[] {
+  const members = draft.players.filter((player) => (activeGroups(draft).length > 0 ? player.groupId === groupId : true));
+  if (!isMixedDraftGroup(draft, groupId)) return members;
+  const genders = gendersByPerson(draft.players);
+  return members.map((player) => {
+    if (player.gender) return player;
+    const known = [...(genders.get(personOf(player.id)) ?? [])];
+    return known.length === 1 && known[0] ? { ...player, gender: known[0] } : player;
+  });
+}
+
+function mixedSetupPairs(players: readonly SetupPlayer[]): { pairs: Array<[SetupPlayer, SetupPlayer]>; unpaired: SetupPlayer[] } {
+  return pairMixedPlayers(players, (player) =>
+    player.gender === 'male' ? 'A' : player.gender === 'female' ? 'B' : undefined,
+  );
+}
+
+/** Fixed teams exactly as the engine will form them for this setup group. */
+export function draftFixedPairing(
+  draft: SetupDraft,
+  groupId: string | null,
+): { pairs: Array<[SetupPlayer, SetupPlayer]>; unpaired: SetupPlayer[] } {
+  const players = draftGroupMembersWithGender(draft, groupId);
+  if (isMixedDraftGroup(draft, groupId)) {
+    const result = mixedSetupPairs(players);
+    const original = new Map(draft.players.map((player) => [player.id, player]));
+    const restore = (player: SetupPlayer): SetupPlayer => original.get(player.id) ?? player;
+    return {
+      pairs: result.pairs.map(([a, b]) => [restore(a), restore(b)]),
+      unpaired: result.unpaired.map(restore),
+    };
+  }
+  const pairs: Array<[SetupPlayer, SetupPlayer]> = [];
+  for (let i = 0; i + 1 < players.length; i += 2) {
+    pairs.push([players[i]!, players[i + 1]!]);
+  }
+  return { pairs, unpaired: players.length % 2 === 1 ? [players[players.length - 1]!] : [] };
+}
+
+function writeGroupPlayers(draft: SetupDraft, groupId: string | null, players: readonly SetupPlayer[]): SetupDraft {
+  const indices = scopeIndicesForGroup(draft, groupId);
+  const nextPlayers = [...draft.players];
+  indices.forEach((idx, i) => {
+    nextPlayers[idx] = players[i]!;
+  });
+  return { ...draft, players: nextPlayers };
+}
+
+/** True when a manual edit in a Mixed group would pair two players who are not one man and one woman. */
+export function isInvalidMixedManualPair(draft: SetupDraft, playerIdA: string, playerIdB: string): boolean {
+  const a = draft.players.find((player) => player.id === playerIdA);
+  const b = draft.players.find((player) => player.id === playerIdB);
+  if (!a || !b || a.id === b.id || a.groupId !== b.groupId || !isMixedDraftGroup(draft, a.groupId)) {
+    return false;
+  }
+  const ga = genderOfPerson(draft.players, a.id);
+  const gb = genderOfPerson(draft.players, b.id);
+  return !((ga === 'male' && gb === 'female') || (ga === 'female' && gb === 'male'));
+}
+
+function pairMixedDraftManually(draft: SetupDraft, a: SetupPlayer, b: SetupPlayer): SetupDraft {
+  if (isInvalidMixedManualPair(draft, a.id, b.id)) return draft;
+  const { pairs, unpaired } = draftFixedPairing(draft, a.groupId);
+  const indexA = pairs.findIndex((pair) => pair.some((player) => player.id === a.id));
+  const indexB = pairs.findIndex((pair) => pair.some((player) => player.id === b.id));
+  if (indexA >= 0 && indexA === indexB) return draft;
+
+  const nextPairs = pairs.map((pair): [SetupPlayer, SetupPlayer] => [pair[0], pair[1]]);
+  let nextUnpaired = [...unpaired];
+  if (indexA >= 0 && indexB >= 0) {
+    // A and B become partners; their former partners form the other team.
+    const formerA = nextPairs[indexA]!.find((player) => player.id !== a.id)!;
+    const formerB = nextPairs[indexB]!.find((player) => player.id !== b.id)!;
+    nextPairs[indexA] = [a, b];
+    nextPairs[indexB] = [formerA, formerB];
+  } else if (indexA >= 0 || indexB >= 0) {
+    const paired = indexA >= 0 ? a : b;
+    const reserve = indexA >= 0 ? b : a;
+    const index = indexA >= 0 ? indexA : indexB;
+    const former = nextPairs[index]!.find((player) => player.id !== paired.id)!;
+    nextPairs[index] = [paired, reserve];
+    nextUnpaired = nextUnpaired.map((player) => (player.id === reserve.id ? former : player));
+  } else {
+    nextPairs.push([a, b]);
+    nextUnpaired = nextUnpaired.filter((player) => player.id !== a.id && player.id !== b.id);
+  }
+  return writeGroupPlayers(draft, a.groupId, [...nextPairs.flat(), ...nextUnpaired]);
+}
+
 /**
  * Pairs two players in the same group (or ungrouped list) as fixed partners via one symmetric swap
  * in player list order. Works for both even and odd player counts; no-op if already partners or
@@ -320,6 +416,9 @@ export function pairOrSwapTeamPlayers(draft: SetupDraft, playerIdA: string, play
   const grouped = activeGroups(draft).length > 0;
   if (grouped && playerA.groupId !== playerB.groupId) {
     return draft;
+  }
+  if (grouped && isMixedDraftGroup(draft, playerA.groupId)) {
+    return pairMixedDraftManually(draft, playerA, playerB);
   }
   const indices = scopeIndicesForGroup(draft, grouped ? playerA.groupId : null);
   const posA = indices.findIndex((idx) => draft.players[idx]?.id === playerIdA);
@@ -350,6 +449,50 @@ export function pairOrSwapTeamPlayers(draft: SetupDraft, playerIdA: string, play
  * Leaves players in other groups completely untouched.
  */
 export function shuffleTeamPairs(draft: SetupDraft, groupId: string | null, rng?: () => number): SetupDraft {
+  if (isMixedDraftGroup(draft, groupId)) {
+    const indices = scopeIndicesForGroup(draft, groupId);
+    if (indices.length < 3) return draft;
+    const random = rng ?? Math.random;
+    const shuffleCopy = <T,>(items: readonly T[]): T[] => {
+      const result = [...items];
+      for (let i = result.length - 1; i > 0; i -= 1) {
+        const j = Math.min(i, Math.max(0, Math.floor(random() * (i + 1))));
+        const tmp = result[i]!;
+        result[i] = result[j]!;
+        result[j] = tmp;
+      }
+      return result;
+    };
+    const members = draftGroupMembersWithGender(draft, groupId);
+    const original = new Map(draft.players.map((player) => [player.id, player]));
+    const men = members.filter((player) => player.gender === 'male');
+    const women = members.filter((player) => player.gender === 'female');
+    const unknown = members.filter((player) => player.gender !== 'male' && player.gender !== 'female');
+    const signature = (pairs: ReadonlyArray<readonly SetupPlayer[]>): string =>
+      pairs.map((pair) => pair.map((player) => player.id).sort().join(':')).sort().join('|');
+    const before = signature(draftFixedPairing(draft, groupId).pairs);
+    const attempts = rng === undefined && indices.length >= 4 ? 4 : 1;
+    let ordered: SetupPlayer[] = [];
+    for (let attempt = 0; attempt < attempts; attempt += 1) {
+      const shuffledMen = shuffleCopy(men);
+      const shuffledWomen = shuffleCopy(women);
+      const count = Math.min(shuffledMen.length, shuffledWomen.length);
+      const pairs: Array<[SetupPlayer, SetupPlayer]> = [];
+      for (let i = 0; i < count; i += 1) {
+        const man = shuffledMen[i]!;
+        const woman = shuffledWomen[i]!;
+        pairs.push(random() < 0.5 ? [man, woman] : [woman, man]);
+      }
+      ordered = [
+        ...pairs.flat(),
+        ...shuffledMen.slice(count),
+        ...shuffledWomen.slice(count),
+        ...unknown,
+      ].map((player) => original.get(player.id)!);
+      if (signature(pairs) !== before) break;
+    }
+    return writeGroupPlayers(draft, groupId, ordered);
+  }
   const indices = scopeIndicesForGroup(draft, groupId);
   if (indices.length < 3) {
     return draft;

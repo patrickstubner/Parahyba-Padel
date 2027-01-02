@@ -1,7 +1,8 @@
+import { groupFixedPairing, isStrictMixedGroup } from './gender.ts';
 import { compareIds } from './ids.ts';
-import { byeCompensationPoints } from './options.ts';
+import { byeCompensationPoints, isFixedTeamConfig } from './options.ts';
 import { isPlayedMatch } from './scoring.ts';
-import { teamKeyLineage } from './substitutePlayer.ts';
+import { currentHolderOf, teamKeyLineage } from './substitutePlayer.ts';
 import type { Match, Player, StandingRow, TeamStandingRow, TournamentState } from './types.ts';
 
 interface Acc {
@@ -283,6 +284,51 @@ export function fixedTeamsOf(playerIds: readonly string[]): Array<[string, strin
   return teams;
 }
 
+/**
+ * Public and TV data omit player gender. New snapshots publish Mixed teams as adjacent players.
+ * If the latest round shows different teams (an older published order), restore teams from matches.
+ */
+function publicMixedTeams(state: TournamentState, groupId: string, list: string[]): Array<[string, string]> {
+  const published = fixedTeamsOf(list);
+  const matches = state.matches.filter((match) => match.groupId === groupId);
+  if (matches.length === 0) return published;
+
+  const active = new Set(list);
+  const keyOf = (a: string, b: string) => (a < b ? a + '|' + b : b + '|' + a);
+  const publishedKeys = new Set(published.map(([a, b]) => keyOf(a, b)));
+  const currentSide = (side: readonly [string, string]): [string, string] => [
+    currentHolderOf(state, side[0]),
+    currentHolderOf(state, side[1]),
+  ];
+  const latestRound = Math.max(...matches.map((match) => match.roundNumber));
+  const conflicts = matches
+    .filter((match) => match.roundNumber === latestRound)
+    .flatMap((match) => [currentSide(match.teamA), currentSide(match.teamB)])
+    .some(([a, b]) => active.has(a) && active.has(b) && !publishedKeys.has(keyOf(a, b)));
+  if (!conflicts) return published;
+
+  const position = new Map(list.map((id, index) => [id, index]));
+  const used = new Set<string>();
+  const teams: Array<[string, string]> = [];
+  const add = (a: string, b: string) => {
+    if (a === b || !active.has(a) || !active.has(b) || used.has(a) || used.has(b)) return;
+    used.add(a);
+    used.add(b);
+    teams.push((position.get(a) ?? 0) <= (position.get(b) ?? 0) ? [a, b] : [b, a]);
+  };
+  const newest = matches
+    .map((match, index) => ({ match, index }))
+    .sort((a, b) => b.match.roundNumber - a.match.roundNumber || b.index - a.index);
+  for (const { match } of newest) {
+    for (const side of [match.teamA, match.teamB]) {
+      const [a, b] = currentSide(side);
+      add(a, b);
+    }
+  }
+  for (const [a, b] of published) add(a, b);
+  return teams.sort((a, b) => (position.get(a[0]) ?? 0) - (position.get(b[0]) ?? 0));
+}
+
 function computeTeamStandingsInternal(
   state: TournamentState,
   groupId: string | null | undefined,
@@ -304,7 +350,13 @@ function computeTeamStandingsInternal(
     const list = state.players
       .filter((player) => player.active && (grouped ? player.groupId === group.id : true))
       .map((player) => player.id);
-    for (const ids of fixedTeamsOf(list)) {
+    const teams =
+      grouped && isStrictMixedGroup(state, group.id)
+        ? isFixedTeamConfig(state.config) && !state.players.some((player) => player.groupId === group.id && player.gender)
+          ? publicMixedTeams(state, group.id, list)
+          : groupFixedPairing(state, group.id, list).pairs
+        : fixedTeamsOf(list);
+    for (const ids of teams) {
       const key = ids[0] < ids[1] ? `${ids[0]}|${ids[1]}` : `${ids[1]}|${ids[0]}`;
       const label = `${nameOf.get(ids[0]) ?? ids[0]} / ${nameOf.get(ids[1]) ?? ids[1]}`;
       teamDefs.push({

@@ -1074,6 +1074,8 @@ export const nl: CopyBundle = {
   teamPairRandom: "Willekeurige paren",
   teamPairReset: "Volgorde herstellen",
   teamPairUnpaired: "Nog geen partner",
+  teamPairMixedUnpairedHint: "Geen partner voor: {names}. Bij Mixed heeft iedereen een partner van het andere geslacht nodig en moet het geslacht van elke speler zijn ingesteld. Voeg spelers toe, verplaats spelers of stel het ontbrekende geslacht in.",
+  teamPairMixedStartBlocked: "Kan het toernooi niet voorbereiden: sommige spelers in {group} hebben geen partner voor een Mixed-team. De groep heeft evenveel mannen als vrouwen nodig en van elke speler moet het geslacht zijn ingesteld.",
   sponsorsHeading: "Sponsors / Partners",
   sponsorVisitLink: "Website van {name} openen in nieuw tabblad",
   sponsorQrAria: "QR-code voor {name}",

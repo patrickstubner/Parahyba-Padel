@@ -15,7 +15,7 @@ import type {
 import { AMERICANO_FINALS_MODES, OPEN_GROUP_KEY } from './types.ts';
 import { hasSubstitutions, resolveSubstitutedPair } from './substitutePlayer.ts';
 import { avoidDuplicatePersons } from './duplicatePerson.ts';
-import { isMixedGroup, isStrictMixedGroup, resolveMixedPools } from './gender.ts';
+import { isMixedGroup, isStrictMixedGroup, lacksGroupGenderData, mixedFixedOrder, resolveMixedPools } from './gender.ts';
 import { eligiblePlayers, openCourts } from './validation.ts';
 
 export interface FinalsStatus {
@@ -150,7 +150,10 @@ export function americanoGroupRounds(state: TournamentState, groupId: string | n
   const maxRounds = state.config.maxRounds;
 
   if (state.config.americanoVariant === 'team') {
-    return teamAmericanoMeta(pool.length, courts, maxRounds).plannedRounds;
+    const pairedCount = lacksGroupGenderData(state, groupId)
+      ? pool.length
+      : mixedFixedOrder(state, groupId, pool, true).length;
+    return teamAmericanoMeta(pairedCount, courts, maxRounds).plannedRounds;
   }
 
   if (isMixedGroup(state, groupId)) {
@@ -441,7 +444,11 @@ export function finalsStatus(state: TournamentState, groupId: string | null): Fi
   const currentRound = state.groupRounds[groupId ?? OPEN_GROUP_KEY] ?? 0;
   const groupPhaseRounds = americanoGroupRounds(state, groupId);
   const pool = eligiblePlayers(state.players, Math.max(1, currentRound), groupId);
-  const teamCount = Math.floor(pool.length / 2);
+  const teamCount = Math.floor(
+    (state.config.americanoVariant === 'team' && !lacksGroupGenderData(state, groupId)
+      ? mixedFixedOrder(state, groupId, pool.map((player) => player.id), true).length
+      : pool.length) / 2,
+  );
   const mode = effectiveFinalsMode(groupConfig.mode, teamCount);
 
   const groupMatches = state.matches.filter((match) => belongsToGroup(match, groupId));
@@ -546,12 +553,12 @@ export function upcomingAmericanoSchedule(state: TournamentState, playerId: stri
     } else if (state.config.americanoVariant === 'individual') {
       plans = planIndividualAmericano(roundNumber, pool, maxCourts);
     } else {
-      plans = planTeamAmericano(roundNumber, pool, maxCourts);
+      plans = planTeamAmericano(roundNumber, mixedFixedOrder(state, groupId, pool, true), maxCourts);
     }
     if (hasSubstitutions(state)) {
       plans = avoidDuplicatePersons(
         plans,
-        pool,
+        state.config.americanoVariant === 'team' ? mixedFixedOrder(state, groupId, pool, true) : pool,
         state.config.americanoVariant === 'team',
         isStrictMixedGroup(state, groupId)
           ? resolveMixedPools(state.players, state.mixedPools, true, groupId)

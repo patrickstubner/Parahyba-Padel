@@ -1105,6 +1105,8 @@ export interface CopyBundle {
   teamPairRandom: string;
   teamPairReset: string;
   teamPairUnpaired: string;
+  teamPairMixedUnpairedHint: string;
+  teamPairMixedStartBlocked: string;
   sponsorsHeading: string;
   sponsorVisitLink: string;
   sponsorQrAria: string;
