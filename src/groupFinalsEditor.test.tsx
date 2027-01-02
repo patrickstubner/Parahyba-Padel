@@ -117,6 +117,37 @@ describe('Finals settings in the group editor', () => {
     expect(container.querySelectorAll('[data-am-finals-seeding]')).toHaveLength(1);
   });
 
+  const finalsCountModes: Array<[string, Partial<SetupDraft>, number]> = [
+    ['Individual Americano', { format: 'americano', americanoVariant: 'individual' }, 4],
+    ['Mixed Americano', { format: 'americano', americanoVariant: 'mixed' }, 4],
+    ['Team Americano', { format: 'americano', americanoVariant: 'team' }, 2],
+  ];
+
+  it.each(finalsCountModes)('counts Mixed group finals teams for %s', (_name, mode, expected) => {
+    const base = makeDraft();
+    const genders = ['male', 'male', 'male', 'male', 'male', 'male', 'female', 'female'] as const;
+    const initial: SetupDraft = {
+      ...base,
+      ...mode,
+      groups: [{ id: 'g1', name: 'Mixed', active: true, genderCategory: 'mixed', finalsEnabled: true, finalsMode: 'semifinals_final' }],
+      players: genders.map((gender, i) => ({ id: 'm' + i, name: 'Mixed ' + i, groupId: 'g1', mixedPool: 'A' as const, gender })),
+    };
+    const { container } = render(<Harness initial={initial} />);
+    const copy = COPY.en;
+    expect(el(container, '[data-am-finals-teams="g1"]').textContent?.trim()).toBe(expected + ' ' + copy.team);
+    const semifinals = el<HTMLOptionElement>(container, '[data-am-finals-select="g1"] option[value="semifinals_final"]');
+    expect(semifinals.disabled).toBe(expected < 4);
+    expect(container.querySelector('[data-am-group-finals="g1"] .pp-finals-fallback') !== null).toBe(expected < 4);
+  });
+
+  it('counts open group finals teams independently of gender in every Americano mode', () => {
+    for (const americanoVariant of ['individual', 'mixed', 'team'] as const) {
+      const { container, unmount } = render(<Harness initial={{ ...makeDraft(), americanoVariant }} />);
+      expect(el(container, '[data-am-finals-teams="g1"]').textContent?.trim()).toBe('4 ' + COPY.en.team);
+      unmount();
+    }
+  });
+
   it('shows team counts, minimum team hints and fallback warnings', () => {
     const { container } = render(<Harness initial={makeDraft()} />);
     const copy = COPY.en;

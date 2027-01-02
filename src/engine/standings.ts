@@ -1,4 +1,4 @@
-import { groupFixedPairing, isStrictMixedGroup } from './gender.ts';
+import { groupFixedPairing, isStrictMixedGroup, lacksGroupGenderData } from './gender.ts';
 import { compareIds } from './ids.ts';
 import { byeCompensationPoints, isFixedTeamConfig } from './options.ts';
 import { isPlayedMatch } from './scoring.ts';
@@ -351,8 +351,8 @@ function computeTeamStandingsInternal(
       .filter((player) => player.active && (grouped ? player.groupId === group.id : true))
       .map((player) => player.id);
     const teams =
-      grouped && isStrictMixedGroup(state, group.id)
-        ? isFixedTeamConfig(state.config) && !state.players.some((player) => player.groupId === group.id && player.gender)
+      grouped && isFixedTeamConfig(state.config) && isStrictMixedGroup(state, group.id)
+        ? lacksGroupGenderData(state, group.id)
           ? publicMixedTeams(state, group.id, list)
           : groupFixedPairing(state, group.id, list).pairs
         : fixedTeamsOf(list);

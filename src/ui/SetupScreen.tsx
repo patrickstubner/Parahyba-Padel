@@ -182,7 +182,7 @@ export function SetupScreen(props: SetupScreenProps) {
   function renderGroupFinals(group: SetupGroup) {
     const groupPlayers = draft.players.filter((player) => player.groupId === group.id).length;
     const groupTeams =
-      group.genderCategory === 'mixed'
+      group.genderCategory === 'mixed' && isFixedTeamDraft(draft)
         ? draftFixedPairing(draft, group.id).pairs.length
         : Math.floor(groupPlayers / 2);
     const enabled = group.finalsEnabled ?? draft.finalsEnabled;

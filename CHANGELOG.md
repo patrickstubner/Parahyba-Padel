@@ -8,6 +8,7 @@ All notable changes to Parahyba Padel are documented in this file.
 
 ### Changed
 - **System status position in the main menu (#150):** Moved "System status / Limits" to appear directly before "Sign in" or "Sign out" for every role and state that shows it. All other menu entries keep their existing order.
+- **Finals team count in Mixed groups:** In Setup, modes with changing partners, such as Individual Americano, count all players for the finals team count. Only fixed-team modes use the Mixed pairing count.
 - No database migration and no new dependencies.
 
 ## [0.13.26] (2027-01-02)
