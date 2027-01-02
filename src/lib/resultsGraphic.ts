@@ -22,7 +22,7 @@ import {
   type FlyerTemplateId,
   type FlyerTextMeasurer,
 } from './flyerGenerator.ts';
-import { GROUP_COLOR_STYLES, resolveGroupColors, type GroupColorId } from './groupColors.ts';
+import { GROUP_COLOR_STYLES, resolveGroupColors, sanitizeGroupColor, type GroupColorId } from './groupColors.ts';
 import { howWePlayRules } from './howWePlay.ts';
 import { qrEncode } from './qrEncode.ts';
 
@@ -434,7 +434,8 @@ export function drawResultsGraphic(
     let gy = cursorY + 6;
 
     for (const group of groups) {
-      const style = group.groupColor ? GROUP_COLOR_STYLES[group.groupColor] : undefined;
+      const normalizedColor = sanitizeGroupColor(group.groupColor);
+      const style = normalizedColor ? GROUP_COLOR_STYLES[normalizedColor] : undefined;
       const stripeColor = style?.bg ?? accent.border;
 
       ctx.fillStyle = 'rgba(6, 21, 51, 0.9)';

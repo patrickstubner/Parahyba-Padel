@@ -1,8 +1,9 @@
 import { sanitizeMultiGroupOverrides } from './multiGroupOverrides.ts';
-import { isGroupColorId } from './groupColors.ts';
+import { sanitizeGroupColor } from './groupColors.ts';
 import { parsePodiumEntries } from './podium.ts';
 import { sanitizeScheduleDays } from './scheduleDays.ts';
 import type { GroupGenderCategory, KnockoutStage, MatchStatus, PairingMode, PlayerGender, TournamentDay } from '../engine/types.ts';
+import { sanitizeGroupGenderCategory } from '../engine/gender.ts';
 import type { StoredTournament } from '../state/storage.ts';
 import { isOverviewTournament, type OverviewTournament } from '../state/tournamentCatalog.ts';
 
@@ -22,7 +23,7 @@ export interface TournamentSnapshotPayload {
   pairingMode: PairingMode;
   isTest: boolean;
   isPrivateTest: boolean;
-  groups: Array<{ id: string; name: string; courtCount: number; color?: string; genderCategory?: GroupGenderCategory; courtPriorities?: number[] }>;
+  groups: Array<{ id: string; name: string; courtCount: number; color?: string; genderCategory: GroupGenderCategory; courtPriorities?: number[] }>;
   courts: Array<{ number: number; name: string; livestreamUrl: string | null }>;
   players: Array<{ id: string; name: string; groupId: string | null; active: boolean; joinedFromRound: number; gender?: PlayerGender }>;
   matches: Array<{
@@ -121,11 +122,13 @@ export function buildTournamentSnapshot(tournament: StoredTournament): Tournamen
       const priorities = engine.courtPriorities[group.id]?.filter(
         (n, idx, list) => Number.isInteger(n) && n >= 1 && n <= 32 && list.indexOf(n) === idx,
       );
+      const color = sanitizeGroupColor(group.color);
       return {
         id: group.id,
         name: group.name,
         courtCount: Math.max(1, priorities?.length || defaultCourtCount),
-        ...(isGroupColorId(group.color) ? { color: group.color } : {}),
+        ...(color ? { color } : {}),
+        genderCategory: sanitizeGroupGenderCategory(group.genderCategory),
         ...(priorities && priorities.length > 0 ? { courtPriorities: priorities } : {}),
       };
     }),

@@ -296,7 +296,7 @@ describe('winner archive podium calculation and API', () => {
     // Voided 6-0 match for Carla & Diego must be ignored, so Ana Silva & Bruno Lima top Grupo Ouro.
     expect(doneItem?.podium?.[0]?.places.slice(0, 2)).toEqual(['Ana Silva', 'Bruno Lima']);
     expect(doneItem?.podium?.[1]?.groupName).toBe('Grupo Prata');
-    expect(doneItem?.podium?.[1]?.groupColor).toBe('teal');
+    expect(doneItem?.podium?.[1]?.groupColor).toBe('pine');
     expect(doneItem?.podium?.[1]?.places.slice(0, 2)).toEqual(['Eva Costa', 'Fabio Reis']);
 
     const liveItem = orgBody.tournaments.find((t) => t.id === 'club-live');

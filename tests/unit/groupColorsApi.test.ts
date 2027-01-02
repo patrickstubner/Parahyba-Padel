@@ -122,13 +122,13 @@ describe('group colors in D1 snapshots', () => {
     );
     expect(put.status).toBe(200);
     const body = await readPublic(env, slug);
-    expect(body.groups.map((group) => group.color)).toEqual(['rose', 'teal', undefined]);
+    expect(body.groups.map((group) => group.color)).toEqual(['raspberry', 'pine', undefined]);
 
     const payload = parsePublicTournament(body);
     expect(payload).not.toBeNull();
     const stored = storedTournamentFromPublic(payload!);
     // The invalid/missing color falls back deterministically by group position.
-    expect(stored.engine.groups.map((group) => group.color)).toEqual(['rose', 'teal', 'violet']);
+    expect(stored.engine.groups.map((group) => group.color)).toEqual(['raspberry', 'pine', 'violet']);
   });
 
   it('returns older rows without a color and clients assign deterministic fallback colors', async () => {
@@ -148,5 +148,32 @@ describe('group colors in D1 snapshots', () => {
     expect((await publish(env, cookie, slug, [{ id: 'g1', name: 'A', color: 'rose' }], 1)).status).toBe(200);
     expect((await publish(env, cookie, slug, [{ id: 'g1', name: 'A', color: 'gold' }], 2)).status).toBe(200);
     expect((await readPublic(env, slug)).groups.map((group) => group.color)).toEqual(['gold']);
+  });
+
+  it('maps retired colors already stored in D1 when reading, without rewriting the database', async () => {
+    const slug = 'group-colors-retired';
+    const { env, cookie, sqlite } = await setup(slug);
+    const db = sqlite as {
+      prepare(sql: string): {
+        run(...args: unknown[]): unknown;
+        all(...args: unknown[]): unknown[];
+      };
+    };
+    const old = ['rose', 'coral', 'indigo', 'teal', 'gold', 'denim'];
+    const groups = old.map((_, index) => ({ id: 'g' + (index + 1), name: 'Group ' + (index + 1), color: 'amber' }));
+    expect((await publish(env, cookie, slug, groups, 1)).status).toBe(200);
+    old.forEach((color, index) => {
+      db.prepare('UPDATE groups SET color = ? WHERE tournament_id = ? AND name = ?').run(color, slug, 'Group ' + (index + 1));
+    });
+    const body = await readPublic(env, slug);
+    expect(body.groups.map((group) => group.color)).toEqual(['raspberry', 'rust', 'purple', 'pine', 'gold', 'denim']);
+    const rows = () => db.prepare('SELECT color FROM groups WHERE tournament_id = ? ORDER BY rowid').all(slug) as Array<{ color: string | null }>;
+    expect(rows().map((row) => row.color)).toEqual(old);
+
+    const incoming = [
+      'rose', 'coral', 'indigo', 'teal', 'moss', '__proto__',
+    ].map((color, index) => ({ id: 'g' + (index + 1), name: 'Group ' + (index + 1), color }));
+    expect((await publish(env, cookie, slug, incoming, 2)).status).toBe(200);
+    expect(rows().map((row) => row.color)).toEqual(['raspberry', 'rust', 'purple', 'pine', 'moss', null]);
   });
 });

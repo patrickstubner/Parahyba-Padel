@@ -63,7 +63,7 @@ describe('group colors and colored group badges', () => {
     expect(buttons[0]!.getAttribute('aria-label')).toContain(readSession().draft.groups[0]!.name);
     fireEvent.click(buttons[0]!);
     const swatches = [...document.querySelectorAll('[data-group-swatches] [data-group-swatch]')];
-    expect(swatches).toHaveLength(28);
+    expect(swatches).toHaveLength(30);
     expect(swatches.filter((swatch) => swatch.getAttribute('aria-checked') === 'true')).toHaveLength(1);
     const red = swatches.find((swatch) => swatch.getAttribute('data-group-swatch') === 'red')!;
     fireEvent.click(red);
@@ -79,14 +79,14 @@ describe('group colors and colored group badges', () => {
     openThreeGroupSetup();
     const buttons = [...document.querySelectorAll('.pp-group-row [data-group-color-btn]')] as HTMLButtonElement[];
     fireEvent.click(buttons[1]!);
-    fireEvent.click(document.querySelector('[data-group-swatch="rose"]')!);
+    fireEvent.click(document.querySelector('[data-group-swatch="purple"]')!);
     addPlayers(12);
     fireEvent.click(screen.getByRole('button', { name: pt.prepareTournament }));
     fireEvent.click(screen.getByRole('button', { name: /Iniciar torneio/ }));
 
     const saved = readSession();
     const colors = saved.tournament!.engine.groups.map((group) => group.color);
-    expect(colors[1]).toBe('rose');
+    expect(colors[1]).toBe('purple');
     expect(new Set(colors).size).toBe(3);
     expect(buildTournamentSnapshot(saved.tournament as never).groups.map((group) => group.color)).toEqual(colors);
 

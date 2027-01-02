@@ -4,6 +4,16 @@ All notable changes to Parahyba Padel are documented in this file.
 
 ## [Unreleased]
 
+## [0.13.23] — 2027-01-02
+
+### Changed
+- **Unified group color palette:** Removed rose, coral, indigo and teal, along with the separate "Previous colors" section and its translations.
+- Added a fifth row of six dark colors with white text: rust, raspberry, purple, denim blue, pine green and moss green. The picker now offers 30 colors in a single grid. Used-color numbers and the legend remain unchanged.
+- Stored retired color ids are mapped to current colors when read by the client or server: rose to raspberry, coral to rust, indigo to purple and teal to pine green. The server stores only current palette ids; unknown values are still discarded. No database migration and no new dependencies.
+
+### Fixed
+- **Published group gender categories:** Client snapshots now include `genderCategory` for every group (`all` when unset), so the server stores each category, enforces the gender rules for published players, and returns the category to public `/t` and `/tv` views and live-sync. Individual player gender remains hidden from public responses. Added round-trip regression tests covering publishing, persistence, public rendering, imports, and rejected opposite-gender assignments.
+
 ## [0.13.22] — 2027-01-02
 
 ### Added

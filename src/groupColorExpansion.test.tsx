@@ -6,7 +6,6 @@ import {
   GROUP_COLOR_IDS,
   GROUP_COLOR_STYLES,
   LEGACY_GROUP_COLOR_ORDER,
-  PREVIOUS_GROUP_COLORS,
   PRIMARY_GROUP_COLORS,
   nextGroupColor,
   otherGroupColorUsers,
@@ -54,12 +53,8 @@ const originalStyles: Partial<Record<GroupColorId, string>> = {
   sky: '#4DABF7',
   violet: '#B197FC',
   amber: '#FCC419',
-  rose: '#F783AC',
   cyan: '#22D3EE',
   lime: '#D8F028',
-  coral: '#FF8787',
-  indigo: '#748FFC',
-  teal: '#2DD4BF',
   fuchsia: '#E879F9',
   gold: '#FD7E14',
   slate: '#CBD5E1',
@@ -67,9 +62,9 @@ const originalStyles: Partial<Record<GroupColorId, string>> = {
 };
 
 describe('expanded group color palette', () => {
-  it('offers at least 20 distinct main colors and retains every previous color', () => {
-    expect(PRIMARY_GROUP_COLORS.length).toBeGreaterThanOrEqual(20);
-    const shown = [...PRIMARY_GROUP_COLORS, ...PREVIOUS_GROUP_COLORS];
+  it('offers 30 distinct colors in a single palette', () => {
+    expect(PRIMARY_GROUP_COLORS.length).toBe(30);
+    const shown = [...PRIMARY_GROUP_COLORS];
     expect(new Set(shown).size).toBe(shown.length);
     expect([...shown].sort()).toEqual([...GROUP_COLOR_IDS].sort());
     expect(new Set(GROUP_COLOR_IDS.map((id) => GROUP_COLOR_STYLES[id].bg)).size).toBe(GROUP_COLOR_IDS.length);
@@ -167,7 +162,6 @@ describe('default colors for new groups', () => {
       groups.push({ id: 'g' + index, color: nextGroupColor(groups) });
     }
     expect(groups.slice(0, PRIMARY_GROUP_COLORS.length).map((group) => group.color)).toEqual([...DEFAULT_GROUP_COLOR_ORDER]);
-    expect(groups.slice(PRIMARY_GROUP_COLORS.length).map((group) => group.color)).toEqual([...PREVIOUS_GROUP_COLORS]);
     expect(new Set(groups.map((group) => group.color)).size).toBe(GROUP_COLOR_IDS.length);
     expect(nextGroupColor(groups)).toBe(DEFAULT_GROUP_COLOR_ORDER[groups.length % DEFAULT_GROUP_COLOR_ORDER.length]);
     expect(nextGroupColor(groups.filter((group) => group.color !== 'magenta'))).toBe('magenta');
@@ -179,7 +173,7 @@ describe('used color marking', () => {
     { id: 'a', name: 'Iniciante(M)', color: 'amber', active: true },
     { id: 'b', name: 'Iniciante(F)', color: 'blue', active: true },
     { id: 'c', name: 'Iniciante(Mix)', color: 'amber', active: false },
-    { id: 'd', name: 'Intermediário(M)', color: 'coral', active: true },
+    { id: 'd', name: 'Intermediário(M)', color: 'rust', active: true },
     { id: 'e', name: 'Current', color: 'green', active: true },
   ];
 
@@ -202,7 +196,7 @@ describe('used color marking', () => {
     expect(amber.disabled).toBe(false);
     expect(amber.getAttribute('aria-disabled')).not.toBe('true');
 
-    const previous = swatch(view.container, 'coral');
+    const previous = swatch(view.container, 'rust');
     expect(previous.querySelector('.pp-group-swatch-used')?.textContent).toBe('4');
     expect(previous.getAttribute('title')).toContain('used by Intermediário(M)');
 

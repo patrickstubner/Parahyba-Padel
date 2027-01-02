@@ -3542,12 +3542,6 @@ form .pp-label[for='login-email'] {
   text-align: left;
 }
 
-.pp-group-swatch-previous {
-  margin-top: 2px;
-  padding-top: 10px;
-  border-top: 1px solid rgba(201, 216, 245, 0.2);
-}
-
 .pp-group-swatch-legend {
   display: flex;
   flex-wrap: wrap;
@@ -3607,18 +3601,10 @@ form .pp-label[for='login-email'] {
 .pp-group-badge[data-group-color="amber"] { color: #2B1D00; }
 .pp-group-badge[data-group-color="violet"], .pp-group-dot[data-group-color="violet"], .pp-group-swatch[data-group-color="violet"], .pp-group-color-btn-swatch[data-group-color="violet"], .pp-group-swatch-legend-number[data-group-color="violet"] { background: #B197FC; }
 .pp-group-badge[data-group-color="violet"] { color: #1B1033; }
-.pp-group-badge[data-group-color="rose"], .pp-group-dot[data-group-color="rose"], .pp-group-swatch[data-group-color="rose"], .pp-group-color-btn-swatch[data-group-color="rose"], .pp-group-swatch-legend-number[data-group-color="rose"] { background: #F783AC; }
-.pp-group-badge[data-group-color="rose"] { color: #2B0A16; }
 .pp-group-badge[data-group-color="cyan"], .pp-group-dot[data-group-color="cyan"], .pp-group-swatch[data-group-color="cyan"], .pp-group-color-btn-swatch[data-group-color="cyan"], .pp-group-swatch-legend-number[data-group-color="cyan"] { background: #22D3EE; }
 .pp-group-badge[data-group-color="cyan"] { color: #042027; }
 .pp-group-badge[data-group-color="lime"], .pp-group-dot[data-group-color="lime"], .pp-group-swatch[data-group-color="lime"], .pp-group-color-btn-swatch[data-group-color="lime"], .pp-group-swatch-legend-number[data-group-color="lime"] { background: #D8F028; }
 .pp-group-badge[data-group-color="lime"] { color: #051338; }
-.pp-group-badge[data-group-color="coral"], .pp-group-dot[data-group-color="coral"], .pp-group-swatch[data-group-color="coral"], .pp-group-color-btn-swatch[data-group-color="coral"], .pp-group-swatch-legend-number[data-group-color="coral"] { background: #FF8787; }
-.pp-group-badge[data-group-color="coral"] { color: #2B0B0B; }
-.pp-group-badge[data-group-color="indigo"], .pp-group-dot[data-group-color="indigo"], .pp-group-swatch[data-group-color="indigo"], .pp-group-color-btn-swatch[data-group-color="indigo"], .pp-group-swatch-legend-number[data-group-color="indigo"] { background: #748FFC; }
-.pp-group-badge[data-group-color="indigo"] { color: #0B1030; }
-.pp-group-badge[data-group-color="teal"], .pp-group-dot[data-group-color="teal"], .pp-group-swatch[data-group-color="teal"], .pp-group-color-btn-swatch[data-group-color="teal"], .pp-group-swatch-legend-number[data-group-color="teal"] { background: #2DD4BF; }
-.pp-group-badge[data-group-color="teal"] { color: #04201C; }
 .pp-group-badge[data-group-color="fuchsia"], .pp-group-dot[data-group-color="fuchsia"], .pp-group-swatch[data-group-color="fuchsia"], .pp-group-color-btn-swatch[data-group-color="fuchsia"], .pp-group-swatch-legend-number[data-group-color="fuchsia"] { background: #E879F9; }
 .pp-group-badge[data-group-color="fuchsia"] { color: #2A0A30; }
 .pp-group-badge[data-group-color="gold"], .pp-group-dot[data-group-color="gold"], .pp-group-swatch[data-group-color="gold"], .pp-group-color-btn-swatch[data-group-color="gold"], .pp-group-swatch-legend-number[data-group-color="gold"] { background: #FD7E14; }
@@ -3655,6 +3641,18 @@ form .pp-label[for='login-email'] {
 .pp-group-badge[data-group-color="tan"] { color: #051338; }
 .pp-group-badge[data-group-color="forest"], .pp-group-dot[data-group-color="forest"], .pp-group-swatch[data-group-color="forest"], .pp-group-color-btn-swatch[data-group-color="forest"], .pp-group-swatch-legend-number[data-group-color="forest"] { background: #2E9E59; }
 .pp-group-badge[data-group-color="forest"] { color: #000000; }
+.pp-group-badge[data-group-color="rust"], .pp-group-dot[data-group-color="rust"], .pp-group-swatch[data-group-color="rust"], .pp-group-color-btn-swatch[data-group-color="rust"], .pp-group-swatch-legend-number[data-group-color="rust"] { background: #923300; }
+.pp-group-badge[data-group-color="rust"], .pp-group-swatch[data-group-color="rust"], .pp-group-swatch-legend-number[data-group-color="rust"] { color: #FFFFFF; }
+.pp-group-badge[data-group-color="raspberry"], .pp-group-dot[data-group-color="raspberry"], .pp-group-swatch[data-group-color="raspberry"], .pp-group-color-btn-swatch[data-group-color="raspberry"], .pp-group-swatch-legend-number[data-group-color="raspberry"] { background: #A80054; }
+.pp-group-badge[data-group-color="raspberry"], .pp-group-swatch[data-group-color="raspberry"], .pp-group-swatch-legend-number[data-group-color="raspberry"] { color: #FFFFFF; }
+.pp-group-badge[data-group-color="purple"], .pp-group-dot[data-group-color="purple"], .pp-group-swatch[data-group-color="purple"], .pp-group-color-btn-swatch[data-group-color="purple"], .pp-group-swatch-legend-number[data-group-color="purple"] { background: #9F03EE; }
+.pp-group-badge[data-group-color="purple"], .pp-group-swatch[data-group-color="purple"], .pp-group-swatch-legend-number[data-group-color="purple"] { color: #FFFFFF; }
+.pp-group-badge[data-group-color="denim"], .pp-group-dot[data-group-color="denim"], .pp-group-swatch[data-group-color="denim"], .pp-group-color-btn-swatch[data-group-color="denim"], .pp-group-swatch-legend-number[data-group-color="denim"] { background: #3C5087; }
+.pp-group-badge[data-group-color="denim"], .pp-group-swatch[data-group-color="denim"], .pp-group-swatch-legend-number[data-group-color="denim"] { color: #FFFFFF; }
+.pp-group-badge[data-group-color="pine"], .pp-group-dot[data-group-color="pine"], .pp-group-swatch[data-group-color="pine"], .pp-group-color-btn-swatch[data-group-color="pine"], .pp-group-swatch-legend-number[data-group-color="pine"] { background: #0B6154; }
+.pp-group-badge[data-group-color="pine"], .pp-group-swatch[data-group-color="pine"], .pp-group-swatch-legend-number[data-group-color="pine"] { color: #FFFFFF; }
+.pp-group-badge[data-group-color="moss"], .pp-group-dot[data-group-color="moss"], .pp-group-swatch[data-group-color="moss"], .pp-group-color-btn-swatch[data-group-color="moss"], .pp-group-swatch-legend-number[data-group-color="moss"] { background: #616415; }
+.pp-group-badge[data-group-color="moss"], .pp-group-swatch[data-group-color="moss"], .pp-group-swatch-legend-number[data-group-color="moss"] { color: #FFFFFF; }
 
 /* Setup group rows: checkbox, name, color and order buttons always share one single line. */
 .pp-group-row {

@@ -145,7 +145,7 @@ describe('9:16 Instagram Story podium / results graphic', () => {
       ],
       groups: [
         { id: 'g1', name: 'Grupo Ouro', color: 'amber' },
-        { id: 'g2', name: 'Grupo Prata', color: 'teal' },
+        { id: 'g2', name: 'Grupo Prata', color: 'pine' },
       ],
       players: [
         { id: 'a1', name: 'Ana Silva', groupId: 'g1' },

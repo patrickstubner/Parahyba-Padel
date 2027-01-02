@@ -32,8 +32,8 @@ function contrast(a: string, b: string): number {
 
 describe('group color palette', () => {
   it('offers distinct palette ids with WCAG AA badge contrast', () => {
-    expect(GROUP_COLOR_IDS).toHaveLength(28);
-    expect(new Set(GROUP_COLOR_IDS).size).toBe(28);
+    expect(GROUP_COLOR_IDS).toHaveLength(30);
+    expect(new Set(GROUP_COLOR_IDS).size).toBe(30);
     expect([...SERVER_GROUP_COLOR_IDS]).toEqual([...GROUP_COLOR_IDS]);
     for (const id of GROUP_COLOR_IDS) {
       const style = GROUP_COLOR_STYLES[id];
@@ -75,7 +75,7 @@ describe('automatic group colors', () => {
       { id: 'c' },
     ];
     const resolved = resolveGroupColors(groups);
-    expect(resolved.get('a')).toBe('rose');
+    expect(resolved.get('a')).toBe('raspberry');
     expect(resolved.get('b')).toBe('sky');
     expect(resolved.get('c')).toBe('violet');
     expect(new Set(resolved.values()).size).toBe(3);
@@ -105,9 +105,9 @@ describe('automatic group colors', () => {
   });
 
   it('materializes colors without changing already colored groups', () => {
-    const groups = [{ id: 'a', color: 'teal' as const }, { id: 'b' }];
+    const groups = [{ id: 'a', color: 'pine' as const }, { id: 'b' }];
     const colored = withGroupColors(groups);
-    expect(colored.map((group) => group.color)).toEqual(['teal', 'sky']);
+    expect(colored.map((group) => group.color)).toEqual(['pine', 'sky']);
     expect(withGroupColors(colored)).toBe(colored);
     expect(groupColorOf(colored, 'b')).toBe('sky');
     expect(groupColorOf(colored, 'missing')).toBeNull();
@@ -200,7 +200,7 @@ describe('stored sessions and snapshots', () => {
       },
     } as never;
     const payload = buildTournamentSnapshot(tournament);
-    expect(payload.groups.map((group) => group.color)).toEqual(['coral', undefined, undefined]);
+    expect(payload.groups.map((group) => group.color)).toEqual(['rust', undefined, undefined]);
     void SESSION_KEY;
   });
 });
