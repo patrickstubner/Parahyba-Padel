@@ -5,7 +5,8 @@
 ## Addendum 2 January 2027: unified group color palette (v0.13.23)
 Branch feat/palette-cleanup-v0.13.23, rebased onto main 6fb7f811 (v0.13.22), which includes the group gender categories.
 - Done: removed the four retired colors and their separate picker section; added six dark colors, giving 30 colors in one grid. Retired stored ids are remapped when read, with no database migration and no new dependencies.
-- Tests: 1050/1050 tests passed after rebasing; lint, typecheck, and build passed. Browser checks at 320px and 390px showed no horizontal overflow.
+- Fixed: buildTournamentSnapshot now publishes genderCategory for every group (default `all`). Covered by tests/unit/genderSnapshotRoundTrip.test.tsx through publishing, D1 storage, public GET, live-sync, public and TV rendering, and server rejection of opposite-gender players. Existing tournaments get the stored category when the organizer republishes.
+- Tests: 1053/1053 tests passed after rebasing and adding the published gender category fix; lint, typecheck, and build passed. Browser checks at 320px and 390px showed no horizontal overflow.
 - Open: CI and independent review; draft PR, not merged or deployed.
 - Tools: Git, GitHub CLI (gh), ripgrep, Playwright, and gitleaks locally; no cloud agent.
 
