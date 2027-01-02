@@ -553,6 +553,10 @@ export function App() {
       setStartBlock('');
       return;
     }
+    if (groups.length > 0 && assignDefaultGroups(draft).players.some((player) => player.groupId === null)) {
+      setStartBlock(copy.groupGenderUnassignedTitle + ': ' + copy.groupGenderUnassignedHint);
+      return;
+    }
     const fixedTeams = isFixedTeamDraft(draft);
     for (const group of groups) {
       const members = draft.players.filter((player) => player.groupId === group.id);

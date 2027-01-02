@@ -797,6 +797,8 @@ export interface CopyBundle {
   groupGenderDropRejected: string;
   groupGenderMissingHint: string;
   groupGenderWrongHint: string;
+  groupGenderUnassignedTitle: string;
+  groupGenderUnassignedHint: string;
   groupGenderMixedUnevenHint: string;
   groupGenderMixedMinHint: string;
   groupGenderMixedFixedTeamsHint: string;

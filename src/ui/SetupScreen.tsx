@@ -779,7 +779,10 @@ export function SetupScreen(props: SetupScreenProps) {
                                   gender === 'women'
                                     ? groupCategoryFromCheckboxes(next, men)
                                     : groupCategoryFromCheckboxes(women, next);
-                                props.onChange(setGroupGenderCategory(draft, group.id, category));
+                                const changed = setGroupGenderCategory(draft, group.id, category);
+                                props.onChange(
+                                  changed.players.some((player) => player.groupId === null) ? assignDefaultGroups(changed) : changed,
+                                );
                               }}
                             />
                             <span>{gender === 'women' ? copy.groupGenderWomen : copy.groupGenderMen}</span>

@@ -1143,6 +1143,8 @@ export const pl: CopyBundle = {
   groupGenderDropRejected: "{name} nie można przenieść do {group} ({reason}).",
   groupGenderMissingHint: "{count} gracz(y) nie ma jeszcze podanej płci.",
   groupGenderWrongHint: "{count} gracz(y) nie pasuje do kategorii tej grupy.",
+  groupGenderUnassignedTitle: "Nieprzypisani gracze",
+  groupGenderUnassignedHint: "Ci gracze nie mają grupy. Przenieś ich do grupy odpowiedniej dla ich płci, utwórz lub zmień grupę albo usuń ich.",
   groupGenderMixedUnevenHint: "Nierówna liczba ({men} M, {women} F): część graczy będzie pauzować w każdej rundzie.",
   groupGenderMixedMinHint: "Mikst wymaga co najmniej 2 mężczyzn i 2 kobiet do meczu ({men} M, {women} F).",
   groupGenderMixedFixedTeamsHint: "W stałych parach Mikst każda para musi składać się z 1 mężczyzny i 1 kobiety.",

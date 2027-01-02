@@ -333,7 +333,16 @@ describe('Group gender categories UI', () => {
     fireEvent.change(candSelect, { target: { value: freeFemale } });
     fireEvent.click(container.querySelector<HTMLButtonElement>(`[data-sub-confirm="${injuredMale}"]`)!);
 
-    expect(current.multiGroupOverrides?.some((o) => o.kind === 'gender_substitution')).toBe(true);
+    const logged = current.multiGroupOverrides?.find((o) => o.kind === 'gender_substitution');
+    expect(logged).toBeDefined();
+    const substitute = current.engine.players.find((player) => player.id.startsWith('sub-'));
+    expect(logged).toMatchObject({
+      substitutePlayerId: substitute?.id,
+      replacedPlayerId: injuredMale,
+      substituteGender: 'female',
+      groupId: 'gM',
+      matchIds: [gMMatch.id],
+    });
   });
 });
 

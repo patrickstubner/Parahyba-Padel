@@ -1143,6 +1143,8 @@ export const ht: CopyBundle = {
   groupGenderDropRejected: "{name} pa ka ale nan {group} ({reason}).",
   groupGenderMissingHint: "{count} jwè poko gen sèks ki chwazi.",
   groupGenderWrongHint: "{count} jwè pa koresponn ak kategori gwoup sa a.",
+  groupGenderUnassignedTitle: "Jwè ki pa gen gwoup",
+  groupGenderUnassignedHint: "Jwè sa yo pa nan okenn gwoup. Deplase yo nan yon gwoup ki aksepte sèks yo, kreye oswa chanje yon gwoup, oswa retire yo.",
   groupGenderMixedUnevenHint: "Kantite a pa egal ({men} M, {women} F): gen jwè k ap pran poz nan chak tou.",
   groupGenderMixedMinHint: "Miks bezwen omwen 2 gason ak 2 fi pou fè yon match ({men} M, {women} F).",
   groupGenderMixedFixedTeamsHint: "Nan ekip fiks Miks, chak ekip dwe gen 1 gason ak 1 fi.",

@@ -1143,6 +1143,8 @@ export const it: CopyBundle = {
   groupGenderDropRejected: "{name} non può essere spostato in {group} ({reason}).",
   groupGenderMissingHint: "{count} giocatore/i senza genere indicato.",
   groupGenderWrongHint: "{count} giocatore/i non corrispondono alla categoria di questo gruppo.",
+  groupGenderUnassignedTitle: "Giocatori non assegnati",
+  groupGenderUnassignedHint: "Questi giocatori non hanno un gruppo. Spostali in un gruppo compatibile con il loro genere, crea o modifica un gruppo, oppure rimuovili.",
   groupGenderMixedUnevenHint: "Numero disuguale ({men} M, {women} F): alcuni giocatori riposeranno ogni turno.",
   groupGenderMixedMinHint: "Misto richiede almeno 2 uomini e 2 donne per una partita ({men} M, {women} F).",
   groupGenderMixedFixedTeamsHint: "Nelle coppie fisse Misto, ogni coppia deve essere composta da 1 uomo e 1 donna.",

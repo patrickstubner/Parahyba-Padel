@@ -1,7 +1,7 @@
 import { generateRound, rebuildUnplayedFinalRound, voidMatch } from './engine.ts';
 import { matchId } from './ids.ts';
 import { finalsStatus } from './finals.ts';
-import { groupCategoryOf, isGenderAllowedInGroup } from './gender.ts';
+import { groupCategoryOf, isPersonAllowedInGroup } from './gender.ts';
 import { err, ok, type Result } from './errors.ts';
 import { isFixedTeamConfig } from './options.ts';
 import { isPlayedMatch, isVoidedMatch } from './scoring.ts';
@@ -220,7 +220,7 @@ export function movePlayerToGroup(
   }
   const movedIds = new Set(moved.map((item) => item.id));
   const targetCategory = groupCategoryOf(state.groups, targetGroupId);
-  if (moved.some((item) => !isGenderAllowedInGroup(item.gender, targetCategory))) {
+  if (moved.some((item) => !isPersonAllowedInGroup(state.players, item.id, targetCategory))) {
     return err('GROUP_GENDER_MISMATCH', 'player gender is not allowed in the target group');
   }
 

@@ -1143,6 +1143,8 @@ export const de: CopyBundle = {
   groupGenderDropRejected: "{name} kann nicht in {group} verschoben werden ({reason}).",
   groupGenderMissingHint: "{count} Person(en) haben noch kein Geschlecht angegeben.",
   groupGenderWrongHint: "{count} Person(en) passen nicht zur Kategorie dieser Gruppe.",
+  groupGenderUnassignedTitle: "Nicht zugeteilte Spieler",
+  groupGenderUnassignedHint: "Diese Spieler sind keiner Gruppe zugeteilt. Verschieben Sie sie in eine passende Gruppe, erstellen oder ändern Sie eine Gruppe oder entfernen Sie die Spieler.",
   groupGenderMixedUnevenHint: "Ungleiche Anzahl ({men} M, {women} F): Einzelne Personen setzen pro Runde aus.",
   groupGenderMixedMinHint: "Mixed braucht mindestens 2 Männer und 2 Frauen für ein Spiel ({men} M, {women} F).",
   groupGenderMixedFixedTeamsHint: "Bei festen Teams im Mixed muss jedes Team aus 1 Mann und 1 Frau bestehen.",

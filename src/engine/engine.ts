@@ -10,7 +10,8 @@ import { planMexicano } from './mexicano.ts';
 import { isEloAlgo, isFixedTeamConfig, normalizeMexicanoOption, pairingModeFor } from './options.ts';
 import { createRng } from './rng.ts';
 import { isPlayedMatch, isSettledMatch, isVoidedMatch, validateScorePair } from './scoring.ts';
-import { computeStandings, computeTeamStandings } from './standings.ts';
+import { computeStandings, computeTeamStandings, fixedTeamsOf } from './standings.ts';
+import { genderOfPerson, gendersByPerson, isMixedPair, isPersonAllowedInGroup } from './gender.ts';
 import type {
   AmericanoVariant,
   PlayerGender,
@@ -26,7 +27,7 @@ import type {
 import { MIN_PLAYERS, OPEN_GROUP_KEY, SUPER8_PLAYER_COUNT } from './types.ts';
 import { eligiblePlayers, openCourts, validateTournamentInput } from './validation.ts';
 import { avoidDuplicatePersons, avoidDuplicatePersonsInKnockout, plansHaveDuplicatePerson, replaceConflictingKnockoutSeeds } from './duplicatePerson.ts';
-import { hasSubstitutions } from './substitutePlayer.ts';
+import { hasSubstitutions, personOf, replacedRecordOf } from './substitutePlayer.ts';
 import { linkedPersonOf, multiGroupBlockForRound, personName, reopenClash, stampFinishSequence } from './multiGroup.ts';
 import { seededPairsForFinals } from './finals.ts';
 
@@ -337,6 +338,27 @@ export function generateRound(state: TournamentState, options: GenerateRoundOpti
     return err('INVALID_COURT', 'no court is available for this group round');
   }
 
+  if (isStrictMixedGroup(state, groupId)) {
+    const fixed = isFixedTeamConfig({
+      format: state.config.format,
+      americanoVariant,
+      mexicanoOption,
+      useElo: options.mexicanoOption ? isEloAlgo(options.mexicanoOption) : state.config.useElo,
+    });
+    if (fixed && !generatingFinals) {
+      const pools = resolveMixedPools(state.players, state.mixedPools, true, groupId);
+      const invalid = fixedTeamsOf(pool).find((team) => !isMixedPair(team, pools));
+      const group = state.groups.find((item) => item.id === groupId);
+      if (invalid) {
+        const names = invalid.map((id) => state.players.find((player) => player.id === id)?.name ?? id);
+        return err(
+          'GROUP_GENDER_MISMATCH',
+          'invalid fixed team ' + names.join(' + ') + ' in Mixed group ' + (group?.name ?? groupId) + ': every fixed team must consist of 1 man and 1 woman',
+        );
+      }
+    }
+  }
+
   let planned = generatingFinals
     ? (() => {
         const ko = planNextFinalsRound(state, groupId);
@@ -367,6 +389,9 @@ export function generateRound(state: TournamentState, options: GenerateRoundOpti
   if ('error' in planned && planned.error) {
     return planned.error;
   }
+  const strictPools = isStrictMixedGroup(state, groupId)
+    ? resolveMixedPools(state.players, state.mixedPools, true, groupId)
+    : undefined;
   if (hasSubstitutions(state)) {
     const teamMode = isFixedTeamConfig({
       format: state.config.format,
@@ -378,7 +403,7 @@ export function generateRound(state: TournamentState, options: GenerateRoundOpti
       ...planned,
       plans: generatingFinals
         ? avoidDuplicatePersonsInKnockout(planned.plans)
-        : avoidDuplicatePersons(planned.plans, pool, teamMode),
+        : avoidDuplicatePersons(planned.plans, pool, teamMode, strictPools),
     };
   }
   if (generatingFinals && plansHaveDuplicatePerson(planned.plans)) {
@@ -393,6 +418,40 @@ export function generateRound(state: TournamentState, options: GenerateRoundOpti
   }
   if (planned.plans.length === 0) {
     return err('INVALID_STATE', 'could not build pairings for this round');
+  }
+  // Final invariant for every planner, including Smart Americano, finals and duplicate-person repairs.
+  {
+    const category = groupCategoryOf(state.groups, groupId);
+    if (category === 'men' || category === 'women') {
+      const genders = gendersByPerson(state.players);
+      for (const plan of planned.plans) {
+        for (const id of [...plan.teamA, ...plan.teamB]) {
+          const player = state.players.find((item) => item.id === id);
+          const known = genders.get(personOf(id)) ?? new Set<PlayerGender>();
+          if (!player || player.groupId !== groupId) {
+            return err('GROUP_GENDER_MISMATCH', 'player ' + id + ' does not belong to this group');
+          }
+          for (const gender of known) {
+            if (!isGenderAllowedInGroup(gender, category) && replacedRecordOf(state, id) === null) {
+              return err('GROUP_GENDER_MISMATCH', 'player ' + player.name + ' gender is not allowed in group ' + groupId);
+            }
+          }
+        }
+      }
+    }
+    if (strictPools) {
+      for (const plan of planned.plans) {
+        for (const team of [plan.teamA, plan.teamB]) {
+          if (!isMixedPair(team, strictPools)) {
+            const names = team.map((id) => state.players.find((player) => player.id === id)?.name ?? id);
+            return err(
+              'GROUP_GENDER_MISMATCH',
+              'invalid team ' + names.join(' + ') + ' in Mixed group: every team must consist of 1 man and 1 woman',
+            );
+          }
+        }
+      }
+    }
   }
 
   const assigned = generatingFinals
@@ -855,13 +914,22 @@ export function addLateJoiner(
   if (player.gender !== undefined && !isPlayerGender(player.gender)) {
     return err('INVALID_PLAYER', 'invalid gender for late joiner');
   }
-  const gender = sanitizePlayerGender(player.gender);
+  const requestedGender = sanitizePlayerGender(player.gender);
+  const linkedGender = genderOfPerson(state.players, player.id);
+  if (requestedGender && linkedGender && requestedGender !== linkedGender) {
+    return err('GROUP_GENDER_MISMATCH', 'late joiner gender conflicts with another entry of the same person');
+  }
+  const gender = requestedGender ?? linkedGender;
 
   const groupId = state.groups.length === 0 ? null : (player.groupId ?? smallestGroupId(state));
   if (state.groups.length > 0 && (groupId === null || !state.groups.some((group) => group.id === groupId))) {
     return err('INVALID_GROUP', 'late joiner must belong to an existing group');
   }
-  if (groupId !== null && !isGenderAllowedInGroup(gender, groupCategoryOf(state.groups, groupId))) {
+  if (
+    groupId !== null &&
+    (!isGenderAllowedInGroup(gender, groupCategoryOf(state.groups, groupId)) ||
+      !isPersonAllowedInGroup(state.players, player.id, groupCategoryOf(state.groups, groupId)))
+  ) {
     return err('GROUP_GENDER_MISMATCH', 'late joiner gender is not allowed in the target group');
   }
 

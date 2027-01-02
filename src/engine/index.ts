@@ -108,9 +108,11 @@ export {
 export {
   GROUP_GENDER_CATEGORIES,
   PLAYER_GENDERS,
+  genderOfPerson,
   groupCategoryOf,
   inferGroupGenderCategoryFromName,
   isGenderAllowedInGroup,
+  isPersonAllowedInGroup,
   isGroupGenderCategory,
   isMixedGroup,
   isPlayerGender,

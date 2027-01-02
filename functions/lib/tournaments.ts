@@ -1,10 +1,11 @@
 import { MAX_MULTI_GROUP_OVERRIDES, sanitizeMultiGroupOverrides, serializeMultiGroupOverridesForDb, type MultiGroupOverride } from '../../src/lib/multiGroupOverrides.ts';
-import { personOf } from '../../src/engine/substitutePlayer.ts';
+import { personOf } from '../../src/engine/personId.ts';
+import { gendersByPerson, isGenderAllowedInGroup } from '../../src/engine/gender.ts';
+import { hasSpecificGenderSubstitution, OVERRIDE_LOG_KEY } from './genderSubstitution.ts';
 import { sanitizeStoredGroupColor } from './groupColors.ts';
 
 const GROUP_GENDER_CATEGORIES = new Set(['all', 'men', 'women', 'mixed']);
 const PLAYER_GENDERS = new Set(['male', 'female']);
-const SUBSTITUTE_RECORD_ID = /^sub-\d+--[A-Za-z0-9_-]+--.+/;
 
 function parseGroupGenderCategory(value: unknown): { ok: true; category: 'men' | 'women' | 'mixed' | null } | { ok: false } {
   if (value === undefined || value === null) return { ok: true, category: null };
@@ -1354,25 +1355,41 @@ export async function handlePublishTournamentSnapshot(context: PagesContext, now
   // cannot be in an opposite single-gender group, except emergency substitute records
   // backed by an explicit gender_substitution override entry.
   const groupCategoryById = new Map(snapshot.groups.map((g) => [g.id, g.genderCategory]));
-  const genderOverrideGroups = new Set<string>();
-  const allOverrides = [
-    ...snapshot.multiGroupOverrides,
-    ...(existing ? await loadStoredMultiGroupOverrides(db, tournamentId) : []),
-  ];
-  for (const entry of allOverrides) {
-    if (entry.kind === 'gender_substitution' && entry.groupId) {
-      genderOverrideGroups.add(entry.groupId);
-    }
-  }
+  const personGenders = gendersByPerson(snapshot.players);
+  let storedOverrides: MultiGroupOverride[] | null = null;
+  let effectiveOverrides: MultiGroupOverride[] = [];
+  let emergencyExceptions = 0;
   for (const player of snapshot.players) {
-    if (!player.gender || !player.groupId) continue;
+    if (!player.groupId) continue;
     const cat = groupCategoryById.get(player.groupId);
-    const mismatch = (cat === 'men' && player.gender === 'female') || (cat === 'women' && player.gender === 'male');
+    if (cat !== 'men' && cat !== 'women') continue;
+    const known = personGenders.get(personOf(player.id)) ?? new Set<'male' | 'female'>();
+    const mismatch = [...known].some((gender) => !isGenderAllowedInGroup(gender, cat));
     if (!mismatch) continue;
-    const isEmergencySub = SUBSTITUTE_RECORD_ID.test(player.id) && genderOverrideGroups.has(player.groupId);
+    if (storedOverrides === null) {
+      storedOverrides = existing ? await loadStoredMultiGroupOverrides(db, tournamentId) : [];
+      // Only entries that are stored, or will be stored by this request, can authorize an exception.
+      effectiveOverrides = snapshot.multiGroupOverridesProvided
+        ? mergeMultiGroupOverrides(storedOverrides, snapshot.multiGroupOverrides, actorName)
+        : storedOverrides;
+    }
+    const isEmergencySub =
+      player.gender !== null &&
+      known.size === 1 &&
+      hasSpecificGenderSubstitution(snapshot, player, effectiveOverrides, storedOverrides);
     if (!isEmergencySub) {
       return jsonResponse({ error: 'group_gender_mismatch' }, 400);
     }
+    emergencyExceptions += 1;
+  }
+
+  // Save an authorizing emergency override atomically with the players it authorizes.
+  const atomicOverrideLog = emergencyExceptions > 0 && snapshot.multiGroupOverridesProvided;
+  if (atomicOverrideLog) {
+    statements.push({
+      sql: 'UPDATE tournaments SET multi_group_overrides = ? WHERE id = ?',
+      params: [serializeMultiGroupOverridesForDb(effectiveOverrides), tournamentId],
+    });
   }
 
   try {
@@ -1447,7 +1464,7 @@ export async function handlePublishTournamentSnapshot(context: PagesContext, now
     }
   }
 
-  if (snapshot.multiGroupOverridesProvided) {
+  if (snapshot.multiGroupOverridesProvided && !atomicOverrideLog) {
     await storeMultiGroupOverrides(db, tournamentId, snapshot.multiGroupOverrides, actorName);
   }
 
@@ -1512,6 +1529,26 @@ async function loadStoredMultiGroupOverrides(db: D1Database, tournamentId: strin
   }
 }
 
+function mergeMultiGroupOverrides(
+  stored: MultiGroupOverride[],
+  incoming: MultiGroupOverride[],
+  actorName: string,
+): MultiGroupOverride[] {
+  const key = OVERRIDE_LOG_KEY;
+  const seen = new Set(stored.map(key));
+  const merged: MultiGroupOverride[] = [...stored];
+  for (const entry of incoming) {
+    const k = key(entry);
+    if (seen.has(k)) continue;
+    seen.add(k);
+    merged.push({ ...entry, by: actorName });
+  }
+  // Size cap: stored entries are never dropped. New entries are appended only while the log
+  // is below the cap; beyond it, further new entries are not recorded.
+  const room = Math.max(0, MAX_MULTI_GROUP_OVERRIDES - stored.length);
+  return [...stored, ...merged.slice(stored.length, stored.length + room)];
+}
+
 async function storeMultiGroupOverrides(
   db: D1Database,
   tournamentId: string,
@@ -1528,20 +1565,7 @@ async function storeMultiGroupOverrides(
     // Append-only: stored entries are kept exactly as recorded (content, author and order).
     // Incoming entries whose stable key is already stored are ignored, so a publisher can
     // neither erase nor rewrite the log. New entries are attributed to the authenticated actor.
-    const key = (entry: MultiGroupOverride) =>
-      JSON.stringify([entry.at, entry.kind, entry.groupId, entry.roundNumber, [...entry.matchIds].sort(), entry.person]);
-    const seen = new Set(stored.map(key));
-    const merged: MultiGroupOverride[] = [...stored];
-    for (const entry of incoming) {
-      const k = key(entry);
-      if (seen.has(k)) continue;
-      seen.add(k);
-      merged.push({ ...entry, by: actorName });
-    }
-    // Size cap: stored entries are never dropped. New entries are appended only while the log
-    // is below the cap; beyond it, further new entries are not recorded.
-    const room = Math.max(0, MAX_MULTI_GROUP_OVERRIDES - stored.length);
-    const capped = [...stored, ...merged.slice(stored.length, stored.length + room)];
+    const capped = mergeMultiGroupOverrides(stored, incoming, actorName);
     await executeChanges(db, 'UPDATE tournaments SET multi_group_overrides = ? WHERE id = ?', [
       serializeMultiGroupOverridesForDb(capped),
       tournamentId,

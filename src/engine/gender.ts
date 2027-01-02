@@ -1,4 +1,5 @@
 import type { Group, GroupGenderCategory, MixedPool, Player, PlayerGender, TournamentState } from './types.ts';
+import { personOf } from './personId.ts';
 
 export const GROUP_GENDER_CATEGORIES: readonly GroupGenderCategory[] = ['all', 'men', 'women', 'mixed'];
 export const PLAYER_GENDERS: readonly PlayerGender[] = ['male', 'female'];
@@ -244,4 +245,55 @@ export function validateGroupGenderMembers(
     impossiblePairing,
     blockReason: impossiblePairing ? 'mixed_min' : null,
   };
+}
+
+/** True when a team consists of one male slot and one female slot. */
+export function isMixedPair(
+  team: readonly [string, string],
+  pools: Readonly<Record<string, MixedPool>>,
+): boolean {
+  const a = pools[team[0]];
+  const b = pools[team[1]];
+  return (a === 'A' && b === 'B') || (a === 'B' && b === 'A');
+}
+
+/**
+ * Collects the known gender of every real person. Linked multi-group entries and substitute
+ * aliases of the same person share their gender.
+ */
+export function gendersByPerson(
+  players: readonly { id: string; gender?: PlayerGender | null }[],
+): Map<string, Set<PlayerGender>> {
+  const result = new Map<string, Set<PlayerGender>>();
+  for (const player of players) {
+    if (!player.gender) continue;
+    const key = personOf(player.id);
+    const set = result.get(key) ?? new Set<PlayerGender>();
+    set.add(player.gender);
+    result.set(key, set);
+  }
+  return result;
+}
+
+/** Gender known for the real person behind a player record, including linked entries. */
+export function genderOfPerson(
+  players: readonly { id: string; gender?: PlayerGender | null }[],
+  playerId: string,
+): PlayerGender | undefined {
+  const own = players.find((player) => player.id === playerId)?.gender;
+  if (own) return own;
+  const person = personOf(playerId);
+  return players.find((player) => player.gender && personOf(player.id) === person)?.gender ?? undefined;
+}
+
+/** True when the player and every other entry of the same person are allowed in the group. */
+export function isPersonAllowedInGroup(
+  players: readonly { id: string; gender?: PlayerGender | null }[],
+  playerId: string,
+  category: GroupGenderCategory | null | undefined,
+): boolean {
+  const cat = category ?? 'all';
+  if (cat !== 'men' && cat !== 'women') return true;
+  const person = personOf(playerId);
+  return players.every((player) => personOf(player.id) !== person || isGenderAllowedInGroup(player.gender ?? undefined, cat));
 }

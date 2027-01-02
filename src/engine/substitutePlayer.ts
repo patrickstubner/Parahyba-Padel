@@ -1,13 +1,14 @@
 import { err, ok, type Result } from './errors.ts';
 import { isNonEmptyName } from './ids.ts';
 import { isDecidedKnockoutMatch, loserOf } from './finals.ts';
-import { groupCategoryOf, isGenderAllowedInGroup, isMixedGroup, isPlayerGender, sanitizePlayerGender } from './gender.ts';
+import { genderOfPerson, groupCategoryOf, isGenderAllowedInGroup, isMixedGroup, isPlayerGender, sanitizePlayerGender } from './gender.ts';
 import { isFixedTeamConfig } from './options.ts';
 import { fixedTeamsOf } from './standings.ts';
 import { isVoidedMatch } from './scoring.ts';
 import { multiGroupBlockForSubstitution } from './multiGroup.ts';
 import type { Match, MixedPool, Player, PlayerGender, TournamentState } from './types.ts';
 import { OPEN_GROUP_KEY } from './types.ts';
+import { personOf } from './personId.ts';
 
 export type SubstitutionSource = 'walk_in' | 'eliminated' | 'other_team';
 
@@ -116,13 +117,7 @@ function nextSubstituteId(state: TournamentState, personToken: string | null, re
 }
 
 /** Real person behind a player record (follows alias records created for substitutions). */
-export function personOf(playerId: string): string {
-  const parts = parseSubstituteId(playerId);
-  const base = parts ? parts.personToken : playerId;
-  // Linked per-group entries (`<rootId>__mg<n>`) belong to the same real person as the root record.
-  const linked = base.replace(/__mg\d+$/, '');
-  return linked.length > 0 ? linked : base;
-}
+export { personOf };
 
 /** Id of the player record that a substitute replaced, or null when the record is not a substitute. */
 export function replacedRecordOf(state: TournamentState, playerId: string): string | null {
@@ -216,10 +211,11 @@ function isGenderCompatibleForSubstitution(
     return isGenderAllowedInGroup(candidateGender, category);
   }
   if (category === 'mixed') {
-    if (injured.gender === 'male') {
+    const injuredGender = genderOfPerson(state.players, injured.id);
+    if (injuredGender === 'male') {
       return candidateGender === 'male';
     }
-    if (injured.gender === 'female') {
+    if (injuredGender === 'female') {
       return candidateGender === 'female';
     }
     const injuredPool = state.mixedPools[injured.id];
@@ -299,10 +295,11 @@ export function substitutionCandidates(
     const person = personOf(player.id);
     if (person === injuredPerson || person === partnerPerson) continue;
     if (player.id === partner) continue;
-    const compatible = isGenderCompatibleForSubstitution(state, injured, player.gender, state.mixedPools[player.id]);
+    const playerGender = genderOfPerson(state.players, player.id);
+    const compatible = isGenderCompatibleForSubstitution(state, injured, playerGender, state.mixedPools[player.id]);
     if (!compatible && !allowAnyGender) continue;
     const genderMeta = {
-      ...(player.gender ? { gender: player.gender } : {}),
+      ...(playerGender ? { gender: playerGender } : {}),
       ...(!compatible ? { requiresGenderOverride: true } : {}),
     };
     if (!player.active) {
@@ -407,7 +404,7 @@ export function substitutePlayer(
     name = chosen.name;
     personId = personOf(chosen.id);
     source = replacement.kind;
-    substituteGender = chosen.gender;
+    substituteGender = genderOfPerson(state.players, chosen.id);
     candidatePool = state.mixedPools[chosen.id];
     const candidate = substitutionCandidates(state, injured.id, { allowAnyGenderOverride: true }).find(
       (item) => personOf(item.playerId) === personId && item.source === source,

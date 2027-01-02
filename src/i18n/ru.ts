@@ -1143,6 +1143,8 @@ export const ru: CopyBundle = {
   groupGenderDropRejected: "{name} нельзя перенести в {group} ({reason}).",
   groupGenderMissingHint: "У {count} игрок(ов) еще не указан пол.",
   groupGenderWrongHint: "{count} игрок(ов) не соответствуют категории этой группы.",
+  groupGenderUnassignedTitle: "Нераспределённые игроки",
+  groupGenderUnassignedHint: "Эти игроки не входят ни в одну группу. Переместите их в подходящую по полу группу, создайте или измените группу либо удалите их.",
   groupGenderMixedUnevenHint: "Неравное количество ({men} M, {women} F): часть игроков будет отдыхать в каждом раунде.",
   groupGenderMixedMinHint: "Для Микста нужно минимум 2 мужчины и 2 женщины ({men} M, {women} F).",
   groupGenderMixedFixedTeamsHint: "В постоянных парах Микста каждая пара должна состоять из 1 мужчины и 1 женщины.",

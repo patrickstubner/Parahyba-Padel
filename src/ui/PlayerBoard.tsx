@@ -1,8 +1,8 @@
 import { groupDisplayName } from '../lib/groupDisplayName.ts';
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import type { CopyBundle } from '../i18n.ts';
-import { isGenderAllowedInGroup, sanitizeGroupGenderCategory, validateGroupGenderMembers } from '../engine/index.ts';
-import { addPlayerToDraft, applyPlayerGroups, canMovePlayerToGroup, hasGenderedGroups, isFixedTeamDraft, movePlayerInDraft, personGroupIds, removePlayerFromDraft, reorderPlayer, setPlayerGender, activeGroups } from '../state/draftOps.ts';
+import { genderOfPerson, isPersonAllowedInGroup, sanitizeGroupGenderCategory, validateGroupGenderMembers } from '../engine/index.ts';
+import { addPlayerToDraft, assignDefaultGroups, applyPlayerGroups, canMovePlayerToGroup, hasGenderedGroups, isFixedTeamDraft, movePlayerInDraft, personGroupIds, removePlayerFromDraft, reorderPlayer, setPlayerGender, activeGroups } from '../state/draftOps.ts';
 import type { SetupDraft } from '../state/templates.ts';
 import { GroupBadge, GroupColorDot } from './GroupBadge.tsx';
 import { groupColorOf } from '../lib/groupColors.ts';
@@ -532,7 +532,7 @@ export function PlayerBoard({ copy, draft, maxReached, onChange, onToast, nameIn
                                   const count = draft.players.filter((item) => item.groupId === target.id).length;
                                   const selected = (groupSelection ?? personGroupIds(draft, player.id)).includes(target.id);
                                   const targetCat = sanitizeGroupGenderCategory(target.genderCategory);
-                                  const disallowed = !isGenderAllowedInGroup(player.gender, targetCat);
+                                  const disallowed = !isPersonAllowedInGroup(draft.players, player.id, targetCat);
                                   const disabled = disallowed && !selected;
                                   const reason =
                                     targetCat === 'men'
@@ -651,6 +651,74 @@ export function PlayerBoard({ copy, draft, maxReached, onChange, onToast, nameIn
               </div>
             );
           })}
+          {draft.players.some((player) => !groups.some((group) => group.id === player.groupId)) ? (
+            <div className="pp-group-section" data-unassigned-players="1">
+              <div style={{ fontWeight: 900, fontSize: 14, color: '#FF9B1A', marginBottom: 8 }}>
+                {copy.groupGenderUnassignedTitle}
+              </div>
+              <div className="pp-group-gender-hint is-error" role="status" data-unassigned-players-hint="1">
+                {copy.groupGenderUnassignedHint}
+              </div>
+              {draft.players
+                .filter((player) => !groups.some((group) => group.id === player.groupId))
+                .map((player) => {
+                  const gender = genderOfPerson(draft.players, player.id);
+                  return (
+                    <div
+                      key={player.id}
+                      data-unassigned-player={player.id}
+                      style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: 8 }}
+                    >
+                      <strong style={{ flex: '1 1 120px', overflowWrap: 'anywhere' }}>{player.name}</strong>
+                      <select
+                        aria-label={copy.playerGenderLabel + ': ' + player.name}
+                        data-unassigned-gender={player.id}
+                        value={gender ?? ''}
+                        onChange={(event) => {
+                          const value = event.target.value;
+                          const next = setPlayerGender(draft, player.id, value === 'male' || value === 'female' ? value : undefined);
+                          onChange(assignDefaultGroups(next));
+                        }}
+                        style={{ minHeight: 40 }}
+                      >
+                        <option value="">{copy.playerGenderUnset}</option>
+                        <option value="male">{copy.playerGenderMale}</option>
+                        <option value="female">{copy.playerGenderFemale}</option>
+                      </select>
+                      <select
+                        aria-label={player.name + copy.movePlayer}
+                        data-unassigned-move={player.id}
+                        value=""
+                        onChange={(event) => {
+                          if (event.target.value) onChange(movePlayerInDraft(draft, player.id, event.target.value));
+                        }}
+                        style={{ minHeight: 40, maxWidth: '100%' }}
+                      >
+                        <option value="">{copy.groupGenderUnassignedTitle}</option>
+                        {groups.map((group) => (
+                          <option
+                            key={group.id}
+                            value={group.id}
+                            disabled={!isPersonAllowedInGroup(draft.players, player.id, group.genderCategory)}
+                          >
+                            {groupDisplayName(group, copy)}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        aria-label={player.name}
+                        data-remove-player="1"
+                        onClick={() => onChange(removePlayerFromDraft(draft, player.id))}
+                        style={{ width: 40, minHeight: 40, borderRadius: 8, background: 'rgba(255,255,255,0.06)', border: 'none', color: '#C9D8F5', cursor: 'pointer' }}
+                      >
+                        ×
+                      </button>
+                    </div>
+                  );
+                })}
+            </div>
+          ) : null}
           {dropRejectedHint ? (
             <div className="pp-alert" data-drop-rejected-hint="1" role="alert">
               {dropRejectedHint}

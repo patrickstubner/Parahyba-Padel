@@ -1143,6 +1143,8 @@ export const nl: CopyBundle = {
   groupGenderDropRejected: "{name} kan niet naar {group} worden verplaatst ({reason}).",
   groupGenderMissingHint: "{count} speler(s) hebben nog geen geslacht ingesteld.",
   groupGenderWrongHint: "{count} speler(s) passen niet bij de categorie van deze groep.",
+  groupGenderUnassignedTitle: "Niet-toegewezen spelers",
+  groupGenderUnassignedHint: "Deze spelers hebben geen groep. Verplaats ze naar een groep die past bij hun geslacht, maak of wijzig een groep, of verwijder ze.",
   groupGenderMixedUnevenHint: "Ongelijke aantallen ({men} M, {women} F): sommige spelers zitten elke ronde stil.",
   groupGenderMixedMinHint: "Gemengd vereist minstens 2 mannen en 2 vrouwen voor een wedstrijd ({men} M, {women} F).",
   groupGenderMixedFixedTeamsHint: "Bij vaste teams in Gemengd moet elk team uit 1 man en 1 vrouw bestaan.",

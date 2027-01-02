@@ -722,6 +722,12 @@ export function LiveScreen({
         null,
         result.value.replacedMatchIds,
         result.value.substituteName,
+        {
+          substitutePlayerId: result.value.substitutePlayerId,
+          replacedPlayerId: result.value.injuredPlayerId,
+          substituteGender: result.value.state.players.find((player) => player.id === result.value.substitutePlayerId)
+            ?.gender,
+        },
       );
     }
     onTournament(nextTournament);
@@ -1702,6 +1708,7 @@ export function LiveScreen({
     roundNumber: number | null,
     matchIds: string[],
     person: string,
+    substitution?: Pick<MultiGroupOverride, 'substitutePlayerId' | 'replacedPlayerId' | 'substituteGender'>,
   ): StoredTournament {
     const entry: MultiGroupOverride = {
       at: new Date().toISOString(),
@@ -1711,6 +1718,13 @@ export function LiveScreen({
       roundNumber,
       matchIds,
       person,
+      ...(substitution?.substitutePlayerId && substitution.replacedPlayerId
+        ? {
+            substitutePlayerId: substitution.substitutePlayerId,
+            replacedPlayerId: substitution.replacedPlayerId,
+            ...(substitution.substituteGender ? { substituteGender: substitution.substituteGender } : {}),
+          }
+        : {}),
     };
     return { ...target, multiGroupOverrides: [...(target.multiGroupOverrides ?? []), entry].slice(-MAX_MULTI_GROUP_OVERRIDES) };
   }

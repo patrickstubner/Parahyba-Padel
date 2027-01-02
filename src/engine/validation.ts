@@ -1,9 +1,10 @@
 import { err, ok, type Result } from './errors.ts';
 import { sanitizeGroupColor } from '../lib/groupColors.ts';
-import { isGenderAllowedInGroup, isGroupGenderCategory, isPlayerGender, sanitizeGroupGenderCategory, sanitizePlayerGender } from './gender.ts';
+import { gendersByPerson, isGenderAllowedInGroup, isGroupGenderCategory, isPersonAllowedInGroup, isPlayerGender, sanitizeGroupGenderCategory, sanitizePlayerGender } from './gender.ts';
 import { isNonEmptyName, isValidEngineId } from './ids.ts';
 import { isEloAlgo, isFixedTeamConfig, normalizeMexicanoOption } from './options.ts';
 import { validateTargetValue } from './scoring.ts';
+import { personOf } from './personId.ts';
 import type {
   AmericanoFinalsMode,
   AmericanoVariant,
@@ -203,6 +204,25 @@ export function validateTournamentInput(input: TournamentInput): Result<Tourname
       joinedFromRound,
       ...(gender ? { gender } : {}),
     });
+  }
+
+  // Linked multi-group entries describe the same person and must agree on that person's gender.
+  const personGenders = gendersByPerson(players);
+  for (const [person, genders] of personGenders) {
+    if (genders.size > 1) {
+      return err('GROUP_GENDER_MISMATCH', 'linked entries of player ' + person + ' have conflicting genders');
+    }
+  }
+  for (const player of players) {
+    if (player.groupId === null) continue;
+    const category = groupCategories.get(player.groupId);
+    if (!isPersonAllowedInGroup(players, player.id, category)) {
+      return err('GROUP_GENDER_MISMATCH', 'player ' + player.id + ' gender is not allowed in group ' + player.groupId);
+    }
+    const personGender = [...(personGenders.get(personOf(player.id)) ?? [])][0];
+    if (!player.gender && personGender) {
+      player.gender = personGender;
+    }
   }
 
   const activePlayers = players.filter((player) => player.active);

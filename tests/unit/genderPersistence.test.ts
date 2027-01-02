@@ -1,4 +1,11 @@
 import { describe, expect, it } from '@rstest/core';
+import { createElement } from 'react';
+import { render } from '@testing-library/react';
+import { onRequestGet } from '../../functions/api/t/[slug].ts';
+import { parsePublicTournament, storedTournamentFromPublic } from '../../src/lib/publicTournament.ts';
+import { COPY } from '../../src/i18n.ts';
+import { LiveScreen } from '../../src/ui/LiveScreen.tsx';
+import { TvScreen } from '../../src/ui/TvScreen.tsx';
 import { onRequestPut } from '../../functions/api/t/[slug]/snapshot.ts';
 import { loadPublicTournament } from '../../functions/lib/publicTournament.ts';
 import { ADMIN_SESSION_COOKIE, createAdminSessionValue } from '../../functions/lib/adminSession.ts';
@@ -257,6 +264,22 @@ describe('server-side gender validation, persistence, and migration 0014 fallbac
                   roundNumber: null,
                   matchIds: ['m1'],
                   person: 'Ana Reserve',
+                  substitutePlayerId: 'sub-1--f9--p1',
+                  replacedPlayerId: 'p1',
+                  substituteGender: 'female',
+                },
+              ],
+              matches: [
+                {
+                  id: 'm1',
+                  groupId: 'g1',
+                  roundNumber: 1,
+                  courtNumber: 1,
+                  teamA: ['sub-1--f9--p1', 'p2'],
+                  teamB: ['p3', 'p4'],
+                  scoreA: null,
+                  scoreB: null,
+                  status: 'scheduled',
                 },
               ],
             }),
@@ -272,13 +295,14 @@ describe('server-side gender validation, persistence, and migration 0014 fallbac
     expect(storedOverrides[0].by).toBeTruthy();
     expect(storedOverrides[0].by).not.toBe('spoofed-client-name');
 
-    // Public load round-trips genderCategory and gender, without leaking override log
+    // Public load keeps group genderCategory but never exposes individual player gender or the override log
     const pub = await loadPublicTournament(db, 'gender-test');
     expect(pub).not.toBeNull();
     const pubGroups = pub?.groups as Array<{ name: string; genderCategory?: string }>;
     const pubPlayers = pub?.players as Array<{ id: string; gender?: string }>;
     expect(pubGroups[0]?.genderCategory).toBe('men');
-    expect(pubPlayers.find((p) => p.id === 'p2')?.gender).toBe('male');
+    expect(pubPlayers.length).toBe(5);
+    expect(pubPlayers.every((p) => !('gender' in p))).toBe(true);
     expect((pub as Record<string, unknown>)?.multiGroupOverrides).toBeUndefined();
   });
 
@@ -346,5 +370,291 @@ describe('import gender column mapping and group category inference', () => {
     expect(parsed.ok).toBe(true);
     if (!parsed.ok) return;
     expect(parsed.roster.playerGenders).toBeUndefined();
+  });
+});
+
+describe('gender review fixes on the server and public views', () => {
+  async function setup() {
+    const secret = 'test-signing-key-0000000000000000';
+    const token = await createAdminSessionValue(secret, {
+      kind: 'admin',
+      ver: 1,
+      exp: Math.floor(Date.now() / 1000) + 3600,
+      uid: 'u1',
+      eml: 'org@club.test',
+    });
+    const cookie = `${ADMIN_SESSION_COOKIE}=${token}`;
+    const memory = makeMemoryDb();
+    const publish = (overrides: Record<string, unknown> = {}) =>
+      onRequestPut(
+        makeContext(
+          memory.db,
+          new Request('https://example.test/api/t/gender-test/snapshot', {
+            method: 'PUT',
+            headers: { 'content-type': 'application/json', origin: 'https://example.test', cookie },
+            body: JSON.stringify(baseSnapshot(overrides)),
+          }),
+        ),
+      );
+    const getPublic = () =>
+      onRequestGet(
+        makeContext(memory.db, new Request('https://example.test/api/t/gender-test', { method: 'GET' })),
+      );
+    return { ...memory, publish, getPublic };
+  }
+
+  const sub1 = 'sub-1--w1--p1';
+  const sub2 = 'sub-2--w2--p2';
+  function emergencyPlayers(extra: Array<Record<string, unknown>> = []) {
+    return [
+      { id: 'p1', name: 'M1', groupId: 'g1', active: false, joinedFromRound: 1, gender: 'male' },
+      { id: sub1, name: 'Ana Reserve', groupId: 'g1', active: true, joinedFromRound: 1, gender: 'female' },
+      { id: 'p2', name: 'M2', groupId: 'g1', active: true, joinedFromRound: 1, gender: 'male' },
+      { id: 'p3', name: 'M3', groupId: 'g1', active: true, joinedFromRound: 1, gender: 'male' },
+      { id: 'p4', name: 'M4', groupId: 'g1', active: true, joinedFromRound: 1, gender: 'male' },
+      ...extra,
+    ];
+  }
+  const firstMatch = {
+    id: 'm1',
+    groupId: 'g1',
+    roundNumber: 1,
+    courtNumber: 1,
+    teamA: [sub1, 'p2'],
+    teamB: ['p3', 'p4'],
+    scoreA: null,
+    scoreB: null,
+    status: 'scheduled',
+  };
+  function entry(overrides: Record<string, unknown> = {}) {
+    return {
+      at: '2027-01-02T18:10:00.000Z',
+      by: 'spoofed-client-name',
+      kind: 'gender_substitution',
+      groupId: 'g1',
+      roundNumber: null,
+      matchIds: ['m1'],
+      person: 'Ana Reserve',
+      substitutePlayerId: sub1,
+      replacedPlayerId: 'p1',
+      substituteGender: 'female',
+      ...overrides,
+    };
+  }
+
+  it('omits player gender from public GET and still renders the spectator and TV views', async () => {
+    const h = await setup();
+    const saved = await h.publish({
+      groups: [
+        { id: 'g1', name: 'Open', courtCount: 1 },
+        { id: 'g2', name: 'Duo', courtCount: 1, genderCategory: 'mixed' },
+      ],
+      players: [
+        { id: 'p1', name: 'Lucas', groupId: 'g1', active: true, joinedFromRound: 1, gender: 'male' },
+        { id: 'p2', name: 'Ana', groupId: 'g1', active: true, joinedFromRound: 1, gender: 'female' },
+        { id: 'p3', name: 'Bruno', groupId: 'g1', active: true, joinedFromRound: 1, gender: 'male' },
+        { id: 'p4', name: 'Carla', groupId: 'g1', active: true, joinedFromRound: 1, gender: 'female' },
+        { id: 'p5', name: 'Diego', groupId: 'g2', active: true, joinedFromRound: 1, gender: 'male' },
+      ],
+      matches: [{ ...firstMatch, teamA: ['p1', 'p2'] }],
+    });
+    expect(saved.status).toBe(200);
+    expect(h.players.some((p) => p.gender === 'female')).toBe(true);
+
+    const response = await h.getPublic();
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as Record<string, unknown>;
+    const serialized = JSON.stringify(body);
+    expect(serialized).not.toContain('"gender"');
+    expect(serialized).not.toContain('"female"');
+    const parsed = parsePublicTournament(body);
+    expect(parsed).not.toBeNull();
+    if (!parsed) return;
+    expect(parsed.groups.find((g) => g.id === 'g2')?.genderCategory).toBe('mixed');
+
+    const tournament = storedTournamentFromPublic(parsed);
+    const spectator = render(
+      createElement(LiveScreen, {
+        copy: COPY.en,
+        locale: 'en',
+        tournament,
+        pendingScores: {},
+        readOnly: true,
+        spectator: true,
+        onPending: () => {},
+        onTournament: () => {},
+        onSetup: () => {},
+        onToast: () => {},
+      }),
+    );
+    expect(spectator.container.textContent).toContain('Lucas');
+    expect(spectator.container.textContent).toContain('Duo (' + COPY.en.groupGenderMixed + ')');
+    spectator.unmount();
+
+    const tv = render(createElement(TvScreen, { copy: COPY.en, tournament }));
+    expect(tv.container.textContent).toContain('Lucas');
+    expect(tv.container.textContent).toContain('Duo');
+    tv.unmount();
+  });
+
+  it('ties a gender override to the logged substitute, match, and replaced player', async () => {
+    const h = await setup();
+
+    // A legacy group-only entry does not authorize any substitute.
+    const legacy = entry({ substitutePlayerId: undefined, replacedPlayerId: undefined, substituteGender: undefined });
+    expect((await h.publish({ players: emergencyPlayers(), matches: [firstMatch], multiGroupOverrides: [legacy] })).status).toBe(400);
+
+    // Wrong substitute, wrong replaced record, wrong match, or wrong group are rejected.
+    for (const bad of [
+      entry({ substitutePlayerId: sub2 }),
+      entry({ replacedPlayerId: 'p2' }),
+      entry({ matchIds: ['unknown'] }),
+      entry({ groupId: 'g2' }),
+      entry({ substituteGender: 'male' }),
+      entry({ kind: 'substitution' }),
+    ]) {
+      const res = await h.publish({ players: emergencyPlayers(), matches: [firstMatch], multiGroupOverrides: [bad] });
+      expect(res.status).toBe(400);
+    }
+
+    // The logged match must actually contain the substitute.
+    const unrelatedMatch = { ...firstMatch, teamA: ['p1', 'p2'] };
+    expect(
+      (await h.publish({ players: emergencyPlayers(), matches: [unrelatedMatch], multiGroupOverrides: [entry()] })).status,
+    ).toBe(400);
+
+    const replacedStillActive = emergencyPlayers().map((p) => (p.id === 'p1' ? { ...p, active: true } : p));
+    expect(
+      (await h.publish({ players: replacedStillActive, matches: [firstMatch], multiGroupOverrides: [entry()] })).status,
+    ).toBe(400);
+
+    expect((await h.publish({ players: emergencyPlayers(), matches: [firstMatch], multiGroupOverrides: [entry()] })).status).toBe(200);
+    const stored = JSON.parse(String(h.tournaments.get('t-gender')?.multi_group_overrides));
+    expect(stored).toHaveLength(1);
+    expect(stored[0]).toMatchObject({
+      kind: 'gender_substitution',
+      substitutePlayerId: sub1,
+      replacedPlayerId: 'p1',
+      matchIds: ['m1'],
+      substituteGender: 'female',
+    });
+    expect(stored[0].by).toBeTruthy();
+    expect(stored[0].by).not.toBe('spoofed-client-name');
+
+    // Later saves keep working from the stored log.
+    expect((await h.publish({ players: emergencyPlayers(), matches: [firstMatch] })).status).toBe(200);
+
+    // A second opposite-gender substitute cannot reuse the first override.
+    const two = emergencyPlayers([
+      { id: sub2, name: 'Bea Reserve', groupId: 'g1', active: true, joinedFromRound: 1, gender: 'female' },
+    ]).map((p) => (p.id === 'p2' ? { ...p, active: false } : p));
+    const secondMatch = { ...firstMatch, id: 'm2', teamA: [sub1, sub2] };
+    expect((await h.publish({ players: two, matches: [secondMatch], multiGroupOverrides: [entry()] })).status).toBe(400);
+
+    // A client cannot rewrite the existing entry to authorize the second substitute.
+    expect(
+      (
+        await h.publish({
+          players: two,
+          matches: [secondMatch],
+          multiGroupOverrides: [entry({ substitutePlayerId: sub2, replacedPlayerId: 'p2', matchIds: ['m1'] })],
+        })
+      ).status,
+    ).toBe(400);
+
+    // Appending a separate entry for the second substitution authorizes it and preserves the first.
+    const second = entry({
+      matchIds: ['m2'],
+      person: 'Bea Reserve',
+      substitutePlayerId: sub2,
+      replacedPlayerId: 'p2',
+    });
+    expect(
+      (await h.publish({ players: two, matches: [secondMatch], multiGroupOverrides: [entry({ by: 'another' }), second] }))
+        .status,
+    ).toBe(200);
+    const after = JSON.parse(String(h.tournaments.get('t-gender')?.multi_group_overrides));
+    expect(after).toHaveLength(2);
+    expect(after[0]).toEqual(stored[0]);
+    expect(after[1].substitutePlayerId).toBe(sub2);
+  });
+
+  it('rejects an emergency substitute when its override cannot fit into the log', async () => {
+    const h = await setup();
+    expect((await h.publish()).status).toBe(200);
+    const full = Array.from({ length: 200 }, (_, i) => ({
+      at: '2027-01-02T18:00:00.000Z',
+      by: 'Organizer',
+      kind: 'round',
+      groupId: 'g1',
+      roundNumber: 1,
+      matchIds: [],
+      person: 'Person ' + i,
+    }));
+    const row = h.tournaments.get('t-gender')!;
+    row.multi_group_overrides = JSON.stringify(full);
+    const res = await h.publish({ players: emergencyPlayers(), matches: [firstMatch], multiGroupOverrides: [entry()] });
+    expect(res.status).toBe(400);
+  });
+
+  it('allows a logged substitution between rounds and a later substitution of that substitute', async () => {
+    const h = await setup();
+    expect(
+      (await h.publish({ players: emergencyPlayers(), matches: [], multiGroupOverrides: [entry({ matchIds: [] })] })).status,
+    ).toBe(200);
+
+    const h2 = await setup();
+    expect((await h2.publish({ players: emergencyPlayers(), matches: [firstMatch], multiGroupOverrides: [entry()] })).status).toBe(200);
+    const sub3 = 'sub-2--w3--s1';
+    const chained = [
+      ...emergencyPlayers().map((p) => (p.id === sub1 ? { ...p, active: false } : p)),
+      { id: sub3, name: 'Clara Reserve', groupId: 'g1', active: true, joinedFromRound: 1, gender: 'female' },
+    ];
+    const chainedMatch = { ...firstMatch, teamA: [sub3, 'p2'] };
+    const wrong = entry({ substitutePlayerId: sub3, replacedPlayerId: 'p1', person: 'Clara Reserve' });
+    expect((await h2.publish({ players: chained, matches: [chainedMatch], multiGroupOverrides: [wrong] })).status).toBe(400);
+    const right = entry({ substitutePlayerId: sub3, replacedPlayerId: sub1, person: 'Clara Reserve' });
+    expect((await h2.publish({ players: chained, matches: [chainedMatch], multiGroupOverrides: [right] })).status).toBe(200);
+  });
+
+  it('rejects linked entries and cross-group clashes even with an emergency substitution', async () => {
+    const h = await setup();
+    const groups = [
+      { id: 'g1', name: 'Men', courtCount: 1, genderCategory: 'men' },
+      { id: 'g2', name: 'Open', courtCount: 1 },
+    ];
+    const players = [
+      ...baseSnapshot().players,
+      { id: 'f1', name: 'Ana', groupId: 'g2', active: true, joinedFromRound: 1, gender: 'female' },
+    ];
+    for (const gender of [undefined, 'male', 'female']) {
+      const linked = { id: 'f1__mg1', name: 'Ana', groupId: 'g1', active: true, joinedFromRound: 1, ...(gender ? { gender } : {}) };
+      expect((await h.publish({ groups, players: [...players, linked] })).status).toBe(400);
+    }
+
+    const clashPlayers = [
+      ...emergencyPlayers().filter((p) => p.id !== sub1),
+      { id: 'sub-1--f1--p1', name: 'Ana', groupId: 'g1', active: true, joinedFromRound: 1, gender: 'female' },
+      { id: 'f1', name: 'Ana', groupId: 'g2', active: true, joinedFromRound: 1, gender: 'female' },
+      { id: 'o2', name: 'O2', groupId: 'g2', active: true, joinedFromRound: 1 },
+      { id: 'o3', name: 'O3', groupId: 'g2', active: true, joinedFromRound: 1 },
+      { id: 'o4', name: 'O4', groupId: 'g2', active: true, joinedFromRound: 1 },
+    ];
+    const clash = await h.publish({
+      groups,
+      courts: [
+        { number: 1, name: 'Quadra 1', livestreamUrl: null },
+        { number: 2, name: 'Quadra 2', livestreamUrl: null },
+      ],
+      players: clashPlayers,
+      matches: [
+        { ...firstMatch, teamA: ['sub-1--f1--p1', 'p2'] },
+        { ...firstMatch, id: 'm2', groupId: 'g2', courtNumber: 2, teamA: ['f1', 'o2'], teamB: ['o3', 'o4'] },
+      ],
+      groupRounds: { g1: 1, g2: 1 },
+      multiGroupOverrides: [entry({ substitutePlayerId: 'sub-1--f1--p1' })],
+    });
+    expect(clash.status).toBe(409);
+    expect(await clash.json()).toMatchObject({ error: 'multi_group_clash' });
   });
 });

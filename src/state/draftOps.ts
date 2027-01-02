@@ -1,5 +1,5 @@
 import { createTournament, generateAllGroupRounds, generateRound } from '../engine/index.ts';
-import { inferGroupGenderCategoryFromName, isGenderAllowedInGroup, isGroupGenderCategory, isPlayerGender, linkedPersonRoot, personOf, sanitizeGroupGenderCategory } from '../engine/index.ts';
+import { genderOfPerson, inferGroupGenderCategoryFromName, isGroupGenderCategory, isPersonAllowedInGroup, isPlayerGender, linkedPersonRoot, personOf, sanitizeGroupGenderCategory } from '../engine/index.ts';
 import type { Result } from '../engine/errors.ts';
 import type { GroupFinalsConfig, GroupGenderCategory, PlayerGender, ScoreMode, ScoreUnit, TournamentInput, TournamentState } from '../engine/types.ts';
 import { MAX_COURTS, MAX_TARGET, MIN_TARGET } from '../engine/types.ts';
@@ -57,8 +57,8 @@ export function assignDefaultGroups(draft: SetupDraft): SetupDraft {
       counts.set(player.groupId, (counts.get(player.groupId) ?? 0) + 1);
       return player;
     }
-    const allowed = active.filter((group) => isGenderAllowedInGroup(player.gender, group.genderCategory));
-    const candidates = allowed.length > 0 ? allowed : active;
+    // Never fall back to an opposite-gender group: without an allowed group the player stays unassigned.
+    const candidates = active.filter((group) => isPersonAllowedInGroup(draft.players, player.id, group.genderCategory));
     let best = candidates[0]?.id ?? null;
     for (const group of candidates) {
       if ((counts.get(group.id) ?? 0) < (counts.get(best ?? '') ?? 0)) {
@@ -146,6 +146,13 @@ export function applyPlayerGroups(
   const entries = draft.players.filter((player) => personOf(player.id) === person);
   const keptGroups = new Set<string>();
   const removeIds = new Set<string>();
+  for (const groupId of wanted) {
+    const existingEntry = entries.find((entry) => entry.groupId === groupId);
+    const targetGroup = active.find((group) => group.id === groupId);
+    if (existingEntry && targetGroup && !isPersonAllowedInGroup(draft.players, existingEntry.id, targetGroup.genderCategory)) {
+      return { ok: false, reason: 'gender_mismatch' };
+    }
+  }
   for (const entry of entries) {
     if (entry.groupId && wanted.includes(entry.groupId) && !keptGroups.has(entry.groupId)) {
       keptGroups.add(entry.groupId);
@@ -156,7 +163,7 @@ export function applyPlayerGroups(
   const additions = wanted.filter((groupId) => !keptGroups.has(groupId));
   for (const groupId of additions) {
     const targetGroup = active.find((group) => group.id === groupId);
-    if (targetGroup && !isGenderAllowedInGroup(source.gender, targetGroup.genderCategory)) {
+    if (targetGroup && !isPersonAllowedInGroup(draft.players, source.id, targetGroup.genderCategory)) {
       return { ok: false, reason: 'gender_mismatch' };
     }
   }
@@ -178,7 +185,7 @@ export function applyPlayerGroups(
         name: template.name,
         groupId,
         mixedPool: template.gender === 'male' ? 'A' : template.gender === 'female' ? 'B' : players.length % 2 === 0 ? 'A' : 'B',
-        ...(template.gender ? { gender: template.gender } : {}),
+        ...(genderOfPerson(draft.players, template.id) ? { gender: genderOfPerson(draft.players, template.id) } : {}),
       },
     ];
   }
@@ -213,7 +220,7 @@ export function canMovePlayerToGroup(draft: SetupDraft, playerId: string, target
   if (!player) return false;
   const targetGroup = draft.groups.find((group) => group.id === targetGroupId);
   if (!targetGroup) return false;
-  return isGenderAllowedInGroup(player.gender, targetGroup.genderCategory);
+  return isPersonAllowedInGroup(draft.players, player.id, targetGroup.genderCategory);
 }
 
 export function movePlayerInDraft(
@@ -564,7 +571,12 @@ export function deactivateGroupWithReassignment(
       return player;
     }
     const target = Object.hasOwn(assignments, player.id) ? assignments[player.id] : null;
-    const valid = typeof target === 'string' && target !== groupId && allowedTargets.has(target);
+    const targetGroup = groups.find((item) => item.id === target);
+    const valid =
+      typeof target === 'string' &&
+      target !== groupId &&
+      allowedTargets.has(target) &&
+      isPersonAllowedInGroup(draft.players, player.id, targetGroup?.genderCategory);
     return { ...player, groupId: valid ? target : null };
   });
   return dropDuplicatePersonEntries({

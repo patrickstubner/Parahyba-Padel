@@ -1,4 +1,4 @@
-import { inferGroupGenderCategoryFromName } from '../engine/gender.ts';
+import { genderOfPerson, inferGroupGenderCategoryFromName, isGenderAllowedInGroup, isPersonAllowedInGroup } from '../engine/gender.ts';
 import type { PlayerGender } from '../engine/types.ts';
 import { foldName } from './foldName.ts';
 import { nextGroupColor, withGroupColors, type GroupColorId } from './groupColors.ts';
@@ -2024,11 +2024,25 @@ export function applyGripoImport(
       return;
     }
     seenPlayerKeys.add(key);
-    const importedGender = plan.playerGenders?.[key];
+    const rawImportedGender = plan.playerGenders?.[key];
+    const importedGender = rawImportedGender === 'male' || rawImportedGender === 'female' ? rawImportedGender : undefined;
+    const id = nextPlayerId(nextPlayers.map((p) => p.id));
+    const inheritedGender = genderOfPerson(nextPlayers, id);
+    const resolvedGender = importedGender ?? inheritedGender;
+    const targetGroup = groupId ? nextGroups.find((g) => g.id === groupId) : undefined;
+    // An imported player is never placed directly into an opposite-gender group.
+    // assignDefaultGroups picks an allowed group or leaves the player unassigned.
+    const conflicting =
+      importedGender !== undefined && inheritedGender !== undefined && importedGender !== inheritedGender;
+    const allowedTarget =
+      !targetGroup ||
+      (!conflicting &&
+        isGenderAllowedInGroup(resolvedGender, targetGroup.genderCategory) &&
+        isPersonAllowedInGroup(nextPlayers, id, targetGroup.genderCategory));
     nextPlayers.push({
-      id: nextPlayerId(nextPlayers.map((p) => p.id)),
+      id,
       name: clean,
-      groupId,
+      groupId: allowedTarget ? groupId : null,
       mixedPool:
         importedGender === 'male'
           ? 'A'
@@ -2037,7 +2051,7 @@ export function applyGripoImport(
             : nextPlayers.length % 2 === 0
               ? 'A'
               : 'B',
-      ...(importedGender ? { gender: importedGender } : {}),
+      ...(resolvedGender ? { gender: resolvedGender } : {}),
     });
     playersAdded += 1;
   };

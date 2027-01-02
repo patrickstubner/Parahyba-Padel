@@ -2,7 +2,7 @@ import { sanitizeMultiGroupOverrides, type MultiGroupOverride } from './multiGro
 import { sanitizeGroupColor, withGroupColors, type GroupColorId } from './groupColors.ts';
 import { sanitizeScheduleDays } from './scheduleDays.ts';
 import { parsePublicSponsors, type PublicSponsor } from './sponsors.ts';
-import type { GroupGenderCategory, KnockoutStage, Match, MatchStatus, PlayerGender, TournamentDay, TournamentState } from '../engine/types.ts';
+import type { GroupGenderCategory, KnockoutStage, Match, MatchStatus, TournamentDay, TournamentState } from '../engine/types.ts';
 import type { StoredTournament, TournamentPhase } from '../state/storage.ts';
 import { isValidId, isValidSlug } from '../../functions/lib/validation.ts';
 
@@ -34,7 +34,7 @@ export interface PublicTournamentPayload {
   scheduleDays?: TournamentDay[];
   groups: Array<{ id: string; name: string; color?: GroupColorId; genderCategory?: GroupGenderCategory }>;
   courts: Array<{ number: number; name: string; livestreamUrl: string | null }>;
-  players: Array<{ id: string; name: string; groupId: string | null; active: boolean; joinedFromRound: number; gender?: PlayerGender }>;
+  players: Array<{ id: string; name: string; groupId: string | null; active: boolean; joinedFromRound: number }>;
   matches: Array<{
     id: string;
     groupId: string | null;

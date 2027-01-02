@@ -1143,6 +1143,8 @@ export const sv: CopyBundle = {
   groupGenderDropRejected: "{name} kan inte flyttas till {group} ({reason}).",
   groupGenderMissingHint: "{count} spelare saknar angivet kön.",
   groupGenderWrongHint: "{count} spelare passar inte i denna grupps kategori.",
+  groupGenderUnassignedTitle: "Ej tilldelade spelare",
+  groupGenderUnassignedHint: "Dessa spelare har ingen grupp. Flytta dem till en grupp som tillåter deras kön, skapa eller ändra en grupp, eller ta bort dem.",
   groupGenderMixedUnevenHint: "Ojämnt antal ({men} M, {women} F): vissa spelare står över varje runda.",
   groupGenderMixedMinHint: "Mixed kräver minst 2 herrar och 2 damer för en match ({men} M, {women} F).",
   groupGenderMixedFixedTeamsHint: "I fasta lag i Mixed måste varje lag bestå av 1 man och 1 kvinna.",

@@ -13,7 +13,13 @@ All notable changes to Parahyba Padel are documented in this file.
 - **Organizer-only emergency substitution override:** During live substitutions, the organizer can toggle an explicit opt-in checkbox ("Allow any gender for this substitution (emergency)") with a warning. It applies only to that single substitution, never relaxes group membership moves or the two-courts-at-once multi-group clash rule, and is recorded as `kind: 'gender_substitution'` in the append-only `multiGroupOverrides` log with server-side author attribution (hidden from public API responses).
 - **Import gender mapping & inference:** CSV/Excel/paste imports (`src/lib/gripoImport.ts`) recognize gender/sex columns and inline `(M)` / `(F)` markers, leave gender unset when absent, and infer group categories from `(M)` / `(F)` / `(Mix)` in new group headings.
 - **Expand-only D1 migration (`migrations/0014_group_gender_categories.sql`):** Adds nullable `groups.gender_category` and `players.gender` columns, with automatic fallback in `functions/lib/tournaments.ts` and `functions/lib/publicTournament.ts` when running before migration 0014 is applied.
-- **All 11 locales & tests:** Added 29 translated i18n keys across all 11 languages plus unit, persistence, migration-fallback, import, and UI tests (`tests/unit/engine/genderCategories.test.ts`, `tests/unit/genderPersistence.test.ts`, `src/groupGenderUi.test.tsx`).
+- **All 11 locales & tests:** Added 31 translated i18n keys across all 11 languages plus unit, persistence, migration-fallback, import, and UI tests (`tests/unit/engine/genderCategories.test.ts`, `tests/unit/genderPersistence.test.ts`, `src/groupGenderUi.test.tsx`).
+### Fixed
+- Public `/t` and `/tv` responses and live-sync snapshots no longer include individual player gender; group categories remain public.
+- The engine rejects fixed teams in Mixed groups that are not 1 man + 1 woman, and every generated Mixed round is checked, including Smart Americano and duplicate-person repairs.
+- An emergency gender substitution is authorized only for the exact substitute, replaced player, group, and matches recorded in the append-only log, which is saved atomically with the snapshot.
+- Players without an allowed group, including imported players, remain unassigned with a hint instead of entering an opposite-gender group. Linked entries share one gender check, and incompatible group merges are rejected.
+
 ## [0.13.21] — 2027-01-02
 
 ### Changed

@@ -549,7 +549,14 @@ export function upcomingAmericanoSchedule(state: TournamentState, playerId: stri
       plans = planTeamAmericano(roundNumber, pool, maxCourts);
     }
     if (hasSubstitutions(state)) {
-      plans = avoidDuplicatePersons(plans, pool, state.config.americanoVariant === 'team');
+      plans = avoidDuplicatePersons(
+        plans,
+        pool,
+        state.config.americanoVariant === 'team',
+        isStrictMixedGroup(state, groupId)
+          ? resolveMixedPools(state.players, state.mixedPools, true, groupId)
+          : undefined,
+      );
     }
     const assigned = assignRankedCourts(plans, orderedCourtNumbers.slice(0, plans.length));
     for (const plan of assigned) {

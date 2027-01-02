@@ -43,7 +43,6 @@ interface PlayerRow {
   group_id: string | null;
   active: number;
   joined_from_round: number;
-  gender?: string | null;
 }
 
 interface MatchRow {
@@ -95,23 +94,12 @@ async function loadGroupRows(db: D1Database, tournamentId: string): Promise<Grou
 }
 
 async function loadPlayerRows(db: D1Database, tournamentId: string): Promise<PlayerRow[]> {
-  try {
-    return await queryAll<PlayerRow>(
-      db,
-      'SELECT id, name, group_id, active, joined_from_round, gender FROM players WHERE tournament_id = ? ORDER BY rowid ASC',
-      [tournamentId],
-    );
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
-    if (/no such column:\s*gender/i.test(msg)) {
-      return await queryAll<PlayerRow>(
-        db,
-        'SELECT id, name, group_id, active, joined_from_round FROM players WHERE tournament_id = ? ORDER BY rowid ASC',
-        [tournamentId],
-      );
-    }
-    throw err;
-  }
+  // Player gender is private to the organizer and is never selected for public or TV views.
+  return await queryAll<PlayerRow>(
+    db,
+    'SELECT id, name, group_id, active, joined_from_round FROM players WHERE tournament_id = ? ORDER BY rowid ASC',
+    [tournamentId],
+  );
 }
 
 /** Loads match rows including finish_seq; falls back when migration 0013 is not applied yet. */
@@ -347,7 +335,6 @@ export async function loadPublicTournament(
       groupId: unscopeNullableId(tournament.id, player.group_id),
       active: player.active === 1,
       joinedFromRound: player.joined_from_round,
-      ...(player.gender === 'male' || player.gender === 'female' ? { gender: player.gender } : {}),
     })),
     matches: isPublicDraft
       ? []

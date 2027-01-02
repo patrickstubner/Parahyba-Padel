@@ -1,6 +1,6 @@
 import { planIndividualAmericano, planMixedAmericano, planTeamAmericano } from './americano.ts';
 import { avoidDuplicatePersons, plansHaveDuplicatePerson } from './duplicatePerson.ts';
-import { isMixedGroup, isStrictMixedGroup, resolveMixedPools } from './gender.ts';
+import { isMixedGroup, isMixedPair, isStrictMixedGroup, resolveMixedPools } from './gender.ts';
 import { pairKey } from './ids.ts';
 import { isPlayedMatch, isVoidedMatch } from './scoring.ts';
 import { fixedTeamsOf } from './standings.ts';
@@ -280,6 +280,7 @@ export function planSmartAmericanoRound(
       ];
       if (!players.every((id) => activeSet.has(id))) continue;
       if (plansHaveDuplicatePerson([plan])) continue;
+      if (strictMixed && (!isMixedPair(plan.teamA, effectiveMixedPools) || !isMixedPair(plan.teamB, effectiveMixedPools))) continue;
       const key = matchupKey(plan.teamA, plan.teamB);
       if (playedKeys.has(key) || seenCandidateKeys.has(key)) continue;
       seenCandidateKeys.add(key);
@@ -311,6 +312,7 @@ export function planSmartAmericanoRound(
         const teamB = teams[j]!;
         const plan: CourtPlan = { teamA, teamB };
         if (plansHaveDuplicatePerson([plan])) continue;
+        if (strictMixed && (!isMixedPair(teamA, effectiveMixedPools) || !isMixedPair(teamB, effectiveMixedPools))) continue;
         const key = matchupKey(teamA, teamB);
         if (playedKeys.has(key) || seenCandidateKeys.has(key)) continue;
         seenCandidateKeys.add(key);
@@ -350,7 +352,7 @@ export function planSmartAmericanoRound(
       if (freePool.length >= 4) {
         const extra = canonicalPlansFor(roundNumber, freePool, remainingCourts, effectiveVariant, effectiveMixedPools, strictMixed);
         const safeExtra = plansHaveDuplicatePerson(extra)
-          ? avoidDuplicatePersons(extra, freePool, false)
+          ? avoidDuplicatePersons(extra, freePool, false, strictMixed ? effectiveMixedPools : undefined)
           : extra;
         selected.push(...safeExtra.slice(0, remainingCourts));
       }
@@ -359,13 +361,14 @@ export function planSmartAmericanoRound(
 
   // Final duplicate-person safety net.
   const finalPlans = plansHaveDuplicatePerson(selected)
-    ? avoidDuplicatePersons(selected, activePool, variant === 'team')
+    ? avoidDuplicatePersons(selected, activePool, variant === 'team', strictMixed ? effectiveMixedPools : undefined)
     : selected;
 
   // Ensure no duplicate person across any match in the round (defensive check).
   const usedPersons = new Set<string>();
   const clean: CourtPlan[] = [];
   for (const plan of finalPlans) {
+    if (strictMixed && (!isMixedPair(plan.teamA, effectiveMixedPools) || !isMixedPair(plan.teamB, effectiveMixedPools))) continue;
     const ids = [...plan.teamA, ...plan.teamB];
     const persons = ids.map((id) => personOf(id));
     if (new Set(persons).size !== 4) continue;

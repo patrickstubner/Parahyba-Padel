@@ -1,5 +1,6 @@
 import { err, ok, type Result } from './errors.ts';
 import { isNonEmptyName } from './ids.ts';
+import { isPersonAllowedInGroup } from './gender.ts';
 import type { Group, Player, TournamentState } from './types.ts';
 import { GROUP_NAME_SEPARATOR, OPEN_GROUP_KEY } from './types.ts';
 import { isGroupColorId, withGroupColors, type GroupColorId } from '../lib/groupColors.ts';
@@ -75,6 +76,14 @@ export function mergeGroups(
   ];
 
   const all = groups.length === state.groups.length;
+  // Merging into a remaining single-gender group must not move opposite-gender players into it.
+  if (!all && (target.genderCategory === 'men' || target.genderCategory === 'women')) {
+    const movedIn = members.filter((player) => player.groupId !== target.id);
+    if (movedIn.some((player) => !isPersonAllowedInGroup(state.players, player.id, target.genderCategory))) {
+      return err('GROUP_GENDER_MISMATCH', 'merged groups contain players whose gender is not allowed in ' + target.name);
+    }
+  }
+
   const nextPriorities = { ...state.courtPriorities };
   for (const group of groups) {
     if (group.id !== target.id) {
